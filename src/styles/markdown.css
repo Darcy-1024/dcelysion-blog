@@ -2,14 +2,16 @@
 
 /* Display-only spacing: preserve the article source, code and math. */
 #post-container .custom-md:lang(zh),
-.custom-md.about-content:lang(zh) {
+.custom-md.about-content:lang(zh),
+.page-content.custom-md:lang(zh) {
   text-autospace: normal;
   line-break: strict;
   word-break: normal;
 }
 
 #post-container .custom-md :is(pre, code, kbd, samp, .katex, .expressive-code),
-.custom-md.about-content :is(pre, code, kbd, samp, .katex, .expressive-code) {
+.custom-md.about-content :is(pre, code, kbd, samp, .katex, .expressive-code),
+.page-content.custom-md :is(pre, code, kbd, samp, .katex, .expressive-code) {
   text-autospace: no-autospace;
   line-break: auto;
 }

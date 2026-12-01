@@ -1,0 +1,305 @@
+/* B 站视频链接卡片（支持动态与文章 Markdown ::bilibili 指令） */
+
+a.card-bilibili {
+	display: flex;
+	align-items: stretch;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 39rem;
+	margin: 0.75rem 0 0;
+	overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 125%, transparent);
+	border-radius: var(--radius-large);
+	background: color-mix(in srgb, var(--btn-regular-bg) 54%, transparent);
+	color: inherit;
+	text-decoration: none !important;
+	transition:
+		background-color 180ms ease,
+		border-color 180ms ease,
+		box-shadow 180ms ease,
+		transform 150ms ease;
+}
+
+a.card-bilibili:hover {
+	border-color: color-mix(in srgb, var(--primary) 36%, var(--line-divider));
+	background: color-mix(in srgb, var(--btn-regular-bg-hover) 72%, transparent);
+	box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--primary) 24%, rgb(0 0 0 / 18%));
+}
+
+a.card-bilibili:active {
+	transform: scale(0.992);
+}
+
+.card-bilibili .bc-cover {
+	position: relative;
+	flex: 0 0 13.75rem;
+	width: 13.75rem;
+	aspect-ratio: 16 / 10;
+	overflow: hidden;
+	background: var(--btn-regular-bg);
+}
+
+.card-bilibili .bc-cover img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	margin: 0 !important;
+	border-radius: 0 !important;
+	object-fit: cover;
+	transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+a.card-bilibili:hover .bc-cover img {
+	transform: scale(1.045);
+}
+
+.card-bilibili .bc-badge {
+	position: absolute;
+	top: 0.45rem;
+	right: 0.45rem;
+	padding: 0.15rem 0.45rem;
+	border-radius: 0.35rem;
+	background: #fb7299;
+	color: #fff;
+	font-size: 0.7rem;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: 0.01em;
+	box-shadow: 0 2px 6px rgb(0 0 0 / 22%);
+}
+
+.card-bilibili .bc-play {
+	position: absolute;
+	left: 0.5rem;
+	bottom: 0.45rem;
+	display: grid;
+	width: 1.8rem;
+	height: 1.8rem;
+	place-items: center;
+	border-radius: 50%;
+	background: rgb(0 0 0 / 54%);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+	transition:
+		background-color 180ms ease,
+		transform 180ms ease;
+}
+
+.card-bilibili .bc-play::before {
+	content: "";
+	display: block;
+	width: 0.9rem;
+	height: 0.9rem;
+	margin-left: 0.08rem;
+	background-color: #fff;
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.14v14l11-7-11-7Z'/%3E%3C/svg%3E");
+	mask-size: contain;
+	mask-position: center;
+	mask-repeat: no-repeat;
+}
+
+a.card-bilibili:hover .bc-play {
+	background: #fb7299;
+	transform: scale(1.06);
+}
+
+.card-bilibili .bc-duration {
+	position: absolute;
+	right: 0.45rem;
+	bottom: 0.45rem;
+	padding: 0.12rem 0.42rem;
+	border-radius: 0.3rem;
+	background: rgb(0 0 0 / 64%);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+	color: rgb(255 255 255 / 95%);
+	font-size: 0.72rem;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.3;
+}
+
+.card-bilibili .bc-info {
+	display: flex;
+	min-width: 0;
+	flex: 1 1 auto;
+	flex-direction: column;
+	justify-content: flex-start;
+	gap: 0.35rem;
+	padding: 0.75rem 0.95rem;
+}
+
+.card-bilibili .bc-title {
+	display: -webkit-box;
+	overflow: hidden;
+	color: rgb(0 0 0 / 90%);
+	font-size: 0.94rem;
+	font-weight: 600;
+	line-height: 1.44;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	transition: color 150ms ease;
+}
+
+a.card-bilibili:hover .bc-title {
+	color: var(--primary);
+}
+
+.card-bilibili .bc-desc {
+	display: -webkit-box;
+	overflow: hidden;
+	color: var(--content-meta);
+	font-size: 0.8rem;
+	line-height: 1.48;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.card-bilibili .bc-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0.75rem;
+	margin-top: auto;
+	padding-top: 0.2rem;
+	color: var(--content-meta);
+	font-size: 0.76rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+}
+
+.card-bilibili .bc-author {
+	display: inline-flex;
+	min-width: 0;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.card-bilibili .bc-up-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.08rem 0.26rem;
+	border: 1px solid currentColor;
+	border-radius: 0.24rem;
+	font-size: 0.6rem;
+	font-weight: 700;
+	line-height: 1;
+	opacity: 0.85;
+}
+
+.card-bilibili .bc-author-name {
+	overflow: hidden;
+	max-width: 10rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.card-bilibili .bc-stat {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.22rem;
+}
+
+.card-bilibili .bc-stat::before {
+	content: "";
+	display: inline-block;
+	width: 0.92rem;
+	height: 0.92rem;
+	flex: 0 0 auto;
+	background-color: currentColor;
+	opacity: 0.82;
+	mask-size: contain;
+	mask-position: center;
+	mask-repeat: no-repeat;
+}
+
+.card-bilibili .bc-views::before {
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 4H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3Zm1 13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v10Zm-9.5-8.13v6.26a.5.5 0 0 0 .77.42l4.87-3.13a.5.5 0 0 0 0-.84l-4.87-3.13a.5.5 0 0 0-.77.42Z'/%3E%3C/svg%3E");
+}
+
+.card-bilibili .bc-danmaku::before {
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 14H4V6h16v12ZM6 9h5v2H6V9Zm7 0h5v2h-5V9Zm-7 4h7v2H6v-2Zm9 0h3v2h-3v-2Z'/%3E%3C/svg%3E");
+}
+
+.card-bilibili .bc-brand {
+	display: inline-block;
+	width: 1.05rem;
+	height: 1.05rem;
+	margin-left: auto;
+	flex: 0 0 auto;
+	background-color: currentColor;
+	opacity: 0.65;
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z'/%3E%3C/svg%3E");
+	mask-size: contain;
+	mask-position: center;
+	mask-repeat: no-repeat;
+	transition:
+		background-color 150ms ease,
+		opacity 150ms ease;
+}
+
+a.card-bilibili:hover .bc-brand {
+	background-color: #fb7299;
+	opacity: 0.95;
+}
+
+:root.dark a.card-bilibili {
+	border-color: color-mix(in srgb, var(--line-color) 88%, transparent);
+	background: color-mix(in srgb, var(--btn-regular-bg) 48%, transparent);
+}
+
+:root.dark a.card-bilibili:hover {
+	border-color: color-mix(in srgb, var(--primary) 42%, var(--line-color));
+	background: color-mix(in srgb, var(--btn-regular-bg-hover) 68%, transparent);
+	box-shadow: 0 10px 26px -12px rgb(0 0 0 / 50%);
+}
+
+:root.dark .card-bilibili .bc-title {
+	color: rgb(255 255 255 / 92%);
+}
+
+:root.dark a.card-bilibili:hover .bc-title {
+	color: var(--primary);
+}
+
+body.wallpaper-transparent a.card-bilibili {
+	background: color-mix(in srgb, var(--btn-regular-bg) 42%, transparent);
+	border-color: color-mix(in srgb, var(--line-color) 82%, transparent);
+}
+
+/* 动态详情页内嵌 B 站播放器容器 */
+.bilibili-detail-player {
+	width: 100%;
+	max-width: 44rem;
+	aspect-ratio: 16 / 9;
+	margin: 0.875rem 0 0;
+	overflow: hidden;
+	border-radius: var(--radius-large);
+	background: rgb(0 0 0 / 88%);
+}
+
+.bilibili-detail-player iframe {
+	display: block;
+	width: 100%;
+	height: 100%;
+	margin: 0 !important;
+	border: 0;
+	border-radius: inherit;
+}
+
+@media (max-width: 560px) {
+	a.card-bilibili {
+		flex-direction: column;
+	}
+
+	.card-bilibili .bc-cover {
+		flex: none;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+	}
+
+	.card-bilibili .bc-info {
+		padding: 0.7rem 0.85rem;
+	}
+}

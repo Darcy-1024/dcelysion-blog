@@ -1,8 +1,11 @@
 ---
 import { type CollectionEntry, render } from "astro:content";
 import { Icon } from "astro-icon/components";
+import "@/styles/markdown.css";
+import "@/styles/markdown-extend.styl";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import LikeButton from "@/components/common/LikeButton.astro";
+import ArticleTypography from "@/components/features/ArticleTypography.astro";
 import DynamicContent from "@/components/pages/dynamic/DynamicContent.astro";
 import DynamicGallery from "@/components/pages/dynamic/DynamicGallery.astro";
 import DynamicInlineComments from "@/components/pages/dynamic/DynamicInlineComments.astro";
@@ -98,9 +101,14 @@ const profileUrl = url(dynamicConfig.profileUrl || "/about/");
 			)}
 		</header>
 
-		<div id={`${anchorId}-content`} class="page-content custom-md" data-dynamic-content>
-			<DynamicContent><Content /></DynamicContent>
-		</div>
+		<ArticleTypography
+			id={`${anchorId}-content`}
+			class="page-content custom-md"
+			pagefindBody={false}
+			dynamicContent
+		>
+			<DynamicContent detail={isDetail}><Content /></DynamicContent>
+		</ArticleTypography>
 		<DynamicGallery sourceId={`${anchorId}-content`} />
 		<div class="dynamic-actions">
 			<LikeButton path={(commentPath || `/dynamic/${entry.id}/`).replace(/\/$/, "")} />

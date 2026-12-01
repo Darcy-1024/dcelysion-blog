@@ -2,12 +2,17 @@ import { getImage } from "astro:assets";
 import { getCollection } from "astro:content";
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
 import type { ImageMetadata } from "astro";
+import remarkDirective from "remark-directive";
 import { dynamicConfig } from "@/config/dynamicConfig";
 import type {
 	DynamicEntry,
 	DynamicImage,
 	DynamicImagePreview,
 } from "@/types/dynamic";
+import {
+	rehypeBilibiliCard,
+	remarkLeafBilibiliDirective,
+} from "@/utils/bilibili-card-utils";
 import { dynamicDetailPath } from "@/utils/dynamic-share";
 import {
 	dynamicSearchText,
@@ -77,7 +82,10 @@ const createDynamicImagePreview = (
 let prodEntriesCache: Promise<DynamicEntry[]> | undefined;
 
 async function buildLocalDynamicEntries(): Promise<DynamicEntry[]> {
-	const processor = await createMarkdownProcessor();
+	const processor = await createMarkdownProcessor({
+		remarkPlugins: [remarkDirective, remarkLeafBilibiliDirective],
+		rehypePlugins: [rehypeBilibiliCard],
+	});
 	const dynamics = sortDynamics(
 		(await getCollection("dynamic")).filter((d) =>
 			import.meta.env.PROD ? !d.data.draft : true,

@@ -104,7 +104,11 @@ export function registerDynamicGallery(): void {
 				? document.getElementById(this.dataset.sourceId)
 				: null;
 			if (!source) return;
-			const elements = [...source.querySelectorAll<HTMLImageElement>("img")];
+			const elements = [
+				...source.querySelectorAll<HTMLImageElement>(
+					"img:not([data-no-gallery])",
+				),
+			];
 			if (elements.length === 0) return;
 			this.images = elements.map((element) => ({
 				alt: element.alt,

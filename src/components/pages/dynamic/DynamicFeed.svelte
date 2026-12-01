@@ -100,8 +100,21 @@ async function shareFromRoot(root: HTMLElement, entry?: DynamicEntry) {
 	} else if (content) {
 		text.innerHTML = content.innerHTML;
 	}
-	text.querySelectorAll("script,style,img").forEach((node) => {
-		node.remove();
+	text
+		.querySelectorAll(
+			"script,style,img,[data-bilibili-card],[data-tq-copy-ignore],[data-tq-engine-break]:not([data-tq-engine-break='MandatoryBreak'])",
+		)
+		.forEach((node) => {
+			node.remove();
+		});
+	text.querySelectorAll("[data-tq-src]").forEach((node) => {
+		if (node.hasAttribute("data-tq-hard-break")) {
+			node.remove();
+		} else {
+			node.replaceWith(
+				document.createTextNode(node.getAttribute("data-tq-src") ?? ""),
+			);
+		}
 	});
 	text.querySelectorAll("br,p,div,li,blockquote").forEach((node) => {
 		node.append("\n");
@@ -110,7 +123,7 @@ async function shareFromRoot(root: HTMLElement, entry?: DynamicEntry) {
 	const firstImage =
 		root.querySelector<HTMLImageElement>(
 			"dynamic-gallery img[data-original-src], dynamic-gallery img",
-		) || content?.querySelector<HTMLImageElement>("img");
+		) || content?.querySelector<HTMLImageElement>("img:not([data-no-gallery])");
 	const image =
 		firstImage?.dataset.originalSrc ||
 		firstImage?.currentSrc ||

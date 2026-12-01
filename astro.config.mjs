@@ -40,14 +40,15 @@ import {
 } from "./src/config";
 import I18nKey from "./src/i18n/i18nKey";
 import { i18n } from "./src/i18n/translation";
+import { BilibiliCardComponent } from "./src/plugins/rehype-component-bilibili-card.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { rehypeDiagramPanZoom } from "./src/plugins/rehype-diagram-panzoom.mjs";
+import rehypeDynamicImageSource from "./src/plugins/rehype-dynamic-image-source.mjs";
 import rehypeEmailProtection from "./src/plugins/rehype-email-protection.mjs";
 import rehypeExternalLinks from "./src/plugins/rehype-external-links.mjs";
-import rehypeMediaRouting from "./src/plugins/rehype-media-routing.mjs";
 import rehypeFigure from "./src/plugins/rehype-figure.mjs";
-import rehypeDynamicImageSource from "./src/plugins/rehype-dynamic-image-source.mjs";
 import rehypeImageReferrerPolicy from "./src/plugins/rehype-image-referrerpolicy.mjs";
+import rehypeMediaRouting from "./src/plugins/rehype-media-routing.mjs";
 import { rehypeMermaid } from "./src/plugins/rehype-mermaid.mjs";
 import { rehypePlantuml } from "./src/plugins/rehype-plantuml.mjs";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
@@ -328,6 +329,7 @@ export default defineConfig({
 					rehypeComponents,
 					{
 						components: {
+							bilibili: BilibiliCardComponent,
 							github: GithubCardComponent,
 						},
 					},

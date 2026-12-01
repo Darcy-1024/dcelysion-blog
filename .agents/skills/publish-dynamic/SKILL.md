@@ -26,6 +26,7 @@ published: YYYY-MM-DD HH:mm:ss
 ```
 
 - 图片使用 `![简短描述](./images/semantic-name.avif)`。有附件时阅读 [图片处理与验证](references/images.md)；纯文字任务不加载图片流程。
+- B 站视频使用单行指令 `::bilibili{bvid="BV..." title="视频标题" author="UP主" cover="https://..." duration="时长" badge="角标" desc="简介" views="播放量" danmaku="弹幕数"}`（仅 `bvid`/`url` 与 `title` 必填，其余按需填写）：动态列表页渲染为视频链接卡片，动态详情页自动渲染为内嵌 B 站播放器。
 
 ## 完成标准
 

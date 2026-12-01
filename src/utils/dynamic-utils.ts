@@ -16,8 +16,24 @@ export const dynamicSlug = (id: string): string =>
 export const dynamicAnchor = (id: string): string =>
 	`dynamic-${id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
+const bilibiliDirectivePattern = /::bilibili\{([^}]*)\}/g;
+
+const extractDirectiveSearchTerms = (body: string): string => {
+	const terms: string[] = [];
+	for (const match of body.matchAll(bilibiliDirectivePattern)) {
+		const attrs = match[1] || "";
+		for (const attr of attrs.matchAll(
+			/\b(?:title|author|bvid|desc)=["']([^"']+)["']/g,
+		)) {
+			if (attr[1]) terms.push(attr[1]);
+		}
+	}
+	return terms.join(" ");
+};
+
 export const dynamicPlainText = (entry: CollectionEntry<"dynamic">): string =>
 	(entry.body || "")
+		.replace(bilibiliDirectivePattern, " ")
 		.replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
 		.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
 		.replace(/<[^>]+>/g, " ")
@@ -26,7 +42,11 @@ export const dynamicPlainText = (entry: CollectionEntry<"dynamic">): string =>
 		.trim();
 
 export const dynamicSearchText = (entry: CollectionEntry<"dynamic">): string =>
-	[dynamicPlainText(entry), entry.data.location]
+	[
+		dynamicPlainText(entry),
+		extractDirectiveSearchTerms(entry.body || ""),
+		entry.data.location,
+	]
 		.filter(Boolean)
 		.join(" ")
 		.toLocaleLowerCase();

@@ -37,9 +37,31 @@ async function share() {
 	).href;
 	const root = document.getElementById(entryId);
 	const content = root?.querySelector<HTMLElement>("[data-dynamic-content]");
-	description = (content?.innerText || "").trim().slice(0, 2000);
+	const cloned = content?.cloneNode(true) as HTMLElement | undefined;
+	cloned
+		?.querySelectorAll(
+			"script,style,img,[data-bilibili-card],[data-tq-copy-ignore],[data-tq-engine-break]:not([data-tq-engine-break='MandatoryBreak'])",
+		)
+		.forEach((node) => {
+			node.remove();
+		});
+	cloned?.querySelectorAll("[data-tq-src]").forEach((node) => {
+		if (node.hasAttribute("data-tq-hard-break")) {
+			node.remove();
+		} else {
+			node.replaceWith(
+				document.createTextNode(node.getAttribute("data-tq-src") ?? ""),
+			);
+		}
+	});
+	cloned?.querySelectorAll("br,p,div,li,blockquote").forEach((node) => {
+		node.append("\n");
+	});
+	description = (cloned?.textContent || content?.textContent || "")
+		.trim()
+		.slice(0, 2000);
 	const cover = root?.querySelector<HTMLImageElement>(
-		"[data-gallery-grid] img, [data-dynamic-content] img",
+		"[data-gallery-grid] img, [data-dynamic-content] img:not([data-no-gallery])",
 	);
 	image = cover?.dataset.originalSrc || cover?.currentSrc || cover?.src || null;
 	const authorImage = root?.querySelector<HTMLImageElement>(".page-avatar img");

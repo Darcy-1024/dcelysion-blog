@@ -2,6 +2,7 @@
 import { Icon } from "astro-icon/components";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import LikeButton from "@/components/common/LikeButton.astro";
+import ArticleTypography from "@/components/features/ArticleTypography.astro";
 import DynamicGallery from "@/components/pages/dynamic/DynamicGallery.astro";
 import DynamicInlineComments from "@/components/pages/dynamic/DynamicInlineComments.astro";
 import { dynamicConfig, profileConfig } from "@/config";
@@ -118,7 +119,12 @@ const commentSrc =
 			</span>
 		</header>
 
-		<div id={contentId} class="page-content custom-md" data-dynamic-content>
+		<ArticleTypography
+			id={contentId}
+			class="page-content custom-md"
+			pagefindBody={false}
+			dynamicContent
+		>
 			{entry && <Fragment set:html={entry.html} />}
 			{entry?.images.map((image, index) => (
 				<img
@@ -134,7 +140,7 @@ const commentSrc =
 					data-original-src={image.src}
 				/>
 			))}
-		</div>
+		</ArticleTypography>
 		<DynamicGallery sourceId={gallerySourceId} />
 		<div class="dynamic-actions">
 			<LikeButton path={likePath} />

@@ -61,6 +61,9 @@ function updateCountBadge() {
 function getPlainText(html: string): string {
 	const div = document.createElement("div");
 	div.innerHTML = html;
+	div.querySelectorAll("[data-bilibili-card]").forEach((node) => {
+		node.remove();
+	});
 	return div.textContent?.trim() || "";
 }
 

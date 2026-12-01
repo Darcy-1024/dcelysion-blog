@@ -1,11 +1,26 @@
 ---
 interface Props {
+	id?: string;
 	class: string;
+	pagefindBody?: boolean;
+	dynamicContent?: boolean;
 }
+
+const {
+	id,
+	class: className,
+	pagefindBody = true,
+	dynamicContent = false,
+} = Astro.props;
 ---
 
 <article-typography>
-	<tiqian-prose data-pagefind-body class={Astro.props.class}>
+	<tiqian-prose
+		id={id}
+		data-pagefind-body={pagefindBody ? "" : undefined}
+		data-dynamic-content={dynamicContent ? "" : undefined}
+		class={className}
+	>
 		<slot />
 	</tiqian-prose>
 </article-typography>
