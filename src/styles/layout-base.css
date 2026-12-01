@@ -45,7 +45,7 @@ body:has(#swup-container:not([data-page-kind="post"])) #top-row[data-full-width=
 
   #main-grid #left-sidebar,
   #main-grid #right-sidebar {
-    grid-row: 1 / 3;
+    grid-row: 1;
     max-width: var(--main-grid-sidebar-width, 17.5rem);
   }
 
@@ -67,7 +67,7 @@ body:has(#swup-container:not([data-page-kind="post"])) #top-row[data-full-width=
   }
 
   #main-grid > .footer {
-    grid-column-start: var(--main-grid-footer-column-md, 1);
+    grid-column: 1 / -1;
   }
 }
 
@@ -97,7 +97,7 @@ body:has(#swup-container:not([data-page-kind="post"])) #top-row[data-full-width=
   }
 
   #main-grid > .footer {
-    grid-column-start: var(--main-grid-footer-column-xl, 1);
+    grid-column: 1 / -1;
   }
 }
 
