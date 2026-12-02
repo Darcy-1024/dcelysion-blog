@@ -94,8 +94,13 @@ const hiddenTags = tagList.slice(bottomTags.length);
 const hiddenTagCount = hiddenTags.length;
 
 const password = entry.data.encrypted;
-const frontmatter = password ? undefined : (await render(entry)).remarkPluginFrontmatter;
-const descriptionText = getPublicPostDescription(entry.data, frontmatter?.excerpt);
+const frontmatter = password
+	? undefined
+	: (await render(entry)).remarkPluginFrontmatter;
+const descriptionText = getPublicPostDescription(
+	entry.data,
+	frontmatter?.excerpt,
+);
 const words = frontmatter?.words;
 const minutes = frontmatter?.minutes;
 ---

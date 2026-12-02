@@ -64,9 +64,10 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 const { encrypted } = entry.data;
-const publicStatsPath = !encrypted && !entry.data.draft
-	? `/posts/${removeFileExtension(entry.id)}/`
-	: undefined;
+const publicStatsPath =
+	!encrypted && !entry.data.draft
+		? `/posts/${removeFileExtension(entry.id)}/`
+		: undefined;
 const description = encrypted
 	? i18n(I18nKey.passwordProtectedDesc)
 	: getPublicPostDescription(entry.data, entry.data.title);

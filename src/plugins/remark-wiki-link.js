@@ -381,7 +381,8 @@ function createWikiLinkCard(parsed, context) {
 			: resolvedPath);
 	const encrypted =
 		meta.data.encrypted === true ||
-		(typeof meta.data.password === "string" && meta.data.password.trim().length > 0);
+		(typeof meta.data.password === "string" &&
+			meta.data.password.trim().length > 0);
 	const description =
 		!encrypted && typeof meta.data.description === "string"
 			? meta.data.description.trim()

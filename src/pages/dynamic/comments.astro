@@ -1,5 +1,4 @@
 ---
-import { isRouteEnabled } from "@/config/pageRegistry";
 import Comment from "@/components/comment/index.astro";
 import FontSetup from "@/components/features/FontSetup.astro";
 import {
@@ -8,14 +7,17 @@ import {
 	dynamicConfig,
 	siteConfig,
 } from "@/config";
+import { isRouteEnabled } from "@/config/pageRegistry";
 import "@/styles/main.css";
 import "@/styles/tokens.css";
 import "@/styles/pages/dynamic-comments.css";
 
-if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages, {
-	showComment: dynamicConfig.showComment,
-	type: commentConfig.type,
-})) {
+if (
+	!isRouteEnabled(Astro.url.pathname, siteConfig.pages, {
+		showComment: dynamicConfig.showComment,
+		type: commentConfig.type,
+	})
+) {
 	return Astro.redirect("/404/");
 }
 ---

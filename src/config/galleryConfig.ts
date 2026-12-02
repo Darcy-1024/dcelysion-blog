@@ -1,6 +1,6 @@
 import type { GalleryConfig } from "@/types/galleryConfig";
-import { galleryFromManifest } from "./manifest-adapters";
 import { mergeConfig } from "./contracts/merge";
+import { galleryFromManifest } from "./manifest-adapters";
 import galleryManifest from "./manifests/gallery.json";
 
 const galleryAssetBaseUrl = "https://gallery.dcelysion.cn";
@@ -20,5 +20,7 @@ const defaults: GalleryConfig = {
 	columnWidth: 240,
 };
 
-
-export const galleryConfig: GalleryConfig = mergeConfig(defaults, galleryFromManifest(galleryManifest));
+export const galleryConfig: GalleryConfig = mergeConfig(
+	defaults,
+	galleryFromManifest(galleryManifest),
+);

@@ -1,9 +1,9 @@
 import type { SiteConfig } from "@/types/siteConfig";
 import { resolvePageToggles } from "../utils/page-toggle-utils";
 import { resolveSiteLang } from "../utils/site-config-utils";
+import { mergeConfig } from "./contracts/merge";
 import { externalSources } from "./externalSources";
 import { siteSettings } from "./manifest-adapters";
-import { mergeConfig } from "./contracts/merge";
 import { resolvePageFlags } from "./pageRegistry";
 
 const defaults: SiteConfig = {
@@ -264,7 +264,6 @@ const defaults: SiteConfig = {
 	// 默认页面开关由 pageRegistry 定义
 	pages: resolvePageFlags({}),
 };
-
 
 const configured = mergeConfig(defaults, siteSettings);
 export const siteConfig: SiteConfig = {

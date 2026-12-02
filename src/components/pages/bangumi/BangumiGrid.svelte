@@ -13,7 +13,8 @@ interface Props {
 	nsfw: NsfwMode;
 }
 
-const { tabs, initialActiveTab, bangumiData, subjectBaseUrl, nsfw }: Props = $props();
+const { tabs, initialActiveTab, bangumiData, subjectBaseUrl, nsfw }: Props =
+	$props();
 let activeTab = $state("");
 let currentTab = $derived(activeTab || initialActiveTab);
 

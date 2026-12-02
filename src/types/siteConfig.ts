@@ -1,3 +1,4 @@
+import type { ExternalSources } from "../config/externalSources";
 import type { PageFlags } from "../config/pageRegistry";
 import type {
 	DARK_MODE,
@@ -9,7 +10,6 @@ import type {
 	WALLPAPER_OVERLAY,
 } from "../constants/constants";
 import type { ImmersiveReadingConfig } from "./immersiveReadingConfig";
-import type { ExternalSources } from "../config/externalSources";
 
 export type LIGHT_DARK_MODE =
 	| typeof LIGHT_MODE

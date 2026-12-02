@@ -1,17 +1,18 @@
 ---
-import { isRouteEnabled } from "@/config/pageRegistry";
 import { Icon } from "astro-icon/components";
 import BangumiGrid from "@/components/pages/bangumi/BangumiGrid.svelte";
 import { siteConfig } from "@/config";
+import { isRouteEnabled } from "@/config/pageRegistry";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import "@/styles/pages/media-grid.css";
-import { externalAccount, externalSources } from "@/config/externalSources";
-import { readExternalSnapshot } from "@/utils/external-snapshots";
-import { formatDateI18n } from "@/utils/date-utils";
 import type { BangumiCategory } from "@/config/externalSources";
+import { externalAccount, externalSources } from "@/config/externalSources";
+import { formatDateI18n } from "@/utils/date-utils";
+import { readExternalSnapshot } from "@/utils/external-snapshots";
+
 if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
@@ -29,14 +30,18 @@ const categories = {
 	real: i18n(I18nKey.bangumiCategoryReal),
 };
 const bangumiData = snapshot?.data ?? {};
-const orderedCategories = new Set([...bangumiConfig.categoryOrder, ...Object.keys(categories) as BangumiCategory[]]);
+const orderedCategories = new Set([
+	...bangumiConfig.categoryOrder,
+	...(Object.keys(categories) as BangumiCategory[]),
+]);
 const tabs = [...orderedCategories].flatMap((id) => {
 	const items = bangumiData[id];
-	return bangumiConfig.categories[id] && items ? [{ id, name: categories[id], count: items.length }] : [];
+	return bangumiConfig.categories[id] && items
+		? [{ id, name: categories[id], count: items.length }]
+		: [];
 });
 const activeTab = tabs[0]?.id || "anime";
 const fetchFailed = isConfigured && !snapshot;
-
 ---
 
 <MainGridLayout title={i18n(I18nKey.bangumi)} description={i18n(I18nKey.bangumiSubtitle)}>

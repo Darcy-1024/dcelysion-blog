@@ -1,6 +1,6 @@
-import distribution from "../config/manifests/media-distribution.json";
 import { mediaDistributionSchema } from "../config/contracts/manifests";
 import { manifestMediaPolicy } from "../config/manifest-adapters";
+import distribution from "../config/manifests/media-distribution.json";
 import {
 	defaultMediaPolicy,
 	parsePublicMediaManifest,

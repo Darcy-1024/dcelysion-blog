@@ -1,17 +1,18 @@
 ---
-import { isRouteEnabled } from "@/config/pageRegistry";
 import { Icon } from "astro-icon/components";
 import VndbGrid from "@/components/pages/vndb/VndbGrid.svelte";
 import { siteConfig } from "@/config";
+import { isRouteEnabled } from "@/config/pageRegistry";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import "@/styles/pages/media-grid.css";
 import { externalAccount, externalSources } from "@/config/externalSources";
-import { readExternalSnapshot } from "@/utils/external-snapshots";
 import { formatDateI18n } from "@/utils/date-utils";
+import { readExternalSnapshot } from "@/utils/external-snapshots";
 import { buildVndbTabs } from "@/utils/vndb-utils";
+
 if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
@@ -26,7 +27,6 @@ const vndbData = { all: items };
 const tabs = items.length ? buildVndbTabs(items) : [];
 const activeTab = tabs[0]?.id || "all";
 const fetchFailed = isConfigured && !snapshot;
-
 ---
 
 <MainGridLayout title={i18n(I18nKey.vndb)} description={i18n(I18nKey.vndbSubtitle)}>

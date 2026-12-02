@@ -1,23 +1,36 @@
 import type { GalleryConfig } from "../types/galleryConfig";
 import type { MusicPlayerConfig } from "../types/musicConfig";
 import type { SiteConfig } from "../types/siteConfig";
-import { galleryManifestSchema, musicManifestSchema, settingsManifestSchema, type SettingsManifest } from "./contracts/manifests";
+import {
+	galleryManifestSchema,
+	musicManifestSchema,
+	type SettingsManifest,
+	settingsManifestSchema,
+} from "./contracts/manifests";
 import settings from "./manifests/settings.json";
 
-export function musicFromManifest(data: unknown): Pick<MusicPlayerConfig, "local"> {
+export function musicFromManifest(
+	data: unknown,
+): Pick<MusicPlayerConfig, "local"> {
 	const { tracks } = musicManifestSchema.parse(data);
 	return { local: { playlist: tracks.map(({ id: _id, ...track }) => track) } };
 }
 
-export function galleryFromManifest(data: unknown): Pick<GalleryConfig, "albums"> {
+export function galleryFromManifest(
+	data: unknown,
+): Pick<GalleryConfig, "albums"> {
 	return { albums: galleryManifestSchema.parse(data).albums };
 }
 
 const { title, subtitle, description, keywords, navbarTitle, mediaRouting } =
 	settingsManifestSchema.parse(settings);
 
-export const siteSettings: Pick<SiteConfig, "title" | "subtitle" | "description" | "keywords"> & {
+export const siteSettings: Pick<
+	SiteConfig,
+	"title" | "subtitle" | "description" | "keywords"
+> & {
 	navbar: Pick<SiteConfig["navbar"], "title">;
 } = { title, subtitle, description, keywords, navbar: { title: navbarTitle } };
 
-export const manifestMediaPolicy: SettingsManifest["mediaRouting"] = mediaRouting;
+export const manifestMediaPolicy: SettingsManifest["mediaRouting"] =
+	mediaRouting;

@@ -1,7 +1,13 @@
-import { mediaDistributionSchema, mediaPolicySchema, type MediaDistributionManifest } from "../config/contracts/manifests";
+import {
+	type MediaDistributionManifest,
+	mediaDistributionSchema,
+	mediaPolicySchema,
+} from "../config/contracts/manifests";
 
 export type MediaSource = "r2" | "tencent";
-export type MediaPolicy = NonNullable<import("../config/contracts/manifests").SettingsManifest["mediaRouting"]>;
+export type MediaPolicy = NonNullable<
+	import("../config/contracts/manifests").SettingsManifest["mediaRouting"]
+>;
 export const defaultMediaPolicy: MediaPolicy = {
 	enabled: false,
 	mode: "auto",

@@ -1,8 +1,17 @@
+import {
+	type ExternalSnapshot,
+	parseExternalSnapshot,
+} from "../config/contracts/external-snapshot";
+import {
+	type ExternalSource,
+	externalAccount,
+} from "../config/externalSources";
 
-import { parseExternalSnapshot, type ExternalSnapshot } from "../config/contracts/external-snapshot";
-import { externalAccount, type ExternalSource } from "../config/externalSources";
-
-const files = import.meta.glob<string>("/src/data/external/*.json", { query: "?raw", import: "default", eager: true });
+const files = import.meta.glob<string>("/src/data/external/*.json", {
+	query: "?raw",
+	import: "default",
+	eager: true,
+});
 
 export function readExternalSnapshot<S extends ExternalSource>(
 	source: S,

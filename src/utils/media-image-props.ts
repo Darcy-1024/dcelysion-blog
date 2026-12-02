@@ -1,6 +1,6 @@
-import distribution from "../config/manifests/media-distribution.json";
 import { mediaDistributionSchema } from "../config/contracts/manifests";
 import { manifestMediaPolicy } from "../config/manifest-adapters";
+import distribution from "../config/manifests/media-distribution.json";
 import { defaultMediaPolicy } from "./media-contract";
 
 const manifest = mediaDistributionSchema.parse(distribution);
@@ -21,8 +21,8 @@ export function mediaImageProps(
 		/^https:\/\/(admin-media|gallery|wallpapers|music)\.dcelysion\.cn\//.test(
 			url,
 		) ||
-		manifest.entries.some(
-			(entry) => Object.values(entry.sources).includes(url),
+		manifest.entries.some((entry) =>
+			Object.values(entry.sources).includes(url),
 		);
 	if (
 		!lazy ||

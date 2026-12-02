@@ -1,6 +1,6 @@
 import type { MusicPlayerConfig } from "../types/musicConfig";
-import { musicFromManifest } from "./manifest-adapters";
 import { mergeConfig } from "./contracts/merge";
+import { musicFromManifest } from "./manifest-adapters";
 import musicManifest from "./manifests/music.json";
 
 // 音乐播放器配置
@@ -56,5 +56,7 @@ const defaults: MusicPlayerConfig = {
 	},
 };
 
-
-export const musicPlayerConfig: MusicPlayerConfig = mergeConfig(defaults, musicFromManifest(musicManifest));
+export const musicPlayerConfig: MusicPlayerConfig = mergeConfig(
+	defaults,
+	musicFromManifest(musicManifest),
+);

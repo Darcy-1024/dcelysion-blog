@@ -1,17 +1,18 @@
 ---
-import { isRouteEnabled } from "@/config/pageRegistry";
 import { Icon } from "astro-icon/components";
 import MalGrid from "@/components/pages/mal/MalGrid.svelte";
 import { siteConfig } from "@/config";
+import { isRouteEnabled } from "@/config/pageRegistry";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import "@/styles/pages/media-grid.css";
 import { externalAccount, externalSources } from "@/config/externalSources";
-import { readExternalSnapshot } from "@/utils/external-snapshots";
 import { formatDateI18n } from "@/utils/date-utils";
+import { readExternalSnapshot } from "@/utils/external-snapshots";
 import type { MalCategory } from "@/utils/mal-utils";
+
 if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
@@ -26,16 +27,18 @@ const categories: MalCategory[] = [];
 if (snapshot) {
 	for (const id of ["anime", "manga"] as const) {
 		const items = snapshot.data[id];
-		if (items.length) categories.push({
-			id,
-			name: i18n(id === "anime" ? I18nKey.malCategoryAnime : I18nKey.malCategoryManga),
-			count: items.length,
-			items,
-		});
+		if (items.length)
+			categories.push({
+				id,
+				name: i18n(
+					id === "anime" ? I18nKey.malCategoryAnime : I18nKey.malCategoryManga,
+				),
+				count: items.length,
+				items,
+			});
 	}
 }
 const activeCategory = categories[0]?.id || "anime";
-
 ---
 
 <MainGridLayout title={i18n(I18nKey.mal)} description={i18n(I18nKey.malSubtitle)}>

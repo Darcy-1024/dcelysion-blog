@@ -1,11 +1,19 @@
-
 import { z } from "astro/zod";
 import type { GalleryAlbum, GalleryPhoto } from "../../types/galleryConfig";
 
 type Extensions = Record<string, unknown>;
-type TrackFields = { id: string; name: string; artist: string; url: string; cover?: string; lrc?: string };
+type TrackFields = {
+	id: string;
+	name: string;
+	artist: string;
+	url: string;
+	cover?: string;
+	lrc?: string;
+};
 type PhotoFields = GalleryPhoto & Extensions;
-type AlbumFields = Omit<GalleryAlbum, "photos"> & { photos?: PhotoFields[] } & Extensions;
+type AlbumFields = Omit<GalleryAlbum, "photos"> & {
+	photos?: PhotoFields[];
+} & Extensions;
 type MediaPolicyFields = {
 	enabled: boolean;
 	mode: "auto" | "r2" | "tencent";
@@ -43,22 +51,31 @@ type DistributionFields = {
 };
 
 const version = z.literal(1, { error: "清单版本不支持" });
-const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/u, "记录 ID 无效或重复");
+const id = z
+	.string()
+	.regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/u, "记录 ID 无效或重复");
 const hash = /^[a-f0-9]{64}$/u;
 const text = (max = 2000, error = "文字格式无效") =>
-	z.string({ error }).max(max, error).refine(
-		(s) => !/[\x00-\x08\x0b\x0c\x0e-\x1f]/u.test(s),
-		error,
-	);
+	z
+		.string({ error })
+		.max(max, error)
+		.refine((s) => !/[^\t\n\r\u0020-\u{10ffff}]/u.test(s), error);
 
 export function validAsset(value: unknown): value is string {
 	if (
-		typeof value !== "string" || !value || value.length > 2048 ||
-		/[\s"'<>\\]/u.test(value) || value.includes("%00")
-	) return false;
+		typeof value !== "string" ||
+		!value ||
+		value.length > 2048 ||
+		/[\s"'<>\\]/u.test(value) ||
+		value.includes("%00")
+	)
+		return false;
 	if (value.startsWith("/"))
-		return !value.startsWith("//") && !value.startsWith("/api/") &&
-			!value.split(/[/?#]/u).some((s) => s === ".." || s === ".");
+		return (
+			!value.startsWith("//") &&
+			!value.startsWith("/api/") &&
+			!value.split(/[/?#]/u).some((s) => s === ".." || s === ".")
+		);
 	try {
 		const parsed = new URL(value);
 		return parsed.protocol === "https:" && !parsed.username && !parsed.password;
@@ -69,36 +86,63 @@ export function validAsset(value: unknown): value is string {
 
 const asset = (error: string) => z.string({ error }).refine(validAsset, error);
 const optionalAsset = (error: string) =>
-	z.string({ error }).refine((s) => s === "" || validAsset(s), error).optional();
+	z
+		.string({ error })
+		.refine((s) => s === "" || validAsset(s), error)
+		.optional();
 const records = <S extends z.ZodType<{ id: string }>>(row: S, max: number) =>
-	z.array(row, { error: "列表格式无效" }).max(max, "列表格式无效")
-		.refine((rows) => new Set(rows.map(({ id }) => id)).size === rows.length, "记录 ID 无效或重复");
-const labels = (error: string) => z.array(z.string({ error }).max(100, error), { error }).max(50, error);
+	z
+		.array(row, { error: "列表格式无效" })
+		.max(max, "列表格式无效")
+		.refine(
+			(rows) => new Set(rows.map(({ id }) => id)).size === rows.length,
+			"记录 ID 无效或重复",
+		);
+const labels = (error: string) =>
+	z.array(z.string({ error }).max(100, error), { error }).max(50, error);
 
 const track = z.looseObject({
-	id, name: text(300), artist: text(300),
+	id,
+	name: text(300),
+	artist: text(300),
 	url: asset("音频 URL 无效"),
 	cover: optionalAsset("封面 URL 无效"),
-	lrc: text(262144).refine(
-		(s) => s === "" || s.startsWith("[") || validAsset(s),
-		"歌词需要 LRC 内容或有效地址",
-	).optional(),
+	lrc: text(262144)
+		.refine(
+			(s) => s === "" || s.startsWith("[") || validAsset(s),
+			"歌词需要 LRC 内容或有效地址",
+		)
+		.optional(),
 });
-const dimension = z.int({ error: "图片尺寸无效" }).min(1, "图片尺寸无效").max(24000000, "图片尺寸无效").optional();
+const dimension = z
+	.int({ error: "图片尺寸无效" })
+	.min(1, "图片尺寸无效")
+	.max(24000000, "图片尺寸无效")
+	.optional();
 const photo = z.looseObject({
 	id,
 	original: asset("图片地址无效"),
 	preview: optionalAsset("图片地址无效"),
 	width: dimension,
 	height: dimension,
-	sha256: z.string({ error: "图片 hash 无效" }).regex(hash, "图片 hash 无效").optional(),
+	sha256: z
+		.string({ error: "图片 hash 无效" })
+		.regex(hash, "图片 hash 无效")
+		.optional(),
 	objectKey: text(300).optional(),
 });
 const album = z.looseObject({
-	id, name: text(300), description: text().optional(), location: text().optional(),
-	date: z.string({ error: "相册日期无效" }).refine(
-		(s) => s === "" || z.iso.date().safeParse(s).success, "相册日期无效",
-	).optional(),
+	id,
+	name: text(300),
+	description: text().optional(),
+	location: text().optional(),
+	date: z
+		.string({ error: "相册日期无效" })
+		.refine(
+			(s) => s === "" || z.iso.date().safeParse(s).success,
+			"相册日期无效",
+		)
+		.optional(),
 	tags: labels("标签格式无效").optional(),
 	cover: optionalAsset("相册封面地址无效"),
 	photos: records(photo, 5000).optional(),
@@ -106,10 +150,12 @@ const album = z.looseObject({
 	passwordHint: z.string().optional(),
 });
 
-export const musicManifestSchema: z.ZodType<{ version: 1; tracks: (TrackFields & Extensions)[] } & Extensions> =
-	z.looseObject({ version, tracks: records(track, 500) });
-export const galleryManifestSchema: z.ZodType<{ version: 1; albums: AlbumFields[] } & Extensions> =
-	z.looseObject({ version, albums: records(album, 100) });
+export const musicManifestSchema: z.ZodType<
+	{ version: 1; tracks: (TrackFields & Extensions)[] } & Extensions
+> = z.looseObject({ version, tracks: records(track, 500) });
+export const galleryManifestSchema: z.ZodType<
+	{ version: 1; albums: AlbumFields[] } & Extensions
+> = z.looseObject({ version, albums: records(album, 100) });
 
 const mediaSource = z.enum(["r2", "tencent"]);
 export const mediaPolicySchema: z.ZodType<MediaPolicyFields> = z.strictObject({
@@ -120,34 +166,58 @@ export const mediaPolicySchema: z.ZodType<MediaPolicyFields> = z.strictObject({
 	probeBytes: z.int().min(4096).max(65536),
 	minimumAdvantage: z.number().min(0.1).max(0.5),
 });
-export const settingsManifestSchema: z.ZodType<SettingsFields & Extensions> = z.looseObject({
-	version, title: text(), subtitle: text(), description: text(),
-	keywords: labels("关键词格式无效"), navbarTitle: text(),
-	mediaRouting: z.unknown().optional().transform((value, ctx) => {
-		if (value === undefined) return undefined;
-		const result = mediaPolicySchema.safeParse(value);
-		if (result.success) return result.data;
-		ctx.addIssue({ code: "custom", message: "媒体选路策略无效" });
-		return z.NEVER;
-	}),
-});
+export const settingsManifestSchema: z.ZodType<SettingsFields & Extensions> =
+	z.looseObject({
+		version,
+		title: text(),
+		subtitle: text(),
+		description: text(),
+		keywords: labels("关键词格式无效"),
+		navbarTitle: text(),
+		mediaRouting: z
+			.unknown()
+			.optional()
+			.transform((value, ctx) => {
+				if (value === undefined) return undefined;
+				const result = mediaPolicySchema.safeParse(value);
+				if (result.success) return result.data;
+				ctx.addIssue({ code: "custom", message: "媒体选路策略无效" });
+				return z.NEVER;
+			}),
+	});
 
 const variant = z.enum(["original", "preview"]);
-export const publicMediaEntrySchema: z.ZodType<MediaEntryFields> = z.strictObject({
-	id: z.string().max(128),
-	variant,
-	key: z.string().max(1024),
-	sha256: z.string().regex(hash),
-	size: z.int().positive(),
-	mime: z.string().max(128).regex(/^(?:(?:image|audio|video)\/|text\/plain$)/),
-	defaultUrl: z.string(),
-	sources: z.strictObject({ r2: z.string().min(1), tencent: z.string().min(1) }),
-	aliases: z.array(z.object({
-		url: z.string().max(2048).regex(/^\/[A-Za-z0-9_./%-]+$/u)
-			.refine((url) => !url.startsWith("//") && !url.includes("..")),
-		revision: z.string().regex(/^[a-f0-9]{40}$/u),
-	})).max(100).optional(),
-}).refine((entry) => Object.values(entry.sources).includes(entry.defaultUrl));
+export const publicMediaEntrySchema: z.ZodType<MediaEntryFields> = z
+	.strictObject({
+		id: z.string().max(128),
+		variant,
+		key: z.string().max(1024),
+		sha256: z.string().regex(hash),
+		size: z.int().positive(),
+		mime: z
+			.string()
+			.max(128)
+			.regex(/^(?:(?:image|audio|video)\/|text\/plain$)/),
+		defaultUrl: z.string(),
+		sources: z.strictObject({
+			r2: z.string().min(1),
+			tencent: z.string().min(1),
+		}),
+		aliases: z
+			.array(
+				z.object({
+					url: z
+						.string()
+						.max(2048)
+						.regex(/^\/[A-Za-z0-9_./%-]+$/u)
+						.refine((url) => !url.startsWith("//") && !url.includes("..")),
+					revision: z.string().regex(/^[a-f0-9]{40}$/u),
+				}),
+			)
+			.max(100)
+			.optional(),
+	})
+	.refine((entry) => Object.values(entry.sources).includes(entry.defaultUrl));
 
 export const mediaDistributionSchema: z.ZodType<DistributionFields> = z.object({
 	version,
