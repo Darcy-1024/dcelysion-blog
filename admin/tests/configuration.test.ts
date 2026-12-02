@@ -9,7 +9,7 @@ import { Readable } from "node:stream";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
-import { playlistFromManifest } from "../../src/config/manifest-adapters.js";
+import { musicFromManifest } from "../../src/config/manifest-adapters.js";
 import { CandidateExecutor } from "../server/candidate.js";
 import { configurationMedia } from "../server/configuration.js";
 import { command } from "../server/executor.js";
@@ -91,7 +91,7 @@ test("trusted migration preserves playlist, album scan/urls/preview and supporte
 			["track-1", "track-2"],
 		);
 		assert.deepEqual(
-			playlistFromManifest({ tracks: music.tracks! }),
+			musicFromManifest(music).local?.playlist,
 			legacyMusic.local?.playlist,
 		);
 		assert.deepEqual(
@@ -116,9 +116,9 @@ test("trusted migration preserves playlist, album scan/urls/preview and supporte
 			`
 import { readFileSync } from "node:fs";
 import { galleryConfig as legacy } from "../src/config/galleryConfig.ts";
-import { albumsFromManifest } from ${JSON.stringify(pathToFileURL(resolve(project, "src/config/manifest-adapters.ts")).href)};
+import { galleryFromManifest } from ${JSON.stringify(pathToFileURL(resolve(project, "src/config/manifest-adapters.ts")).href)};
 import { scanAlbumPhotos, getAlbumCover, getGalleryPreviewAsset } from ${JSON.stringify(pathToFileURL(resolve(project, "src/utils/gallery-utils.ts")).href)};
-const migrated = { ...legacy, albums: albumsFromManifest(JSON.parse(readFileSync("src/config/manifests/gallery.json", "utf8"))) };
+const migrated = { ...legacy, ...galleryFromManifest(JSON.parse(readFileSync("src/config/manifests/gallery.json", "utf8"))) };
 const before = scanAlbumPhotos("fixture-album", legacy);
 const after = scanAlbumPhotos("fixture-album", migrated);
 const explicitEmpty = { ...migrated, albums: [{ ...migrated.albums[0], photos: [] }] };
@@ -342,7 +342,7 @@ test("configuration revisions, role validation, fixed candidates and historical 
 			const data = parseConfiguration(kind, candidate);
 			if (kind === "music")
 				assert.equal(
-					playlistFromManifest({ tracks: data.tracks! })![1].name,
+					musicFromManifest(data).local?.playlist?.[1]?.name,
 					"改名，标点！🙂",
 				);
 			assert.deepEqual(

@@ -51,7 +51,7 @@ class Images(HTMLParser):
                 url = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN, candidate.strip().split()[0]))
                 if url.scheme != 'https' or url.hostname != 'blog.dcelysion.cn' or url.query or url.fragment:
                     continue
-                if not EXT.search(url.path) or url.path.startswith(('/vndb-covers/', '/pio/')):
+                if not EXT.search(url.path) or url.path.startswith(('/vndb-covers/', '/images/external/', '/pio/')):
                     continue
                 assert not '..' in url.path and not url.path.startswith('//')
                 self.urls.add(url.path)
@@ -87,7 +87,7 @@ def main():
         assert len(inventory['objects']) <= 5000
         for obj in inventory['objects']:
             alias = '/' + obj['key']
-            assert EXT.search(alias) and not alias.startswith(('/vndb-covers/', '/pio/')) and '..' not in alias
+            assert EXT.search(alias) and not alias.startswith(('/vndb-covers/', '/images/external/', '/pio/')) and '..' not in alias
             expected[alias] = obj
             parser.urls.add(alias)
     except urllib.error.HTTPError as error:

@@ -1,9 +1,10 @@
 import type { MusicPlayerConfig } from "../types/musicConfig";
-import { playlistFromManifest } from "./manifest-adapters";
+import { musicFromManifest } from "./manifest-adapters";
+import { mergeConfig } from "./contracts/merge";
 import musicManifest from "./manifests/music.json";
 
 // 音乐播放器配置
-export const musicPlayerConfig: MusicPlayerConfig = {
+const defaults: MusicPlayerConfig = {
 	// 是否在导航栏显示音乐播放器入口
 	showInNavbar: true,
 
@@ -51,6 +52,9 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	// 2. 或者直接填入歌词字符串内容
 	// lrc: "[00:00.00]歌词内容...",
 	local: {
-		playlist: playlistFromManifest(musicManifest),
+		playlist: [],
 	},
 };
+
+
+export const musicPlayerConfig: MusicPlayerConfig = mergeConfig(defaults, musicFromManifest(musicManifest));

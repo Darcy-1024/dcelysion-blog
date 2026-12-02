@@ -1,292 +1,50 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import GridSkeleton from "@/components/common/GridSkeleton.svelte";
 import TabNav from "@/components/common/TabNav.svelte";
-import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
-import { filterNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
 import BangumiSection from "./BangumiSection.svelte";
 
 interface Props {
-	// 静态模式：直接传入数据
-	tabs?: Array<{ id: string; name: string; count: number }>;
-	initialActiveTab?: string;
-	bangumiData?: Record<string, UserSubjectCollection[]>;
-	subjectBaseUrl?: string;
-	// 动态模式：传入获取配置
-	fetchConfig?: {
-		username: string;
-		apiUrl: string;
-		categories: Record<string, boolean>;
-		categoryOrder: string[];
-		pagination: { limit: number; delay: number; maxTotal: number };
-		nsfw?: NsfwMode;
-	};
-	nsfw?: NsfwMode; // NSFW 处理："off" | "blur" | "hide"
+	tabs: Array<{ id: string; name: string; count: number }>;
+	initialActiveTab: string;
+	bangumiData: Partial<Record<string, UserSubjectCollection[]>>;
+	subjectBaseUrl: string;
+	nsfw: NsfwMode;
 }
 
-const {
-	tabs: staticTabs,
-	initialActiveTab,
-	bangumiData: staticData,
-	subjectBaseUrl,
-	fetchConfig,
-	nsfw,
-}: Props = $props();
-
-const nsfwMode = $derived(nsfw ?? fetchConfig?.nsfw ?? "off");
-
-const isDynamic = $derived(!!fetchConfig);
-
-// 状态
+const { tabs, initialActiveTab, bangumiData, subjectBaseUrl, nsfw }: Props = $props();
 let activeTab = $state("");
-let fetchLoading = $state(false);
-const loading = $derived(isDynamic && fetchLoading);
-let error = $state(false);
-
-// 初始化 activeTab / 当 fetchConfig 变化时重置状态
-$effect(() => {
-	if (initialActiveTab) {
-		activeTab = initialActiveTab;
-	}
-	if (fetchConfig) {
-		fetchLoading = true;
-		error = false;
-	}
-});
-let errorTitle = $state("");
-let errorDesc = $state("");
-let updateTimestamp = $state("");
-
-// 动态模式的数据
-let dynamicTabs = $state<Array<{ id: string; name: string; count: number }>>(
-	[],
-);
-let dynamicData = $state<Record<string, UserSubjectCollection[]>>({});
-
-// 合并后的数据
-const tabs = $derived(staticTabs || dynamicTabs);
-const bangumiData = $derived(staticData || dynamicData);
-
-const categoryMap: Record<string, { name: string; subjectType: number }> = {
-	book: { name: i18n(I18nKey.bangumiCategoryBook), subjectType: 1 },
-	anime: { name: i18n(I18nKey.bangumiCategoryAnime), subjectType: 2 },
-	music: { name: i18n(I18nKey.bangumiCategoryMusic), subjectType: 3 },
-	game: { name: i18n(I18nKey.bangumiCategoryGame), subjectType: 4 },
-	real: { name: i18n(I18nKey.bangumiCategoryReal), subjectType: 6 },
-};
-
-let userSelectedTab = false;
+let currentTab = $derived(activeTab || initialActiveTab);
 
 function handleTabChange(tabId: string) {
-	userSelectedTab = true;
 	activeTab = tabId;
 }
 
-async function fetchCategory(
-	apiUrl: string,
-	username: string,
-	subjectType: number,
-	pagination: { limit: number; delay: number; maxTotal: number },
-): Promise<UserSubjectCollection[]> {
-	const { limit, delay, maxTotal } = pagination;
-	let offset = 0;
-	const allItems: UserSubjectCollection[] = [];
-
-	while (true) {
-		if (maxTotal > 0 && allItems.length >= maxTotal) break;
-		const url = `${apiUrl}/v0/users/${username}/collections?subject_type=${subjectType}&limit=${limit}&offset=${offset}`;
-		const resp = await fetch(url, { headers: { Accept: "application/json" } });
-		if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-		const data = await resp.json();
-		const batch: UserSubjectCollection[] = data.data || [];
-		if (batch.length > 0) {
-			allItems.push(...batch);
-			offset += limit;
-			if (batch.length < limit) break;
-			await new Promise((r) => setTimeout(r, delay));
-		} else {
-			break;
+onMount(() => {
+	const hash = window.location.hash.slice(1);
+	if (hash) {
+		try {
+			const decoded = decodeURIComponent(hash);
+			if (tabs.some((tab) => tab.id === decoded)) activeTab = decoded;
+		} catch {
+			// Ignore malformed URL fragments.
 		}
-	}
-	return allItems;
-}
-
-function getHashTab(): string {
-	if (typeof window === "undefined") return "";
-	const raw = window.location.hash.replace(/^#/, "");
-	if (!raw) return "";
-	try {
-		return decodeURIComponent(raw);
-	} catch {
-		return "";
-	}
-}
-
-async function loadDynamicData() {
-	if (!fetchConfig) return;
-	const { username, apiUrl, categories, categoryOrder, pagination } =
-		fetchConfig;
-
-	const enabled: string[] = [];
-	for (const [k, v] of Object.entries(categories)) {
-		if (v) enabled.push(k);
-	}
-	if (categoryOrder.length > 0) {
-		enabled.sort((a, b) => {
-			const ai = categoryOrder.indexOf(a);
-			const bi = categoryOrder.indexOf(b);
-			if (ai === -1 && bi === -1) return 0;
-			if (ai === -1) return 1;
-			if (bi === -1) return -1;
-			return ai - bi;
-		});
-	}
-
-	const validEnabled = enabled.filter((catKey) => Boolean(categoryMap[catKey]));
-	if (validEnabled.length === 0) {
-		fetchLoading = false;
-		error = true;
-		errorTitle = i18n(I18nKey.bangumiNoData);
-		errorDesc = i18n(I18nKey.bangumiNoDataDescription);
-		return;
-	}
-
-	const hashTab = getHashTab();
-	const loadedMap = new Map<string, UserSubjectCollection[]>();
-
-	const syncDynamicState = () => {
-		const orderedTabs: Array<{ id: string; name: string; count: number }> = [];
-		const orderedData: Record<string, UserSubjectCollection[]> = {};
-		for (const key of validEnabled) {
-			const items = loadedMap.get(key);
-			if (!items) continue;
-			orderedData[key] = items;
-			orderedTabs.push({
-				id: key,
-				name: categoryMap[key].name,
-				count: items.length,
-			});
-		}
-		dynamicData = orderedData;
-		dynamicTabs = orderedTabs;
-		if (!userSelectedTab) {
-			if (hashTab && orderedTabs.some((t) => t.id === hashTab)) {
-				activeTab = hashTab;
-			} else if (!activeTab && orderedTabs.length > 0) {
-				activeTab = orderedTabs[0].id;
-			}
-		}
-	};
-
-	const loadOneCategory = async (catKey: string): Promise<void> => {
-		const info = categoryMap[catKey];
-		const data = await fetchCategory(
-			apiUrl,
-			username,
-			info.subjectType,
-			pagination,
-		);
-		// NSFW 拦截：hide 模式下过滤掉 NSFW 条目，保持标签页计数一致
-		const filtered = filterNsfw(data, nsfwMode, isBangumiNsfw);
-		loadedMap.set(catKey, filtered);
-	};
-
-	const [firstKey, ...restKeys] = validEnabled;
-	try {
-		await loadOneCategory(firstKey);
-		syncDynamicState();
-		fetchLoading = false;
-	} catch (e) {
-		console.error(`[Bangumi] Failed to fetch ${firstKey} data:`, e);
-	}
-
-	if (restKeys.length > 0) {
-		await Promise.allSettled(
-			restKeys.map(async (catKey) => {
-				try {
-					await loadOneCategory(catKey);
-					syncDynamicState();
-					if (fetchLoading) {
-						fetchLoading = false;
-					}
-				} catch (e) {
-					console.error(`[Bangumi] Failed to fetch ${catKey} data:`, e);
-					throw e;
-				}
-			}),
-		);
-	}
-
-	if (loadedMap.size === 0) {
-		fetchLoading = false;
-		error = true;
-		errorTitle = i18n(I18nKey.bangumiFetchError);
-		errorDesc = i18n(I18nKey.bangumiFetchErrorDesc);
-		return;
-	}
-
-	if (dynamicTabs.every((t) => t.count === 0)) {
-		fetchLoading = false;
-		error = true;
-		errorTitle = i18n(I18nKey.bangumiNoData);
-		errorDesc = i18n(I18nKey.bangumiNoDataDescription);
-		return;
-	}
-
-	fetchLoading = false;
-
-	const now = new Date();
-	const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
-	updateTimestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-}
-
-// 从 URL hash 恢复 tab
-function restoreTabFromHash() {
-	if (!isDynamic) {
-		const hash = window.location.hash.replace(/^#/, "");
-		if (hash) {
-			try {
-				const decoded = decodeURIComponent(hash);
-				if (tabs.some((t) => t.id === decoded)) {
-					activeTab = decoded;
-				}
-			} catch {}
-		}
-	}
-}
-
-onMount(async () => {
-	restoreTabFromHash();
-	if (isDynamic) {
-		await loadDynamicData();
 	}
 });
 </script>
 
-{#if isDynamic && loading}
-  <GridSkeleton />
-{:else if isDynamic && error}
-  <div class="text-center py-16">
-    <div class="inline-flex items-center justify-center w-16 h-16 bg-(--btn-regular-bg) rounded-full mb-6 border border-(--line-divider)">
-      <span class="text-[2rem] text-red-500">⚠</span>
-    </div>
-    <h2 class="text-xl font-semibold text-black/80 dark:text-white/80 mb-3">{errorTitle}</h2>
-    <p class="text-black/60 dark:text-white/60 mb-4 max-w-md mx-auto">{errorDesc}</p>
-  </div>
-{:else if tabs.length > 0}
-  <TabNav {tabs} {activeTab} onTabChange={handleTabChange} />
+{#if tabs.length > 0}
+  <TabNav {tabs} activeTab={currentTab} onTabChange={handleTabChange} />
 
   {#each tabs as tab (tab.id)}
     <BangumiSection
       sectionId={tab.id}
       items={bangumiData[tab.id] || []}
-      isActive={tab.id === activeTab}
+      isActive={tab.id === currentTab}
       itemsPerPage={24}
       {subjectBaseUrl}
-      nsfw={nsfwMode}
+      {nsfw}
     />
   {/each}
 {/if}

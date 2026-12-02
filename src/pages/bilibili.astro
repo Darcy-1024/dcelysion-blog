@@ -1,4 +1,5 @@
 ---
+import { isRouteEnabled } from "@/config/pageRegistry";
 import { Icon } from "astro-icon/components";
 import BilibiliGrid from "@/components/pages/bilibili/BilibiliGrid.svelte";
 import { siteConfig } from "@/config";
@@ -7,42 +8,22 @@ import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import "@/styles/pages/media-grid.css";
-import type { StandardizedAnime } from "@/types/bilibili";
-import { fetchBilibiliList } from "@/utils/bilibili-utils";
+import { readExternalSnapshot } from "@/utils/external-snapshots";
 import { formatDateI18n } from "@/utils/date-utils";
 
-// 检查页面是否启用
-if (!siteConfig.pages.bilibili) {
+if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
 
-// 获取构建时间
-const buildTime = formatDateI18n(new Date());
-
-// Bilibili 配置
-const BILIBILI_UID = siteConfig.bilibili?.uid;
-const isConfigured = !!BILIBILI_UID && BILIBILI_UID.trim() !== "";
-
-// 获取 Bilibili 追番 + 追剧数据
-let animeList: StandardizedAnime[] = [];
-if (BILIBILI_UID) {
-	try {
-		animeList = await fetchBilibiliList(BILIBILI_UID);
-		console.log(`[Bilibili] Page data: ${animeList.length} items`);
-	} catch (error) {
-		console.error("[Bilibili] Failed to fetch data:", error);
-	}
-}
-
-// 统计数据
+const result = readExternalSnapshot("bilibili");
+const snapshot = result.status === "ready" ? result.snapshot : undefined;
+const buildTime = snapshot && formatDateI18n(new Date(snapshot.fetchedAt));
+const animeList = snapshot?.data ?? [];
 const totalCount = animeList.length;
-const bilibiliAverageRating =
-	animeList.length > 0
-		? (
-				animeList.reduce((sum, item) => sum + (Number(item.rating) || 0), 0) /
-				animeList.length
-			).toFixed(1)
-		: "0.0";
+const bilibiliAverageRating = totalCount
+	? (animeList.reduce((sum, item) => sum + item.rating, 0) / totalCount).toFixed(1)
+	: "0.0";
+
 ---
 
 <MainGridLayout title={i18n(I18nKey.bilibili)} description={i18n(I18nKey.bilibiliSubtitle)}>
@@ -59,14 +40,14 @@ const bilibiliAverageRating =
               <h2>{i18n(I18nKey.bilibili)}</h2>
               <p>{i18n(I18nKey.bilibiliSubtitle)}</p>
             </div>
-            <p class="page-updated">
+            {snapshot && <p class="page-updated">
               <span>{i18n(I18nKey.animeLastUpdated)}</span>
               <span>{buildTime}</span>
-            </p>
+            </p>}
           </div>
         </div>
 
-        {!isConfigured ? (
+        {!snapshot ? (
           /* 未配置提示 */
           <div class="text-center py-16">
             <div class="inline-flex items-center justify-center w-16 h-16 bg-(--btn-regular-bg) rounded-full mb-6 border border-(--line-divider)">

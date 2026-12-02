@@ -1,4 +1,5 @@
 ---
+import { isRouteEnabled } from "@/config/pageRegistry";
 import Comment from "@components/comment/index.astro";
 import { Icon } from "astro-icon/components";
 import { commentConfig, siteConfig, sponsorConfig } from "@/config";
@@ -11,7 +12,7 @@ import { url } from "@/utils/url-utils";
 import "@/styles/pages/sponsor.css";
 
 // 检查页面是否启用
-if (!siteConfig.pages.sponsor) {
+if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
 

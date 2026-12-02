@@ -161,7 +161,7 @@ const server = createServer(async (req, res) => {
 });
 server.listen(config.port, config.host, () => {
 	console.log(
-		`管理后台：${config.origin}；配置：${config.ready ? "就绪" : `缺少 ${config.missing.join(", ")}`}`,
+		`管理后台：${config.origin}；配置：${config.ready ? "就绪" : `缺少 ${config.missing.join(", ")}`}；外源同步：${config.ready && config.externalSyncDir ? "已启用" : "只读"}`,
 	);
 });
 const cleanup = setInterval(() => {

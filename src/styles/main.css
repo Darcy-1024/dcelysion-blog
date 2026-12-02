@@ -10,6 +10,7 @@
 @import './categories.css';
 @import './layout-base.css';
 @import './bilibili-card.css';
+@import './embedded-media.css';
 
 @plugin '@tailwindcss/typography';
 

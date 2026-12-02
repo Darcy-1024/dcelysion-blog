@@ -1,4 +1,5 @@
 ---
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
 import { type CollectionEntry, getCollection } from "astro:content";
 import type { ImageMetadata } from "astro";
 import { Icon } from "astro-icon/components";
@@ -15,7 +16,7 @@ import "@/styles/pages/common.css";
 import "@/styles/pages/dynamic.css";
 
 export async function getStaticPaths() {
-	if (!siteConfig.pages.dynamic) return [];
+	if (!isRouteEnabled(pageRegistry.dynamic.path, siteConfig.pages)) return [];
 	// Detail pages are public artifacts, including during local development.
 	const entries = await getCollection("dynamic", ({ data }) => !data.draft);
 	return entries.map((entry) => {

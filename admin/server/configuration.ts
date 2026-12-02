@@ -12,16 +12,22 @@ import { DraftError, hash } from "./drafts.js";
 import { safeFile } from "./executor.js";
 import type { MediaService } from "./media.js";
 
+const manifestDependencies = [
+	"src/config/contracts/manifests.ts",
+	"src/config/contracts/merge.ts",
+	"src/config/manifest-adapters.ts",
+] as const;
 export const configurationDependencies = {
-	music: ["src/config/musicConfig.ts", "src/config/manifest-adapters.ts"],
+	music: ["src/config/musicConfig.ts", ...manifestDependencies],
 	gallery: [
 		"src/config/galleryConfig.ts",
-		"src/config/manifest-adapters.ts",
+		...manifestDependencies,
 		"src/utils/gallery-utils.ts",
 		"src/types/galleryConfig.ts",
 		"src/constants/gallery-previews.json",
 	],
 	settings: [
+		...manifestDependencies,
 		"src/config/siteConfig.ts",
 		"src/utils/media-contract.ts",
 		"src/utils/media-client.ts",

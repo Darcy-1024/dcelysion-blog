@@ -1,20 +1,23 @@
-import type { GalleryAlbum } from "../types/galleryConfig";
+import type { GalleryConfig } from "../types/galleryConfig";
 import type { MusicPlayerConfig } from "../types/musicConfig";
+import type { SiteConfig } from "../types/siteConfig";
+import { galleryManifestSchema, musicManifestSchema, settingsManifestSchema, type SettingsManifest } from "./contracts/manifests";
+import settings from "./manifests/settings.json";
 
-export function playlistFromManifest(data: {
-	tracks: Array<{
-		id: string;
-		name: string;
-		artist: string;
-		url: string;
-		cover?: string;
-		lrc?: string;
-	}>;
-}): NonNullable<MusicPlayerConfig["local"]>["playlist"] {
-	return data.tracks.map(({ id: _id, ...track }) => track);
+export function musicFromManifest(data: unknown): Pick<MusicPlayerConfig, "local"> {
+	const { tracks } = musicManifestSchema.parse(data);
+	return { local: { playlist: tracks.map(({ id: _id, ...track }) => track) } };
 }
-export function albumsFromManifest(data: {
-	albums: GalleryAlbum[];
-}): GalleryAlbum[] {
-	return data.albums;
+
+export function galleryFromManifest(data: unknown): Pick<GalleryConfig, "albums"> {
+	return { albums: galleryManifestSchema.parse(data).albums };
 }
+
+const { title, subtitle, description, keywords, navbarTitle, mediaRouting } =
+	settingsManifestSchema.parse(settings);
+
+export const siteSettings: Pick<SiteConfig, "title" | "subtitle" | "description" | "keywords"> & {
+	navbar: Pick<SiteConfig["navbar"], "title">;
+} = { title, subtitle, description, keywords, navbar: { title: navbarTitle } };
+
+export const manifestMediaPolicy: SettingsManifest["mediaRouting"] = mediaRouting;

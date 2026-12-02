@@ -1,4 +1,5 @@
 ---
+import { isRouteEnabled } from "@/config/pageRegistry";
 import { getEntry, render } from "astro:content";
 import Comment from "@components/comment/index.astro";
 import Markdown from "@components/common/Markdown.astro";
@@ -16,7 +17,7 @@ import "@/styles/pages/common.css";
 import "@/styles/pages/friends.css";
 
 // 检查页面是否启用
-if (!siteConfig.pages.friends) {
+if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
 

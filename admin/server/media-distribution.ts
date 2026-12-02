@@ -1,5 +1,6 @@
 import { isAbsolute, relative } from "node:path";
 import { Readable } from "node:stream";
+import { publicMediaEntrySchema } from "../../src/config/contracts/manifests.js";
 import type {
 	MediaDistribution,
 	PublicMedia,
@@ -59,14 +60,7 @@ export function publicDistribution(
 					receipt.mime !== object.mime)
 			)
 				continue;
-			entries.push({
-				...(edgeRoot
-					? {
-							localKey: localDirectory
-								? `${localDirectory}/${object.key}`
-								: object.key,
-						}
-					: {}),
+			const entry = publicMediaEntrySchema.parse({
 				id: media.id,
 				variant,
 				key: object.key,
@@ -79,6 +73,10 @@ export function publicDistribution(
 					tencent: `${tencent.replace(/\/$/, "")}/${object.key}`,
 				},
 			});
+			entries.push(edgeRoot ? {
+				...entry,
+				localKey: localDirectory ? `${localDirectory}/${object.key}` : object.key,
+			} : entry);
 		}
 	}
 	entries.sort((a, b) =>

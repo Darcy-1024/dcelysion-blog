@@ -1,0 +1,2954 @@
+{
+  "version": 1,
+  "source": "vndb",
+  "account": "u358145",
+  "fetchedAt": "2026-12-02T15:12:13.533Z",
+  "data": [
+    {
+      "id": "v4",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v4",
+        "title": "CLANNAD",
+        "alttitle": null,
+        "released": "2004-04-28",
+        "languages": [
+          "en",
+          "es",
+          "fr",
+          "it",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "vi",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "psp",
+          "ps2",
+          "ps3",
+          "ps4",
+          "psv",
+          "swi",
+          "vnd",
+          "xb3",
+          "mob"
+        ],
+        "image": {
+          "url": "/images/external/vndb/3ab322efe39f08a68acd81944a4804419d8c3b441d817fb3f46974ed637a704a.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 87.3,
+        "votecount": 11651,
+        "length": 5,
+        "length_minutes": 4686,
+        "developers": [
+          {
+            "name": "Key"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "High School"
+          },
+          {
+            "name": "Romance"
+          }
+        ],
+        "tagCount": 130
+      }
+    },
+    {
+      "id": "v5",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v5",
+        "title": "Little Busters!",
+        "alttitle": "リトルバスターズ！",
+        "released": "2007-07-27",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "and",
+          "psp",
+          "ps2",
+          "ps3",
+          "psv",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/81acec1c556ffe23ea168d451ba937bd23aa47a31ddeb56e9196c037663309d8.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 86.4,
+        "votecount": 9419,
+        "length": 5,
+        "length_minutes": 4965,
+        "developers": [
+          {
+            "name": "Key"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fantasy"
+          },
+          {
+            "name": "Shooter Game"
+          },
+          {
+            "name": "High School"
+          }
+        ],
+        "tagCount": 148
+      }
+    },
+    {
+      "id": "v7",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v7",
+        "title": "Tsukihime",
+        "alttitle": "月姫",
+        "released": "2000-08-11",
+        "languages": [
+          "en",
+          "es",
+          "fr",
+          "it",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "mac",
+          "ios",
+          "and",
+          "gba",
+          "psp",
+          "psv",
+          "swi",
+          "vnd",
+          "web"
+        ],
+        "image": {
+          "url": "/images/external/vndb/43e4d8e49aa5a2077f3b1e8575205b018c889d4e8cc9e02530fb46556ca5f219.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 81.7,
+        "votecount": 11782,
+        "length": 4,
+        "length_minutes": 2580,
+        "developers": [
+          {
+            "name": "TYPE-MOON"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fantasy"
+          },
+          {
+            "name": "ESP"
+          },
+          {
+            "name": "Magic"
+          }
+        ],
+        "tagCount": 171
+      }
+    },
+    {
+      "id": "v11",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v11",
+        "title": "Fate/stay night",
+        "alttitle": null,
+        "released": "2004-01-30",
+        "languages": [
+          "ar",
+          "en",
+          "es",
+          "fr",
+          "it",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "mac",
+          "ios",
+          "and",
+          "nds",
+          "psp",
+          "ps2",
+          "psv",
+          "swi",
+          "vnd",
+          "web"
+        ],
+        "image": {
+          "url": "/images/external/vndb/0e7aab559856d238e0ab84bcf5e5096364bcc1a68cac24460caae99331405186.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 86.3,
+        "votecount": 19576,
+        "length": 5,
+        "length_minutes": 5348,
+        "developers": [
+          {
+            "name": "TYPE-MOON"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fantasy"
+          },
+          {
+            "name": "Magic"
+          },
+          {
+            "name": "Superpowers"
+          }
+        ],
+        "tagCount": 195
+      }
+    },
+    {
+      "id": "v12",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v12",
+        "title": "Tomoyo After ~It's a Wonderful Life~",
+        "alttitle": "智代アフター ～It’s a Wonderful Life～",
+        "released": "2005-11-25",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "ru",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "and",
+          "psp",
+          "ps2",
+          "ps3",
+          "swi",
+          "vnd",
+          "xb3",
+          "mob"
+        ],
+        "image": {
+          "url": "/images/external/vndb/f59c436d000762c627d007171f3c5394647fe225d3a263c1d64044a99608bd35.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 74.7,
+        "votecount": 3029,
+        "length": 3,
+        "length_minutes": 840,
+        "developers": [
+          {
+            "name": "Key"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Sexual Content"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Unarmed Combat"
+          }
+        ],
+        "tagCount": 65
+      }
+    },
+    {
+      "id": "v13",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v13",
+        "title": "Remember11 -the age of infinity-",
+        "alttitle": null,
+        "released": "2004-03-18",
+        "languages": [
+          "en",
+          "ja",
+          "pt-br",
+          "ru",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "psp",
+          "ps2"
+        ],
+        "image": {
+          "url": "/images/external/vndb/a01c90824736a9e0159062ccd1474154061d195ed6acbb57e26c95241fb5ce8a.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 82.6,
+        "votecount": 3325,
+        "length": 3,
+        "length_minutes": 1500,
+        "developers": [
+          {
+            "name": "KID"
+          },
+          {
+            "name": "SDR Project"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fear of Death"
+          },
+          {
+            "name": "Mystery"
+          },
+          {
+            "name": "ADV"
+          }
+        ],
+        "tagCount": 126
+      }
+    },
+    {
+      "id": "v24",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v24",
+        "title": "Umineko no Naku Koro ni",
+        "alttitle": "うみねこのなく頃に",
+        "released": "2007-08-17",
+        "languages": [
+          "ar",
+          "en",
+          "es",
+          "fr",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt-br",
+          "ru",
+          "tr",
+          "uk",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "mac",
+          "ios",
+          "and",
+          "psp",
+          "ps3",
+          "ps4",
+          "ps5",
+          "psv",
+          "swi",
+          "vnd",
+          "xbo",
+          "xxs",
+          "web"
+        ],
+        "image": {
+          "url": "/images/external/vndb/efc01710e32dae4aa6d7a19aef72b3a39496aea95876769c05f6a7a1914c9345.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 88.7,
+        "votecount": 14247,
+        "length": 5,
+        "length_minutes": 4560,
+        "developers": [
+          {
+            "name": "07th Expansion"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fantasy"
+          },
+          {
+            "name": "Magic"
+          },
+          {
+            "name": "Horror"
+          }
+        ],
+        "tagCount": 110
+      }
+    },
+    {
+      "id": "v33",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v33",
+        "title": "Kanon",
+        "alttitle": null,
+        "released": "1999-06-04",
+        "languages": [
+          "ar",
+          "en",
+          "es",
+          "fr",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "ios",
+          "and",
+          "bdp",
+          "gba",
+          "psp",
+          "ps2",
+          "psv",
+          "drc",
+          "swi",
+          "vnd",
+          "mob"
+        ],
+        "image": {
+          "url": "/images/external/vndb/d0ac95201f0d44fc1b6473464e096f5cea37299de9c7f90764752897896f5c32.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 77.2,
+        "votecount": 4497,
+        "length": 3,
+        "length_minutes": 1852,
+        "developers": [
+          {
+            "name": "Key"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Romance"
+          },
+          {
+            "name": "Kuudere Heroine"
+          }
+        ],
+        "tagCount": 124
+      }
+    },
+    {
+      "id": "v36",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v36",
+        "title": "AIR",
+        "alttitle": null,
+        "released": "2000-09-08",
+        "languages": [
+          "en",
+          "es",
+          "fr",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "ios",
+          "and",
+          "gba",
+          "gbc",
+          "psp",
+          "ps2",
+          "psv",
+          "drc",
+          "swi",
+          "mob"
+        ],
+        "image": {
+          "url": "/images/external/vndb/79d840836b2ef1c2275fc4ff306ef0c67f47fc7fec1a6287ec8bc03ead0e2b8c.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 78.1,
+        "votecount": 3042,
+        "length": 3,
+        "length_minutes": 1872,
+        "developers": [
+          {
+            "name": "Key"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Romance"
+          },
+          {
+            "name": "Male Protagonist"
+          }
+        ],
+        "tagCount": 105
+      }
+    },
+    {
+      "id": "v38",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v38",
+        "title": "Symphonic Rain",
+        "alttitle": "シンフォニック＝レイン",
+        "released": "2004-03-26",
+        "languages": [
+          "en",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "swi",
+          "web"
+        ],
+        "image": {
+          "url": "/images/external/vndb/2e295e930e902532deb300676966ccc84914066488b6bbacf8dfe73b832becd8.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 81.4,
+        "votecount": 2458,
+        "length": 4,
+        "length_minutes": 1950,
+        "developers": [
+          {
+            "name": "Kuroneko-san Team"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Magic"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "School"
+          }
+        ],
+        "tagCount": 93
+      }
+    },
+    {
+      "id": "v67",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v67",
+        "title": "Higurashi no Naku Koro ni",
+        "alttitle": "ひぐらしのなく頃に",
+        "released": "2002-08-10",
+        "languages": [
+          "en",
+          "es",
+          "fr",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt-br",
+          "ru",
+          "tr",
+          "uk",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "mac",
+          "ios",
+          "and",
+          "gba",
+          "nds",
+          "ps2",
+          "ps3",
+          "ps4",
+          "psv",
+          "swi",
+          "vnd",
+          "mob"
+        ],
+        "image": {
+          "url": "/images/external/vndb/65599564be9a2dd72f88b7efa8aa151fd29d45bfa87a3f2f1ae5eb72af3240ea.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 86.1,
+        "votecount": 11580,
+        "length": 4,
+        "length_minutes": 3000,
+        "developers": [
+          {
+            "name": "07th Expansion"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Horror"
+          },
+          {
+            "name": "Fear of Death"
+          },
+          {
+            "name": "Mystery"
+          }
+        ],
+        "tagCount": 143
+      }
+    },
+    {
+      "id": "v92",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v92",
+        "title": "Muv-Luv Alternative",
+        "alttitle": "マブラヴ　オルタネイティヴ",
+        "released": "2006-02-24",
+        "languages": [
+          "en",
+          "ja",
+          "ru",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "ps3",
+          "psv",
+          "swi",
+          "xb3"
+        ],
+        "image": {
+          "url": "/images/external/vndb/5bfb4d3cc6c71a9110b6adbb8417f0b0f5224daaff090c29ec932a4e0ec596a0.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 89.9,
+        "votecount": 11559,
+        "length": 5,
+        "length_minutes": 3284,
+        "developers": [
+          {
+            "name": "âge"
+          },
+          {
+            "name": "aNCHOR Inc."
+          }
+        ],
+        "tags": [
+          {
+            "name": "Horror"
+          },
+          {
+            "name": "Fear of Death"
+          },
+          {
+            "name": "Terrorized by Monsters"
+          }
+        ],
+        "tagCount": 134
+      }
+    },
+    {
+      "id": "v93",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v93",
+        "title": "Muv-Luv",
+        "alttitle": "マブラヴ",
+        "released": "2003-02-28",
+        "languages": [
+          "en",
+          "ja",
+          "ru",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "ps3",
+          "psv",
+          "swi",
+          "xb3"
+        ],
+        "image": {
+          "url": "/images/external/vndb/f302a8fa014329155d64ad6410754d449429ba5ca161ee6f25f3b73250f4013a.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 70.9,
+        "votecount": 11819,
+        "length": 4,
+        "length_minutes": 2760,
+        "developers": [
+          {
+            "name": "âge"
+          },
+          {
+            "name": "aNCHOR Inc."
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fear of Death"
+          },
+          {
+            "name": "Mecha Combat"
+          },
+          {
+            "name": "Military"
+          }
+        ],
+        "tagCount": 157
+      }
+    },
+    {
+      "id": "v97",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v97",
+        "title": "Saya no Uta",
+        "alttitle": "沙耶の唄",
+        "released": "2003-12-26",
+        "languages": [
+          "de",
+          "en",
+          "es",
+          "fr",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt-br",
+          "ru",
+          "th",
+          "tr",
+          "uk",
+          "vi",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "mac",
+          "ios",
+          "and",
+          "bdp",
+          "nds",
+          "psp",
+          "vnd",
+          "web",
+          "oth"
+        ],
+        "image": {
+          "url": "/images/external/vndb/f38a8670bfea34ecca426eec4a0ddb8280fbcc5d2a2a0986118b449a2fa8ad2e.webp",
+          "sexual": 0.47,
+          "violence": 0
+        },
+        "rating": 78.5,
+        "votecount": 24806,
+        "length": 2,
+        "length_minutes": 375,
+        "developers": [
+          {
+            "name": "NITRO PLUS"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fear of Death"
+          },
+          {
+            "name": "Sexual Content"
+          },
+          {
+            "name": "Personal Armed Combat"
+          }
+        ],
+        "tagCount": 128
+      }
+    },
+    {
+      "id": "v211",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v211",
+        "title": "G-senjou no Maou",
+        "alttitle": "G線上の魔王",
+        "released": "2008-05-29",
+        "languages": [
+          "ar",
+          "en",
+          "es",
+          "hu",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt-br",
+          "vi",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "psp",
+          "n3d",
+          "vnd"
+        ],
+        "image": {
+          "url": "/images/external/vndb/73fb5fb83442dfec9b42ec3725ad3931de2f881869edaaf0924844fd2a200c9f.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 82,
+        "votecount": 12223,
+        "length": 3,
+        "length_minutes": 2128,
+        "developers": [
+          {
+            "name": "AKABEiSOFT2"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Mystery"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Corporations"
+          }
+        ],
+        "tagCount": 139
+      }
+    },
+    {
+      "id": "v487",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v487",
+        "title": "Sengoku Rance",
+        "alttitle": "戦国ランス",
+        "released": "2006-12-15",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "ru",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "web"
+        ],
+        "image": {
+          "url": "/images/external/vndb/878917b1f2a812a26e9a6b612a6b66036eedca26bba7a3845093474080d9ffed.webp",
+          "sexual": 0.13,
+          "violence": 0
+        },
+        "rating": 83.7,
+        "votecount": 6153,
+        "length": 5,
+        "length_minutes": 3600,
+        "developers": [
+          {
+            "name": "Alice Soft"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Personal Armed Combat"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Turn-Based Strategy"
+          }
+        ],
+        "tagCount": 151
+      }
+    },
+    {
+      "id": "v562",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v562",
+        "title": "Sakura no Uta -Sakura no Mori no Ue o Mau-",
+        "alttitle": "サクラノ詩－櫻の森の上を舞う－",
+        "released": "2015-10-23",
+        "languages": [
+          "es",
+          "ja",
+          "ko",
+          "ru",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "and"
+        ],
+        "image": {
+          "url": "/images/external/vndb/2fe2469d7b4dcc5401280a4e5c858ac2994ff36f9ddc9d53347ee3614d9adf0f.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 87.4,
+        "votecount": 2698,
+        "length": 5,
+        "length_minutes": 3900,
+        "developers": [
+          {
+            "name": "Makura"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Sexual Content"
+          },
+          {
+            "name": "High School"
+          },
+          {
+            "name": "Girl x Girl Romance"
+          }
+        ],
+        "tagCount": 110
+      }
+    },
+    {
+      "id": "v711",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v711",
+        "title": "Gyakuten Saiban",
+        "alttitle": "逆転裁判",
+        "released": "2001-10-11",
+        "languages": [
+          "ar",
+          "de",
+          "en",
+          "es",
+          "fr",
+          "it",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "th",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "ios",
+          "and",
+          "gba",
+          "nds",
+          "nes",
+          "ps4",
+          "swi",
+          "wii",
+          "n3d",
+          "xbo"
+        ],
+        "image": {
+          "url": "/images/external/vndb/b086bcdf9529a9e9ff0b863d4c047b0f3ce809713b872a3208cf0e8dfbb4aa11.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 80.7,
+        "votecount": 9621,
+        "length": 3,
+        "length_minutes": 1320,
+        "developers": [
+          {
+            "name": "CAPCOM Co., Ltd."
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Male Protagonist"
+          },
+          {
+            "name": "Adult Protagonist"
+          }
+        ],
+        "tagCount": 62
+      }
+    },
+    {
+      "id": "v751",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v751",
+        "title": "Rewrite",
+        "alttitle": null,
+        "released": "2011-06-24",
+        "languages": [
+          "de",
+          "en",
+          "it",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "vi",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "and",
+          "psp",
+          "ps3",
+          "ps4",
+          "psv"
+        ],
+        "image": {
+          "url": "/images/external/vndb/f13cc3b02a51604e0355785a5bac4b8c453b8a37dbb29fc7a06392815ff80f6f.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 85.3,
+        "votecount": 8546,
+        "length": 5,
+        "length_minutes": 4647,
+        "developers": [
+          {
+            "name": "Key"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ESP"
+          },
+          {
+            "name": "Magic"
+          },
+          {
+            "name": "Superpowers"
+          }
+        ],
+        "tagCount": 185
+      }
+    },
+    {
+      "id": "v777",
+      "vote": 90,
+      "started": null,
+      "finished": null,
+      "notes": "演出很出色，其中的插图、分镜配合的十分流畅，富有节奏，明明都是静态的插图却做出了一股动态感，而且在日常时还没有过于喧宾夺主的吵闹，一张张插图就像是在配合阅读文字时脑海里自然的想象一样油然而生，反而有一种安静清爽的看小说般意境，是最符合我心中对视觉小说的定义的游戏了\n\n相比之下剧情就显得中规中矩吧，算是比较经典和王道的展开了，主要是品其中的人设塑造吧，这部作品的人设应该算是型月许多优秀作品的原型了，塑造的还是很经典的，值得一品\n\n总的来说，这部作品的人设也好，型月世界观也罢，虽然都需要对上电波才会觉得有意思，但单论这部作品独特的演出效果也非常值得一玩了",
+      "labels": [
+        {
+          "label": "Finished"
+        },
+        {
+          "label": "Voted"
+        }
+      ],
+      "vn": {
+        "id": "v777",
+        "title": "Mahoutsukai no Yoru",
+        "alttitle": "魔法使いの夜",
+        "released": "2012-04-12",
+        "languages": [
+          "en",
+          "es",
+          "fr",
+          "it",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "ps4",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/6b8a8920a7fdc41ad6cf226cdf763c3c57a0198c77efa9e29bde6e57759a6276.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 86.2,
+        "votecount": 5830,
+        "length": 3,
+        "length_minutes": 1822,
+        "developers": [
+          {
+            "name": "TYPE-MOON"
+          },
+          {
+            "name": "HuneX"
+          },
+          {
+            "name": "Lasengle Inc."
+          }
+        ],
+        "tags": [
+          {
+            "name": "Magic"
+          },
+          {
+            "name": "NVL"
+          },
+          {
+            "name": "Fighting Heroine"
+          }
+        ],
+        "tagCount": 61
+      }
+    },
+    {
+      "id": "v1194",
+      "vote": 80,
+      "started": null,
+      "finished": null,
+      "notes": "剧情上，多年前跟奈绪的那一次设置的挺巧，非常自然的引出了后续一系列矛盾爆发。妹妹一开始看上去以为挺安静文雅的，没想到兄控起来竟然如此疯狂，可能是想营造反差的效果，但我觉得有点过于夸张了。",
+      "labels": [
+        {
+          "label": "Finished"
+        },
+        {
+          "label": "Voted"
+        }
+      ],
+      "vn": {
+        "id": "v1194",
+        "title": "Yosuga no Sora",
+        "alttitle": "ヨスガノソラ",
+        "released": "2008-12-05",
+        "languages": [
+          "cs",
+          "de",
+          "en",
+          "es",
+          "fr",
+          "ja",
+          "pl",
+          "pt-br",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "mac",
+          "ios",
+          "and",
+          "psp",
+          "mob"
+        ],
+        "image": {
+          "url": "/images/external/vndb/f706819c8692f24fb97b051ec491bbf1c6c4bc8b5ba8d22dd79b51b8c6037e43.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 74.4,
+        "votecount": 2558,
+        "length": 3,
+        "length_minutes": 1800,
+        "developers": [
+          {
+            "name": "Sphere"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Maid Heroine"
+          },
+          {
+            "name": "Protagonist's Senpai as a Heroine"
+          },
+          {
+            "name": "Miko Heroine"
+          }
+        ],
+        "tagCount": 115
+      }
+    },
+    {
+      "id": "v1286",
+      "vote": 80,
+      "started": null,
+      "finished": null,
+      "notes": "末日下所有人都已逃往太空，地球上唯余主角与诗音两人，甜美与静谧的氛围表现地很好，诗音娇小可爱与日渐衰落的身躯也很能激起保护欲",
+      "labels": [
+        {
+          "label": "Finished"
+        },
+        {
+          "label": "Voted"
+        }
+      ],
+      "vn": {
+        "id": "v1286",
+        "title": "eden* They were only two, on the planet.",
+        "alttitle": null,
+        "released": "2009-09-18",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "psp"
+        ],
+        "image": {
+          "url": "/images/external/vndb/d1e9a25aca43b3b083e47d8b50654301f986813706f1769747e08438794f1766.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 75.8,
+        "votecount": 3834,
+        "length": 2,
+        "length_minutes": 612,
+        "developers": [
+          {
+            "name": "minori"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Sexual Content"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Pistol Combat"
+          }
+        ],
+        "tagCount": 73
+      }
+    },
+    {
+      "id": "v1306",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v1306",
+        "title": "BALDR SKY Dive1 \"Lost Memory\"",
+        "alttitle": null,
+        "released": "2009-03-27",
+        "languages": [
+          "en",
+          "ja",
+          "ko",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win"
+        ],
+        "image": {
+          "url": "/images/external/vndb/7f83f16ba663e4c5c91b497fba30625af8f81600ce762769b65ddc6ce7964b91.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 81.5,
+        "votecount": 3239,
+        "length": 5,
+        "length_minutes": 3000,
+        "developers": [
+          {
+            "name": "Team Baldrhead"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Mecha Combat"
+          },
+          {
+            "name": "Sexual Content"
+          },
+          {
+            "name": "Action Game"
+          }
+        ],
+        "tagCount": 104
+      }
+    },
+    {
+      "id": "v2002",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v2002",
+        "title": "STEINS;GATE",
+        "alttitle": null,
+        "released": "2009-10-15",
+        "languages": [
+          "ar",
+          "cs",
+          "de",
+          "en",
+          "es",
+          "hu",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt-br",
+          "ru",
+          "th",
+          "tr",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "ios",
+          "and",
+          "psp",
+          "ps3",
+          "ps4",
+          "ps5",
+          "psv",
+          "swi",
+          "sw2",
+          "xb3",
+          "xxs"
+        ],
+        "image": {
+          "url": "/images/external/vndb/69fc26742fc3f36bf4dc2aa301cc9ca00688561d352baf1bfdcfb0048f45041b.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 90.2,
+        "votecount": 17299,
+        "length": 4,
+        "length_minutes": 2625,
+        "developers": [
+          {
+            "name": "NITRO PLUS"
+          },
+          {
+            "name": "MAGES."
+          },
+          {
+            "name": "MAGES. Inc."
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Pistol Combat"
+          },
+          {
+            "name": "Romance"
+          }
+        ],
+        "tagCount": 116
+      }
+    },
+    {
+      "id": "v3144",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Playing"
+        }
+      ],
+      "vn": {
+        "id": "v3144",
+        "title": "Subarashiki Hibi ~Furenzoku Sonzai~",
+        "alttitle": "素晴らしき日々～不連続存在～",
+        "released": "2010-03-26",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "ru",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "ios",
+          "and",
+          "web",
+          "oth"
+        ],
+        "image": {
+          "url": "/images/external/vndb/ab6c63a8db48c63f99a9fa81874c011dbf55dae70ea92ca72a674e12e3e9cea9.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 86.8,
+        "votecount": 12532,
+        "length": 4,
+        "length_minutes": 3108,
+        "developers": [
+          {
+            "name": "KeroQ"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Horror"
+          },
+          {
+            "name": "Identity Crisis"
+          },
+          {
+            "name": "Mystery"
+          }
+        ],
+        "tagCount": 214
+      }
+    },
+    {
+      "id": "v5922",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v5922",
+        "title": "Kara no Shoujo - The Second Episode",
+        "alttitle": "虚ノ少女",
+        "released": "2013-02-08",
+        "languages": [
+          "en",
+          "ja",
+          "ru",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "mac",
+          "psv"
+        ],
+        "image": {
+          "url": "/images/external/vndb/e6a0f461cdca5798f626ff7659b56dbb6f38f91814a6af7285b9383c997a5340.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 85,
+        "votecount": 3910,
+        "length": 4,
+        "length_minutes": 2482,
+        "developers": [
+          {
+            "name": "Innocent Grey"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Mystery"
+          },
+          {
+            "name": "Rape"
+          },
+          {
+            "name": "Blood-related Brother/Sister Incest"
+          }
+        ],
+        "tagCount": 139
+      }
+    },
+    {
+      "id": "v7302",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v7302",
+        "title": "Hatsuyuki Sakura",
+        "alttitle": "はつゆきさくら",
+        "released": "2012-02-24",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "ps4",
+          "psv",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/96fee2b84ebb9dde3ba1190f4f44da47a33b136db23c3955d9ef5a4f085b231c.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 80.1,
+        "votecount": 1739,
+        "length": 4,
+        "length_minutes": 1800,
+        "developers": [
+          {
+            "name": "SAGA PLANETS"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Mystery"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "High School"
+          }
+        ],
+        "tagCount": 98
+      }
+    },
+    {
+      "id": "v7721",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v7721",
+        "title": "Utawarerumono: Itsuwari no Kamen",
+        "alttitle": "うたわれるもの 偽りの仮面",
+        "released": "2015-09-24",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "ps3",
+          "ps4",
+          "psv",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/82bec1e0fb4221d839210aa730b40aecd3b5c7a6c906e8145a98666d51ac2667.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 83.2,
+        "votecount": 3191,
+        "length": 4,
+        "length_minutes": 2220,
+        "developers": [
+          {
+            "name": "Leaf"
+          },
+          {
+            "name": "AQUAPLUS"
+          },
+          {
+            "name": "STING CO., LTD."
+          }
+        ],
+        "tags": [
+          {
+            "name": "Magic"
+          },
+          {
+            "name": "Superpowers"
+          },
+          {
+            "name": "ADV"
+          }
+        ],
+        "tagCount": 97
+      }
+    },
+    {
+      "id": "v7771",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Playing"
+        }
+      ],
+      "vn": {
+        "id": "v7771",
+        "title": "WHITE ALBUM2",
+        "alttitle": null,
+        "released": "2010-03-26",
+        "languages": [
+          "ar",
+          "en",
+          "ja",
+          "ko",
+          "pt-br",
+          "uk",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "psp",
+          "ps3",
+          "psv"
+        ],
+        "image": {
+          "url": "/images/external/vndb/57c626fa18a1de53364a15a8ddf286fbc99d247c4ab6329241b0936cef74590b.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 90.1,
+        "votecount": 4780,
+        "length": 5,
+        "length_minutes": 4800,
+        "developers": [
+          {
+            "name": "Leaf"
+          },
+          {
+            "name": "AQUAPLUS"
+          },
+          {
+            "name": "STING CO., LTD."
+          }
+        ],
+        "tags": [
+          {
+            "name": "Sexual Content"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "High School"
+          }
+        ],
+        "tagCount": 100
+      }
+    },
+    {
+      "id": "v10680",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v10680",
+        "title": "Tsuki ni Yorisou Otome no Sahou",
+        "alttitle": "月に寄りそう乙女の作法",
+        "released": "2012-10-26",
+        "languages": [
+          "en",
+          "ja",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "ps4",
+          "psv"
+        ],
+        "image": {
+          "url": "/images/external/vndb/fed29b78404cf3216cba5991153071110426a3b5918fcbb3970e04261f563040.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 79.5,
+        "votecount": 1165,
+        "length": 4,
+        "length_minutes": 2422,
+        "developers": [
+          {
+            "name": "Navel"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Sexual Content"
+          },
+          {
+            "name": "Yamato Nadeshiko Heroine"
+          },
+          {
+            "name": "Romance"
+          }
+        ],
+        "tagCount": 97
+      }
+    },
+    {
+      "id": "v12849",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Finished"
+        }
+      ],
+      "vn": {
+        "id": "v12849",
+        "title": "Ao no Kanata no Four Rhythm",
+        "alttitle": "蒼の彼方のフォーリズム",
+        "released": "2014-11-28",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "ios",
+          "and",
+          "ps4",
+          "psv",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/903d0e98a8d67fd22893039f41427a27e4132923dbb514ab15b7788e4acf8063.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 82.6,
+        "votecount": 6735,
+        "length": 4,
+        "length_minutes": 2652,
+        "developers": [
+          {
+            "name": "sprite"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Comedy"
+          },
+          {
+            "name": "School Life Comedy"
+          }
+        ],
+        "tagCount": 116
+      }
+    },
+    {
+      "id": "v14018",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v14018",
+        "title": "CHAOS;CHILD",
+        "alttitle": null,
+        "released": "2014-12-18",
+        "languages": [
+          "en",
+          "fr",
+          "ja",
+          "ko",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "ios",
+          "and",
+          "ps3",
+          "ps4",
+          "psv",
+          "swi",
+          "xbo"
+        ],
+        "image": {
+          "url": "/images/external/vndb/9160ab66706eab90abd7732ec6458ddeaa6b76c3c42b88b56ff087b0f87bf054.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 83.7,
+        "votecount": 5297,
+        "length": 5,
+        "length_minutes": 3375,
+        "developers": [
+          {
+            "name": "MAGES."
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fear of Death"
+          },
+          {
+            "name": "Magic/ESP Combat"
+          },
+          {
+            "name": "Protagonist with Voice Acting"
+          }
+        ],
+        "tagCount": 137
+      }
+    },
+    {
+      "id": "v17102",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v17102",
+        "title": "STEINS;GATE 0",
+        "alttitle": null,
+        "released": "2015-12-10",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "pl",
+          "ru",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ps3",
+          "ps4",
+          "psv",
+          "swi",
+          "xbo"
+        ],
+        "image": {
+          "url": "/images/external/vndb/e78a7bd57e4bf2735ccd761601b11f3da14c75e1d012910f12e658fd60080e99.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 80.8,
+        "votecount": 7829,
+        "length": 4,
+        "length_minutes": 2100,
+        "developers": [
+          {
+            "name": "MAGES."
+          },
+          {
+            "name": "M2 Co., Ltd."
+          }
+        ],
+        "tags": [
+          {
+            "name": "Mystery"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Military"
+          }
+        ],
+        "tagCount": 87
+      }
+    },
+    {
+      "id": "v18131",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v18131",
+        "title": "Maitetsu",
+        "alttitle": "まいてつ",
+        "released": "2016-03-25",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ps4",
+          "swi",
+          "web"
+        ],
+        "image": {
+          "url": "/images/external/vndb/a587e7537419b77bc17c50927aa7d8099629a2a46e73bc9abcd93ea80d7874fd.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 76.7,
+        "votecount": 1853,
+        "length": 4,
+        "length_minutes": 2280,
+        "developers": [
+          {
+            "name": "Lose"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Non-blood-related Brother/Sister Incest"
+          },
+          {
+            "name": "Romance"
+          }
+        ],
+        "tagCount": 139
+      }
+    },
+    {
+      "id": "v18498",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v18498",
+        "title": "ISLAND",
+        "alttitle": null,
+        "released": "2016-04-28",
+        "languages": [
+          "en",
+          "id",
+          "ja",
+          "ru",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "and",
+          "ps4",
+          "psv",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/3612de75570fe198b3bdc8f17ea7c60bea475be73b9258fa5f36f90a386f0ceb.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 77.4,
+        "votecount": 2145,
+        "length": 4,
+        "length_minutes": 2100,
+        "developers": [
+          {
+            "name": "Frontwing"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Identity Crisis"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Future Earth"
+          }
+        ],
+        "tagCount": 91
+      }
+    },
+    {
+      "id": "v19073",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Finished"
+        }
+      ],
+      "vn": {
+        "id": "v19073",
+        "title": "Senren * Banka",
+        "alttitle": "千恋＊万花",
+        "released": "2016-07-29",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ko",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "and",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/15b4bc2e4965f4431386ed3faa91d48cd0fde7c012de6cee2f475dafe6a634e8.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 76.4,
+        "votecount": 5566,
+        "length": 4,
+        "length_minutes": 2730,
+        "developers": [
+          {
+            "name": "Yuzusoft"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fantasy"
+          },
+          {
+            "name": "Sexual Content"
+          },
+          {
+            "name": "ADV"
+          }
+        ],
+        "tagCount": 108
+      }
+    },
+    {
+      "id": "v19829",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v19829",
+        "title": "9-nine- Kokonotsu Kokonoka Kokonoiro",
+        "alttitle": "9-nine-ここのつここのかここのいろ",
+        "released": "2017-04-28",
+        "languages": [
+          "en",
+          "es",
+          "id",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "and",
+          "ps4",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/6e37149653c595ca80b92f130c1d0eee7a090e73c9ea01af63e39737bd24a00f.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 70.8,
+        "votecount": 5170,
+        "length": 2,
+        "length_minutes": 516,
+        "developers": [
+          {
+            "name": "Palette"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ESP"
+          },
+          {
+            "name": "Magic"
+          },
+          {
+            "name": "Mystery"
+          }
+        ],
+        "tagCount": 67
+      }
+    },
+    {
+      "id": "v20424",
+      "vote": 90,
+      "started": null,
+      "finished": null,
+      "notes": "这部作品算是key社的代表之作了吧，其中各类key社要素很齐全，设定既玄幻又日常，各女主还有key社经典的不治之症，失忆、逐渐消失等十分齐全，都可以算是key社不治之症博物馆了（这也算是key社不得不品的一环了吧😋），剧情上也是key社很经典的风格，前期以日常与角色塑造为主，后期有很强烈的集中情感迸发，感情线主要是亲情为主，还有友情、爱情混杂其中\n\n在游玩时，这部作品里面还有不得不提的乒乓球和宝可梦两个小游戏也很有意思，作为在日常中穿插的调味剂还是挺不错的，就是容易玩着玩着就走向单身结局了😝\n\n总体印象给人一种，过了很久还是会怀念起那个玩sp的那个遥远的夏天，这部作品塑造的夏日氛围真的很不错，玩完下来就像是真的去了一趟鸟白岛玩了一整个夏天一样，是非常值得在夏天游玩的一部作品",
+      "labels": [
+        {
+          "label": "Finished"
+        },
+        {
+          "label": "Voted"
+        }
+      ],
+      "vn": {
+        "id": "v20424",
+        "title": "Summer Pockets",
+        "alttitle": null,
+        "released": "2018-06-29",
+        "languages": [
+          "en",
+          "ja",
+          "ko",
+          "pt-br",
+          "ru",
+          "vi",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "ps4",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/03c6a1b77fbe50d8797a2e01799470e91a4430d4a01ea9c5e3545b05fe33f299.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 84.6,
+        "votecount": 4875,
+        "length": 5,
+        "length_minutes": 3248,
+        "developers": [
+          {
+            "name": "Key"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Romance"
+          },
+          {
+            "name": "Comedy"
+          }
+        ],
+        "tagCount": 117
+      }
+    },
+    {
+      "id": "v20802",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v20802",
+        "title": "Rance X -Kessen-",
+        "alttitle": "Rance Ⅹ -決戦-",
+        "released": "2018-02-23",
+        "languages": [
+          "ja",
+          "ko",
+          "zh-Hans"
+        ],
+        "platforms": [
+          "win"
+        ],
+        "image": {
+          "url": "/images/external/vndb/5bb2b44b6775a4d502c581486d823d3586efe79824943eca01bf2697340f9b81.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 90.7,
+        "votecount": 1290,
+        "length": 5,
+        "length_minutes": 9662,
+        "developers": [
+          {
+            "name": "Alice Soft"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fear of Death"
+          },
+          {
+            "name": "Terrorized by Monsters"
+          },
+          {
+            "name": "Sexual Content"
+          }
+        ],
+        "tagCount": 90
+      }
+    },
+    {
+      "id": "v21438",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v21438",
+        "title": "Ao no Kanata no Four Rhythm - EXTRA2",
+        "alttitle": "蒼の彼方のフォーリズム EXTRA2",
+        "released": "2022-05-27",
+        "languages": [
+          "en",
+          "es",
+          "ja",
+          "ru",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "ps4",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/0342a9e5394fa8fff14188bf0616bfb6770c094c8cafa6bec11a1de166dcd369.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 87.2,
+        "votecount": 1971,
+        "length": null,
+        "length_minutes": 600,
+        "developers": [
+          {
+            "name": "sprite"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Genius Heroine"
+          },
+          {
+            "name": "Male Protagonist"
+          }
+        ],
+        "tagCount": 55
+      }
+    },
+    {
+      "id": "v21905",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v21905",
+        "title": "Doki Doki Literature Club!",
+        "alttitle": null,
+        "released": "2017-09-22",
+        "languages": [
+          "ar",
+          "be",
+          "de",
+          "en",
+          "es",
+          "fa",
+          "fr",
+          "id",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt-br",
+          "ru",
+          "tr",
+          "uk",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "lin",
+          "mac",
+          "ios",
+          "and",
+          "psp",
+          "ps3",
+          "ps4",
+          "ps5",
+          "psv",
+          "swi",
+          "n3d",
+          "vnd",
+          "xbo",
+          "xxs"
+        ],
+        "image": {
+          "url": "/images/external/vndb/818f4c35210c4ceeb6c074cc584008bb3404b54ffdc6ab89ef420e8bc1704568.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 69.1,
+        "votecount": 19917,
+        "length": 2,
+        "length_minutes": 390,
+        "developers": [
+          {
+            "name": "Team Salvato"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Horror"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "School"
+          }
+        ],
+        "tagCount": 88
+      }
+    },
+    {
+      "id": "v23741",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v23741",
+        "title": "Nukige Mitai na Shima ni Sunderu Watashi wa Dou Surya Ii Desu ka? 2",
+        "alttitle": "抜きゲーみたいな島に住んでる貧乳はどうすりゃいいですか？ 2",
+        "released": "2019-07-26",
+        "languages": [
+          "en",
+          "ja",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "and"
+        ],
+        "image": {
+          "url": "/images/external/vndb/4f59f075748cc1d9cefaf8f4f518949bc2fabda6bcdd625d3f4e6fd250138ce7.webp",
+          "sexual": 0,
+          "violence": 0.8
+        },
+        "rating": 83.9,
+        "votecount": 1710,
+        "length": 3,
+        "length_minutes": 2555,
+        "developers": [
+          {
+            "name": "Qruppo"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Personal Armed Combat"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Fighting Heroine"
+          }
+        ],
+        "tagCount": 94
+      }
+    },
+    {
+      "id": "v26414",
+      "vote": null,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Wishlist"
+        }
+      ],
+      "vn": {
+        "id": "v26414",
+        "title": "Café Stella to Shinigami no Chou",
+        "alttitle": "喫茶ステラと死神の蝶",
+        "released": "2019-12-20",
+        "languages": [
+          "en",
+          "ja",
+          "ko",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win"
+        ],
+        "image": {
+          "url": "/images/external/vndb/87d21dffa8a3a9d1bd08e7ca92dd5350b064f693208946695b9d56a8e754cd00.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 75,
+        "votecount": 3482,
+        "length": null,
+        "length_minutes": 2450,
+        "developers": [
+          {
+            "name": "Yuzusoft"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "University"
+          },
+          {
+            "name": "Comedy"
+          }
+        ],
+        "tagCount": 126
+      }
+    },
+    {
+      "id": "v27448",
+      "vote": 80,
+      "started": null,
+      "finished": null,
+      "notes": null,
+      "labels": [
+        {
+          "label": "Finished"
+        },
+        {
+          "label": "Voted"
+        }
+      ],
+      "vn": {
+        "id": "v27448",
+        "title": "ATRI -My Dear Moments-",
+        "alttitle": null,
+        "released": "2020-06-18",
+        "languages": [
+          "ar",
+          "en",
+          "es",
+          "id",
+          "ja",
+          "ko",
+          "pl",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "ios",
+          "and",
+          "psv",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/eebdd6483cd1265ed6552ec6f11d4e46cd383d12a2cc7613f9df9bf5af2fca6c.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 77.4,
+        "votecount": 3752,
+        "length": 3,
+        "length_minutes": 792,
+        "developers": [
+          {
+            "name": "Makura"
+          },
+          {
+            "name": "Frontwing"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "School"
+          },
+          {
+            "name": "Post Apocalyptic Earth"
+          }
+        ],
+        "tagCount": 67
+      }
+    },
+    {
+      "id": "v28297",
+      "vote": 80,
+      "started": null,
+      "finished": null,
+      "notes": "十几个小时的短篇游戏，游玩结束之后有种亲身体验了一趟火车旅行的感觉。游戏设定是以一个女孩接受了多个不同人的器官捐献开始的，一辆复古的蒸汽火车缓慢行驶在女孩内心的幻想世界中，每到一个站点就体验一次其中一位器官捐献者的人生故事，本来打算结束这一痛苦人生的女孩也因这段旅程，从而决定背负起几位器官捐献者的人生理想，坚强地活下去。游戏中探讨的话题也很丰富，主要是围绕关于生命体验的探讨，细品之后是一个值得深思的话题，结局也很能给人一种想要坚持活下去的动力",
+      "labels": [
+        {
+          "label": "Finished"
+        },
+        {
+          "label": "Voted"
+        }
+      ],
+      "vn": {
+        "id": "v28297",
+        "title": "Hoshizora Tetsudou to Shiro no Tabi",
+        "alttitle": "星空鉄道とシロの旅",
+        "released": "2020-12-30",
+        "languages": [
+          "ja",
+          "ko",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/087c68709478abd49cf3b9b525dc97c985d73c692a0ad57c6be550d722c5a3a9.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 80.3,
+        "votecount": 520,
+        "length": 3,
+        "length_minutes": 532,
+        "developers": [
+          {
+            "name": "Shiratamaco"
+          }
+        ],
+        "tags": [
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Male Protagonist"
+          },
+          {
+            "name": "Adult Protagonist"
+          }
+        ],
+        "tagCount": 25
+      }
+    },
+    {
+      "id": "v50283",
+      "vote": 80,
+      "started": null,
+      "finished": null,
+      "notes": "画风美术不错，剧情中规中矩，虽说有选项，但基本算是单线。有几个案的人物动机有些唐突，但推理玩起来也还算有趣。",
+      "labels": [
+        {
+          "label": "Finished"
+        },
+        {
+          "label": "Voted"
+        }
+      ],
+      "vn": {
+        "id": "v50283",
+        "title": "Mahou Shoujo no Majo Saiban",
+        "alttitle": "魔法少女ノ魔女裁判",
+        "released": "2025-07-18",
+        "languages": [
+          "en",
+          "ja",
+          "ko",
+          "pt-br",
+          "zh-Hans",
+          "zh-Hant"
+        ],
+        "platforms": [
+          "win",
+          "mac",
+          "swi"
+        ],
+        "image": {
+          "url": "/images/external/vndb/30fcf443ea76f3b1b2a4fdff9cdbf23dd261112a72a79241e5a2a1a213a23e31.webp",
+          "sexual": 0,
+          "violence": 0
+        },
+        "rating": 79.8,
+        "votecount": 1446,
+        "length": null,
+        "length_minutes": 1912,
+        "developers": [
+          {
+            "name": "Re,AER LLC."
+          },
+          {
+            "name": "Acacia"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Fear of Death"
+          },
+          {
+            "name": "ADV"
+          },
+          {
+            "name": "Female Protagonist"
+          }
+        ],
+        "tagCount": 113
+      }
+    }
+  ]
+}

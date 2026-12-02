@@ -1,4 +1,5 @@
 ---
+import { isRouteEnabled } from "@/config/pageRegistry";
 import { render } from "astro:content";
 import Markdown from "@components/common/Markdown.astro";
 import { Icon } from "astro-icon/components";
@@ -22,7 +23,7 @@ import {
 } from "@/utils/url-utils";
 
 // 检查页面是否启用
-if (!siteConfig.pages.projects) {
+if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
 

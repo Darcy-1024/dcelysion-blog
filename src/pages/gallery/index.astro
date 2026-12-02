@@ -1,4 +1,5 @@
 ---
+import { isRouteEnabled } from "@/config/pageRegistry";
 import { Icon } from "astro-icon/components";
 import AlbumCard from "@/components/pages/gallery/AlbumCard.astro";
 import { galleryConfig, siteConfig } from "@/config";
@@ -13,7 +14,7 @@ import {
 } from "@/utils/gallery-utils";
 
 // 检查页面是否启用
-if (!siteConfig.pages.gallery) {
+if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
 

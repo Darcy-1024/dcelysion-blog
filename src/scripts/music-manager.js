@@ -6,6 +6,7 @@ import {
 	managedMedia,
 	markMediaPlayed,
 } from "../utils/media-client";
+import { formatTime, parseLRC } from "../utils/media-text";
 export function ensureMusicManager() {
 	// Singleton guard – only create once
 	if (window.__fireflyMusic) return window.__fireflyMusic;
@@ -13,37 +14,6 @@ export function ensureMusicManager() {
 	var carrier = document.getElementById("firefly-music-config");
 	if (!carrier?.dataset.config) return window.__fireflyMusic;
 	var config = JSON.parse(carrier.dataset.config);
-
-	// ── Helpers ──────────────────────────────────────────────
-	function formatTime(seconds) {
-		if (!Number.isFinite(seconds) || seconds < 0) return "--:--";
-		var min = Math.floor(seconds / 60);
-		var sec = Math.floor(seconds % 60);
-		return `${min}:${sec < 10 ? "0" : ""}${sec}`;
-	}
-
-	function parseLRC(lrc) {
-		if (!lrc) return [];
-		var lines = lrc.split("\n");
-		var result = [];
-		var timeReg = /\[(\d{2}):(\d{2})\.(\d{2,3})\]/g;
-		lines.forEach((line) => {
-			var matches = Array.from(line.matchAll(timeReg));
-			if (matches.length > 0) {
-				var text = line.replace(timeReg, "").trim();
-				if (text) {
-					matches.forEach((match) => {
-						var m = Number.parseInt(match[1], 10);
-						var s = Number.parseInt(match[2], 10);
-						var ms = Number.parseInt(match[3], 10);
-						var time = m * 60 + s + ms / (match[3].length === 3 ? 1000 : 100);
-						result.push({ time: time, text: text });
-					});
-				}
-			}
-		});
-		return result.sort((a, b) => a.time - b.time);
-	}
 
 	// ── Audio element (persistent, attached to body) ────────
 	var connection =
@@ -249,6 +219,14 @@ export function ensureMusicManager() {
 	var currentTrackUrlIndex = 0;
 	var errorSkipTimeout = null;
 	var playbackRequested = false;
+
+	window.addEventListener("fm:request-pause", () => {
+		playbackRequested = false;
+		clearTimeout(errorSkipTimeout);
+		errorSkipTimeout = null;
+		setBuffering(false);
+		audio.pause();
+	});
 
 	function tryPlayCurrentTrackUrl(autoPlay, ver) {
 		if (ver !== loadVersion) return;

@@ -1,10 +1,10 @@
 import distribution from "../config/manifests/media-distribution.json";
-import settings from "../config/manifests/settings.json";
-import {
-	dualReady,
-	type MediaDistribution,
-	parseMediaPolicy,
-} from "./media-contract";
+import { mediaDistributionSchema } from "../config/contracts/manifests";
+import { manifestMediaPolicy } from "../config/manifest-adapters";
+import { defaultMediaPolicy } from "./media-contract";
+
+const manifest = mediaDistributionSchema.parse(distribution);
+const policy = manifestMediaPolicy ?? defaultMediaPolicy;
 
 export function mediaImageProps(
 	src: string,
@@ -16,17 +16,13 @@ export function mediaImageProps(
 	"data-media-src"?: string;
 	"data-media-srcset"?: string;
 } {
-	const manifest = distribution as MediaDistribution;
-	const policy = parseMediaPolicy(
-		(settings as Record<string, unknown>).mediaRouting,
-	);
 	const ready = (url: string) =>
 		(url.startsWith("/") && !url.startsWith("//")) ||
 		/^https:\/\/(admin-media|gallery|wallpapers|music)\.dcelysion\.cn\//.test(
 			url,
 		) ||
 		manifest.entries.some(
-			(entry) => dualReady(entry) && Object.values(entry.sources).includes(url),
+			(entry) => Object.values(entry.sources).includes(url),
 		);
 	if (
 		!lazy ||

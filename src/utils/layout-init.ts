@@ -1,3 +1,4 @@
+import { setupEmbeddedMedia } from "@/scripts/embedded-media";
 import {
 	registerContentOverflowListeners,
 	scheduleContentOverflowEnhancements,
@@ -56,6 +57,7 @@ export function initLayout(): void {
 	]);
 
 	setupSwupTransitions();
+	setupEmbeddedMedia();
 	initFullscreenWallpaper();
 	registerContentOverflowListeners();
 	// 滚动路径不再读取布局；先在初始化时填充侧边栏 top 容器可见性缓存

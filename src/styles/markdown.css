@@ -149,17 +149,219 @@ body:not(.immersive-reading) #post-container .custom-md,
   }
 
   blockquote {
-    @apply not-italic border-transparent relative;
+    @apply not-italic border-transparent relative rounded-r-xl py-2.5 pr-4 pl-5 my-4;
     font-weight: inherit;
+    background: color-mix(in oklch, var(--btn-regular-bg) 32%, transparent);
 
     &:before {
-      @apply content-[''] absolute -left-1 block transition bg-(--btn-regular-bg) h-full w-1 rounded-full;
+      @apply content-[''] absolute left-0 top-0 block transition bg-(--btn-regular-bg) h-full w-1 rounded-full;
+    }
+
+    blockquote {
+      @apply my-3 rounded-r-lg py-2 pr-3.5 pl-4;
+      background: color-mix(in oklch, var(--btn-regular-bg) 62%, transparent);
+
+      &:before {
+        background: color-mix(in oklch, var(--primary) 55%, var(--btn-regular-bg));
+      }
+
+      blockquote {
+        background: color-mix(in oklch, var(--primary) 12%, var(--btn-regular-bg));
+
+        &:before {
+          background: var(--primary);
+        }
+      }
+    }
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
     }
 
     /* Remove the double quotes from default styles */
     p:before,
     p:after {
       @apply content-none;
+    }
+  }
+
+  /* 键盘按键样式 */
+  kbd {
+    display: inline-block;
+    padding: 0.12rem 0.42rem;
+    margin: 0 0.12rem;
+    font-family: var(
+      --font-code,
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Monaco,
+      Consolas,
+      "Liberation Mono",
+      "Courier New",
+      monospace
+    );
+    font-size: 0.82em;
+    font-weight: 600;
+    line-height: 1.35;
+    color: inherit;
+    background: color-mix(in oklch, var(--btn-regular-bg) 75%, var(--card-bg));
+    border: 1px solid var(--line-color);
+    border-bottom-width: 2px;
+    border-radius: 0.375rem;
+    box-shadow: 0 1px 0 var(--line-divider);
+    vertical-align: 0.04em;
+  }
+
+  /* 原生折叠块卡片化（排除 rehype-callouts 的可折叠提示框） */
+  details:not(.callout):not([data-callout]) {
+    margin: 1.25rem 0;
+    border-radius: calc(var(--radius-large) - 0.25rem);
+    border: 1px solid var(--line-color);
+    background: color-mix(in oklch, var(--btn-regular-bg) 34%, var(--card-bg));
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+
+    &:hover {
+      border-color: color-mix(in oklch, var(--primary) 35%, var(--line-color));
+    }
+
+    > summary {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:hover {
+        background: var(--btn-plain-bg-hover);
+        color: var(--primary);
+      }
+
+      &::after {
+        content: "";
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(-45deg);
+        opacity: 0.65;
+        transition: transform 0.2s ease, opacity 0.2s ease;
+      }
+    }
+
+    &[open] > summary {
+      border-bottom: 1px dashed var(--line-color);
+
+      &::after {
+        transform: rotate(45deg);
+        opacity: 1;
+        color: var(--primary);
+      }
+    }
+
+    > :not(summary) {
+      margin-left: 1rem;
+      margin-right: 1rem;
+    }
+
+    > summary + * {
+      margin-top: 0.85rem;
+    }
+
+    > :last-child:not(summary) {
+      margin-bottom: 0.9rem;
+    }
+  }
+
+  /* GFM 脚注上标与底部脚注区 */
+  sup:has(> a[data-footnote-ref]) {
+    line-height: 0;
+  }
+
+  a[data-footnote-ref] {
+    display: inline-block;
+    padding: 0 0.28rem;
+    margin: 0 0.08rem;
+    border-radius: 0.25rem;
+    font-size: 0.75em;
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: none;
+    background: var(--btn-regular-bg);
+    color: var(--primary);
+
+    &:hover,
+    &:active {
+      border-bottom: none;
+      background: var(--primary);
+      color: #fff;
+    }
+  }
+
+  section.footnotes,
+  section[data-footnotes] {
+    margin-top: 2.25rem;
+    padding-top: 1.15rem;
+    border-top: 1px dashed var(--line-color);
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--content-meta);
+
+    > h2,
+    > .sr-only {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0 0 0.65rem;
+      color: inherit;
+    }
+
+    ol {
+      margin: 0;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      margin: 0.4rem 0;
+
+      p {
+        margin: 0.2rem 0;
+      }
+    }
+
+    a[data-footnote-backref] {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: 0.35rem;
+      padding: 0 0.3rem;
+      border-radius: 0.25rem;
+      font-size: 0.82em;
+      text-decoration: none;
+      color: var(--primary);
+      background: var(--btn-regular-bg);
+
+      &:hover,
+      &:active {
+        border-bottom: none;
+        background: var(--primary);
+        color: #fff;
+      }
     }
   }
 
@@ -222,10 +424,22 @@ body:not(.immersive-reading) #post-container .custom-md,
 
   th,
   td {
-    @apply px-3 py-2 text-left;
+    @apply px-3 py-2;
     min-width: 120px;
     border: none;
     word-break: break-word;
+
+    &:not([align]) {
+      text-align: left;
+    }
+
+    &[align="center"] {
+      text-align: center;
+    }
+
+    &[align="right"] {
+      text-align: right;
+    }
 
     &:not(:last-child) {
       border-right: 1px solid var(--line-color);
@@ -246,6 +460,10 @@ body:not(.immersive-reading) #post-container .custom-md,
 }
 
 body.wallpaper-transparent .custom-md {
+  details:not(.callout):not([data-callout]) {
+    background: color-mix(in oklch, var(--card-bg-transparent) 90%, var(--btn-regular-bg));
+  }
+
   .horizontal-scroll-container {
     background-color: var(--card-bg-transparent);
   }

@@ -1,36 +1,6 @@
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
-import type { MalListItem, MalListResponse } from "@/types/mal";
-
-// MAL 只返回请求中明确列出的字段，必须显式声明
-export const MAL_ANIME_FIELDS: string = [
-	"id",
-	"title",
-	"main_picture",
-	"alternative_titles",
-	"mean",
-	"media_type",
-	"num_episodes",
-	"genres",
-	"start_season",
-	"status",
-	"list_status{status,score,num_episodes_watched,is_rewatching,updated_at,start_date,finish_date,comments}",
-].join(",");
-
-export const MAL_MANGA_FIELDS: string = [
-	"id",
-	"title",
-	"main_picture",
-	"alternative_titles",
-	"mean",
-	"media_type",
-	"num_chapters",
-	"num_volumes",
-	"genres",
-	"start_date",
-	"status",
-	"list_status{status,score,num_chapters_read,num_volumes_read,is_rereading,updated_at,start_date,finish_date,comments}",
-].join(",");
+import type { MalListItem } from "@/types/mal";
 
 export type MalListKind = "anime" | "manga";
 
@@ -40,44 +10,6 @@ export type MalCategory = {
 	count: number;
 	items: MalListItem[];
 };
-
-export type MalFetchOptions = {
-	apiUrl: string;
-	username: string;
-	clientId: string;
-	kind?: MalListKind;
-	limit: number;
-	offset: number;
-};
-
-export async function fetchMalList(
-	options: MalFetchOptions,
-): Promise<MalListResponse> {
-	const kind = options.kind === "manga" ? "manga" : "anime";
-	const endpoint = kind === "manga" ? "mangalist" : "animelist";
-	const fields = kind === "manga" ? MAL_MANGA_FIELDS : MAL_ANIME_FIELDS;
-	const params = new URLSearchParams({
-		fields,
-		limit: String(options.limit),
-		offset: String(options.offset),
-	});
-	const response = await fetch(
-		`${options.apiUrl}/users/${encodeURIComponent(options.username)}/${endpoint}?${params.toString()}`,
-		{
-			headers: {
-				"X-MAL-CLIENT-ID": options.clientId,
-				Accept: "application/json",
-			},
-		},
-	);
-
-	if (!response.ok) {
-		throw new Error(`[MAL] 无法获取数据 (状态码: ${response.status})`);
-	}
-
-	const data = (await response.json()) as MalListResponse;
-	return data;
-}
 
 const MAL_ANIME_STATUS_ORDER = [
 	"watching",

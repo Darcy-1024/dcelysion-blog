@@ -38,9 +38,14 @@ import {
 	plantumlConfig,
 	siteConfig,
 } from "./src/config";
+import { isRouteEnabled } from "./src/config/pageRegistry.ts";
 import I18nKey from "./src/i18n/i18nKey";
 import { i18n } from "./src/i18n/translation";
 import { BilibiliCardComponent } from "./src/plugins/rehype-component-bilibili-card.mjs";
+import {
+	MusicCardComponent,
+	VideoCardComponent,
+} from "./src/plugins/rehype-component-embedded-media.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { rehypeDiagramPanZoom } from "./src/plugins/rehype-diagram-panzoom.mjs";
 import rehypeDynamicImageSource from "./src/plugins/rehype-dynamic-image-source.mjs";
@@ -240,51 +245,10 @@ export default defineConfig({
 		}),
 		svelte(),
 		sitemap({
-			filter: (page) => {
-				// 根据页面开关配置过滤sitemap
-				const url = new URL(page);
-				const pathname = url.pathname;
-				if (pathname.startsWith("/dynamic/") && !siteConfig.pages.dynamic) {
-					return false;
-				}
-				if (pathname.startsWith("/gallery/") && !siteConfig.pages.gallery) {
-					return false;
-				}
-				if (pathname === "/friends/" && !siteConfig.pages.friends) {
-					return false;
-				}
-				if (pathname === "/guestbook/" && !siteConfig.pages.guestbook) {
-					return false;
-				}
-				if (pathname === "/booknav/" && !siteConfig.pages.booknav) {
-					return false;
-				}
-				if (pathname === "/bilibili/" && !siteConfig.pages.bilibili) {
-					return false;
-				}
-				if (pathname === "/bangumi/" && !siteConfig.pages.bangumi) {
-					return false;
-				}
-				if (pathname === "/vndb/" && !siteConfig.pages.vndb) {
-					return false;
-				}
-				if (pathname === "/myanimelist/" && !siteConfig.pages.mal) {
-					return false;
-				}
-				// 动态页评论嵌入页：评论关闭时重定向到 /404/，不应进 sitemap
-				if (
-					pathname === "/dynamic/comments/" &&
-					(dynamicConfig.showComment === false ||
-						!commentConfig.type ||
-						commentConfig.type === "none")
-				) {
-					return false;
-				}
-				if (pathname === "/sponsor/" && !siteConfig.pages.sponsor) {
-					return false;
-				}
-				return true;
-			},
+			filter: (page) => isRouteEnabled(new URL(page).pathname, siteConfig.pages, {
+				showComment: dynamicConfig.showComment,
+				type: commentConfig.type,
+			}),
 		}),
 		mdx(),
 	],
@@ -330,6 +294,8 @@ export default defineConfig({
 					{
 						components: {
 							bilibili: BilibiliCardComponent,
+							"dc-embed-music": MusicCardComponent,
+							"dc-embed-video": VideoCardComponent,
 							github: GithubCardComponent,
 						},
 					},

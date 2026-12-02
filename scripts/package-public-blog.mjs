@@ -218,6 +218,7 @@ export async function packagePublicBlog({
 		(file) =>
 			mediaMime[path.extname(file.path)] &&
 			!file.path.startsWith("vndb-covers/") &&
+			!file.path.startsWith("images/external/") &&
 			!file.path.startsWith("pio/"),
 	);
 	const mediaInventory = Buffer.from(

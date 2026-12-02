@@ -13,6 +13,7 @@ export type AdminConfig = {
 	ownerId: number;
 	requireTotp?: boolean;
 	contentRoot: string;
+	externalSyncDir?: string;
 	commentSourceRoot?: string;
 	blogOrigin: string;
 	memosOrigin?: string;
@@ -162,6 +163,9 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AdminConfig {
 		contentRoot: resolve(env.ADMIN_CONTENT_ROOT || process.cwd()),
 		commentSourceRoot: env.ADMIN_COMMENT_SOURCE_ROOT
 			? resolve(env.ADMIN_COMMENT_SOURCE_ROOT)
+			: undefined,
+		externalSyncDir: env.ADMIN_EXTERNAL_SYNC_DIR?.trim()
+			? resolve(env.ADMIN_EXTERNAL_SYNC_DIR.trim())
 			: undefined,
 		blogOrigin,
 		memosOrigin: trustedMemosOrigin,

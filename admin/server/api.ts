@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isExternalSource, type ExternalSource } from "../../src/config/externalSources.js";
+import { syncExternalSource, type ExternalSyncSummary } from "../../scripts/external/sync.js";
 import {
 	configurationPaths,
 	parseConfiguration,
@@ -27,6 +29,8 @@ import type { MediaService } from "./media.js";
 import type { MemosBridge } from "./memos-bridge.js";
 import { OverviewService } from "./overview.js";
 import { servePreview } from "./preview.js";
+
+const activeExternalSyncs = new Set<ExternalSource>();
 
 export function createApi(
 	config: AdminConfig,
@@ -226,6 +230,37 @@ export function createApi(
 			return error(res, 503, "AUTH_UPSTREAM", "身份状态暂时无法验证");
 		}
 		if (!owner) return error(res, 401, "UNAUTHORIZED", "请重新登录");
+		if (req.method === "POST" && url.pathname.startsWith("/api/external-sync/")) {
+			const source = url.pathname.slice("/api/external-sync/".length);
+			if (!isExternalSource(source) || url.search || req.headers["transfer-encoding"] ||
+				Number(req.headers["content-length"] ?? 0) !== 0)
+				return error(res, 400, "INVALID_INPUT", "仅支持指定外源，不接受参数");
+			const rootDir = config.externalSyncDir;
+			if (!rootDir)
+				return error(res, 503, "EXTERNAL_SYNC_UNAVAILABLE", "当前环境不支持外源同步");
+			if (activeExternalSyncs.has(source))
+				return error(res, 409, "EXTERNAL_SYNC_RUNNING", "该外源正在同步");
+			const requestId = randomUUID();
+			activeExternalSyncs.add(source);
+			try {
+				await auth.managementAudit(owner.id, "external-sync", "started", source, requestId);
+				let summary: ExternalSyncSummary;
+				try {
+					summary = await syncExternalSource(source, { rootDir });
+				} catch {
+					await auth.managementAudit(owner.id, "external-sync", "failed", source, requestId);
+					return error(res, 502, "EXTERNAL_SYNC_FAILED", "外源同步失败，旧快照未替换");
+				}
+				await auth.managementAudit(owner.id, "external-sync", "success", source, requestId).catch(() => {
+					console.error("External sync completion audit failed", requestId);
+				});
+				return send(res, 200, { ok: true, data: summary });
+			} catch {
+				return error(res, 503, "EXTERNAL_SYNC_AUDIT", "暂时无法记录同步审计");
+			} finally {
+				activeExternalSyncs.delete(source);
+			}
+		}
 		if (url.pathname === "/api/configuration/current" && req.method === "GET") {
 			const kind = url.searchParams.get("kind");
 			if (kind !== "music" && kind !== "gallery")

@@ -1,8 +1,8 @@
 import distribution from "../config/manifests/media-distribution.json";
-import settings from "../config/manifests/settings.json";
+import { mediaDistributionSchema } from "../config/contracts/manifests";
+import { manifestMediaPolicy } from "../config/manifest-adapters";
 import {
-	type MediaDistribution,
-	parseMediaPolicy,
+	defaultMediaPolicy,
 	parsePublicMediaManifest,
 	publicMediaManifestUrl,
 } from "./media-contract";
@@ -73,8 +73,8 @@ export function mediaRouter(): MediaRouter {
 			/* Memory only. */
 		}
 		singleton = new MediaRouter(
-			distribution as MediaDistribution,
-			parseMediaPolicy((settings as Record<string, unknown>).mediaRouting),
+			mediaDistributionSchema.parse(distribution),
+			manifestMediaPolicy ?? defaultMediaPolicy,
 			storage,
 			fetch.bind(globalThis),
 			import.meta.env.PUBLIC_BUILD_REVISION || "",

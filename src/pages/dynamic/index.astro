@@ -1,4 +1,5 @@
 ---
+import { isRouteEnabled } from "@/config/pageRegistry";
 import { Icon } from "astro-icon/components";
 import DynamicFeed from "@/components/pages/dynamic/DynamicFeed.svelte";
 import DynamicFeedCard from "@/components/pages/dynamic/DynamicFeedCard.astro";
@@ -20,7 +21,7 @@ import {
 } from "@/utils/dynamic-server";
 import { url } from "@/utils/url-utils";
 
-if (!siteConfig.pages.dynamic) {
+if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
 

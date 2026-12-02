@@ -1,4 +1,5 @@
 import { navBarConfig, siteConfig } from "@/config";
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
 import type { NavBarLink } from "@/types/navBarConfig";
 import { resolveNavbarLinks } from "@/utils/navbar-i18n";
 
@@ -8,7 +9,7 @@ export function resolveNavMenuLinks(): NavBarLink[] {
 
 	function isPageEnabled(link: NavBarLink): boolean {
 		if (!link.pageKey) return true;
-		return pages[link.pageKey as keyof typeof pages] !== false;
+		return isRouteEnabled(pageRegistry[link.pageKey].path, pages);
 	}
 
 	function filterLinks(link: NavBarLink): NavBarLink | null {

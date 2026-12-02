@@ -81,8 +81,7 @@ pnpm build
 | `dynamic/[...slug].astro` | 公开本地动态详情页，按固定 ID 生成，草稿不生成；复用图库、点赞、评论和按需分享海报 |
 | `dynamic/comments.astro` | 动态内嵌评论 iframe 页面及跨窗口主题/高度通信 |
 | `gallery/index.astro`, `gallery/[album].astro` | 配置驱动的相册列表和相册详情 |
-| `bilibili.astro`, `bangumi.astro`, `myanimelist.astro` | 获取哔哩哔哩、Bangumi 或 MyAnimeList 收藏数据并挂载 Svelte 列表 |
-| `vndb.astro` | 按 static/dynamic 模式展示 VNDB 收藏；静态模式可在构建期下载封面 |
+| `bilibili.astro`, `bangumi.astro`, `myanimelist.astro`, `vndb.astro` | 读取本地外源快照并挂载 Svelte 列表；页面和交互组件不请求外源 API |
 | `booknav.astro` | 从 `booknavConfig` 生成书签导航页 |
 | `rss.astro`, `rss.xml.ts` | RSS 说明页与经过渲染/清理的订阅源 |
 | `og/[...slug].ts` | 使用 Takumi 静态生成文章 OG 图片 |

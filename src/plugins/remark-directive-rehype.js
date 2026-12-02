@@ -40,6 +40,18 @@ export function parseDirectiveNode() {
 			) {
 				const name = node.name ? node.name.toLowerCase() : "";
 
+				if (name === "music" || name === "video") {
+					if (node.type === "leafDirective") {
+						const hast = h(`dc-embed-${name}`, node.attributes);
+						node.data = {
+							...node.data,
+							hName: hast.tagName,
+							hProperties: hast.properties,
+						};
+					}
+					return;
+				}
+
 				// 检查是否是 Admonition 类型
 				// 仅对 containerDirective 进行 Admonition 转换
 				if (

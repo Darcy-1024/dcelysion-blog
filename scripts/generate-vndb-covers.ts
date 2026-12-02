@@ -3,13 +3,12 @@ import path from "node:path";
 import sharp from "sharp";
 import { siteConfig } from "../src/config";
 import type { VndbUlistEntry } from "../src/types/vndb";
-import { fetchVndbUlist } from "../src/utils/vndb-utils";
+import { externalSources } from "../src/config/externalSources";
+import { fetchVndbItems } from "./external/sync";
 
 const OUTPUT_DIR = "public/vndb-covers";
 const COVER_WIDTH = 400;
 const CONCURRENCY = 4;
-const REQUEST_DELAY = 100;
-const MAX_TOTAL = 1000;
 
 async function exists(filePath: string): Promise<boolean> {
 	try {
@@ -18,32 +17,6 @@ async function exists(filePath: string): Promise<boolean> {
 	} catch {
 		return false;
 	}
-}
-
-async function fetchAllItems(
-	apiUrl: string,
-	userId: string,
-	apiToken: string,
-): Promise<VndbUlistEntry[]> {
-	const allItems: VndbUlistEntry[] = [];
-	let page = 1;
-
-	while (true) {
-		if (allItems.length >= MAX_TOTAL) break;
-		const data = await fetchVndbUlist({
-			apiUrl,
-			userId,
-			apiToken,
-			results: 100,
-			page,
-		});
-		allItems.push(...data.results);
-		if (!data.more || data.results.length === 0) break;
-		page += 1;
-		await new Promise((resolve) => setTimeout(resolve, REQUEST_DELAY));
-	}
-
-	return allItems;
 }
 
 async function downloadCover(item: VndbUlistEntry): Promise<boolean> {
@@ -103,7 +76,7 @@ async function main() {
 		return;
 	}
 
-	const config = siteConfig.vndb;
+	const config = externalSources.vndb;
 	const userId = config?.userId?.trim();
 	if (!userId || userId === "you-user-id") {
 		console.log("[VNDB] User ID not configured, skipping cover download");
@@ -113,17 +86,9 @@ async function main() {
 		console.log("[VNDB] downloadCovers is off, skipping cover download");
 		return;
 	}
-	if ((config.mode || "static") !== "static") {
-		console.log("[VNDB] dynamic mode does not support local covers, skipping");
-		return;
-	}
 
 	await fs.mkdir(OUTPUT_DIR, { recursive: true });
-	const items = await fetchAllItems(
-		config.apiUrl || "https://api.vndb.org/kana",
-		userId,
-		config.apiToken || "",
-	);
+	const items = await fetchVndbItems(userId);
 	const results = await mapLimit(items, CONCURRENCY, async (item, index) => {
 		const result = await downloadCover(item);
 		if (index % 5 === 0 || index === items.length - 1) {

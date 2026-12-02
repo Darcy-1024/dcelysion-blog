@@ -1,61 +1,26 @@
 import type { SiteConfig } from "@/types/siteConfig";
 import { resolvePageToggles } from "../utils/page-toggle-utils";
 import { resolveSiteLang } from "../utils/site-config-utils";
-import settingsManifest from "./manifests/settings.json";
+import { externalSources } from "./externalSources";
+import { siteSettings } from "./manifest-adapters";
+import { mergeConfig } from "./contracts/merge";
+import { resolvePageFlags } from "./pageRegistry";
 
-// 定义站点语言
-// 语言代码，例如：'zh_CN', 'zh_TW', 'en', 'ja', 'ru', 'ko', 'es'。
-const SITE_LANG = resolveSiteLang("zh_CN");
-
-// 页面开关配置 - 控制特定页面的访问权限，设为false会返回404并自动隐藏对应的导航栏菜单项
-const pages = resolvePageToggles({
-	// ── 社交 (Social) ──────────────────────────────────
-
-	// 友链页面开关
-	friends: true,
-	// 留言板页面开关，需要配置评论系统
-	guestbook: true,
-
-	// ── 我的 (My) ──────────────────────────────────
-
-	// 动态页面开关
-	dynamic: true,
-	// 项目展示页开关
-	projects: false,
-	// 相册页面开关
-	gallery: true,
-	// 书签导航页面开关
-	booknav: false,
-	// 哔哩哔哩追番页面开关
-	bilibili: false,
-	// 番组计划页面开关
-	bangumi: true,
-	// VNDB页面开关
-	vndb: true,
-	// MyAnimeList页面开关
-	mal: false,
-
-	// ── 关于 (About) ──────────────────────────────────
-
-	// 打赏页面开关
-	sponsor: false,
-});
-
-export const siteConfig: SiteConfig = {
+const defaults: SiteConfig = {
 	// 站点标题
-	title: settingsManifest.title,
+	title: "DcElysion",
 
 	// 站点副标题
-	subtitle: settingsManifest.subtitle,
+	subtitle: "blog",
 
 	// 站点 URL
 	site_url: "https://blog.dcelysion.cn/",
 
 	// 站点描述
-	description: settingsManifest.description,
+	description: "",
 
 	// 站点关键词
-	keywords: settingsManifest.keywords,
+	keywords: [],
 
 	// 主题色
 	themeColor: {
@@ -116,7 +81,7 @@ export const siteConfig: SiteConfig = {
 			wordmark: true,
 		},
 		// 导航栏标题
-		title: settingsManifest.navbarTitle,
+		title: "DcElysion",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中
@@ -259,71 +224,7 @@ export const siteConfig: SiteConfig = {
 		},
 	},
 
-	// ── Bilibili配置 ──────────────────────────────────
-	bilibili: {
-		// 你的 Bilibili 用户 UID
-		uid: "83533320",
-	},
-
-	// ── 番组计划bangumi配置 ──────────────────────────────────
-	bangumi: {
-		// Bangumi用户ID
-		userId: "1243561",
-		// 数据模式：static=构建时获取，dynamic=客户端实时获取
-		// static 模式在构建时获取数据并静态渲染，部署后数据不更新
-		// dynamic 模式在浏览器中实时请求 API，始终显示最新数据
-		mode: "dynamic",
-		// Bangumi API 地址
-		apiUrl: "https://api.bangumi.pro",
-		// 详情页地址
-		subjectBaseUrl: "https://bgm.tv/subject/",
-		// 条目类型排序，数组中的类型将按顺序优先展示
-		// 可选值: "anime" | "book" | "music" | "game" | "real" (暂不支持"real"类型)
-		// 未列出的类型将按默认顺序排在后面
-		categoryOrder: ["anime", "book", "music", "game"],
-		// 控制各分类的启用状态（true/false），未指定的分类默认启用
-		// categories: {
-		// 	game: false, // 禁用游戏分类显示
-		// },
-		// NSFW 处理："off" 不过滤 | "blur" 仅模糊封面 | "hide" 隐藏条目
-		nsfw: "hide",
-	},
-
-	// ── VNDB配置 ──────────────────────────────────
-	vndb: {
-		// VNDB 用户 ID
-		userId: "u358145",
-		// 数据模式：static=构建时获取，dynamic=客户端实时获取
-		// static 模式在构建时获取数据并静态渲染，部署后数据不更新
-		// dynamic 模式在浏览器中实时请求 API，始终显示最新数据
-		mode: "static",
-		// 构建时下载并压缩封面到 public/vndb-covers，图片由本站服务器提供
-		downloadCovers: true,
-		// VNDB API 地址
-		apiUrl: "https://api.vndb.org/kana",
-		// 条目详情页地址，末尾需要带 /
-		vnBaseUrl: "https://vndb.org/",
-		// 私密列表访问令牌，仅 static 模式下使用；不要把真实令牌提交到公开仓库！
-		apiToken: "",
-		// NSFW 处理："off" 不过滤 | "blur" 仅模糊封面 | "hide" 隐藏条目
-		nsfw: "hide",
-	},
-
-	// ── MyAnimeList配置 ──────────────────────────────────
-	mal: {
-		// MyAnimeList 用户名（列表需为公开状态，私密列表无法读取）
-		username: "",
-		// MyAnimeList Client ID，在 https://myanimelist.net/apiconfig 注册免费应用后获取
-		clientId: "",
-		// MAL API 地址
-		apiUrl: "https://api.myanimelist.net/v2",
-		// 动画条目详情页地址，末尾需要带 /
-		animeBaseUrl: "https://myanimelist.net/anime/",
-		// 漫画条目详情页地址，末尾需要带 /
-		mangaBaseUrl: "https://myanimelist.net/manga/",
-		// NSFW 处理："off" 不过滤 | "blur" 仅模糊封面 | "hide" 隐藏条目
-		nsfw: "hide",
-	},
+	...externalSources,
 
 	// ── 图像优化配置 ──────────────────────────────────
 	// 图像优化压缩只保留avif或webp
@@ -357,9 +258,17 @@ export const siteConfig: SiteConfig = {
 		contentMode: "full",
 	},
 
-	// 站点语言，在本配置文件顶部SITE_LANG定义
-	lang: SITE_LANG,
+	// 默认站点语言，可由 PUBLIC_SITE_LANG 覆盖
+	lang: "zh_CN",
 
-	// 页面开关配置，在本配置文件顶部pages定义
-	pages,
+	// 默认页面开关由 pageRegistry 定义
+	pages: resolvePageFlags({}),
+};
+
+
+const configured = mergeConfig(defaults, siteSettings);
+export const siteConfig: SiteConfig = {
+	...configured,
+	lang: resolveSiteLang(configured.lang),
+	pages: resolvePageToggles(),
 };

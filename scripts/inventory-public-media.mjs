@@ -29,7 +29,7 @@ for (const full of files) {
 		size: (await stat(full)).size,
 		sha256: createHash("sha256").update(bytes).digest("hex"),
 		status:
-			key.startsWith("vndb-covers/") || key.startsWith("pio/")
+			key.startsWith("vndb-covers/") || key.startsWith("images/external/") || key.startsWith("pio/")
 				? "third-party-provenance-review"
 				: "published-local",
 	});
