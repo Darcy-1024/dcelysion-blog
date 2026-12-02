@@ -70,7 +70,13 @@ function fixture() {
 		}
 	}
 	const window = new EventTarget();
-	Object.assign(window, { localStorage, sessionStorage });
+	Object.assign(window, {
+		localStorage,
+		sessionStorage,
+		frames: [],
+		matchMedia: () => ({ matches: false }),
+		navigator: { userAgent: "" },
+	});
 	const popup = {
 		closed: false,
 		close() {
@@ -157,6 +163,8 @@ function fixture() {
 	const auth = context.exports;
 	context.exports = {};
 	context.require = (name) => {
+		if (name === "../i18n/i18nKey") return { default: {} };
+		if (name === "../i18n/translation") return { i18n: (key) => key };
 		assert.equal(name, "./content-like-auth");
 		return auth;
 	};
@@ -330,7 +338,7 @@ test("popup blocked/abort resolves safely and removes message listener", async (
 		c.signal,
 	);
 	c.abort();
-	assert.equal(await pending, false);
+	assert.equal(await pending, "cancelled");
 	f.message();
 	assert.equal(f.auth.getLikeToken(), "");
 	f.block();
@@ -340,7 +348,7 @@ test("popup blocked/abort resolves safely and removes message listener", async (
 			"zh-CN",
 			new AbortController().signal,
 		),
-		false,
+		"blocked",
 	);
 });
 test("current Waline account wins over an older session; expiry does not clear a newer account", () => {
@@ -369,7 +377,7 @@ test("temporary like login updates Waline's localStorage listener without persis
 		new AbortController().signal,
 	);
 	f.message("https://comments.example", f.popup, false);
-	assert.equal(await pending, true);
+	assert.equal(await pending, "success");
 	assert.equal(commentUser.token, "valid-token");
 	assert.equal(f.localStorage.getItem("WALINE_USER"), null);
 	assert.equal(

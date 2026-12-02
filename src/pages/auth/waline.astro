@@ -1,0 +1,410 @@
+---
+import FontSetup from "@/components/features/FontSetup.astro";
+import { commentConfig, displaySettingsConfig, siteConfig } from "@/config";
+import Key from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import "@/styles/main.css";
+import "@/styles/variables.styl";
+
+const serverURL = commentConfig.waline?.serverURL?.replace(/\/$/, "") || "";
+if (commentConfig.type !== "waline" || !serverURL) {
+	return Astro.redirect("/404/");
+}
+
+const loginTitle = i18n(Key.contentLikeLoginAction);
+const registerURL = `${serverURL}/ui/register`;
+const forgotURL = `${serverURL}/ui/forgot`;
+---
+
+<!doctype html>
+<html lang={siteConfig.lang.replace("_", "-")} class="text-[14px] sm:text-[16px]">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>{loginTitle} - {siteConfig.title}</title>
+		<style is:inline>@layer properties, theme, base, components, utilities;</style>
+		<script is:inline define:vars={{ configHue: siteConfig.themeColor.hue, defaultMode: siteConfig.themeColor.defaultMode ?? "light", switchable: displaySettingsConfig.themeColorSwitchable }}>
+			let theme = defaultMode;
+			let hue = configHue;
+			try {
+				theme = localStorage.getItem("theme") || defaultMode;
+				if (switchable) hue = localStorage.getItem("hue") || configHue;
+			} catch { /* Fallback to default theme in restricted storage contexts. */ }
+			const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+			const scheme = dark ? "dark" : "light";
+			document.documentElement.classList.toggle("dark", dark);
+			document.documentElement.dataset.theme = scheme;
+			document.documentElement.style.colorScheme = scheme;
+			document.documentElement.style.setProperty("--hue", String(hue));
+		</script>
+		<FontSetup />
+	</head>
+	<body data-no-swup class="waline-auth-body">
+		<main class="waline-auth-shell" data-auth-root data-server={serverURL}>
+			<div class="waline-auth-topbar">
+				<button type="button" class="waline-auth-back" data-auth-back>
+					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M15 18l-6-6 6-6"></path>
+					</svg>
+					<span>{i18n(Key.walineAuthBack)}</span>
+				</button>
+			</div>
+
+			<section class="waline-auth-card" aria-labelledby="waline-auth-heading">
+				<header class="waline-auth-header">
+					<p class="waline-auth-brand">{siteConfig.title}</p>
+					<h1 id="waline-auth-heading" class="waline-auth-title">{loginTitle}</h1>
+					<p class="waline-auth-subtitle">登录完成后将自动返回原页面</p>
+				</header>
+
+				<form class="waline-auth-form" method="post" data-auth-form>
+					<div class="waline-auth-field">
+						<label class="waline-auth-label" for="waline-auth-email">
+							{i18n(Key.walineAuthIdentity)}
+						</label>
+						<input
+							id="waline-auth-email"
+							class="waline-auth-input"
+							type="text"
+							name="email"
+							autocomplete="username"
+							autocapitalize="none"
+							spellcheck="false"
+							required
+							data-auth-email
+						/>
+					</div>
+
+					<div class="waline-auth-field">
+						<label class="waline-auth-label" for="waline-auth-password">
+							{i18n(Key.walineAuthPassword)}
+						</label>
+						<input
+							id="waline-auth-password"
+							class="waline-auth-input"
+							type="password"
+							name="password"
+							autocomplete="current-password"
+							required
+							data-auth-password
+						/>
+					</div>
+
+					<details class="waline-auth-2fa">
+						<summary class="waline-auth-2fa-summary">
+							{i18n(Key.walineAuthCode)}（如已开启两步验证）
+						</summary>
+						<div class="waline-auth-field waline-auth-2fa-field">
+							<input
+								id="waline-auth-code"
+								class="waline-auth-input"
+								type="text"
+								name="code"
+								inputmode="numeric"
+								autocomplete="one-time-code"
+								placeholder="6 位动态验证码"
+								data-auth-code
+							/>
+						</div>
+					</details>
+
+					<label class="waline-auth-remember">
+						<input type="checkbox" checked data-auth-remember />
+						<span>{i18n(Key.walineAuthRemember)}</span>
+					</label>
+
+					<div
+						class="waline-auth-status"
+						role="status"
+						aria-live="polite"
+						data-auth-status
+						data-pending={i18n(Key.walineAuthPending)}
+						data-rejected={i18n(Key.walineAuthRejected)}
+						data-failed={i18n(Key.walineLoginFailed)}
+					></div>
+
+					<button type="submit" class="waline-auth-submit" data-auth-submit>
+						{loginTitle}
+					</button>
+				</form>
+
+				<footer class="waline-auth-footer">
+					<a href={registerURL} target="_blank" rel="noopener noreferrer" class="waline-auth-link">
+						注册新账号
+					</a>
+					<span class="waline-auth-sep" aria-hidden="true">·</span>
+					<a href={forgotURL} target="_blank" rel="noopener noreferrer" class="waline-auth-link">
+						忘记密码
+					</a>
+				</footer>
+			</section>
+		</main>
+
+		<script>
+			import { initWalineAuthPage } from "@/scripts/waline-auth-page";
+
+			const root = document.querySelector<HTMLElement>("[data-auth-root]");
+			if (root) initWalineAuthPage(root);
+		</script>
+
+		<style>
+			.waline-auth-body {
+				min-height: 100dvh;
+				margin: 0;
+				background: var(--page-bg);
+				color: color-mix(in oklch, var(--card-bg) 12%, #000 88%);
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				align-items: center;
+				padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+			}
+
+			:global(html.dark) .waline-auth-body {
+				color: color-mix(in oklch, var(--card-bg) 12%, #fff 88%);
+			}
+
+			.waline-auth-shell {
+				width: 100%;
+				max-width: 25rem;
+				display: flex;
+				flex-direction: column;
+				gap: 0.75rem;
+			}
+
+			.waline-auth-topbar {
+				display: flex;
+				align-items: center;
+			}
+
+			.waline-auth-back {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.3rem;
+				padding: 0.45rem 0.8rem 0.45rem 0.6rem;
+				border: 1px solid var(--line-color);
+				border-radius: 999px;
+				background: var(--card-bg);
+				color: inherit;
+				font-size: 0.875rem;
+				font-weight: 500;
+				cursor: pointer;
+				transition:
+					border-color 150ms ease,
+					color 150ms ease,
+					background-color 150ms ease;
+			}
+
+			.waline-auth-back:hover {
+				border-color: var(--primary);
+				color: var(--primary);
+			}
+
+			.waline-auth-card {
+				background: var(--card-bg);
+				border: 1px solid var(--line-color);
+				border-radius: 1.25rem;
+				padding: 1.75rem 1.5rem 1.5rem;
+				box-shadow: 0 10px 30px -12px rgb(0 0 0 / 10%);
+			}
+
+			:global(html.dark) .waline-auth-card {
+				border-color: rgb(255 255 255 / 12%);
+				box-shadow: 0 14px 36px -14px rgb(0 0 0 / 45%);
+			}
+
+			.waline-auth-header {
+				margin-bottom: 1.35rem;
+			}
+
+			.waline-auth-brand {
+				margin: 0 0 0.35rem;
+				font-size: 0.8rem;
+				font-weight: 600;
+				letter-spacing: 0.04em;
+				color: var(--primary);
+			}
+
+			.waline-auth-title {
+				margin: 0;
+				font-size: 1.45rem;
+				font-weight: 700;
+				line-height: 1.3;
+			}
+
+			.waline-auth-subtitle {
+				margin: 0.35rem 0 0;
+				font-size: 0.875rem;
+				color: var(--content-meta);
+			}
+
+			.waline-auth-form {
+				display: flex;
+				flex-direction: column;
+				gap: 1rem;
+			}
+
+			.waline-auth-field {
+				display: flex;
+				flex-direction: column;
+				gap: 0.4rem;
+			}
+
+			.waline-auth-label {
+				font-size: 0.875rem;
+				font-weight: 500;
+			}
+
+			.waline-auth-input {
+				width: 100%;
+				box-sizing: border-box;
+				min-height: 2.75rem;
+				padding: 0.625rem 0.875rem;
+				border: 1px solid var(--line-color);
+				border-radius: 0.75rem;
+				background: var(--btn-regular-bg);
+				color: inherit;
+				font-size: 16px;
+				line-height: 1.4;
+				outline: none;
+				transition:
+					border-color 150ms ease,
+					box-shadow 150ms ease,
+					background-color 150ms ease;
+			}
+
+			.waline-auth-input:focus {
+				border-color: var(--primary);
+				background: var(--card-bg);
+				box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+			}
+
+			:global(html.dark) .waline-auth-input {
+				border-color: rgb(255 255 255 / 14%);
+			}
+
+			.waline-auth-2fa {
+				font-size: 0.85rem;
+				color: var(--content-meta);
+			}
+
+			.waline-auth-2fa-summary {
+				cursor: pointer;
+				user-select: none;
+				list-style: none;
+				display: inline-flex;
+				align-items: center;
+				gap: 0.35rem;
+			}
+
+			.waline-auth-2fa-summary::-webkit-details-marker {
+				display: none;
+			}
+
+			.waline-auth-2fa-summary::before {
+				content: "+";
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 1.1rem;
+				height: 1.1rem;
+				border-radius: 999px;
+				background: var(--btn-regular-bg);
+				font-size: 0.85rem;
+				line-height: 1;
+			}
+
+			.waline-auth-2fa[open] .waline-auth-2fa-summary::before {
+				content: "−";
+			}
+
+			.waline-auth-2fa-field {
+				margin-top: 0.6rem;
+			}
+
+			.waline-auth-remember {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+				font-size: 0.875rem;
+				color: var(--content-meta);
+				cursor: pointer;
+				user-select: none;
+			}
+
+			.waline-auth-remember input {
+				width: 1rem;
+				height: 1rem;
+				accent-color: var(--primary);
+				cursor: pointer;
+			}
+
+			.waline-auth-status:empty {
+				display: none;
+			}
+
+			.waline-auth-status {
+				padding: 0.625rem 0.85rem;
+				border-radius: 0.75rem;
+				background: color-mix(in srgb, var(--primary) 10%, transparent);
+				color: var(--primary);
+				font-size: 0.875rem;
+				line-height: 1.5;
+			}
+
+			.waline-auth-submit {
+				width: 100%;
+				min-height: 2.85rem;
+				border: 0;
+				border-radius: 0.85rem;
+				background: var(--primary);
+				color: var(--card-bg);
+				font-size: 0.95rem;
+				font-weight: 600;
+				cursor: pointer;
+				transition:
+					opacity 150ms ease,
+					transform 120ms ease;
+			}
+
+			.waline-auth-submit:hover:not(:disabled) {
+				opacity: 0.92;
+			}
+
+			.waline-auth-submit:active:not(:disabled) {
+				transform: scale(0.99);
+			}
+
+			.waline-auth-submit:disabled {
+				opacity: 0.6;
+				cursor: wait;
+			}
+
+			.waline-auth-footer {
+				margin-top: 1.25rem;
+				padding-top: 1rem;
+				border-top: 1px solid var(--line-divider);
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				gap: 0.65rem;
+				font-size: 0.85rem;
+			}
+
+			.waline-auth-link {
+				color: var(--content-meta);
+				text-decoration: none;
+				transition: color 150ms ease;
+			}
+
+			.waline-auth-link:hover {
+				color: var(--primary);
+			}
+
+			.waline-auth-sep {
+				color: var(--line-color);
+			}
+		</style>
+	</body>
+</html>

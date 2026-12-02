@@ -34,8 +34,9 @@ const id = dynamicSlug(entry.id);
 const detailUrl = url(dynamicDetailPath(id));
 const summary = dynamicPlainText(entry);
 const description = summary.slice(0, 180) || i18n(I18nKey.dynamicDescription);
+const sectionTitle = dynamicConfig.title || i18n(I18nKey.dynamic);
 const date = entry.data.published.toISOString().slice(0, 10);
-const title = summary.slice(0, 48) || `${i18n(I18nKey.dynamic)} · ${date}`;
+const title = summary.slice(0, 48) || `${sectionTitle} · ${date}`;
 const images = import.meta.glob<ImageMetadata>(
 	"/src/content/dynamic/images/**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
 	{ eager: true, import: "default" },
@@ -62,7 +63,7 @@ const publishedFull = formatDynamicDateFull(entry.data.published, {
 });
 ---
 
-<MainGridLayout {title} {description} postCoverImage={coverImage} ogImageWidth={imageMetadata?.width} ogImageHeight={imageMetadata?.height} ogImageAlt={description}>
+<MainGridLayout {title} bannerTitle={sectionTitle} {description} postCoverImage={coverImage} ogImageWidth={imageMetadata?.width} ogImageHeight={imageMetadata?.height} ogImageAlt={description}>
 	<section class="page-shell page-detail" aria-label={i18n(I18nKey.dynamic)}>
 		<nav class="page-detail-nav card-base" aria-label={i18n(I18nKey.dynamicBackToList)}>
 			<a href={url("/dynamic/")} class="page-back">

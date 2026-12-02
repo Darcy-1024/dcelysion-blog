@@ -1,9 +1,18 @@
+import Key from "../i18n/i18nKey";
+import { i18n } from "../i18n/translation";
 import {
 	clearLikeToken,
 	getLikeToken,
 	LIKE_AUTH_EVENT,
 	loginForLike,
 } from "./content-like-auth";
+
+const loginMessages = {
+	blocked: Key.walineLoginBlocked,
+	cancelled: Key.walineLoginCancelled,
+	timeout: Key.walineLoginTimeout,
+	failed: Key.walineLoginFailed,
+};
 
 interface LikeUser {
 	id: string | number;
@@ -27,6 +36,7 @@ export function registerContentLike(): void {
 		private busy = false;
 		private loading = false;
 		private token = "";
+		private loginError = "";
 		private state: LikeState | null = null;
 		private get path() {
 			return (this.dataset.path || "").replace(/\/$/, "");
@@ -85,6 +95,7 @@ export function registerContentLike(): void {
 					LIKE_AUTH_EVENT,
 				])
 					window.addEventListener(event, this.syncAuth, options);
+				window.addEventListener("pageshow", this.restorePage, options);
 				this.token = getLikeToken();
 				if (typeof IntersectionObserver === "function") {
 					this.hasEnteredViewport = false;
@@ -121,6 +132,16 @@ export function registerContentLike(): void {
 			const token = getLikeToken();
 			if (token === this.token) return;
 			this.token = token;
+			this.loginError = "";
+			this.status("");
+			this.state = null;
+			if (this.hasEnteredViewport) void this.load();
+		};
+		private restorePage = (event: PageTransitionEvent) => {
+			if (!event.persisted) return;
+			this.loginError = "";
+			this.status("");
+			this.token = getLikeToken();
 			this.state = null;
 			if (this.hasEnteredViewport) void this.load();
 		};
@@ -227,18 +248,22 @@ export function registerContentLike(): void {
 			if (this.busy || !this.lifetime) return;
 			this.busy = true;
 			this.render();
+			this.loginError = "";
+			this.status("");
 			try {
-				if (
-					await loginForLike(
-						this.dataset.server || "",
-						this.dataset.lang || "zh-CN",
-						this.lifetime.signal,
-					)
-				) {
-					this.token = getLikeToken();
-					await this.load();
-				} else if (this.isConnected)
-					this.status(this.dataset.loginRequired || "");
+				const signal = this.lifetime.signal;
+				const result = await loginForLike(
+					this.dataset.server || "",
+					this.dataset.lang || "zh-CN",
+					signal,
+					this.dataset.path,
+				);
+				if (signal.aborted) return;
+				if (result === "success") this.syncAuth();
+				else if (result !== "redirected") {
+					this.loginError = i18n(loginMessages[result]);
+					this.status("");
+				}
 			} finally {
 				this.busy = false;
 				if (this.isConnected) this.render();
@@ -279,7 +304,7 @@ export function registerContentLike(): void {
 		};
 		private status(text: string) {
 			const status = this.querySelector("[role=status]");
-			if (status) status.textContent = text;
+			if (status) status.textContent = this.loginError || text;
 		}
 		private render() {
 			const button =

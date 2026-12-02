@@ -8,6 +8,20 @@ export const ja: Translation = {
 	[Key.contentLikeLoginPrompt]:
 		"いいねするにはログインしてください。ニックネームとアバターが公開されます。ログインしますか？",
 	[Key.contentLikeLoginRequired]: "いいねするにはログインしてください。",
+	[Key.walineLoginBlocked]:
+		"ログイン画面がブロックされました。ポップアップを許可して再試行してください。",
+	[Key.walineLoginCancelled]: "ログインがキャンセルされました。",
+	[Key.walineLoginTimeout]:
+		"ログインがタイムアウトしました。再試行してください。",
+	[Key.walineLoginFailed]: "ログインできませんでした。再試行してください。",
+	[Key.walineAuthPending]: "ログイン中…",
+	[Key.walineAuthRejected]:
+		"ログインを確認できませんでした。入力内容を確認するか、再試行してください。",
+	[Key.walineAuthIdentity]: "メールアドレスまたはニックネーム",
+	[Key.walineAuthPassword]: "パスワード",
+	[Key.walineAuthCode]: "認証コード",
+	[Key.walineAuthRemember]: "ログイン状態を保持する",
+	[Key.walineAuthBack]: "戻る",
 	[Key.contentLikeUsers]: "いいねした人",
 	[Key.contentLikeMore]: "もっと見る",
 	[Key.contentLike]: "いいね",

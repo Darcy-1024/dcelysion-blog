@@ -29,6 +29,7 @@ import "@/styles/expressive-code.css";
 
 interface Props {
 	title?: string;
+	bannerTitle?: string;
 	description?: string;
 	lang?: string;
 	setOGTypeArticle?: boolean;
@@ -55,6 +56,7 @@ const backgroundImages = getBackgroundImages();
 
 const {
 	title,
+	bannerTitle,
 	description,
 	lang,
 	setOGTypeArticle,
@@ -75,10 +77,12 @@ const isPostPage = !!postSlug;
 const shouldRenderCategoryBar = !!siteConfig.categoryBar;
 const navbarWidthFull = siteConfig.navbar.widthFull ?? false;
 
+const effectiveBannerTitle = bannerTitle ?? title;
+
 const banner = getBannerVisibilityState({
 	isHomePage: isHomePageCheck,
 	isPostPage,
-	title,
+	title: effectiveBannerTitle,
 	bannerPostMeta,
 });
 const sidebar = getEffectiveSidebarState({
@@ -103,7 +107,7 @@ const {
 <slot slot="head" name="head" />
 <HeaderTopRow navbarMode={navbarMode} navbarWidthFull={navbarWidthFull} />
 
-<WallpaperSection state={banner} backgroundImages={backgroundImages} title={title} bannerPostMeta={bannerPostMeta} />
+<WallpaperSection state={banner} backgroundImages={backgroundImages} title={effectiveBannerTitle} bannerPostMeta={bannerPostMeta} />
 
 <!-- Main content -->
 <div id="content-panel" class="content-panel absolute w-full z-30 pointer-events-none">

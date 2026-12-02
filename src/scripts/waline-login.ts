@@ -1,15 +1,22 @@
 import { loginForLike } from "./content-like-auth";
 
-// Waline 3.15.2 navigates the current frame on mobile. Use the existing
-// origin/source-checked popup flow so a comment iframe stays on the blog.
 export function bindWalineLogin(
 	mount: HTMLElement,
 	server: string,
 	lang: string,
+	path?: string,
+	onLogout?: () => void,
 ): () => void {
 	let pending: AbortController | null = null;
+	const status = mount.parentElement?.querySelector<HTMLElement>(
+		"[data-waline-login-status]",
+	);
 	const handleClick = (event: MouseEvent) => {
 		if (!(event.target instanceof Element)) return;
+		if (event.target.closest("button.wl-logout-btn")) {
+			if (onLogout) queueMicrotask(onLogout);
+			return;
+		}
 		const button = event.target.closest<HTMLButtonElement>(
 			'.wl-footer .wl-info > button.wl-btn[type="button"]',
 		);
@@ -19,8 +26,12 @@ export function bindWalineLogin(
 		if (pending) return;
 		const controller = new AbortController();
 		pending = controller;
-		void loginForLike(server, lang, controller.signal)
-			.catch((error) => console.error("[Waline] Login failed:", error))
+		if (status) status.textContent = "";
+		void loginForLike(server, lang, controller.signal, path)
+			.then((result) => {
+				if (!controller.signal.aborted && status)
+					status.textContent = status.dataset[result] ?? "";
+			})
 			.finally(() => {
 				if (pending === controller) pending = null;
 			});

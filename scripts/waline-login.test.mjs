@@ -21,6 +21,7 @@ function fixture() {
 			this.login = login;
 		}
 		closest(selector) {
+			if (selector === "button.wl-logout-btn") return null;
 			assert.equal(
 				selector,
 				'.wl-footer .wl-info > button.wl-btn[type="button"]',
@@ -66,7 +67,7 @@ function fixture() {
 				"https://comments.example",
 				"zh-CN",
 			),
-		finish: () => resolve(true),
+		finish: () => resolve("success"),
 		click(login = true) {
 			const event = {
 				target: new Element(login),

@@ -4,7 +4,12 @@ import {
 	type WalineInstance,
 } from "@waline/client";
 import "@waline/client/style";
-import { syncWalineAuth } from "./content-like-auth";
+import {
+	broadcastWalineAuth,
+	getLikeToken,
+	LIKE_AUTH_EVENT,
+	syncWalineAuth,
+} from "./content-like-auth";
 import { bindWalineLogin } from "./waline-login";
 
 type WalineOptions = Omit<WalineInitOptions, "el">;
@@ -16,6 +21,7 @@ let hookedSwup: Window["swup"] | null = null;
 let scheduleToken = 0;
 let currentOptionsKey: string | null = null;
 let unbindLogin: (() => void) | null = null;
+let currentToken = "";
 
 function normalizePath(path: string): string {
 	return path.endsWith("/") && path.length > 1 ? path.slice(0, -1) : path;
@@ -50,6 +56,12 @@ function destroyWaline(): void {
 	currentOptionsKey = null;
 }
 
+function handleLogout(): void {
+	// Waline itself refreshes the source instance on logout.
+	currentToken = getLikeToken();
+	broadcastWalineAuth();
+}
+
 function mountWaline(): void {
 	const mountElement = document.querySelector<HTMLElement>(
 		"#waline[data-waline-config]",
@@ -76,6 +88,8 @@ function mountWaline(): void {
 					mountElement,
 					options.serverURL,
 					options.lang || document.documentElement.lang || "en",
+					options.path,
+					handleLogout,
 				);
 				currentOptionsKey = optionsKey;
 			}
@@ -83,16 +97,19 @@ function mountWaline(): void {
 		}
 
 		destroyWaline();
+		currentToken = getLikeToken();
+		syncWalineAuth();
 		instance = init({ ...options, el: mountElement });
 		if (instance) {
 			unbindLogin = bindWalineLogin(
 				mountElement,
 				options.serverURL,
 				options.lang || document.documentElement.lang || "en",
+				options.path,
+				handleLogout,
 			);
 			instanceElement = mountElement;
 			currentOptionsKey = optionsKey;
-			syncWalineAuth();
 		}
 	} catch (error) {
 		instance = null;
@@ -100,6 +117,21 @@ function mountWaline(): void {
 		currentOptionsKey = null;
 		console.error("[Waline] Failed to initialize:", error);
 	}
+}
+
+function refreshIdentity(): void {
+	if (!instance || getLikeToken() === currentToken) return;
+	const status = instanceElement?.parentElement?.querySelector(
+		"[data-waline-login-status]",
+	);
+	if (status) status.textContent = "";
+	// The Waline instance only reloads comments on a path or server change.
+	destroyWaline();
+	mountWaline();
+}
+
+function handleStorage(event: StorageEvent): void {
+	if (event.isTrusted && event.key === "WALINE_USER") refreshIdentity();
 }
 
 function scheduleMount(): void {
@@ -128,8 +160,15 @@ export function registerWaline(): void {
 		listenersInstalled = true;
 		document.addEventListener("swup:enable", handleSwupEnable);
 		document.addEventListener("astro:page-load", scheduleMount);
-		window.addEventListener("pagehide", destroyWaline);
-		window.addEventListener("pageshow", scheduleMount);
+		window.addEventListener("pagehide", (event) => {
+			if (!event.persisted) destroyWaline();
+		});
+		window.addEventListener("pageshow", () => {
+			refreshIdentity();
+			scheduleMount();
+		});
+		window.addEventListener("storage", handleStorage);
+		window.addEventListener(LIKE_AUTH_EVENT, refreshIdentity);
 	}
 
 	attachSwupHooks();

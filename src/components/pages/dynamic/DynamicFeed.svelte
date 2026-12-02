@@ -1,6 +1,10 @@
 <script lang="ts">
 import { onMount, tick } from "svelte";
 import ClientPagination from "@/components/common/ClientPagination.svelte";
+import {
+	consumeDynamicAuthReturn,
+	type DynamicAuthReturn,
+} from "@/scripts/content-like-auth";
 import type { DynamicEntry, DynamicImage } from "@/types/dynamic";
 import { formatDynamicDate, formatDynamicDateFull } from "@/utils/date-utils";
 import { dynamicPermalink, findDynamicTarget } from "@/utils/dynamic-share";
@@ -71,6 +75,7 @@ let yearSelect: HTMLSelectElement | null = null;
 let resetButton: HTMLButtonElement | null = null;
 let countEl: HTMLElement | null = null;
 let restoreAnchorAfterRender = false;
+let authAnchorAfterRender: string | undefined;
 let targetMissing = $state(false);
 let selected = $state<{
 	description: string;
@@ -258,6 +263,23 @@ function syncMissingBanner(missing: boolean) {
 	if (missingEl) missingEl.hidden = !missing;
 }
 
+function scrollToCard(card: HTMLElement, openComments = false) {
+	if (openComments) {
+		card
+			.querySelector<HTMLButtonElement>(
+				'dynamic-inline-comments:not([data-expanded="true"]) [data-comment-toggle]',
+			)
+			?.click();
+	}
+	card.scrollIntoView({ behavior: "auto", block: "start" });
+}
+
+function findRenderedCard(id: string | null) {
+	return Array.from(
+		list?.querySelectorAll<HTMLElement>("[data-entry-id]") ?? [],
+	).find((node) => node.dataset.entryId === id);
+}
+
 function tryLocateInPrerendered(currentUrl: URL): boolean {
 	if (!list || !ssrPageActive) return false;
 	const entryParam = currentUrl.searchParams.get("entry");
@@ -293,7 +315,7 @@ function tryLocateInPrerendered(currentUrl: URL): boolean {
 			return true;
 		}
 	}
-	matched.scrollIntoView({ behavior: "auto", block: "start" });
+	scrollToCard(matched);
 	return true;
 }
 
@@ -553,14 +575,19 @@ async function renderItems(items: DynamicEntry[]) {
 	document.dispatchEvent(
 		new CustomEvent("media:images-added", { detail: list }),
 	);
+	if (authAnchorAfterRender) {
+		const card = findRenderedCard(authAnchorAfterRender);
+		if (card) {
+			authAnchorAfterRender = undefined;
+			scrollToCard(card, true);
+		}
+	}
 	if (restoreAnchorAfterRender) {
 		restoreAnchorAfterRender = false;
 		const index = findDynamicTarget(entries, new URL(window.location.href));
 		const id = index !== null && index >= 0 ? entries[index].id : null;
-		const target = Array.from(
-			list.querySelectorAll<HTMLElement>("[data-entry-id]"),
-		).find((node) => node.dataset.entryId === id);
-		target?.scrollIntoView({ behavior: "auto", block: "start" });
+		const card = findRenderedCard(id);
+		if (card) scrollToCard(card);
 	}
 }
 
@@ -610,6 +637,38 @@ async function goToPage(page: number) {
 	document
 		.querySelector(".page-shell")
 		?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function restoreAuthTarget(context: DynamicAuthReturn): Promise<boolean> {
+	if (
+		ssrPageActive &&
+		context.page === 1 &&
+		!context.search &&
+		context.year === "all"
+	) {
+		const card = findRenderedCard(context.cardId);
+		if (card) {
+			scrollToCard(card, true);
+			return true;
+		}
+	}
+	if (!(await ensureEntriesLoaded(true)) || !alive) return false;
+	if (!entries.some((entry) => entry.id === context.cardId)) return false;
+	if (searchInput) searchInput.value = context.search;
+	if (yearSelect) yearSelect.value = context.year;
+	currentPage = context.page;
+	applyFilters(false);
+	let index = filtered.findIndex((entry) => entry.id === context.cardId);
+	if (index < 0) {
+		if (searchInput) searchInput.value = "";
+		if (yearSelect) yearSelect.value = "all";
+		applyFilters(false);
+		index = filtered.findIndex((entry) => entry.id === context.cardId);
+	}
+	authAnchorAfterRender = context.cardId;
+	currentPage = Math.floor(index / itemsPerPage) + 1;
+	updateUrl();
+	return true;
 }
 
 $effect(() => {
@@ -685,6 +744,9 @@ onMount(() => {
 	window.addEventListener("hashchange", locationChange);
 
 	const init = async () => {
+		const authTarget = consumeDynamicAuthReturn();
+		if (authTarget && (await restoreAuthTarget(authTarget))) return;
+		if (!alive) return;
 		const initialUrl = new URL(window.location.href);
 		const requestedPage = pageFromUrl();
 		const hasTarget =

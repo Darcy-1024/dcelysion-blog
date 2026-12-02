@@ -1,5 +1,44 @@
+import {
+	type DynamicAuthReturn,
+	registerWalineLoginHost,
+} from "@/scripts/content-like-auth";
+
+function captureDynamicReturn(path: string): DynamicAuthReturn | undefined {
+	const cards = document.querySelectorAll<HTMLElement>(
+		"[data-dynamic-feed-list] [data-entry-id]",
+	);
+	for (const card of cards) {
+		const src = card.querySelector<HTMLElement>("dynamic-inline-comments")
+			?.dataset.src;
+		const thread = src
+			? new URL(src, location.href).searchParams.get("path")
+			: undefined;
+		const likePath =
+			card.querySelector<HTMLElement>("content-like")?.dataset.path;
+		const key = path.replace(/\/$/, "");
+		if (
+			key !== thread?.replace(/\/$/, "") &&
+			key !== likePath?.replace(/\/$/, "")
+		)
+			continue;
+		const shell = card.closest(".page-shell");
+		return {
+			path: thread ?? path,
+			cardId: card.dataset.entryId as string,
+			page: Number(new URL(location.href).searchParams.get("page")) || 1,
+			year:
+				shell?.querySelector<HTMLSelectElement>("[data-year-select]")?.value ||
+				"all",
+			search:
+				shell?.querySelector<HTMLInputElement>("[data-dynamic-search]")
+					?.value ?? "",
+		};
+	}
+}
+
 export function registerDynamicInlineComments(): void {
 	if (customElements.get("dynamic-inline-comments")) return;
+	registerWalineLoginHost(captureDynamicReturn);
 
 	class DynamicInlineComments extends HTMLElement {
 		private frame?: HTMLIFrameElement;

@@ -8,6 +8,20 @@ export const es: Translation = {
 	[Key.contentLikeLoginPrompt]:
 		"Tu nombre de usuario y tu avatar serán públicos cuando indiques que te gusta. ¿Quieres iniciar sesión?",
 	[Key.contentLikeLoginRequired]: "Inicia sesión para indicar que te gusta.",
+	[Key.walineLoginBlocked]:
+		"Se bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes e inténtalo de nuevo.",
+	[Key.walineLoginCancelled]: "Se canceló el inicio de sesión.",
+	[Key.walineLoginTimeout]:
+		"Se agotó el tiempo para iniciar sesión. Inténtalo de nuevo.",
+	[Key.walineLoginFailed]: "No se pudo iniciar sesión. Inténtalo de nuevo.",
+	[Key.walineAuthPending]: "Iniciando sesión…",
+	[Key.walineAuthRejected]:
+		"No se pudo verificar el inicio de sesión. Revisa tus datos o inténtalo de nuevo.",
+	[Key.walineAuthIdentity]: "Correo electrónico o alias",
+	[Key.walineAuthPassword]: "Contraseña",
+	[Key.walineAuthCode]: "Código de verificación",
+	[Key.walineAuthRemember]: "Mantener la sesión iniciada",
+	[Key.walineAuthBack]: "Volver",
 	[Key.contentLikeUsers]: "Personas a las que les gusta",
 	[Key.contentLikeMore]: "Ver a más personas",
 	[Key.contentLike]: "Me gusta",

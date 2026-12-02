@@ -1,5 +1,7 @@
 ---
 import { commentConfig } from "@/config";
+import Key from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 
 interface Props {
 	path: string;
@@ -16,6 +18,14 @@ const config = {
 ---
 <!-- Waline -->
 <div class="waline-shell relative w-full">
+	<div
+		data-waline-login-status
+		data-blocked={i18n(Key.walineLoginBlocked)}
+		data-cancelled={i18n(Key.walineLoginCancelled)}
+		data-timeout={i18n(Key.walineLoginTimeout)}
+		data-failed={i18n(Key.walineLoginFailed)}
+		role="status"
+	></div>
 	<div id="waline" data-waline-config={JSON.stringify(config)}></div>
 </div>
 
@@ -48,6 +58,20 @@ const config = {
 
   .waline-shell {
     container-type: inline-size;
+  }
+
+  .waline-shell [data-waline-login-status]:empty {
+    display: none;
+  }
+
+  .waline-shell [data-waline-login-status] {
+    margin-bottom: 0.75rem;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.625rem;
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
+    font-size: 0.85rem;
+    line-height: 1.45;
   }
 
   html.dark #waline {

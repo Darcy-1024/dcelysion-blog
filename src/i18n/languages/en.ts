@@ -8,6 +8,19 @@ export const en: Translation = {
 	[Key.contentLikeLoginPrompt]:
 		"Please sign in to like. Your nickname and avatar will be shown publicly. Sign in now?",
 	[Key.contentLikeLoginRequired]: "Please sign in to like.",
+	[Key.walineLoginBlocked]:
+		"The sign-in window was blocked. Allow pop-ups and try again.",
+	[Key.walineLoginCancelled]: "Sign-in was cancelled.",
+	[Key.walineLoginTimeout]: "Sign-in timed out. Please try again.",
+	[Key.walineLoginFailed]: "Could not sign in. Please try again.",
+	[Key.walineAuthPending]: "Signing in…",
+	[Key.walineAuthRejected]:
+		"Sign-in could not be verified. Check your details or try again.",
+	[Key.walineAuthIdentity]: "Email or nickname",
+	[Key.walineAuthPassword]: "Password",
+	[Key.walineAuthCode]: "Verification code",
+	[Key.walineAuthRemember]: "Keep me signed in",
+	[Key.walineAuthBack]: "Go back",
 	[Key.contentLikeUsers]: "People who liked this",
 	[Key.contentLikeMore]: "Show more people",
 	[Key.contentLike]: "Like",

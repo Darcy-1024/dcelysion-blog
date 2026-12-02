@@ -8,6 +8,19 @@ export const ru: Translation = {
 	[Key.contentLikeLoginPrompt]:
 		"Войдите, чтобы поставить отметку. Ваше имя и аватар будут видны всем. Войти сейчас?",
 	[Key.contentLikeLoginRequired]: "Войдите, чтобы поставить отметку.",
+	[Key.walineLoginBlocked]:
+		"Окно входа заблокировано. Разрешите всплывающие окна и повторите попытку.",
+	[Key.walineLoginCancelled]: "Вход отменён.",
+	[Key.walineLoginTimeout]: "Время ожидания входа истекло. Повторите попытку.",
+	[Key.walineLoginFailed]: "Не удалось войти. Повторите попытку.",
+	[Key.walineAuthPending]: "Выполняется вход…",
+	[Key.walineAuthRejected]:
+		"Не удалось подтвердить вход. Проверьте данные или повторите попытку.",
+	[Key.walineAuthIdentity]: "Электронная почта или псевдоним",
+	[Key.walineAuthPassword]: "Пароль",
+	[Key.walineAuthCode]: "Код подтверждения",
+	[Key.walineAuthRemember]: "Запомнить меня",
+	[Key.walineAuthBack]: "Назад",
 	[Key.contentLikeUsers]: "Кому понравилось",
 	[Key.contentLikeMore]: "Показать ещё",
 	[Key.contentLike]: "Нравится",

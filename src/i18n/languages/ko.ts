@@ -8,6 +8,19 @@ export const ko: Translation = {
 	[Key.contentLikeLoginPrompt]:
 		"좋아요를 누르려면 로그인하세요. 닉네임과 프로필 사진이 공개됩니다. 지금 로그인할까요?",
 	[Key.contentLikeLoginRequired]: "좋아요를 누르려면 로그인하세요.",
+	[Key.walineLoginBlocked]:
+		"로그인 창이 차단되었습니다. 팝업을 허용한 후 다시 시도해 주세요.",
+	[Key.walineLoginCancelled]: "로그인이 취소되었습니다.",
+	[Key.walineLoginTimeout]: "로그인 시간이 초과되었습니다. 다시 시도해 주세요.",
+	[Key.walineLoginFailed]: "로그인하지 못했습니다. 다시 시도해 주세요.",
+	[Key.walineAuthPending]: "로그인 중…",
+	[Key.walineAuthRejected]:
+		"로그인을 확인할 수 없습니다. 입력 내용을 확인하거나 다시 시도해 주세요.",
+	[Key.walineAuthIdentity]: "이메일 또는 닉네임",
+	[Key.walineAuthPassword]: "비밀번호",
+	[Key.walineAuthCode]: "인증 코드",
+	[Key.walineAuthRemember]: "로그인 상태 유지",
+	[Key.walineAuthBack]: "돌아가기",
 	[Key.contentLikeUsers]: "좋아요를 누른 사람",
 	[Key.contentLikeMore]: "더 보기",
 	[Key.contentLike]: "좋아요",
