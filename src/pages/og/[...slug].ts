@@ -5,6 +5,7 @@ import type { APIContext, GetStaticPaths } from "astro";
 import { ImageResponse } from "takumi-js/response";
 import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
+import { getPublicPostDescription } from "@/utils/content-utils";
 import { removeFileExtension } from "@/utils/url-utils";
 
 export const prerender = true;
@@ -202,7 +203,7 @@ export async function GET({
 		day: "numeric",
 	});
 
-	const description = post.data.description;
+	const description = getPublicPostDescription(post.data);
 
 	return new ImageResponse(
 		{

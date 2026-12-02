@@ -144,7 +144,7 @@ pnpm build
 - `dynamic/`：仅 `.md`，必填 `published`，可用 `draft`、`pinned`、`location`。
 - `spec/`：about、friends、guestbook 等固定页面正文，schema 当前不接受自定义 frontmatter 字段。
 
-生产环境会过滤 `draft: true`，开发环境会显示草稿。文章排序为“置顶优先，再按发布时间倒序”。文章 ID/相对路径决定 URL；处理 URL 时使用 `url-utils.ts`，不要手工拼接 base path。
+生产环境会过滤 `draft: true`，开发环境会显示草稿。LLM 文本导出始终排除草稿和加密文章，`llmExclude` 只排除全文汇编。文章排序为“置顶优先，再按发布时间倒序”。文章 ID/相对路径决定 URL；处理 URL 时使用 `url-utils.ts`，不要手工拼接 base path。
 
 同步上游时，上游新增、移动或更新的教学、指南和功能示例文章必须默认保持 `draft: true`；即使上游 frontmatter 未填写 `draft` 或设为 `false`，合并后也要改为草稿。只有用户明确要求公开时才能改为 `draft: false`。个人正式文章不属于此默认规则。
 
@@ -153,6 +153,19 @@ pnpm build
 - 与文章一起维护、需要 Astro 处理的图片可放在文章目录或 `src/assets/`。
 - 必须以稳定根路径原样访问、体积较大或由外部库读取的资源放 `public/`。
 - 相册由 `galleryConfig.ts` 声明元数据，并在构建期从 `public/gallery/<album-id>/` 扫描本地副本；可用 `cover.*`、`urls.txt` 和可选密码。设置 `assetBaseUrl` 后，本地图片映射为 R2 URL，第三方 `urls.txt` 外链保持原样。
+
+### 加密文章与公开元数据
+
+- `encrypted` 经内容 schema 校验后是唯一文章锁定状态。构建端用 Web Crypto 将正文 HTML 加密为 `v2.<base64(salt16 | iv12 | ciphertextAndTag)>`；PBKDF2-SHA-256 固定 310,000 次，AES-256-GCM 使用随机 16 字节 salt、12 字节 IV 和 128-bit tag。AAD 为 UTF-8 `dcelysion:post:v2:<canonical-id>`，ID 由路由 slug 解码、去首尾斜线、trim 并转小写；共享组件给相册 ID 加独立 `gallery/` 前缀。浏览器从当前路由推导 ID，跨文章搬运密文不能解锁；改 slug 后重新构建，不兼容旧格式密文。
+- 浏览器只收到密文、公开提示和路由前缀，不水合或存储密码；含密码原文的提示不输出。解锁仍派发 `password:decrypted`。标题、封面、标签、分类和日期是公开元数据；加密文章对列表、系列、Wiki 卡片、Feed、元数据接口和 OG 图片投影空描述，详情页的布局、横幅和结构化数据使用固定锁定提示。目录、字数、阅读时长和 Pagefind 正文/标题索引不从密文前的正文生成公开输出。推荐排除加密文章，`allPostMeta.json` 仍用布尔 `password` 表达锁定状态。
+- 此机制保护静态页面里的正文 HTML，不替代访问控制。源码仓库权限、已发布的历史产物及可按独立 URL 访问的媒体不会随 HTML 加密；不要将秘密放在公开元数据、明文提示或公开媒体中。
+
+### Umami 统计链路
+
+- **采集**：正式域名加载 `stats.dcelysion.cn/script.js`，通过 `/api/send` 发送事件。**私有查询**：后台按原有鉴权访问 Umami，浏览器和公开 Nginx 入口不开放 `/api/websites/*`，也不接收查询凭据。
+- **公开快照**：腾讯部署模板每五分钟通过回环 Umami 3.4.0 查询全站 PV，并用 `metrics/expanded` 的 `limit` / `offset` 读完分路径结果。只保留正式发布的 `/api/allPostMeta.json` 中标记未加密的规范文章路径，原子替换 `{ version: 1, generatedAt, sitePageviews, postPageviews }`，失败保留旧文件。不公开访客、会话、查询字符串或原始排行。
+- 模板使用系统账户 `umami-public-stats`，从 root 管理的 `/opt/dcelysion-umami/public-stats.env` 读取仅具查询权限的 `UMAMI_PUBLIC_STATS_API_KEY` 与 `UMAMI_PUBLIC_STATS_WEBSITE_ID`；脚本装在同目录并需账户可读，Node 入口为 `/usr/bin/node`。systemd 管理 `/var/lib/umami-public-stats`，Nginx 仅映射 `/public-stats.json` 到该文件，允许 GET/HEAD，跨域限 `https://blog.dcelysion.cn`。部署模板、启用 timer 和开启前台 URL 均是独立的上线操作。
+- `umamiAnalytics.publicStatsUrl` 默认留空，不发快照请求、不改变原有阅读量展示。配置后，侧栏显示全站 PV，公开文章详情用 Umami PV 替代原评论系统计数。内存和 `localStorage` 按版本及 URL 共用五分钟 TTL，从存储回填时不续期；存储不可用时仅用内存，失败不缓存。桌面、移动与文章组件共用同 URL 的在途请求。`onBeforeSwap` 使旧读取失效，`onPageLoad` 重绑当前视图；真实零显示 0、路径缺失显示短横线、请求失败显示本地化错误。
 
 ### `src/plugins/`：Markdown AST 扩展
 

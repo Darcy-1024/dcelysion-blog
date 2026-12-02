@@ -1,0 +1,17 @@
+[Unit]
+Description=Export allowlisted public Umami pageview aggregates
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=umami-public-stats
+StateDirectory=umami-public-stats
+StateDirectoryMode=0755
+UMask=0022
+EnvironmentFile=/opt/dcelysion-umami/public-stats.env
+ExecStart=/usr/bin/node /opt/dcelysion-umami/export-umami-public-stats.mjs
+TimeoutStartSec=240
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true

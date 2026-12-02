@@ -6,15 +6,16 @@ import ArticleTypography from "@components/features/ArticleTypography.astro";
 interface Props {
 	class: string;
 	typography?: boolean;
+	pagefindBody?: boolean;
 }
-const className = Astro.props.class;
+const { class: className, pagefindBody = true } = Astro.props;
 ---
 {Astro.props.typography ? (
-    <ArticleTypography class={`prose dark:prose-invert prose-base max-w-none! custom-md ${className}`}>
+    <ArticleTypography {pagefindBody} class={`prose dark:prose-invert prose-base max-w-none! custom-md ${className}`}>
         <slot />
     </ArticleTypography>
 ) : (
-    <div data-pagefind-body class={`prose dark:prose-invert prose-base max-w-none! custom-md ${className}`}>
+    <div data-pagefind-body={pagefindBody ? "" : undefined} class={`prose dark:prose-invert prose-base max-w-none! custom-md ${className}`}>
         <slot />
     </div>
 )}

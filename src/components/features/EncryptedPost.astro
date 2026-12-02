@@ -3,11 +3,10 @@ import EncryptedContent from "./EncryptedContent.astro";
 
 interface Props {
 	password: string;
-	slug: string;
 	hint?: string;
 }
 ---
 
-<EncryptedContent {...Astro.props}>
+<EncryptedContent {...Astro.props} collection="posts">
   <slot />
 </EncryptedContent>

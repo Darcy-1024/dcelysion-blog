@@ -5,6 +5,7 @@ description: 这是一篇密码保护的示例文章，用于演示文章加密�
 tags: [示例, 密码保护]
 category: 文章示例
 password: "123456"
+encrypted: true
 passwordHint: "示例文章密码123456"
 draft: true
 slug: encrypted-demo

@@ -12,6 +12,7 @@ import {
 } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import { getPublicPostDescription } from "@/utils/content-utils";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { removeFileExtension, url } from "@/utils/url-utils";
 
@@ -88,7 +89,7 @@ const posterAvatarSelector = profileConfig.avatar
 								client:load
 								title={entry.data.title}
 								author={entry.data.author || profileConfig.name}
-								description={entry.data.description || entry.data.title}
+								description={getPublicPostDescription(entry.data, entry.data.title)}
 								pubDate={formatDateToYYYYMMDD(entry.data.published)}
 								coverImage={posterCoverUrl}
 								coverImageSelector={posterCoverSelector}

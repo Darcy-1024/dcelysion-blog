@@ -38,18 +38,26 @@ export async function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
 }
 export type PostForList = {
 	id: string;
-	data: CollectionEntry<"posts">["data"];
+	data: Omit<CollectionEntry<"posts">["data"], "password" | "passwordHint">;
 };
+
+export function getPublicPostDescription(
+	data: Pick<PostForList["data"], "encrypted" | "description">,
+	excerpt = "",
+): string {
+	return data.encrypted ? "" : data.description || excerpt;
+}
+
+function toPostForList({ id, data }: CollectionEntry<"posts">): PostForList {
+	const { password: _password, passwordHint: _hint, ...publicData } = data;
+	return {
+		id,
+		data: { ...publicData, description: getPublicPostDescription(data) },
+	};
+}
+
 export async function getSortedPostsList(): Promise<PostForList[]> {
-	const sortedFullPosts = await getRawSortedPosts();
-
-	// delete post.body
-	const sortedPostsList = sortedFullPosts.map((post) => ({
-		id: post.id,
-		data: post.data,
-	}));
-
-	return sortedPostsList;
+	return (await getRawSortedPosts()).map(toPostForList);
 }
 
 /**
@@ -172,8 +180,9 @@ export async function getSeriesList(): Promise<Series[]> {
 			const t = (p.data.updated ?? p.data.published).getTime();
 			return t > max ? t : max;
 		}, 0);
-		const firstDesc = posts.find((p) => p.data.description?.trim())?.data
-			.description;
+		const firstDesc = posts.find(
+			(p) => !p.data.draft && !p.data.encrypted && p.data.description.trim(),
+		)?.data.description;
 		seriesList.push({
 			name,
 			slug: getSeriesSlug(name),
@@ -307,7 +316,7 @@ export async function getRelatedPosts(
 
 	// 排除自身和加密文章
 	const candidates = allPosts.filter(
-		(p) => p.id !== currentPost.id && !p.data.password,
+		(p) => p.id !== currentPost.id && !p.data.encrypted,
 	);
 
 	const currentTags = new Set(currentPost.data.tags || []);
@@ -362,7 +371,7 @@ export async function getRelatedPosts(
 
 	for (const s of withTagMatch) {
 		if (result.length >= maxCount) break;
-		result.push({ id: s.post.id, data: s.post.data });
+		result.push(toPostForList(s.post));
 	}
 
 	// 不足时从剩余候选中按 timeFreshnessScore + categoryBonus 降序补充
@@ -375,7 +384,7 @@ export async function getRelatedPosts(
 		);
 		for (const s of withoutTagMatch) {
 			if (result.length >= maxCount) break;
-			result.push({ id: s.post.id, data: s.post.data });
+			result.push(toPostForList(s.post));
 		}
 	}
 

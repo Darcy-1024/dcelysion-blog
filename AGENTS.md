@@ -28,6 +28,17 @@ Astro + Svelte 博客，使用 Swup 局部导航。依赖版本与命令以 `pac
 - `pnpm lint` / `pnpm format` 会全目录写入；局部只读检查使用 `pnpm exec biome check <相关文件>`。
 - 不提交密钥、真实密码或 `.env`；未经明确要求不运行会移动内容的 `scripts/quarantine-bad-posts.mjs`。
 
+## 架构不变量
+
+后续迭代默认维护已统一的底层结构，非明确重构授权不得绕开或回退：
+
+- **配置与页面单一真相源**：配置校验与覆写合并统一走 `src/config/contracts/`（对象递归合并、数组整体替换），与 `admin/` 共享契约；受管页面的开关、路由守卫、导航过滤与 Sitemap 统一由 `src/config/pageRegistry.ts` 派生，不在路由或 `astro.config.mjs` 中另写分散开关。
+- **外源数据双平面**：Bangumi / VNDB / Bilibili / MAL 等外部数据仅在离线同步链路（`scripts/sync-external.ts` 或 `admin/` 同步接口）拉取并落盘 `src/data/` 快照与本地封面；禁止在 `.astro` 页面构建或渲染期直连外部 API。
+- **样式 Token、原子组件与 FAB**：样式统一基于 Tailwind v4 与 `src/styles/tokens.css` 语义变量，不再引入 `.styl`（Stylus），避免新增跨模式 `!important` 叠压；基础组件优先复用 `src/components/ui/`，保持“纯展示零 JS 走 `.astro`、持续交互状态走 `.svelte`”；悬浮控制统一收口在 `src/config/fabConfig.ts`（关闭即零 DOM）。
+- **Swup 与页面生命周期**：跨页初始化、状态同步与清理统一接入 `src/utils/page-lifecycle.ts` 与既有 Swup 壳层契约，不散落新增重复全局事件监听，不破坏音乐播放器跨页保活与动态评论 `body[data-no-swup]`。
+- **隐私脱敏与 Fail-Closed**：加密文章保持构建期 Fail-Closed（空密码阻断构建）与全链路脱敏；新增任何摘要、列表、Feed、搜索、OG 或机器可读输出（如 `/llms*.txt`）时，默认排除 `draft: true` 与加密正文。
+- **离线资源与构建门禁**：前台图标沿用离线集合（`src/constants/icons-data.json`），避免新增运行时 Iconify CDN 请求；保持字体体积门禁（`scripts/check-fonts.ts`）与公开 Release 打包边界（`scripts/package-public-blog.mjs`）。
+
 ## Git 与发布边界
 
 - 未获 Git 提交或推送授权时，保留本地结果并说明未提交或未推送；只有完成用户要求的发布目标需要该授权时才询问。已有本任务明确授权时无需重复询问。暂存和提交仅包含本任务文件，使用 Conventional Commits。

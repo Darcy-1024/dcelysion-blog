@@ -1,7 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
-import { siteConfig } from "@/config";
+import { analyticsConfig, siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { WidgetComponentConfig } from "@/types/config";
@@ -24,6 +24,7 @@ const showTitle = widgetConfig?.showTitle !== false;
 // 从配置中获取统计数据设置
 const statsConfig = widgetConfig?.specificConfig?.stats;
 const hideLastActivity = statsConfig?.hideLastActivity === true;
+const publicStatsUrl = analyticsConfig.umamiAnalytics?.publicStatsUrl?.trim();
 
 // 从配置中获取站点开始日期
 const siteStartDate = siteConfig.siteStartDate || "2025-01-01";
@@ -36,7 +37,7 @@ const tags = await getTagList();
 // 计算总字数
 let totalWords = 0;
 for (const post of posts) {
-	if (post.body) {
+	if (!post.data.encrypted && post.body) {
 		// 移除代码块和内联代码后计算字数
 		let text = post.body
 			.replace(/```[\s\S]*?```/g, "") // 移除代码块
@@ -97,6 +98,12 @@ const stats = [
 		formatted: true,
 	},
 	{
+		icon: "material-symbols:visibility-outline-rounded",
+		label: i18n(I18nKey.pageViews),
+		value: 0,
+		id: "site-pageviews",
+	},
+	{
 		icon: "material-symbols:calendar-clock-outline",
 		label: i18n(I18nKey.siteStatsRunningDays),
 		value: 0, // 将由客户端更新
@@ -114,6 +121,7 @@ const stats = [
 	},
 ].filter((stat) => {
 	if (hideLastActivity && stat.id === "last-update") return false;
+	if (stat.id === "site-pageviews") return Boolean(publicStatsUrl);
 	return true;
 });
 ---
@@ -134,8 +142,11 @@ const stats = [
           <span
             class="text-base font-medium text-neutral-900 dark:text-neutral-100"
             data-stat-id={stat.id}
+            data-umami-metric={stat.id === "site-pageviews" ? "site" : undefined}
+            data-umami-url={stat.id === "site-pageviews" ? publicStatsUrl : undefined}
+            data-umami-error={stat.id === "site-pageviews" ? i18n(I18nKey.pageViewsError) : undefined}
           >
-            {stat.formatted ? formatNumber(stat.value) : stat.value}
+            {stat.id === "site-pageviews" ? i18n(I18nKey.pageViewsLoading) : stat.formatted ? formatNumber(stat.value) : stat.value}
           </span>
           {stat.suffix && (
             <span class="ml-1 text-sm text-neutral-500 dark:text-neutral-400">
@@ -147,6 +158,12 @@ const stats = [
     ))}
   </div>
 </WidgetLayout>
+
+<script>
+  import { bindUmamiPublicStats } from "@/utils/umami-public-stats";
+
+  bindUmamiPublicStats("site");
+</script>
 
 <script is:inline define:vars={{ siteStartDate, lastPostDate, todayText }}>
   function updateDynamicStats() {

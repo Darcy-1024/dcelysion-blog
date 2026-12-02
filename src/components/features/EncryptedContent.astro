@@ -2,18 +2,23 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { encryptContent } from "@utils/crypto-utils";
+import { url } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 
 interface Props {
 	password: string;
-	slug: string;
+	collection: "posts" | "gallery";
 	hint?: string;
 }
 
-const { password, slug, hint = "" } = Astro.props;
+const { password, collection, hint = "" } = Astro.props;
+const publicHint = hint.includes(password) ? "" : hint;
+const routePrefix = url(`/${collection}/`);
+const slug = Astro.url.pathname.slice(routePrefix.length);
+const id = collection === "gallery" ? `gallery/${slug}` : slug;
 
 const rawHtml = await Astro.slots.render("default");
-const encryptedData = encryptContent(rawHtml, password, slug);
+const encryptedData = await encryptContent(rawHtml, password, id);
 
 const labels = {
 	protected: i18n(I18nKey.passwordProtected),
@@ -28,7 +33,8 @@ const labels = {
 <div
   id="encrypted-container"
   data-encrypted={encryptedData}
-  data-slug={slug}
+  data-route-prefix={routePrefix}
+  data-pagefind-ignore="all"
 >
   <!-- Lock UI -->
   <div id="password-ui" class="flex justify-center py-16 px-4">
@@ -38,11 +44,11 @@ const labels = {
       <h2 class="text-lg font-bold text-black/80 dark:text-white/80 m-0">{labels.protected}</h2>
       <p class="text-sm text-black/40 dark:text-white/40 text-center m-0">{labels.desc}</p>
 
-      {hint && (
-        <p class="text-xs text-black/30 dark:text-white/30 text-center m-0">{labels.hint}: {hint}</p>
+      {publicHint && (
+        <p class="text-xs text-black/30 dark:text-white/30 text-center m-0">{labels.hint}: {publicHint}</p>
       )}
 
-      <form id="password-form" class="w-full mt-2 space-y-2">
+      <form id="password-form" method="post" class="w-full mt-2 space-y-2">
         <input
           id="password-input"
           name="password"
@@ -71,135 +77,77 @@ const labels = {
   <div id="decrypted-content" class="hidden"></div>
 </div>
 
-<script is:inline>
-(function() {
-  var ITERATIONS = 100000;
-  var SALT_LEN = 16;
-  var IV_LEN = 12;
-  var TAG_LEN = 16;
+<script>
+  import { decryptContent } from "@utils/crypto-utils";
+  import { onBeforeSwap, onPageLoad } from "@utils/page-lifecycle";
 
-  var container = document.getElementById('encrypted-container');
-  if (!container) return;
+  let generation = 0;
+  const boundForms = new WeakSet<HTMLFormElement>();
 
-  var encryptedData = container.getAttribute('data-encrypted');
-  var slug = container.getAttribute('data-slug');
-  var cacheKey = 'pw:' + slug;
-
-  var ui = document.getElementById('password-ui');
-  var form = document.getElementById('password-form');
-  var input = document.getElementById('password-input');
-  var errorEl = document.getElementById('password-error');
-  var contentEl = document.getElementById('decrypted-content');
-
-  function showContent(html) {
-    contentEl.innerHTML = html;
-    contentEl.classList.remove('hidden');
-    ui.classList.add('hidden');
-    // Scripts injected via innerHTML are inert — re-create them so they execute
-    var scripts = contentEl.querySelectorAll('script');
-    for (var i = 0; i < scripts.length; i++) {
-      var old = scripts[i];
-      var ns = document.createElement('script');
-      for (var j = 0; j < old.attributes.length; j++) {
-        ns.setAttribute(old.attributes[j].name, old.attributes[j].value);
-      }
-      ns.textContent = old.textContent;
-      old.parentNode.replaceChild(ns, old);
-    }
-    // Re-init components after content is in DOM
-    setTimeout(function() {
-      document.dispatchEvent(new CustomEvent('password:decrypted'));
-    }, 100);
-
-    // 初始化解密内容中图片的 LQIP 淡入
-    var placeholders = contentEl.querySelectorAll('.lqip-placeholder');
-    for (var i = 0; i < placeholders.length; i++) {
-      (function(placeholder) {
-        var container = placeholder.parentElement;
-        if (!container) return;
-        var img = container.querySelector('img');
-        if (!img) return;
-        if (img.complete && img.naturalWidth > 0) {
-          img.style.opacity = '1';
-          placeholder.classList.add('loaded');
-        } else {
-          img.addEventListener('load', function() {
-            img.style.opacity = '1';
-            placeholder.classList.add('loaded');
-          }, { once: true });
-          img.addEventListener('error', function() {
-            placeholder.classList.add('loaded');
-          }, { once: true });
-        }
-      })(placeholders[i]);
-    }
-  }
-
-  function showError() {
-    errorEl.classList.remove('hidden');
-  }
-
-  function hideError() {
-    errorEl.classList.add('hidden');
-  }
-
-  function base64ToBytes(b64) {
-    var bin = atob(b64);
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) {
-      bytes[i] = bin.charCodeAt(i);
-    }
-    return bytes;
-  }
-
-  async function decrypt(pwd) {
-    var raw = base64ToBytes(encryptedData);
-    var salt = raw.slice(0, SALT_LEN);
-    var iv = raw.slice(SALT_LEN, SALT_LEN + IV_LEN);
-    var authTag = raw.slice(SALT_LEN + IV_LEN, SALT_LEN + IV_LEN + TAG_LEN);
-    var ciphertext = raw.slice(SALT_LEN + IV_LEN + TAG_LEN);
-
-    var combined = new Uint8Array(ciphertext.length + TAG_LEN);
-    combined.set(ciphertext);
-    combined.set(authTag, ciphertext.length);
-
-    var enc = new TextEncoder();
-    var keyMaterial = await crypto.subtle.importKey(
-      'raw', enc.encode(pwd), 'PBKDF2', false, ['deriveBits', 'deriveKey']
-    );
-    var key = await crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: salt, iterations: ITERATIONS, hash: 'SHA-256' },
-      keyMaterial,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['decrypt']
-    );
-    var decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, combined);
-    return new TextDecoder().decode(decrypted);
-  }
-
-  // Handle form submit
-  form.addEventListener('submit', function(e) {
-    e.preventDefault();
-    var pwd = input.value.trim();
-    if (!pwd) return;
-    hideError();
-    decrypt(pwd).then(function(html) {
-      sessionStorage.setItem(cacheKey, pwd);
-      showContent(html);
-    }).catch(function() {
-      showError();
-    });
+  onBeforeSwap("encrypted-content", () => {
+    generation++;
   });
 
-  // Try cached password
-  var cached = sessionStorage.getItem(cacheKey);
-  if (cached) {
-    decrypt(cached).then(function(html) {
-      showContent(html);
-    }).catch(function() {
-      sessionStorage.removeItem(cacheKey);
+  onPageLoad("encrypted-content", () => {
+    const container = document.querySelector<HTMLElement>("#encrypted-container");
+    const form = container?.querySelector<HTMLFormElement>("#password-form");
+    if (!container || !form || boundForms.has(form)) return;
+    boundForms.add(form);
+
+    const input = form.elements.namedItem("password") as HTMLInputElement;
+    const ui = container.querySelector<HTMLElement>("#password-ui")!;
+    const error = container.querySelector<HTMLElement>("#password-error")!;
+    const content = container.querySelector<HTMLElement>("#decrypted-content")!;
+    const prefix = container.dataset.routePrefix!;
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = input.value;
+      if (!password.trim() || !location.pathname.startsWith(prefix)) return;
+      const current = generation;
+      const id = prefix.endsWith("/gallery/")
+        ? "gallery/" + location.pathname.slice(prefix.length)
+        : location.pathname.slice(prefix.length);
+      error.classList.add("hidden");
+      let html: string;
+      try {
+        html = await decryptContent(container.dataset.encrypted!, password, id);
+      } catch {
+        if (generation === current && container.isConnected) error.classList.remove("hidden");
+        return;
+      }
+      if (generation !== current || !container.isConnected) return;
+      input.value = "";
+      content.innerHTML = html;
+      content.classList.remove("hidden");
+      ui.classList.add("hidden");
+
+      // Scripts inserted by innerHTML need replacement before they can run.
+      for (const old of content.querySelectorAll("script")) {
+        const script = document.createElement("script");
+        for (const { name, value } of old.attributes) script.setAttribute(name, value);
+        script.textContent = old.textContent;
+        old.replaceWith(script);
+      }
+
+      for (const placeholder of content.querySelectorAll(".lqip-placeholder")) {
+        const img = placeholder.parentElement?.querySelector("img");
+        if (!img) continue;
+        const loaded = () => {
+          img.style.opacity = "1";
+          placeholder.classList.add("loaded");
+        };
+        if (img.complete && img.naturalWidth > 0) loaded();
+        else {
+          img.addEventListener("load", loaded, { once: true });
+          img.addEventListener("error", () => placeholder.classList.add("loaded"), { once: true });
+        }
+      }
+      setTimeout(() => {
+        if (generation === current && container.isConnected) {
+          document.dispatchEvent(new CustomEvent("password:decrypted"));
+        }
+      }, 100);
     });
-  }
-})();
+  }, { runImmediately: true });
 </script>

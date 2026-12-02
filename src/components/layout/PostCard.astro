@@ -7,6 +7,7 @@ import PostMetadata from "@/components/layout/PostMeta.astro";
 import PostStats from "@/components/layout/PostStats.astro";
 import Card from "@/components/ui/Card.astro";
 import { siteConfig } from "@/config";
+import { getPublicPostDescription } from "@/utils/content-utils";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import { getFileDirFromPath, getTagUrl } from "@/utils/url-utils";
 
@@ -20,10 +21,8 @@ interface Props {
 	tags: string[];
 	category: string | null;
 	image: string;
-	description: string;
 	draft: boolean;
 	pinned?: boolean;
-	password?: boolean;
 	style: string;
 	loading?: "lazy" | "eager";
 }
@@ -35,9 +34,7 @@ const {
 	tags,
 	category,
 	image,
-	description,
 	pinned,
-	password,
 	style,
 	loading = "lazy",
 } = Astro.props;
@@ -96,10 +93,11 @@ const bottomTags = metaTagCount > 0 ? tagList.slice(0, metaTagCount) : tagList;
 const hiddenTags = tagList.slice(bottomTags.length);
 const hiddenTagCount = hiddenTags.length;
 
-const { remarkPluginFrontmatter } = await render(entry);
-const descriptionText = description || remarkPluginFrontmatter.excerpt || "";
-const words = remarkPluginFrontmatter.words;
-const minutes = remarkPluginFrontmatter.minutes;
+const password = entry.data.encrypted;
+const frontmatter = password ? undefined : (await render(entry)).remarkPluginFrontmatter;
+const descriptionText = getPublicPostDescription(entry.data, frontmatter?.excerpt);
+const words = frontmatter?.words;
+const minutes = frontmatter?.minutes;
 ---
 
 <Card

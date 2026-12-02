@@ -1,6 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
-import { commentConfig } from "@/config";
+import { analyticsConfig, commentConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
@@ -28,6 +28,7 @@ export interface Props {
 	minutes?: number;
 	showWords?: boolean;
 	showReadingTime?: boolean;
+	publicStatsPath?: string;
 	variant?: "default" | "cover";
 }
 
@@ -53,10 +54,12 @@ const {
 	showWords = false,
 	showReadingTime = false,
 	password,
+	publicStatsPath,
 	variant = "default",
 } = Astro.props;
 
 const path = customPath || (id ? `/posts/${id}` : "");
+const publicStatsUrl = analyticsConfig.umamiAnalytics?.publicStatsUrl?.trim();
 const visibleTags =
 	typeof maxTags === "number" ? tags?.slice(0, maxTags) : tags;
 ---
@@ -180,7 +183,28 @@ const visibleTags =
   }
 
   {
+    publicStatsUrl && publicStatsPath && (
+      <div class="flex items-center">
+        <div class="meta-icon">
+          <Icon name="material-symbols:visibility-outline-rounded" class="text-xl" />
+        </div>
+        <span class="text-50 text-sm font-medium mr-1">{i18n(I18nKey.pageViews)}</span>
+        <span
+          class="text-50 text-sm font-medium"
+          data-umami-metric="post"
+          data-umami-url={publicStatsUrl}
+          data-umami-path={publicStatsPath}
+          data-umami-error={i18n(I18nKey.pageViewsError)}
+        >
+          {i18n(I18nKey.pageViewsLoading)}
+        </span>
+      </div>
+    )
+  }
+
+  {
     !isHome &&
+      !publicStatsUrl &&
       commentConfig.type === "twikoo" &&
       commentConfig.twikoo?.visitorCount &&
       id && (
@@ -203,6 +227,7 @@ const visibleTags =
 
   {
     !isHome &&
+      !publicStatsUrl &&
       commentConfig.type === "waline" &&
       commentConfig.waline?.visitorCount &&
       id && (
@@ -228,6 +253,7 @@ const visibleTags =
 
   {
     !isHome &&
+      !publicStatsUrl &&
       commentConfig.type === "artalk" &&
       commentConfig.artalk?.visitorCount &&
       id && (
@@ -290,6 +316,12 @@ const visibleTags =
     )
   }
 </div>
+
+<script>
+  import { bindUmamiPublicStats } from "@/utils/umami-public-stats";
+
+  bindUmamiPublicStats("post");
+</script>
 
 <style>
   .post-meta-tags {

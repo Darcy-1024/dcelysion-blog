@@ -1,11 +1,14 @@
 // Bundle admin icons so navigation and empty states also work without an external icon service.
-import { addCollection } from "@iconify/svelte";
+import { addCollection } from "@iconify/svelte/dist/offline-functions";
 
 addCollection({
   "prefix": "material-symbols",
   "width": 24,
   "height": 24,
   "icons": {
+    "publish-rounded": {
+      "body": "<path fill=\"currentColor\" d=\"m11 11.85l-1.875 1.875q-.3.3-.712.288T7.7 13.7q-.275-.3-.288-.7t.288-.7l3.6-3.6q.15-.15.325-.212T12 8.425t.375.063t.325.212l3.6 3.6q.3.3.288.7t-.288.7q-.3.3-.712.313t-.713-.288L13 11.85V19q0 .425-.288.713T12 20t-.712-.288T11 19zM4 8V6q0-.825.588-1.412T6 4h12q.825 0 1.413.588T20 6v2q0 .425-.288.713T19 9t-.712-.288T18 8V6H6v2q0 .425-.288.713T5 9t-.712-.288T4 8\"/>"
+    },
     "arrow-forward-rounded": {
       "body": "<path fill=\"currentColor\" d=\"M16.175 13H5q-.425 0-.712-.288T4 12t.288-.712T5 11h11.175l-4.9-4.9q-.3-.3-.288-.7t.313-.7q.3-.275.7-.288t.7.288l6.6 6.6q.15.15.213.325t.062.375t-.062.375t-.213.325l-6.6 6.6q-.275.275-.687.275T11.3 19.3q-.3-.3-.3-.712t.3-.713z\"/>"
     },

@@ -5,6 +5,7 @@ export type AnalyticsConfig = {
 		cloudWebsiteId?: string; // 迁移后保留 Cloud 历史站点的后台兼容配置
 		websiteId?: string; // Umami Website ID
 		scriptUrl?: string; // Umami JS地址，支持使用自建
+		publicStatsUrl?: string; // Public aggregate snapshot; blank disables requests.
 		domains?: string[]; // 允许采集的域名；自建配置应排除私有预览
 		replaysScriptUrl?: string; // Umami 会话回放脚本地址
 		trackOutboundLinks?: boolean; // 是否追踪出站链接点击事件，默认 true

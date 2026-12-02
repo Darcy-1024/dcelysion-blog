@@ -1,5 +1,5 @@
 <script lang="ts">
-import Icon from "@iconify/svelte";
+import Icon from "@iconify/svelte/dist/OfflineIcon.svelte";
 import { onMount } from "svelte";
 import logoDark from "../../cache/admin-assets/logo-dark.webp";
 import logoLight from "../../cache/admin-assets/logo-light.webp";

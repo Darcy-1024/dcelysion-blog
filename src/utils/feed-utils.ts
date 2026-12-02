@@ -5,6 +5,7 @@ import { getContainerRenderer as getMDXRenderer } from "@astrojs/mdx/container-r
 import { getContainerRenderer as getSvelteRenderer } from "@astrojs/svelte/container-renderer";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import { getPublicPostDescription } from "@utils/content-utils";
 import { url } from "@utils/url-utils";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import sanitizeHtml from "sanitize-html";
@@ -110,9 +111,9 @@ export async function renderFeedEntries(
 			link,
 			published: post.data.published,
 			updated,
-			description: post.data.description || "",
+			description: getPublicPostDescription(post.data),
 		};
-		if (post.data.password) {
+		if (post.data.encrypted) {
 			entries.push({
 				...base,
 				content: includeContent ? i18n(I18nKey.passwordProtectedRss) : "",

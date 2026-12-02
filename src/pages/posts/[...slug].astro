@@ -9,6 +9,7 @@ import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import "@/styles/banner-post.css";
 import {
+	getPublicPostDescription,
 	getRelatedPosts,
 	getSeriesPosts,
 	getSortedPosts,
@@ -62,14 +63,21 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
+const { encrypted } = entry.data;
+const publicStatsPath = !encrypted && !entry.data.draft
+	? `/posts/${removeFileExtension(entry.id)}/`
+	: undefined;
+const description = encrypted
+	? i18n(I18nKey.passwordProtectedDesc)
+	: getPublicPostDescription(entry.data, entry.data.title);
 
 const bannerPostMeta = {
 	title: entry.data.title,
-	description: entry.data.description,
+	description: encrypted ? description : getPublicPostDescription(entry.data),
 	published: entry.data.published,
 	updated: entry.data.updated,
-	words: remarkPluginFrontmatter.words,
-	minutes: remarkPluginFrontmatter.minutes,
+	words: encrypted ? undefined : remarkPluginFrontmatter.words,
+	minutes: encrypted ? undefined : remarkPluginFrontmatter.minutes,
 };
 
 // 处理随机图：如果image为"api"，则从配置的API获取随机图
@@ -138,7 +146,7 @@ const jsonLd = {
 		{
 			"@type": "BlogPosting",
 			headline: entry.data.title,
-			description: entry.data.description || entry.data.title,
+			description,
 			keywords: entry.data.tags.length ? entry.data.tags.join(", ") : undefined,
 			author: { "@id": authorPerson["@id"] },
 			publisher: { "@id": publisher["@id"] },
@@ -155,7 +163,7 @@ const jsonLd = {
 				: {}), // 优化：有封面才输出，避免 image:null
 			datePublished: entry.data.published.toISOString(),
 			...(entry.data.category ? { articleSection: entry.data.category } : {}),
-			...(remarkPluginFrontmatter.words
+			...(!encrypted && remarkPluginFrontmatter.words
 				? { wordCount: remarkPluginFrontmatter.words }
 				: {}),
 			...(entry.data.updated
@@ -179,7 +187,7 @@ const seriesData = await getSeriesPosts(entry);
 
 <MainGridLayout
   title={entry.data.title}
-  description={entry.data.description || entry.data.title}
+  description={description}
   lang={entry.data.lang}
   setOGTypeArticle={true}
   postSlug={entry.id}
@@ -188,8 +196,8 @@ const seriesData = await getSeriesPosts(entry);
   ogImageWidth={coverImage?.width}
   ogImageHeight={coverImage?.height}
   ogImageAlt={entry.data.title}
-  headings={headings}
-  encrypted={!!entry.data.password}
+  headings={encrypted ? [] : headings}
+  encrypted={encrypted}
   bannerPostMeta={bannerPostMeta}
 >
   <!-- KaTeX 按需加载 - 仅在文章页面 -->
@@ -208,7 +216,7 @@ const seriesData = await getSeriesPosts(entry);
     <meta slot="head" property="article:tag" content={tag.trim()} />
   ))}
   {/* 加密/密码保护文章：内容不可被爬取，标注 noindex, noarchive */}
-  {entry.data.password && (
+  {encrypted && (
     <meta slot="head" name="robots" content="noindex, noarchive" />
   )}
 
@@ -223,6 +231,7 @@ const seriesData = await getSeriesPosts(entry);
   >
     <div
       id="post-container"
+      data-pagefind-ignore={encrypted ? "all" : undefined}
       class:list={[
         "card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
         {},
@@ -241,21 +250,25 @@ const seriesData = await getSeriesPosts(entry);
               apiUrls={apiUrls}
             />
             <div class="absolute inset-x-4 top-3 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs font-medium text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.9)]">
-              <div class="flex items-center gap-1 whitespace-nowrap">
-                <Icon name="material-symbols:notes-rounded" class="text-base" />
-                <span>
-                  {remarkPluginFrontmatter.words}
-                  {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
-                </span>
-              </div>
-              <div class="flex items-center gap-1 whitespace-nowrap">
-                <Icon name="material-symbols:schedule-outline-rounded" class="text-base" />
-                <span>
-                  {remarkPluginFrontmatter.minutes}
-                  {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
-                </span>
-              </div>
-              {entry.data.password && (
+              {!encrypted && (
+                <>
+                  <div class="flex items-center gap-1 whitespace-nowrap">
+                    <Icon name="material-symbols:notes-rounded" class="text-base" />
+                    <span>
+                      {remarkPluginFrontmatter.words}
+                      {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1 whitespace-nowrap">
+                    <Icon name="material-symbols:schedule-outline-rounded" class="text-base" />
+                    <span>
+                      {remarkPluginFrontmatter.minutes}
+                      {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
+                    </span>
+                  </div>
+                </>
+              )}
+              {encrypted && (
                 <div class="flex items-center gap-1 whitespace-nowrap">
                   <Icon name="material-symbols:lock-outline" class="text-base" />
                   <span>{i18n(I18nKey.postEncrypted)}</span>
@@ -264,9 +277,9 @@ const seriesData = await getSeriesPosts(entry);
             </div>
             <div class="absolute inset-x-0 bottom-0 px-6 md:px-9 pt-10 pb-3 bg-gradient-to-t from-black/80 via-black/45 to-transparent">
               <div
-                data-pagefind-body
-                data-pagefind-weight="10"
-                data-pagefind-meta="title"
+                data-pagefind-body={encrypted ? undefined : ""}
+                data-pagefind-weight={encrypted ? undefined : "10"}
+                data-pagefind-meta={encrypted ? undefined : "title"}
                 class="mb-2 text-xl md:text-2xl font-bold leading-tight text-white"
               >
                 {entry.data.title}
@@ -279,6 +292,7 @@ const seriesData = await getSeriesPosts(entry);
                 category={entry.data.category || undefined}
                 tags={entry.data.tags}
                 id={entry.id}
+                {publicStatsPath}
               />
             </div>
           </div>
@@ -291,36 +305,40 @@ const seriesData = await getSeriesPosts(entry);
           <div
             class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation"
           >
-            <div class="flex flex-row items-center">
-              <div
-                class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
-              >
-                <Icon name="material-symbols:notes-rounded" />
-              </div>
-              <div class="text-sm">
-                {remarkPluginFrontmatter.words}
-                {" " + i18n(I18nKey.wordsCount)}
-              </div>
-            </div>
-            <div class="flex flex-row items-center">
-              <div
-                class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
-              >
-                <Icon name="material-symbols:schedule-outline-rounded" />
-              </div>
-              <div class="text-sm">
-                {remarkPluginFrontmatter.minutes}
-                {
-                  " " +
-                    i18n(
-                      remarkPluginFrontmatter.minutes === 1
-                        ? I18nKey.minuteCount
-                        : I18nKey.minutesCount
-                    )
-                }
-              </div>
-            </div>
-            {entry.data.password && (
+            {!encrypted && (
+              <>
+                <div class="flex flex-row items-center">
+                  <div
+                    class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
+                  >
+                    <Icon name="material-symbols:notes-rounded" />
+                  </div>
+                  <div class="text-sm">
+                    {remarkPluginFrontmatter.words}
+                    {" " + i18n(I18nKey.wordsCount)}
+                  </div>
+                </div>
+                <div class="flex flex-row items-center">
+                  <div
+                    class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
+                  >
+                    <Icon name="material-symbols:schedule-outline-rounded" />
+                  </div>
+                  <div class="text-sm">
+                    {remarkPluginFrontmatter.minutes}
+                    {
+                      " " +
+                        i18n(
+                          remarkPluginFrontmatter.minutes === 1
+                            ? I18nKey.minuteCount
+                            : I18nKey.minutesCount
+                        )
+                    }
+                  </div>
+                </div>
+              </>
+            )}
+            {encrypted && (
               <div class="flex flex-row items-center">
                 <div
                   class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
@@ -341,9 +359,9 @@ const seriesData = await getSeriesPosts(entry);
         !usePostCoverOverlay && (
           <div class="relative onload-animation">
             <div
-              data-pagefind-body
-              data-pagefind-weight="10"
-              data-pagefind-meta="title"
+              data-pagefind-body={encrypted ? undefined : ""}
+              data-pagefind-weight={encrypted ? undefined : "10"}
+              data-pagefind-meta={encrypted ? undefined : "title"}
               class="transition w-full block font-bold mb-3
                         text-3xl md:text-[2.25rem]/[2.75rem]
                         text-black/90 dark:text-white/90
@@ -367,6 +385,7 @@ const seriesData = await getSeriesPosts(entry);
               tags={entry.data.tags}
               category={entry.data.category || undefined}
               id={entry.id}
+              {publicStatsPath}
             />
             {
               !showPostCover && (
@@ -405,9 +424,9 @@ const seriesData = await getSeriesPosts(entry);
         )
       }
 
-      {entry.data.password ? (
-        <EncryptedPost password={entry.data.password} slug={entry.id} hint={entry.data.passwordHint}>
-          <Markdown typography={entry.data.typography} class="mb-6 markdown-content onload-animation">
+      {encrypted ? (
+        <EncryptedPost password={entry.data.password} hint={entry.data.passwordHint}>
+          <Markdown pagefindBody={false} typography={entry.data.typography} class="mb-6 markdown-content onload-animation">
             <Content />
           </Markdown>
           <PostActionFooter
@@ -576,5 +595,5 @@ const seriesData = await getSeriesPosts(entry);
   }
 
   <!-- 评论 -->
-  {entry.data.comment && !entry.data.password && <Comment post={entry} />}
+  {entry.data.comment && !encrypted && <Comment post={entry} />}
 </MainGridLayout>

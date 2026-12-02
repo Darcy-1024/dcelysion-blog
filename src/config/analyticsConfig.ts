@@ -13,6 +13,7 @@ export const analyticsConfig: AnalyticsConfig = {
 		websiteId: "3317734c-d6c0-44f7-8e45-a2945dce43fd",
 		// Umami JS地址，支持使用自建
 		scriptUrl: "https://stats.dcelysion.cn/script.js",
+		publicStatsUrl: "",
 		// 仅正式域名采集，localhost、私有预览及后台不发送访问。
 		domains: [
 			"blog.dcelysion.cn",

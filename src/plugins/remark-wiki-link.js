@@ -380,9 +380,10 @@ function createWikiLinkCard(parsed, context) {
 			? meta.data.title
 			: resolvedPath);
 	const encrypted =
-		typeof meta.data.password === "string" && meta.data.password.length > 0;
+		meta.data.encrypted === true ||
+		(typeof meta.data.password === "string" && meta.data.password.trim().length > 0);
 	const description =
-		typeof meta.data.description === "string"
+		!encrypted && typeof meta.data.description === "string"
 			? meta.data.description.trim()
 			: "";
 	const published = formatPublishedDate(meta.data.published);

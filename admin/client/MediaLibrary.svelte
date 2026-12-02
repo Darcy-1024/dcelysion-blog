@@ -1,5 +1,5 @@
 <script lang="ts">
-import Icon from "@iconify/svelte";
+import Icon from "@iconify/svelte/dist/OfflineIcon.svelte";
 import { onMount } from "svelte";
 import type { Media, MediaPurpose } from "../shared/media.js";
 import { apiMessage, mediaWords as words } from "./i18n.js";

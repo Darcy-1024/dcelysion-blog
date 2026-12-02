@@ -1,5 +1,5 @@
 <script lang="ts">
-import Icon from "@iconify/svelte";
+import Icon from "@iconify/svelte/dist/OfflineIcon.svelte";
 import { onMount, tick } from "svelte";
 import { memosWords as words } from "./memos-words.js";
 

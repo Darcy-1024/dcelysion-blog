@@ -10,6 +10,7 @@ import subsetFont from "subset-font";
 import { fontConfig, fontsList } from "../src/config";
 import { musicPlayerConfig } from "../src/config/musicConfig";
 import { collectUsedFontCssVars, toPublicPath } from "../src/utils/fontHelper";
+import { checkFontsBudget } from "./check-fonts";
 import { openFontSubsetCache } from "./font-subset-cache";
 import { fontCodepoints, splitCodepoints, subsetFace } from "./font-subsets";
 import { resolveSiteRoot } from "./site-root";
@@ -253,7 +254,7 @@ async function main() {
 	const localSubsetFonts = getLocalSubsetFonts();
 
 	if (localSubsetFonts.length === 0) {
-		console.log("   No local fonts with subset: true found. Skipping.");
+		await checkFontsBudget(siteRoot);
 		return;
 	}
 
@@ -487,6 +488,7 @@ async function main() {
 	}
 
 	await cache?.finish();
+	await checkFontsBudget(siteRoot);
 	console.log("✨ Font subsetting completed!");
 }
 

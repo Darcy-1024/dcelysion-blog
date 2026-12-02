@@ -24,6 +24,8 @@ type PostData = {
 	outdatedThreshold?: number;
 	password: string;
 	passwordHint: string;
+	encrypted: boolean;
+	llmExclude?: boolean;
 	series: string;
 	seriesOrder?: number;
 	prevTitle: string;
@@ -65,36 +67,69 @@ type ContentCollection<T> = CollectionConfig<
 
 const postsCollection: ContentCollection<PostData> = defineCollection({
 	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/posts" }),
-	schema: z.object({
-		title: z.string(),
-		published: z.date(),
-		updated: z.date().optional(),
-		draft: z.boolean().optional().default(false),
-		description: z.string().optional().default(""),
-		image: z.string().optional().default(""),
-		tags: z.array(z.string()).optional().default([]),
-		category: z.string().optional().nullable().default(""),
-		lang: z.string().optional().default(""),
-		pinned: z.boolean().optional().default(false),
-		author: z.string().optional().default(""),
-		sourceLink: z.string().optional().default(""),
-		licenseName: z.string().optional().default(""),
-		licenseUrl: z.string().optional().default(""),
-		comment: z.boolean().optional().default(true),
-		typography: z.boolean().optional().default(true),
-		outdated: z.boolean().optional().default(false),
-		outdatedThreshold: z.number().int().nonnegative().optional(),
-		password: z.string().optional().default(""),
-		passwordHint: z.string().optional().default(""),
-		series: z.string().optional().default(""),
-		seriesOrder: z.number().optional(),
+	schema: z
+		.object({
+			title: z.string(),
+			published: z.date(),
+			updated: z.date().optional(),
+			draft: z.boolean().optional().default(false),
+			description: z.string().optional().default(""),
+			image: z.string().optional().default(""),
+			tags: z.array(z.string()).optional().default([]),
+			category: z.string().optional().nullable().default(""),
+			lang: z.string().optional().default(""),
+			pinned: z.boolean().optional().default(false),
+			author: z.string().optional().default(""),
+			sourceLink: z.string().optional().default(""),
+			licenseName: z.string().optional().default(""),
+			licenseUrl: z.string().optional().default(""),
+			comment: z.boolean().optional().default(true),
+			typography: z.boolean().optional().default(true),
+			outdated: z.boolean().optional().default(false),
+			outdatedThreshold: z.number().int().nonnegative().optional(),
+			password: z.string().optional(),
+			passwordHint: z.string().optional(),
+			encrypted: z.boolean().optional(),
+			llmExclude: z.boolean().optional(),
+			series: z.string().optional().default(""),
+			seriesOrder: z.number().optional(),
 
-		/* For internal use */
-		prevTitle: z.string().default(""),
-		prevSlug: z.string().default(""),
-		nextTitle: z.string().default(""),
-		nextSlug: z.string().default(""),
-	}),
+			/* For internal use */
+			prevTitle: z.string().default(""),
+			prevSlug: z.string().default(""),
+			nextTitle: z.string().default(""),
+			nextSlug: z.string().default(""),
+		})
+		.transform((data, ctx) => {
+			const password = data.password ?? "";
+			const passwordHint = data.passwordHint ?? "";
+			const hasPassword = password.trim().length > 0;
+			const invalid =
+				data.encrypted === true && !hasPassword
+					? ["password", "encrypted: true requires a non-blank password"]
+					: data.password !== undefined && !hasPassword
+						? ["password", "an explicitly provided password must not be blank"]
+						: data.encrypted === false && hasPassword
+							? [
+									"encrypted",
+									"encrypted: false conflicts with a non-blank password",
+								]
+							: passwordHint.trim() && !hasPassword
+								? [
+										"passwordHint",
+										"a non-blank hint requires a non-blank password",
+									]
+								: undefined;
+			if (invalid) {
+				ctx.addIssue({
+					code: "custom",
+					path: [invalid[0]],
+					message: invalid[1],
+				});
+				return z.NEVER;
+			}
+			return { ...data, encrypted: hasPassword, password, passwordHint };
+		}),
 });
 
 const specCollection: ContentCollection<Record<string, never>> =

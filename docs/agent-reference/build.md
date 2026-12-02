@@ -9,6 +9,7 @@
 ```bash
 pnpm dev             # Astro 开发服务器
 pnpm check           # Astro 诊断
+pnpm check-fonts     # 检查现有构建产物的 WOFF2 体积
 pnpm type-check      # TypeScript --noEmit --isolatedDeclarations
 pnpm format          # Biome 格式化并写入 src 与 scripts
 pnpm lint            # Biome 检查、格式化并写入 src 与 scripts
@@ -32,14 +33,23 @@ pnpm new-dynamic ... # 新建动态
 - 阶段 1 暂保留 `scripts/generate-vndb-covers.ts` 的构建步骤。VNDB 页面启用、配置用户 ID 且开启封面下载时，旧脚本仍请求 VNDB API，并写入已忽略的 `public/vndb-covers/`；页面不再读取这一旧目录。
 - `scripts/prune-pio-assets.ts` 在 Astro 构建后从 `dist/` 移除未启用的 Pio/Live2D 产物：Live2D 关闭时移除 `dist/pio/models/live2d` 及孤立的 `Live2DWidget` chunk；Spine 关闭时移除 `dist/pio/models/spine` 和 `dist/pio/static`；两者都关闭时移除整个 `dist/pio`，都启用时不裁剪。Live2D 关闭时 Vite 的 chunk 警告阈值为 700 KiB，用于容纳随后被删除的已知孤立 chunk，启用时仍使用默认 500 KiB。不要手工修改其输出。
 - 字体子集脚本在 Astro 构建后扫描 `dist/**/*.html` 与 `dist/**/*.json`，输出到 `dist/_astro/fonts`。MiSans 保留静态内容的首屏子集，其余原字体字符生成互不重叠的 `unicode-range` 分片，仅在昵称、评论、远程歌单等文字实际使用时下载；新增动态文字无需重建字体。分享海报在 Canvas 测量和导出前按正文、标题及作者文字显式等待字体加载。其他本地字体仍按构建内容生成子集。
+- `scripts/check-fonts.ts` 在字体产物生成或从缓存恢复后执行，也可对现有产物运行 `pnpm check-fonts`。它定位 `dist/client` 或 `dist`，按输出 `@font-face` 关联哈希文件，每个 WOFF2 只计实际磁盘字节一次。MiSans、LXGW WenKai 各有预算，KaTeX、JetBrains Mono、Zen Maru Gothic 与 Inter 纳入总量。任一必需字体族缺失、没有非空产物、存在未归属文件或超限均失败。
+- 默认上限依次为 **14.5 / 0.94 / 16 MiB**（1 MiB = 1,048,576 字节），基于现有产物 12,788,392 / 828,504 / 14,208,824 字节留约 19% 余量。可用正数 `FONT_BUDGET_MISANS_MIB`、`FONT_BUDGET_WENKAI_MIB`、`FONT_BUDGET_TOTAL_MIB` 分别覆盖；超限日志给出实际、上限及超出字节。调整预算前先核对构建产物，不用上调阈值掩盖重复字体。
 - 独立后台的 `pnpm admin:build` / `admin:dev` 由 `admin/build/assets.ts` 自动生成 MiSans WOFF2 分片和后台专用 WebP 品牌图到忽略目录 `cache/admin-assets/`，再由 Vite 输出带哈希的资源。常用界面字符合并成一个分片，其余原字体字符全部保留并按 `unicode-range` 按需下载，因此新评论和新标题不需要重新构建字体。保留可变字重与 `font-display: swap`；不手改缓存或 `admin/dist/`。后台资源变更运行 `pnpm admin:check`、`pnpm admin:build` 和相关后台检查即可，不触发公开博客构建。
 - `scripts/minify-inline-scripts.ts` 会在字体处理后压缩 `dist/` 中的内联脚本。
 - Pagefind 只在完整构建后生成，因此开发服务器中的搜索可用性与生产预览不同。
 - `scripts/prepare-sites-dist.ts` 在构建末尾生成 `dist/server/index.js`，供 OpenAI Sites 使用 `ASSETS` binding 托管静态产物；不要手工修改该生成文件。
 - `src/constants/icons-data.json` 受版本控制，由 `src/components/common/Icon.svelte` 使用且被 Biome 排除；当前构建没有对应的生成脚本。
+- 前台 Svelte 图标通过 `@iconify/svelte/offline`（配合类型声明）加载本地精简集合，独立后台 `admin/client/` 通过 `@iconify/svelte/dist/offline-functions` 与 `@iconify/svelte/dist/OfflineIcon.svelte` 注册和渲染本地图标；补图标时从已安装的集合提取，不加入运行时 Iconify API 请求。
 - GitHub 卡片、旧 VNDB 封面步骤、外源同步和 OG 字体流程可能访问外部服务。外源页面本身只消费本地快照：缺失走不可用状态，损坏直接报告文件路径和原因。
 - `scripts/quarantine-bad-posts.mjs` 会移动文件且不是常规构建步骤，未经明确要求不要运行。
 
+### 加密与公开文本
+
+- 文章未填 `encrypted` 时，从是否填写非空 `password` 推导状态。以下 frontmatter 阻断构建：`encrypted: true` 缺少有效密码、显式填写了空字符串或全空白密码、`encrypted: false` 同时有非空密码、非空 `passwordHint` 没有有效密码。公开文章应省略密码字段；错误仅指出字段和原因。旧文未填密码时归一为空字符串且不加密。
+- `/llms.txt` 与 `/llms-full.txt` 都在构建期预渲染，并显式排除草稿和加密文章，与开发/生产模式无关。索引列出固定页、由 `pageRegistry` 与页面开关决定的导航、全文入口及完整公开文章清单。标题与正文仍公开、但不想汇入全文的文章可用 `llmExclude: true`；它仍出现在索引。
+- 全文保留可读 Markdown，移除顶层 MDX/Markdown 模块语句和成对的 `<llm-exclude>...</llm-exclude>` 区段。两种围栏代码和行内代码中的标签示例原样保留；未闭合的排除区段报告文章 ID 并阻断构建。此标签只影响全文导出，不会隐藏网站文章中的内容。
+- 公开 Release 的根文件白名单精确包含 `llms.txt` 与 `llms-full.txt`；`public-blog.yml` 在发布前检查两者存在且非空。
 
 
 ## 10. 验证要求
