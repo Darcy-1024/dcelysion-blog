@@ -123,7 +123,7 @@ const lqipProps = isLocal
 		: getLqipProps(src);
 ---
 <div id={id} class:list={[className, 'overflow-hidden relative']}>
-    {fadeIn && showLqip && <div class="lqip-placeholder absolute inset-0 pointer-events-none" style={lqipProps.style} aria-hidden="true">{!isLocal && mediaImageProps(fullSrc, loading === "lazy")["data-media-src"] && <noscript><img src={fullSrc} alt={alt || ""} class={imageClass.replace("opacity-0", "")} style={imageStyle} /></noscript>}
+    {fadeIn && showLqip && <div class="lqip-placeholder tonal-bloom absolute inset-0 pointer-events-none" style={lqipProps.style} data-lqip-colors={lqipProps.colors} aria-hidden="true">{!isLocal && mediaImageProps(fullSrc, loading === "lazy")["data-media-src"] && <noscript><img src={fullSrc} alt={alt || ""} class={imageClass.replace("opacity-0", "")} style={imageStyle} /></noscript>}
 </div>}
     {showOverlay && <div class="transition absolute inset-0 dark:bg-black/10 pointer-events-none">{!isLocal && mediaImageProps(fullSrc, loading === "lazy")["data-media-src"] && <noscript><img src={fullSrc} alt={alt || ""} class={imageClass.replace("opacity-0", "")} style={imageStyle} /></noscript>}
 </div>}

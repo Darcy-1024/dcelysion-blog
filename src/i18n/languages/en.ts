@@ -458,6 +458,7 @@ export const en: Translation = {
 	[Key.cardSettings]: "Card Style",
 	[Key.cardBorder]: "Card Border & Shadow",
 	[Key.cardFollowTheme]: "Card Follow Theme Color",
+	[Key.wallpaperAutoHue]: "Auto Hue from Wallpaper",
 
 	// Post List Layout
 	[Key.postListLayout]: "Post List Layout",

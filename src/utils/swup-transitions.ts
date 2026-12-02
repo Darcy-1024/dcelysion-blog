@@ -240,6 +240,13 @@ function registerSwupHooks(): void {
 		}
 	});
 	window.swup.hooks.on("page:view", () => {
+		// 同步 body[data-page-kind]，避免 CSS 依赖脆弱的 body:has(#swup-container...)
+		const nextPageKind =
+			document
+				.getElementById("swup-container")
+				?.getAttribute("data-page-kind") || "default";
+		document.body.setAttribute("data-page-kind", nextPageKind);
+
 		// 更新网格列数和侧边栏组件可见性
 		updateMainGridCols();
 		updateSidebarComponentsVisibility();

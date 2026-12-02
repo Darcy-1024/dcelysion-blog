@@ -438,6 +438,7 @@ enum I18nKey {
 	cardSettings = "cardSettings",
 	cardBorder = "cardBorder",
 	cardFollowTheme = "cardFollowTheme",
+	wallpaperAutoHue = "wallpaperAutoHue",
 
 	// 文章布局
 	postListLayout = "postListLayout",

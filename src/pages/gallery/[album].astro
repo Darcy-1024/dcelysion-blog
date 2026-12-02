@@ -64,7 +64,7 @@ const coverLqipProps = cover
   <div class="w-full rounded-(--radius-large) overflow-hidden relative">
     {cover ? (
       <div class="relative w-full min-h-[260px] md:aspect-[3/1] flex flex-col justify-between p-5 sm:p-6">
-        <div class="lqip-placeholder absolute inset-0 pointer-events-none" style={coverLqipProps.style} aria-hidden="true"></div>
+        <div class="lqip-placeholder tonal-bloom absolute inset-0 pointer-events-none" style={coverLqipProps.style} data-lqip-colors={coverLqipProps.colors} aria-hidden="true"></div>
         <img
           {...coverMediaProps}
           alt={albumMeta.name}

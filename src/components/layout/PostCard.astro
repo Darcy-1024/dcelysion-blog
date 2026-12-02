@@ -5,6 +5,7 @@ import { Icon } from "astro-icon/components";
 import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
 import PostStats from "@/components/layout/PostStats.astro";
+import Card from "@/components/ui/Card.astro";
 import { siteConfig } from "@/config";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import { getFileDirFromPath, getTagUrl } from "@/utils/url-utils";
@@ -101,13 +102,14 @@ const words = remarkPluginFrontmatter.words;
 const minutes = remarkPluginFrontmatter.minutes;
 ---
 
-<div
+<Card
+  as="article"
   class:list={[
     "post-card-wrapper",
     hasCover ? "has-cover" : "no-cover",
     pinned ? "pinned" : "",
     gridCoverFullWidth ? "" : "grid-cover-inset",
-    "card-base flex flex-col-reverse w-full rounded-(--radius-large) overflow-hidden relative",
+    "flex flex-col-reverse w-full relative",
     className,
   ]}
   style={style}
@@ -279,7 +281,7 @@ const minutes = remarkPluginFrontmatter.minutes;
       </a>
     )
   }
-</div>
+</Card>
 
 <style define:vars={{ coverWidth, descriptionClampLines }}>
   .post-card-wrapper {

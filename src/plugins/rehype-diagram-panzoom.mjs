@@ -28,7 +28,7 @@ function hasDiagramContainer(tree) {
  * 共享图表交互 rehype 插件
  *
  * 为 .diagram-container 注入 pan-zoom、全屏控制等客户端交互脚本。
- * 共享 CSS 位于 markdown-extend.styl（.diagram-controls / .diagram-ctrl-btn / .diagram-fs-* 等）。
+ * 共享 CSS 位于 markdown-extend.css（.diagram-controls / .diagram-ctrl-btn / .diagram-fs-* 等）。
  *
  * Mermaid 和 PlantUML 的 rehype 插件各自负责渲染内容，
  * 本插件只负责为它们统一添加交互能力。

@@ -20,6 +20,9 @@ export type DisplaySettingsConfig = {
 	// 主题色选择器开关
 	themeColorSwitchable: boolean;
 
+	// 壁纸自动取色开关
+	wallpaperAutoHueSwitchable?: boolean;
+
 	// 文章列表布局切换开关
 	layoutSwitchable: boolean;
 

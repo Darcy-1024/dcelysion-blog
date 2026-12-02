@@ -1,6 +1,8 @@
 ---
 import { Icon } from "astro-icon/components";
 import CoverImage from "@/components/common/CoverImage.astro";
+import Button from "@/components/ui/Button.astro";
+import Card from "@/components/ui/Card.astro";
 import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -51,8 +53,9 @@ const coverClass = gridCoverFullWidth
 	: "project-card-image group relative block aspect-2/1 overflow-hidden mx-4 mt-4 rounded-xl";
 ---
 
-<div
-  class="project-card post-card-wrapper card-base flex flex-col w-full rounded-(--radius-large) overflow-hidden relative"
+<Card
+  as="article"
+  class="project-card post-card-wrapper flex flex-col w-full relative"
   data-status={status || ""}
   data-tags={tags?.join(",") || ""}
 >
@@ -142,11 +145,13 @@ const coverClass = gridCoverFullWidth
         {link.map((r) => {
           const resolvedIcon = resolveLinkIcon(r.icon, r.label);
           return (
-            <a
+            <Button
               href={r.value}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-(--primary)/10 text-(--primary) hover:bg-(--primary)/20 transition-colors"
+              external={true}
+              variant="regular"
+              size="xs"
+              rounded="lg"
+              class="bg-(--primary)/10 text-(--primary) hover:bg-(--primary)/20"
             >
               {resolvedIcon.kind === "icon" && (
                 <Icon name={resolvedIcon.value} class="text-sm" />
@@ -164,16 +169,18 @@ const coverClass = gridCoverFullWidth
                 <span class="text-sm font-bold">{resolvedIcon.value}</span>
               )}
               {r.label}
-            </a>
+            </Button>
           );
         })}
-        <a
+        <Button
           href={detailUrl}
-          class="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-(--primary) transition-colors ml-auto"
+          variant="ghost"
+          size="xs"
+          class="ml-auto px-1.5 text-neutral-500 dark:text-neutral-400"
         >
           {i18n(I18nKey.projectDetails)}
           <Icon name="material-symbols:chevron-right-rounded" class="text-sm" />
-        </a>
+        </Button>
       </div>
   </div>
-</div>
+</Card>

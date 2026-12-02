@@ -4,7 +4,7 @@ import { commentConfig, displaySettingsConfig, siteConfig } from "@/config";
 import Key from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import "@/styles/main.css";
-import "@/styles/variables.styl";
+import "@/styles/tokens.css";
 
 const serverURL = commentConfig.waline?.serverURL?.replace(/\/$/, "") || "";
 if (commentConfig.type !== "waline" || !serverURL) {

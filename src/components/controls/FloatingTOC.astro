@@ -83,65 +83,76 @@ const hideSidebarOnPostPage =
   </div>
 </div>
 
-<style lang="stylus">
-.floating-toc-wrapper
-	position: relative
-	z-index: 999
-	overflow: visible
+<style>
+.floating-toc-wrapper {
+	position: relative;
+	z-index: 999;
+	overflow: visible;
 	/* 面板与滚动容器共用这一处高度，避免两处 max-height 走散把底部条目裁掉 */
-	/* unquote 必需：Stylus 自带同名数学函数 min()，直接写会在编译期报错 */
-	--floating-toc-max-h: unquote("min(24rem, calc(100vh - 8rem))")
+	--floating-toc-max-h: min(24rem, calc(100vh - 8rem));
+}
 
-.floating-toc-panel
-	position: absolute
-	bottom: calc(100% + 1rem)
-	right: 0
-	transition: all 0.3s ease
-	transform: translateY(20px)
-	opacity: 0
-	pointer-events: none
-	overflow: hidden
-	box-sizing: border-box
-	backdrop-filter: blur(20px)
-	-webkit-backdrop-filter: blur(20px)
-	z-index: 1001
-	max-height: var(--floating-toc-max-h)
-	
-	&.show
-		transform: translateY(0)
-		opacity: 1
-		pointer-events: auto
-		
-	&.hide
-		transform: translateY(20px)
-		opacity: 0
-		pointer-events: none
-		visibility: hidden
-		
-.toc-scroll-container
+.floating-toc-panel {
+	position: absolute;
+	bottom: calc(100% + 1rem);
+	right: 0;
+	transition: all 0.3s ease;
+	transform: translateY(20px);
+	opacity: 0;
+	pointer-events: none;
+	overflow: hidden;
+	box-sizing: border-box;
+	backdrop-filter: blur(20px);
+	-webkit-backdrop-filter: blur(20px);
+	z-index: 1001;
+	max-height: var(--floating-toc-max-h);
+}
+
+.floating-toc-panel.show {
+	transform: translateY(0);
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.floating-toc-panel.hide {
+	transform: translateY(20px);
+	opacity: 0;
+	pointer-events: none;
+	visibility: hidden;
+}
+
+.toc-scroll-container {
 	/* 面板 py-3 上下共 1.5rem */
-	max-height: calc(var(--floating-toc-max-h) - 1.5rem)
+	max-height: calc(var(--floating-toc-max-h) - 1.5rem);
+}
 
 /* 响应式调整 - 仅保留 Panel 尺寸调整 */
-@media (max-width: 1024px)
-	.floating-toc-wrapper
-		--floating-toc-max-h: unquote("min(20rem, calc(100vh - 8rem))")
-	.floating-toc-panel
-		width: calc(100vw - 2rem)
-		max-width: 20rem
+@media (max-width: 1024px) {
+	.floating-toc-wrapper {
+		--floating-toc-max-h: min(20rem, calc(100vh - 8rem));
+	}
+	.floating-toc-panel {
+		width: calc(100vw - 2rem);
+		max-width: 20rem;
+	}
+}
 
-@media (max-width: 768px)
-	.floating-toc-wrapper
-		--floating-toc-max-h: unquote("min(28rem, calc(100vh - 8rem))")
-	.floating-toc-panel
-		width: calc(100vw - 1.5rem)
-		max-width: 20rem
-		bottom: calc(100% + 1rem)
+@media (max-width: 768px) {
+	.floating-toc-wrapper {
+		--floating-toc-max-h: min(28rem, calc(100vh - 8rem));
+	}
+	.floating-toc-panel {
+		width: calc(100vw - 1.5rem);
+		max-width: 20rem;
+		bottom: calc(100% + 1rem);
+	}
+}
 
 /* 暗色主题半透明效果 */
-:global(.dark) .floating-toc-panel
-	backdrop-filter: blur(20px)
-	-webkit-backdrop-filter: blur(20px)
+:global(.dark) .floating-toc-panel {
+	backdrop-filter: blur(20px);
+	-webkit-backdrop-filter: blur(20px);
+}
 </style>
 
 <script>

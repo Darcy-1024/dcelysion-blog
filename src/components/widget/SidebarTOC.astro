@@ -78,12 +78,13 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
   </div>
 </WidgetLayout>
 
-<style lang="stylus">
+<style>
 /* SidebarTOC 特定样式 */
-.toc-scroll-container
-	max-height: calc(100vh - 25rem)
+.toc-scroll-container {
+	max-height: calc(100vh - 25rem);
 	/* 滚动条与内容之间的小间隙（从共享样式挪入，避免影响浮动目录的对称内边距） */
-	padding-right: 0.125rem
+	padding-right: 0.125rem;
+}
 </style>
 
 <script>

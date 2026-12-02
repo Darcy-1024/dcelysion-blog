@@ -49,6 +49,7 @@ import {
 } from "@utils/setting-utils";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
+import ToggleSwitch from "@/components/ui/ToggleSwitch.svelte";
 import {
 	backgroundWallpaper,
 	displaySettingsConfig,
@@ -57,6 +58,10 @@ import {
 import type { FullscreenWallpaperLayout, WALLPAPER_MODE } from "@/types/config";
 import { initializeMedia, mediaRouter } from "@/utils/media-client";
 import type { MediaSource } from "@/utils/media-contract";
+import {
+	getAutoWallpaperHueEnabled,
+	setAutoWallpaperHueEnabled,
+} from "@/utils/wallpaper-accent";
 
 type OverlaySliderItem = {
 	key: "opacity" | "blur" | "cardOpacity";
@@ -75,6 +80,9 @@ type TabKey = "appearance" | "wallpaper" | "effects";
 
 let hue = $state(getHue());
 const defaultHue = getDefaultHue();
+let autoWallpaperHue = $state(false);
+const showWallpaperAutoHue =
+	displaySettingsConfig.wallpaperAutoHueSwitchable !== false;
 let wallpaperMode: WALLPAPER_MODE = $state(backgroundWallpaper.mode);
 const defaultWallpaperMode = backgroundWallpaper.mode;
 let fullscreenLayout: FullscreenWallpaperLayout = $state(
@@ -235,6 +243,7 @@ let cardSettingsIsDefault = $derived(
 
 const hasAnyContent = $derived(
 	showThemeColor ||
+		showWallpaperAutoHue ||
 		isWallpaperSwitchable ||
 		isFullscreenLayoutSwitchable ||
 		allowLayoutSwitch ||
@@ -246,6 +255,7 @@ const hasAnyContent = $derived(
 // --- Tab visibility ---
 const hasAppearanceTab = $derived(
 	showThemeColor ||
+		showWallpaperAutoHue ||
 		allowLayoutSwitch ||
 		isCardBorderSwitchable ||
 		isCardFollowThemeSwitchable,
@@ -591,6 +601,7 @@ onMount(() => {
 	// 从localStorage读取卡片样式状态
 	cardBorderEnabled = getStoredCardBorderEnabled();
 	cardFollowThemeEnabled = getStoredCardFollowThemeEnabled();
+	autoWallpaperHue = getAutoWallpaperHueEnabled();
 
 	// 从localStorage读取全屏透明设置状态
 	overlayOpacity = getStoredOverlayOpacity();
@@ -653,19 +664,46 @@ onMount(() => {
 		const customEvent = event as CustomEvent<{ mode: WALLPAPER_MODE }>;
 		wallpaperMode = customEvent.detail.mode;
 	};
+	const handleWallpaperHueChange = (event: Event) => {
+		const customEvent = event as CustomEvent<{ hue: number; auto: boolean }>;
+		if (typeof customEvent.detail?.hue === "number") {
+			hue = customEvent.detail.hue;
+		}
+	};
 
 	window.addEventListener("wallpaperModeChange", handleWallpaperModeChange);
+	window.addEventListener("wallpaper-hue-change", handleWallpaperHueChange);
 
 	return () => {
 		window.removeEventListener(
 			"wallpaperModeChange",
 			handleWallpaperModeChange,
 		);
+		window.removeEventListener(
+			"wallpaper-hue-change",
+			handleWallpaperHueChange,
+		);
 	};
 });
 
+function handleAutoWallpaperHueToggle(next: boolean) {
+	autoWallpaperHue = next;
+	const applied = setAutoWallpaperHueEnabled(next);
+	if (applied !== null) {
+		hue = applied;
+	}
+}
+
+function handleManualHueInput() {
+	if (autoWallpaperHue) {
+		autoWallpaperHue = false;
+		setAutoWallpaperHueEnabled(false);
+	}
+	setHue(hue);
+}
+
 $effect(() => {
-	if (hue || hue === 0) {
+	if (!autoWallpaperHue && (hue || hue === 0)) {
 		setHue(hue);
 	}
 });
@@ -741,8 +779,24 @@ $effect(() => {
 			</div>
 			<div class="hue-slider-shell w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded-md select-none">
 				<input aria-label={i18n(I18nKey.themeColor)} type="range" min="0" max="360" bind:value={hue}
+					   oninput={handleManualHueInput}
 					   class="slider" id="colorSlider" step="5" style="width: 100%">
 			</div>
+		</div>
+		{/if}
+
+		<!-- Wallpaper Auto Accent Hue Section -->
+		{#if showWallpaperAutoHue && wallpaperMode !== WALLPAPER_NONE}
+		<div class:mt-3={showThemeColor} class="flex items-center justify-between gap-3 py-1.5 px-2.5 rounded-lg bg-(--surface-container) border border-(--outline-variant)">
+			<div class="flex items-center gap-2 min-w-0">
+				<Icon icon="material-symbols:auto-awesome" class="text-base text-(--primary) shrink-0"></Icon>
+				<span class="text-xs font-medium text-(--on-surface) truncate">{i18n(I18nKey.wallpaperAutoHue)}</span>
+			</div>
+			<ToggleSwitch
+				checked={autoWallpaperHue}
+				ariaLabel={i18n(I18nKey.wallpaperAutoHue)}
+				onchange={handleAutoWallpaperHueToggle}
+			/>
 		</div>
 		{/if}
 

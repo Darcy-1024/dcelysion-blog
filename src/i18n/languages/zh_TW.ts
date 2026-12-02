@@ -447,6 +447,7 @@ export const zh_TW: Translation = {
 	[Key.cardSettings]: "卡片樣式",
 	[Key.cardBorder]: "卡片邊框和陰影",
 	[Key.cardFollowTheme]: "卡片跟隨主題色",
+	[Key.wallpaperAutoHue]: "桌布自動取色",
 
 	// 文章佈局
 	[Key.postListLayout]: "文章佈局",

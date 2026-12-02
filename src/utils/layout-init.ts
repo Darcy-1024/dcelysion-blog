@@ -22,6 +22,7 @@ import { initScroll } from "@/utils/scroll-utils";
 import { initThemeListener, initWallpaperMode } from "@/utils/setting-utils";
 import { setupSwupTransitions } from "@/utils/swup-transitions";
 import { initTouchCodeCopyReveal } from "@/utils/touch-copy-utils";
+import { initWallpaperAutoAccent } from "@/utils/wallpaper-accent";
 
 /** 布局初始化编排（从 Layout.astro 迁出） */
 export function initLayout(): void {
@@ -94,6 +95,7 @@ export function initLayout(): void {
 	}
 
 	initImageLoadFadeIn();
+	initWallpaperAutoAccent();
 	// 切页换入后延到下一帧再重扫 LQIP fade-in，避免 astro:page-load 在同帧叠加
 	// 一堆游标/事件重扫阻塞换入首帧（swup:contentReplaced 已 rAF，一并延后）
 	document.addEventListener("astro:page-load", () => {

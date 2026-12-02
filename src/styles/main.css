@@ -17,11 +17,27 @@
 /* 暗色模式选择器配置 */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tailwind v4 配置 - 从 tailwind.config.cjs 迁移 */
+/* Tailwind v4 配置 - 单向消费 Design Tokens（tokens.css 为唯一真相源） */
 @theme {
   --font-sans:
     var(--font-misans, ui-sans-serif), system-ui, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-muted: var(--on-surface-muted);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --radius-card: var(--radius-large);
 }
 
 /* 自定义工具类 - Tailwind v4 使用 @utility 定义 */
@@ -234,29 +250,66 @@ html {
     }
     
     .card-base {
-        @apply rounded-(--radius-large) overflow-hidden bg-(--card-bg) transition-colors duration-150;
+        @apply rounded-(--radius-large) overflow-hidden transition-colors duration-150;
+        background-color: var(--card-surface-bg);
     }
     .card-base-transparent {
         @apply rounded-(--radius-large) overflow-hidden bg-(--card-bg-transparent) transition-colors duration-150;
     }
 
-    /* LQIP 占位渐变 */
+    /* Tonal Bloom LQIP 同源色调辉光占位与平滑淡出（0 CLS + 响应 prefers-reduced-motion） */
     .lqip-placeholder {
         z-index: 0;
-        transition: opacity 0.5s ease-out;
+        transition: opacity 0.48s var(--ease-decelerate);
+        will-change: opacity;
+    }
+    .lqip-placeholder.tonal-bloom {
+        background-size: 160% 160%;
+        animation: tonal-bloom-breathe 2.6s ease-in-out infinite alternate;
+    }
+    .lqip-placeholder.tonal-bloom::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+            circle at 30% 25%,
+            rgba(255, 255, 255, 0.22),
+            transparent 62%
+        );
+        pointer-events: none;
+    }
+    :root.dark .lqip-placeholder.tonal-bloom::after {
+        background: radial-gradient(
+            circle at 30% 25%,
+            rgba(255, 255, 255, 0.08),
+            transparent 62%
+        );
     }
     .lqip-placeholder.loaded {
         opacity: 0;
+        animation: none;
+        will-change: auto;
     }
-
+    @keyframes tonal-bloom-breathe {
+        from {
+            filter: saturate(1.02) brightness(0.98);
+        }
+        to {
+            filter: saturate(1.12) brightness(1.03);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .lqip-placeholder {
+            transition: none;
+        }
+        .lqip-placeholder.tonal-bloom {
+            animation: none;
+        }
+    }
 
     /* 开启边框和阴影效果时的样式 */
-    .enable-card-border .card-base {
-        @apply transition-all duration-300 border border-(--line-divider) shadow-xs;
-    }
-    .enable-card-border .card-base-transparent {
-        @apply transition-all duration-300 border border-(--line-divider) shadow-xs;
-    }
+    .enable-card-border .card-base,
+    .enable-card-border .card-base-transparent,
     .enable-card-border .btn-card {
         @apply transition-all duration-300 border border-(--line-divider) shadow-xs;
     }
@@ -264,7 +317,7 @@ html {
     /* 导航栏样式适配 */
     .enable-card-border #navbar > div:not(.absolute) {
         @apply transition-all duration-300 border shadow-xs;
-        border-color: var(--line-divider) !important;
+        border-color: var(--line-divider);
     }
 
     /* 壁纸模式切换期间禁止导航栏边框和阴影闪现 */
@@ -274,101 +327,58 @@ html {
         transition: none !important;
     }
 
-    /* banner 玻璃/透明导航态去掉卡片边框，避免切页时 enable-card-border 边框闪现 */
+    /* banner 玻璃/透明导航态与全屏壁纸模式去掉导航栏卡片边框，避免切页时 enable-card-border 闪现 */
     html[data-wallpaper-mode="banner"] #navbar[data-transparent-mode="semi"] > div,
-    html[data-wallpaper-mode="banner"] #navbar[data-transparent-mode="semifull"] > div {
-        border: none !important;
-    }
-
-    /* 壁纸模式切换期间禁止 #main-grid 的 transform 过渡动画，防止抖动 */
-    /* .is-wallpaper-transitioning #main-grid {
-        transition: none !important;
-    } */
-
-    /* 全屏壁纸模式下的半透明效果 */
-    .wallpaper-transparent .card-base {
-        background-color: var(--card-bg-transparent) !important;
-    }
- 
-    
-    .wallpaper-transparent #navbar > div {
-        background-color: var(--card-bg-transparent) !important;
-        /* overlay 导航栏也带边缘线 */
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-
-    /* 全屏壁纸首页动态透明（semifull）：顶部透明，下滑后显示卡片底色。
-       需要比上面 wallpaper-transparent 的固定底色更高特异性，才能让顶部透明生效 */
-    html[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semifull"]:not(.scrolled) > div {
-        background: transparent !important;
-        --navbar-surface-blur: 0px !important;
-        box-shadow: none !important;
-    }
-
-    /* 全屏 semi 玻璃 */
-    html[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semi"] > div {
-        --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-    :root.dark[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semi"] > div {
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-    /* 全屏 semifull 滚动后玻璃化 */
-    html[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semifull"].scrolled > div {
-        --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-    :root.dark[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semifull"].scrolled > div {
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-    /* 全屏 semi 滚动后加回投影 */
-    html[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semi"].navbar-sticky-shadow > div {
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-    :root.dark[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semi"].navbar-sticky-shadow > div {
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-
-    /* none 模式带边缘线 */
-    html[data-wallpaper-mode="none"] #navbar[data-transparent-mode="none"] > div {
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-    html[data-wallpaper-mode="none"] #navbar[data-transparent-mode="none"].navbar-sticky-shadow > div {
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-    :root.dark[data-wallpaper-mode="none"] #navbar[data-transparent-mode="none"].navbar-sticky-shadow > div {
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-
-    /* 全屏壁纸模式：导航栏统一禁用边框/轮廓（覆盖 semifull/none 及 enable-card-border 的卡片边框），
-       避免切换页面瞬间 enable-card-border 边框闪现黑色边框 */
+    html[data-wallpaper-mode="banner"] #navbar[data-transparent-mode="semifull"] > div,
     html[data-wallpaper-mode="fullscreen"] #navbar > div {
-        border: none !important;
-        outline: none !important;
+        border: none;
+        outline: none;
     }
 
-    /* overlay 滚动后：模糊 + 投影 + 线 */
+    /* 全屏/覆盖壁纸模式下的半透明表面：通过 --card-surface-bg 单点收敛，消除跨类 !important 叠压 */
+    .wallpaper-transparent {
+        --card-surface-bg: var(--card-bg-transparent);
+    }
+
+    /* 暗色模式 + 半透明壁纸叠层：增加轻微背景模糊与发丝线描边，确保卡片图标与正文对比度 */
+    :root.dark .wallpaper-transparent .card-base,
+    :root.dark .wallpaper-transparent .btn-card {
+        backdrop-filter: blur(var(--glass-blur));
+        -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+
+    .wallpaper-transparent #navbar > div {
+        background-color: var(--card-bg-transparent);
+        box-shadow: var(--navbar-edge-shadow);
+    }
+
+    /* 全屏壁纸首页动态透明（semifull）：顶部透明，下滑后显示卡片底色 */
+    html[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semifull"]:not(.scrolled) > div {
+        background: transparent;
+        --navbar-surface-blur: 0px;
+        box-shadow: none;
+    }
+
+    /* 全屏 semi / semifull 滚动后玻璃化，以及 none 模式的统一边缘发丝线 */
+    html[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semi"] > div,
+    html[data-wallpaper-mode="fullscreen"] #navbar[data-transparent-mode="semifull"].scrolled > div {
+        --navbar-surface-blur: var(--navbar-glass-blur, 20px);
+        box-shadow: var(--navbar-edge-shadow);
+    }
+
+    html[data-wallpaper-mode="none"] #navbar[data-transparent-mode="none"] > div {
+        box-shadow: var(--navbar-edge-shadow);
+    }
+
+    /* overlay 滚动后：模糊 + 投影 + 边缘发丝线 */
     .wallpaper-transparent #navbar.navbar-sticky-shadow > div {
-        --navbar-surface-blur: 20px !important;
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
+        --navbar-surface-blur: 20px;
+        box-shadow: var(--navbar-edge-shadow);
     }
 
-    :root.dark .wallpaper-transparent #navbar.navbar-sticky-shadow > div {
-        --navbar-surface-blur: 20px !important;
-        box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
-    }
-    
-    .wallpaper-transparent .btn-card {
-        background-color: var(--card-bg-transparent) !important;
-    }
-
-    .wallpaper-transparent .bg-\(--card-bg\) {
-        background-color: var(--card-bg-transparent) !important;
-    }
-
-    /* 透明模式：文章页系列导航盒底色由实色换为半透明 */
+    .wallpaper-transparent .bg-\(--card-bg\),
     .wallpaper-transparent .series-nav-toggle {
-        background-color: var(--card-bg-transparent) !important;
+        background-color: var(--card-bg-transparent);
     }
 
     h1, h2, h3, h4, h5, h6, p, a, span, li, ul, ol, blockquote, code, pre, table, th, td, strong {
@@ -401,8 +411,9 @@ html {
     }
 
     .btn-card {
-        @apply transition-colors duration-150 flex items-center justify-center bg-(--card-bg) hover:bg-(--btn-card-bg-hover)
-        active:bg-(--btn-card-bg-active)
+        @apply transition-colors duration-150 flex items-center justify-center hover:bg-(--btn-card-bg-hover)
+        active:bg-(--btn-card-bg-active);
+        background-color: var(--card-surface-bg);
     }
     .btn-card.disabled {
         @apply pointer-events-none text-black/10 dark:text-white/10

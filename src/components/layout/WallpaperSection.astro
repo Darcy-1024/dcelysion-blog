@@ -340,6 +340,7 @@ const wallpaperPosition = state.isFullscreenMode
 
                 // 直接切换（CSS 处理过渡动画）
                 applySlideChange(slides, nextIndex);
+                window.dispatchEvent(new CustomEvent('wallpaper:slide-change'));
 
                 if (resetProgress !== false && appState.isPlaying) {
                     startAutoPlay();

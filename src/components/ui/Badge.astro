@@ -1,0 +1,78 @@
+---
+/**
+ * Badge 原子组件（零 JS 展示层）
+ * 支持主题色、语义提示色与可点击链接徽章
+ */
+type BadgeVariant =
+	| "default"
+	| "primary"
+	| "subtle"
+	| "outline"
+	| "tip"
+	| "note"
+	| "important"
+	| "warning"
+	| "caution";
+
+type BadgeSize = "xs" | "sm" | "md";
+
+interface Props {
+	variant?: BadgeVariant;
+	size?: BadgeSize;
+	pill?: boolean;
+	href?: string;
+	ariaLabel?: string;
+	class?: string;
+}
+
+const {
+	variant = "default",
+	size = "sm",
+	pill = true,
+	href,
+	ariaLabel,
+	class: className,
+} = Astro.props;
+
+const variantClasses: Record<BadgeVariant, string> = {
+	default: "bg-(--primary)/12 text-(--primary)",
+	primary: "bg-(--primary) text-(--on-primary)",
+	subtle:
+		"bg-(--surface-container) text-(--on-surface-muted) hover:text-(--primary)",
+	outline:
+		"bg-transparent border border-(--outline) text-(--on-surface-muted)",
+	tip: "bg-(--admonitions-color-tip)/14 text-(--admonitions-color-tip)",
+	note: "bg-(--admonitions-color-note)/14 text-(--admonitions-color-note)",
+	important:
+		"bg-(--admonitions-color-important)/14 text-(--admonitions-color-important)",
+	warning:
+		"bg-(--admonitions-color-warning)/14 text-(--admonitions-color-warning)",
+	caution:
+		"bg-(--admonitions-color-caution)/14 text-(--admonitions-color-caution)",
+};
+
+const sizeClasses: Record<BadgeSize, string> = {
+	xs: "px-2 py-0.5 text-[11px] gap-1",
+	sm: "px-2.5 py-0.5 text-xs gap-1",
+	md: "px-3 py-1 text-sm gap-1.5",
+};
+
+const classes = [
+	"inline-flex items-center font-semibold whitespace-nowrap align-middle transition-colors duration-150",
+	pill ? "rounded-full" : "rounded-lg",
+	variantClasses[variant],
+	sizeClasses[size],
+	href && "hover:brightness-95 dark:hover:brightness-110",
+	className,
+];
+---
+
+{href ? (
+	<a href={href} aria-label={ariaLabel} class:list={classes}>
+		<slot />
+	</a>
+) : (
+	<span class:list={classes}>
+		<slot />
+	</span>
+)}

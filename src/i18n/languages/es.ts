@@ -473,6 +473,7 @@ export const es: Translation = {
 	[Key.cardSettings]: "Estilo de tarjetas",
 	[Key.cardBorder]: "Borde y sombra de tarjetas",
 	[Key.cardFollowTheme]: "Tarjetas con el color del tema",
+	[Key.wallpaperAutoHue]: "Color automático del fondo",
 
 	// Post List Layout
 	[Key.postListLayout]: "Diseño de la lista de entradas",

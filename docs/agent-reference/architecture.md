@@ -162,8 +162,10 @@ pnpm build
 
 ### 其他源码目录
 
-- `src/utils/`：无 UI 的共享逻辑。重点包括内容查询/推荐、日期、URL、图片/LQIP、布局响应式、导航、设置持久化、目录、动态/Memos、书签导航、Bilibili、MyAnimeList、VNDB、NSFW 处理、GitHub 卡片和加密。
-- `src/styles/`：`main.css` 是全局入口，继续导入布局及功能 CSS；`variables.styl` 管主题变量，`markdown-extend.styl` 管正文扩展样式。
+- `src/utils/`：无 UI 的共享逻辑。重点包括内容查询/推荐、日期、URL、图片/LQIP（含 Tonal Bloom 辉光占位）、壁纸自动取色（`wallpaper-accent.ts`）、布局响应式、导航、设置持久化、目录、动态/Memos、书签导航、Bilibili、MyAnimeList、VNDB、NSFW 处理、GitHub 卡片和加密。
+- `src/components/ui/`：轻量 Atomic Design 原子组件层，遵循“零 JS 展示走 `.astro`（`Button`、`Badge`、`Card`、`Callout`）、有持续交互状态走 `.svelte`（`ToggleSwitch`）”的边界，统一消费 Design Tokens。
+- `src/styles/`：已彻底清退 Stylus。`tokens.css` 是 Design Tokens 单一真相源（OKLCH `--hue`、浅/深色及半透明壁纸叠层对比度语义变量）；`main.css` 为全局入口并通过 Tailwind v4 `@theme inline` 单向消费；`markdown-extend.css` 管正文扩展样式；`body[data-page-kind]` 替代脆弱的 `body:has()` 选择器。
+- `src/config/fabConfig.ts`：声明式统一 FAB 悬浮控制配置，复用 `pageRegistry.ts` 控制页面显隐，SSR 直出设备响应式类（0 CLS），关闭功能时零 DOM；回顶按钮内置滚动百分比进度环。
 - `src/i18n/`：`i18nKey.ts` 定义键，`languages/*.ts` 提供语言字典，`translation.ts` 负责查找。新增用户可见文本时应补齐所有语言或提供明确回退。
 - `src/constants/`：站点常量、图标数据、LQIP 和相册预览映射。`icons-data.json`、`lqips.json`、`gallery-previews.json` 是生成数据，不要无理由手改；其中相册预览映射由 `pnpm gallery-previews` 生成。
 - `src/assets/`：由构建系统管理的图片等源码资源。

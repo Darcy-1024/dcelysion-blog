@@ -1,0 +1,398 @@
+/* ============================================================================
+ * DcElysion Design Tokens (Single Source of Truth)
+ * Replaces legacy src/styles/variables.styl.
+ * All theme colors derive from OKLCH --hue, supporting manual hue,
+ * wallpaper auto-accent, light/dark modes, and translucent wallpaper overlays.
+ * ============================================================================ */
+
+/* ===== 基础变量定义 ===== */
+:root {
+	--radius-large: 1rem;
+	--content-delay: 150ms;
+
+	/* ===== 主题核心色阶（浅色） ===== */
+	--primary: oklch(0.54 0.08 var(--hue));
+	--primary-hover: oklch(0.48 0.09 var(--hue));
+	--primary-soft: oklch(0.94 0.025 var(--hue));
+	--on-primary: oklch(0.99 0.004 var(--hue));
+
+	--page-bg: oklch(0.968 0.003 var(--hue));
+	--card-bg: #ffffff;
+	--card-bg-transparent: rgb(255 255 255 / var(--card-transparent-opacity, 0.68));
+	--card-surface-bg: var(--card-bg);
+
+	/* 语义表面与文字色角色（供原子组件与页面统一消费） */
+	--surface: var(--page-bg);
+	--surface-elevated: var(--card-bg);
+	--surface-container: oklch(0.95 0.012 var(--hue));
+	--surface-container-high: oklch(0.92 0.018 var(--hue));
+	--on-surface: oklch(0.22 0.016 var(--hue));
+	--on-surface-muted: oklch(0.45 0.015 var(--hue));
+	--outline: rgba(0, 0, 0, 0.14);
+	--outline-variant: rgba(0, 0, 0, 0.08);
+	--glass-bg: var(--card-bg-transparent);
+	--glass-border: rgba(255, 255, 255, 0.35);
+	--glass-blur: 14px;
+
+	--btn-content: oklch(0.48 0.08 var(--hue));
+	--btn-regular-bg: oklch(0.95 0.015 var(--hue));
+	--btn-regular-bg-hover: oklch(0.9 0.025 var(--hue));
+	--btn-regular-bg-active: oklch(0.85 0.04 var(--hue));
+
+	--btn-plain-bg-hover: oklch(0.95 0.015 var(--hue));
+	--btn-plain-bg-active: oklch(0.98 0.01 var(--hue));
+
+	--btn-card-bg-hover: oklch(0.98 0.005 var(--hue));
+	--btn-card-bg-active: oklch(0.9 0.03 var(--hue));
+
+	--enter-btn-bg: var(--btn-regular-bg);
+	--enter-btn-bg-hover: var(--btn-regular-bg-hover);
+	--enter-btn-bg-active: var(--btn-regular-bg-active);
+
+	--deep-text: oklch(0.25 0.02 var(--hue));
+	--title-active: var(--primary);
+	--text-secondary: var(--on-surface-muted);
+	--bg-secondary: var(--surface-container);
+	--bg-hover: var(--btn-regular-bg-hover);
+
+	--line-divider: rgba(0, 0, 0, 0.08);
+	--line-color: rgba(0, 0, 0, 0.1);
+	--meta-divider: rgba(0, 0, 0, 0.2);
+	--content-meta: rgba(0, 0, 0, 0.7);
+
+	--inline-code-bg: var(--btn-regular-bg);
+	--inline-code-color: var(--btn-content);
+	--muted: oklch(0.93 0.015 var(--hue));
+	--selection-bg: oklch(0.9 0.025 var(--hue));
+	--codeblock-bg: oklch(0.17 0.015 var(--hue));
+	--codeblock-topbar-bg: oklch(0.3 0.02 var(--hue));
+
+	--license-block-bg: rgba(0, 0, 0, 0.03);
+
+	--link-underline: oklch(0.93 0.04 var(--hue));
+	--link-hover: oklch(0.95 0.015 var(--hue));
+	--link-active: oklch(0.9 0.025 var(--hue));
+
+	--float-panel-bg: #ffffff;
+
+	--scrollbar-bg-light: rgba(0, 0, 0, 0.4);
+	--scrollbar-bg-hover-light: rgba(0, 0, 0, 0.5);
+	--scrollbar-bg-active-light: rgba(0, 0, 0, 0.6);
+
+	--scrollbar-bg-dark: rgba(255, 255, 255, 0.4);
+	--scrollbar-bg-hover-dark: rgba(255, 255, 255, 0.5);
+	--scrollbar-bg-active-dark: rgba(255, 255, 255, 0.6);
+
+	--scrollbar-bg: var(--scrollbar-bg-light);
+	--scrollbar-bg-hover: var(--scrollbar-bg-hover-light);
+	--scrollbar-bg-active: var(--scrollbar-bg-active-light);
+
+	--display-light-icon: 1;
+	--display-dark-icon: 0;
+
+	/* 提示框 / 徽章语义色板 */
+	--admonitions-color-tip: oklch(0.58 0.14 175);
+	--admonitions-color-note: oklch(0.56 0.14 250);
+	--admonitions-color-important: oklch(0.56 0.15 305);
+	--admonitions-color-warning: oklch(0.62 0.15 65);
+	--admonitions-color-caution: oklch(0.56 0.2 25);
+
+	/* TOC 相关变量 */
+	--toc-badge-bg: oklch(0.9 0.025 var(--hue));
+	--toc-btn-hover: oklch(0.92 0.025 var(--hue));
+	--toc-btn-active: oklch(0.9 0.06 var(--hue));
+	--toc-indicator-bg: oklch(0.92 0.015 var(--hue));
+	--toc-width: calc((100vw - var(--page-width)) / 2 - 1rem);
+	--toc-item-active: var(--primary);
+
+	/* Live2D 消息框变量 */
+	--l2d-msg-bg: var(--primary);
+
+	/* 主题色选择条渐变 */
+	--color-selection-bar: linear-gradient(
+		to right,
+		oklch(0.8 0.1 0),
+		oklch(0.8 0.1 30),
+		oklch(0.8 0.1 60),
+		oklch(0.8 0.1 90),
+		oklch(0.8 0.1 120),
+		oklch(0.8 0.1 150),
+		oklch(0.8 0.1 180),
+		oklch(0.8 0.1 210),
+		oklch(0.8 0.1 240),
+		oklch(0.8 0.1 270),
+		oklch(0.8 0.1 300),
+		oklch(0.8 0.1 330),
+		oklch(0.8 0.1 360)
+	);
+
+	/* 导航栏玻璃高光与发丝线（浅色） */
+	--navbar-glass-highlight: rgba(255, 255, 255, 0.18);
+	--navbar-glass-hairline: rgba(0, 0, 0, 0.06);
+	--navbar-edge-shadow:
+		inset 0 1px 0 var(--navbar-glass-highlight),
+		0 1px 0 var(--navbar-glass-hairline);
+
+	/* ===== 响应式断点与容器宽度 ===== */
+	--breakpoint-xs: 320px;
+	--breakpoint-sm: 480px;
+	--breakpoint-md: 768px;
+	--breakpoint-lg: 1024px;
+	--breakpoint-xl: 1280px;
+	--breakpoint-2xl: 1536px;
+
+	--container-xs: 100%;
+	--container-sm: 100%;
+	--container-md: 100%;
+	--container-lg: 1024px;
+	--container-xl: 1280px;
+	--container-2xl: 1536px;
+
+	/* ===== 动画变量 ===== */
+	--ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+	--ease-decelerate: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+	--ease-accelerate: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+	--ease-sharp: cubic-bezier(0.4, 0, 0.6, 1);
+
+	--duration-fast: 100ms;
+	--duration-normal: 150ms;
+	--duration-medium: 200ms;
+	--duration-slow: 250ms;
+	--duration-slower: 300ms;
+
+	--delay-none: 0ms;
+	--delay-short: 30ms;
+	--delay-medium: 60ms;
+	--delay-long: 90ms;
+	--delay-longer: 120ms;
+
+	/* ===== 间距变量 ===== */
+	--spacing-xs: 0.25rem;
+	--spacing-sm: 0.5rem;
+	--spacing-md: 0.75rem;
+	--spacing-lg: 1rem;
+	--spacing-xl: 1.25rem;
+	--spacing-2xl: 1.5rem;
+	--spacing-3xl: 2rem;
+	--spacing-4xl: 2.5rem;
+	--spacing-5xl: 3rem;
+
+	--widget-gap-mobile: var(--spacing-md);
+	--widget-gap-tablet: var(--spacing-lg);
+	--widget-gap-desktop: var(--spacing-xl);
+
+	--sidebar-width-mobile: 100%;
+	--sidebar-width-tablet: 280px;
+	--sidebar-width-desktop: 320px;
+
+	/* ===== 阴影变量 ===== */
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+	--shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+	--shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+	--shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1);
+	--shadow-2xl: 0 25px 50px rgba(0, 0, 0, 0.25);
+
+	--shadow-navbar: 0 4px 16px rgba(0, 0, 0, 0.1);
+	--shadow-navbar-dark: 0 4px 16px rgba(0, 0, 0, 0.2);
+	--shadow-button: 0 4px 12px rgba(0, 0, 0, 0.15);
+	--shadow-button-dark: 0 4px 12px rgba(0, 0, 0, 0.35);
+
+	/* ===== 边框半径变量 ===== */
+	--radius-sm: 0.25rem;
+	--radius-md: 0.375rem;
+	--radius-lg: 0.5rem;
+	--radius-xl: 0.75rem;
+	--radius-2xl: 1rem;
+	--radius-3xl: 1.5rem;
+	--radius-full: 9999px;
+
+	/* ===== 透明度变量 ===== */
+	--opacity-0: 0;
+	--opacity-5: 0.05;
+	--opacity-10: 0.1;
+	--opacity-20: 0.2;
+	--opacity-25: 0.25;
+	--opacity-30: 0.3;
+	--opacity-40: 0.4;
+	--opacity-45: 0.45;
+	--opacity-50: 0.5;
+	--opacity-55: 0.55;
+	--opacity-60: 0.6;
+	--opacity-70: 0.7;
+	--opacity-75: 0.75;
+	--opacity-80: 0.8;
+	--opacity-85: 0.85;
+	--opacity-90: 0.9;
+	--opacity-95: 0.95;
+	--opacity-100: 1;
+
+	/* ===== 模糊效果变量 ===== */
+	--blur-sm: 4px;
+	--blur-md: 8px;
+	--blur-lg: 12px;
+	--blur-xl: 16px;
+	--blur-2xl: 20px;
+	--blur-3xl: 24px;
+
+	/* ===== 变换变量 ===== */
+	--translate-xs: 0.125rem;
+	--translate-sm: 0.25rem;
+	--translate-md: 0.5rem;
+	--translate-lg: 0.75rem;
+	--translate-xl: 1rem;
+	--translate-2xl: 1.5rem;
+	--translate-3xl: 2rem;
+
+	--scale-95: 0.95;
+	--scale-98: 0.98;
+	--scale-100: 1;
+	--scale-105: 1.05;
+	--scale-110: 1.1;
+
+	/* ===== 层级变量 ===== */
+	--z-dropdown: 1000;
+	--z-sticky: 1020;
+	--z-fixed: 1030;
+	--z-modal-backdrop: 1040;
+	--z-modal: 1050;
+	--z-popover: 1060;
+	--z-tooltip: 1070;
+	--z-toast: 1080;
+	--z-navbar: 20;
+	--z-banner: 10;
+	--z-content: 30;
+
+	/* ===== 性能优化变量 ===== */
+	--gpu-transform: translateZ(0);
+	--gpu-backface: hidden;
+	--animation-fill-mode: both;
+	--animation-timing: var(--ease-standard);
+	--animation-duration: var(--duration-medium);
+}
+
+/* 卡片风格跟随主题色相 */
+:root:not(.dark) body.card-follow-theme-hue {
+	--card-bg: oklch(1 0.01 var(--hue));
+}
+
+/* ===== 暗色主题变量（含半透明壁纸叠层对比度加固） ===== */
+:root.dark {
+	--primary: oklch(0.76 0.075 var(--hue));
+	--primary-hover: oklch(0.81 0.085 var(--hue));
+	--primary-soft: oklch(0.32 0.035 var(--hue));
+	--on-primary: oklch(0.18 0.018 var(--hue));
+
+	--page-bg: oklch(0.21 0.012 var(--hue));
+	--card-bg: oklch(0.255 0.015 var(--hue));
+	/* 暗色半透明卡片：使用深色 OKLCH 基底并保留下限对比度，防止亮色壁纸穿透导致文字/图标对比度塌陷 */
+	--card-bg-transparent: oklch(
+		0.205 0.015 var(--hue) / max(var(--card-transparent-opacity, 0.72), 0.72)
+	);
+
+	--surface: var(--page-bg);
+	--surface-elevated: var(--card-bg);
+	--surface-container: oklch(0.29 0.018 var(--hue));
+	--surface-container-high: oklch(0.34 0.022 var(--hue));
+	--on-surface: oklch(0.93 0.008 var(--hue));
+	--on-surface-muted: oklch(0.76 0.01 var(--hue));
+	--outline: rgba(255, 255, 255, 0.16);
+	--outline-variant: rgba(255, 255, 255, 0.1);
+	--glass-bg: var(--card-bg-transparent);
+	--glass-border: rgba(255, 255, 255, 0.12);
+
+	/* 导航栏玻璃高光与发丝线（暗色） */
+	--navbar-glass-highlight: rgba(255, 255, 255, 0.06);
+	--navbar-glass-hairline: rgba(255, 255, 255, 0.1);
+
+	--btn-content: var(--primary);
+	--btn-regular-bg: oklch(0.33 0.022 var(--hue));
+	--btn-regular-bg-hover: oklch(0.38 0.04 var(--hue));
+	--btn-regular-bg-active: oklch(0.43 0.025 var(--hue));
+
+	--btn-plain-bg-hover: oklch(0.31 0.022 var(--hue));
+	--btn-plain-bg-active: oklch(0.27 0.015 var(--hue));
+
+	--btn-card-bg-hover: oklch(0.31 0.03 var(--hue));
+	--btn-card-bg-active: oklch(0.36 0.022 var(--hue));
+
+	--line-divider: rgba(255, 255, 255, 0.1);
+	--line-color: rgba(255, 255, 255, 0.12);
+	--meta-divider: rgba(255, 255, 255, 0.24);
+	--content-meta: rgba(255, 255, 255, 0.72);
+
+	--muted: oklch(0.26 0.015 var(--hue));
+	--selection-bg: oklch(0.4 0.04 var(--hue));
+	--codeblock-bg: oklch(0.17 0.015 var(--hue));
+	--codeblock-topbar-bg: oklch(0.12 0.015 var(--hue));
+
+	--license-block-bg: var(--codeblock-bg);
+
+	--link-underline: oklch(0.4 0.04 var(--hue));
+	--link-hover: oklch(0.4 0.04 var(--hue));
+	--link-active: oklch(0.35 0.07 var(--hue));
+
+	--float-panel-bg: oklch(0.235 0.014 var(--hue));
+
+	--scrollbar-bg: var(--scrollbar-bg-dark);
+	--scrollbar-bg-hover: var(--scrollbar-bg-hover-dark);
+	--scrollbar-bg-active: var(--scrollbar-bg-active-dark);
+
+	--display-light-icon: 0;
+	--display-dark-icon: 1;
+
+	--admonitions-color-tip: oklch(0.76 0.14 175);
+	--admonitions-color-note: oklch(0.76 0.14 250);
+	--admonitions-color-important: oklch(0.76 0.14 305);
+	--admonitions-color-warning: oklch(0.78 0.14 65);
+	--admonitions-color-caution: oklch(0.7 0.19 25);
+
+	/* TOC 相关变量 - 暗色主题 */
+	--toc-badge-bg: var(--btn-regular-bg);
+	--toc-btn-hover: oklch(0.28 0.04 var(--hue));
+	--toc-btn-active: oklch(0.32 0.025 var(--hue));
+	--toc-indicator-bg: oklch(0.28 0.04 var(--hue));
+	--toc-item-active: oklch(0.35 0.07 var(--hue));
+
+	/* Live2D 消息框变量 - 暗色主题 */
+	--l2d-msg-bg: oklch(0.35 0.04 var(--hue));
+
+	/* 主题色选择条渐变 - 暗色主题 */
+	--color-selection-bar: linear-gradient(
+		to right,
+		oklch(0.7 0.1 0),
+		oklch(0.7 0.1 30),
+		oklch(0.7 0.1 60),
+		oklch(0.7 0.1 90),
+		oklch(0.7 0.1 120),
+		oklch(0.7 0.1 150),
+		oklch(0.7 0.1 180),
+		oklch(0.7 0.1 210),
+		oklch(0.7 0.1 240),
+		oklch(0.7 0.1 270),
+		oklch(0.7 0.1 300),
+		oklch(0.7 0.1 330),
+		oklch(0.7 0.1 360)
+	);
+}
+
+/* ===== 响应式容器与间距 Token ===== */
+@media (max-width: 767px) {
+	:root {
+		--container-width: var(--container-sm);
+		--widget-gap: var(--widget-gap-mobile);
+	}
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+	:root {
+		--container-width: var(--container-md);
+		--widget-gap: var(--widget-gap-tablet);
+	}
+}
+
+@media (min-width: 1280px) {
+	:root {
+		--container-width: var(--container-lg);
+		--widget-gap: var(--widget-gap-desktop);
+	}
+}

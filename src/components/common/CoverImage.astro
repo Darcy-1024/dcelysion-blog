@@ -90,7 +90,7 @@ const remoteReferrerPolicy =
 	data-natural-height={naturalHeight ? "true" : undefined}
 >
 	<!-- LQIP 渐变占位 -->
-	<div class="lqip-placeholder absolute inset-0 pointer-events-none" style={lqipProps.style} aria-hidden="true"></div>
+	<div class="lqip-placeholder tonal-bloom absolute inset-0 pointer-events-none" style={lqipProps.style} data-lqip-colors={lqipProps.colors} aria-hidden="true"></div>
 
 	<!-- 加载动画 -->
 	{showLoading && (

@@ -1,0 +1,75 @@
+---
+/**
+ * Callout 原子组件（零 JS 展示层）
+ * 消费 --admonitions-color-* 语义色板，保证浅/深色及半透明壁纸下的可读对比度
+ */
+import { Icon } from "astro-icon/components";
+
+type CalloutType = "note" | "tip" | "important" | "warning" | "caution";
+
+interface Props {
+	type?: CalloutType;
+	title?: string;
+	icon?: string;
+	compact?: boolean;
+	class?: string;
+}
+
+const {
+	type = "note",
+	title,
+	icon,
+	compact = false,
+	class: className,
+} = Astro.props;
+
+const defaultIcons: Record<CalloutType, string> = {
+	note: "material-symbols:info-outline-rounded",
+	tip: "material-symbols:lightbulb-outline-rounded",
+	important: "material-symbols:priority-high-rounded",
+	warning: "material-symbols:warning-outline-rounded",
+	caution: "material-symbols:error-outline-rounded",
+};
+
+const colorVar: Record<CalloutType, string> = {
+	note: "var(--admonitions-color-note)",
+	tip: "var(--admonitions-color-tip)",
+	important: "var(--admonitions-color-important)",
+	warning: "var(--admonitions-color-warning)",
+	caution: "var(--admonitions-color-caution)",
+};
+
+const resolvedIcon = icon ?? defaultIcons[type];
+const accent = colorVar[type];
+---
+
+<aside
+	class:list={[
+		"ui-callout rounded-xl border border-(--outline-variant) transition-colors duration-150",
+		compact ? "px-3.5 py-2.5 text-sm" : "px-4 py-3.5 text-sm md:text-base",
+		className,
+	]}
+	style={`--callout-accent: ${accent};`}
+	role="note"
+>
+	{title && (
+		<div class="ui-callout-title flex items-center gap-2 font-semibold mb-1">
+			<Icon name={resolvedIcon} class="text-lg shrink-0" />
+			<span>{title}</span>
+		</div>
+	)}
+	<div class="ui-callout-body text-(--on-surface) leading-relaxed">
+		<slot />
+	</div>
+</aside>
+
+<style>
+.ui-callout {
+	background-color: color-mix(in oklch, var(--callout-accent) 9%, var(--card-surface-bg));
+	border-left: 3px solid var(--callout-accent);
+}
+
+.ui-callout-title {
+	color: var(--callout-accent);
+}
+</style>

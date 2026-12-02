@@ -1,7 +1,11 @@
 ---
 import type { MarkdownHeading } from "astro";
 import FloatingButton from "@/components/common/FloatingButton.astro";
-import { commentConfig, siteConfig } from "@/config";
+import {
+	getEnabledFabItems,
+	resolveFabDeviceClass,
+	resolveFabPageKey,
+} from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import BackToComment from "./BackToComment.astro";
@@ -16,33 +20,89 @@ interface Props {
 }
 
 const { headings, encrypted } = Astro.props;
-const immersiveReadingEnabled =
-	siteConfig.post.immersiveReading?.enable !== false;
-const immersiveTocEnabled =
-	siteConfig.post.immersiveReading?.tocEnabled !== false;
+const enabledItems = getEnabledFabItems();
+const currentPage = resolveFabPageKey(Astro.url.pathname);
 ---
 
-<div class="floating-controls-container">
-  <FloatingTOC headings={headings ?? []} encrypted={encrypted} />
-  {immersiveReadingEnabled && (
-    <>
-      <ImmersiveReading />
-      {immersiveTocEnabled && (
-        <FloatingButton
-          id="immersive-toc-toggle-btn"
-          icon="material-symbols:format-list-bulleted"
-          toggleIcon="material-symbols:close"
-          ariaLabel={i18n(I18nKey.tocExpand)}
-          onclick="window.toggleImmersiveTOC()"
-          class="hide"
-        />
-      )}
-    </>
-  )}
-  {commentConfig.type !== "none" && <BackToComment />}
-  <BackToHome />
-  <BackToTop />
-</div>
+{enabledItems.length > 0 && (
+  <div
+    id="floating-controls"
+    class="floating-controls-container"
+    data-current-page={currentPage}
+  >
+    {enabledItems.map((item) => {
+      const deviceClass = resolveFabDeviceClass(item.devices);
+      switch (item.id) {
+        case "floating-toc":
+          return (
+            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+              <FloatingTOC headings={headings ?? []} encrypted={encrypted} />
+            </div>
+          );
+        case "immersive-reading":
+          return (
+            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+              <ImmersiveReading />
+            </div>
+          );
+        case "immersive-toc":
+          return (
+            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+              <FloatingButton
+                id="immersive-toc-toggle-btn"
+                fabId={item.id}
+                icon="material-symbols:format-list-bulleted"
+                toggleIcon="material-symbols:close"
+                ariaLabel={i18n(I18nKey.tocExpand)}
+                onclick="window.toggleImmersiveTOC()"
+                class="hide"
+              />
+            </div>
+          );
+        case "back-to-comment":
+          return (
+            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+              <BackToComment />
+            </div>
+          );
+        case "back-to-home":
+          return (
+            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+              <BackToHome />
+            </div>
+          );
+        case "back-to-top":
+          return (
+            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+              <BackToTop />
+            </div>
+          );
+        default:
+          return null;
+      }
+    })}
+  </div>
+)}
+
+<script>
+  import { resolveFabPageKey } from "@/config/fabConfig";
+
+  function syncFabCurrentPage() {
+    const container = document.getElementById("floating-controls");
+    if (!container) return;
+    container.setAttribute(
+      "data-current-page",
+      resolveFabPageKey(window.location.pathname),
+    );
+  }
+
+  const win = window as Window & { __fabPageSyncInit?: boolean };
+  if (!win.__fabPageSyncInit) {
+    win.__fabPageSyncInit = true;
+    document.addEventListener("swup:contentReplaced", syncFabCurrentPage);
+    document.addEventListener("astro:page-load", syncFabCurrentPage);
+  }
+</script>
 
 <style>
   .floating-controls-container {
@@ -53,13 +113,20 @@ const immersiveTocEnabled =
     gap: 0.5rem;
     align-items: flex-end; /* 右对齐 */
     pointer-events: none; /* 容器不阻挡点击 */
-    
-    /* 默认桌面端位置 - 对应 BackToTop 的位置 */
+
+    /* 默认桌面端位置 */
     right: 1rem;
     bottom: 4rem;
   }
 
-  /* 响应式调整 - 保持原有的位置逻辑 */
+  .fab-slot {
+    display: contents;
+  }
+
+  .fab-slot.hidden {
+    display: none;
+  }
+
   @media (max-width: 1024px) {
     .floating-controls-container {
       right: 1rem;
@@ -89,19 +156,19 @@ const immersiveTocEnabled =
       bottom: max(3rem, 4rem - 5vh);
     }
   }
-  
+
   /* 横屏模式适配 */
   @media (orientation: landscape) and (max-height: 500px) {
     .floating-controls-container {
-      bottom: 4rem; 
+      bottom: 4rem;
     }
   }
 
   /* 极低分辨率适配 */
   @media (max-width: 320px) {
     .floating-controls-container {
-        right: 0.125rem;
-        bottom: 4rem;
+      right: 0.125rem;
+      bottom: 4rem;
     }
   }
 </style>

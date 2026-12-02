@@ -456,6 +456,7 @@ export const ja: Translation = {
 	[Key.cardSettings]: "カードスタイル",
 	[Key.cardBorder]: "カードのボーダーと影",
 	[Key.cardFollowTheme]: "カードのテーマカラー追随",
+	[Key.wallpaperAutoHue]: "壁紙から自動配色",
 
 	// 投稿リストレイアウト
 	[Key.postListLayout]: "投稿リストレイアウト",

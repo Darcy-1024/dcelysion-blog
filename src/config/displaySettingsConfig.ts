@@ -1,8 +1,8 @@
 import type { DisplaySettingsConfig } from "../types/displaySettingsConfig";
 import { resolveDisplaySettingsConfig } from "../utils/display-settings-utils";
 import { defaultMediaPolicy } from "../utils/media-contract";
-import { manifestMediaPolicy } from "./manifest-adapters";
 import { mergeConfig } from "./contracts/merge";
+import { manifestMediaPolicy } from "./manifest-adapters";
 
 // 显示设置面板开关配置
 // 集中管理设置面板中所有可切换项的开关
@@ -29,6 +29,9 @@ const defaults: DisplaySettingsConfig = {
 
 	// 固定使用 siteConfig.themeColor.hue，忽略浏览器保存的色相并隐藏选择器
 	themeColorSwitchable: false,
+
+	// 允许从当前壁纸自动提取主色相（与手动色相调节共存）
+	wallpaperAutoHueSwitchable: true,
 
 	// 文章列表布局切换开关
 	layoutSwitchable: true,
@@ -73,6 +76,10 @@ const defaults: DisplaySettingsConfig = {
 	sakuraSwitchable: true,
 };
 
-export const displaySettingsConfig: DisplaySettingsConfig = resolveDisplaySettingsConfig(
-	mergeConfig(defaults, manifestMediaPolicy ? { enable: manifestMediaPolicy.enabled } : {}),
-);
+export const displaySettingsConfig: DisplaySettingsConfig =
+	resolveDisplaySettingsConfig(
+		mergeConfig(
+			defaults,
+			manifestMediaPolicy ? { enable: manifestMediaPolicy.enabled } : {},
+		),
+	);

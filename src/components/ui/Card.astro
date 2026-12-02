@@ -1,0 +1,60 @@
+---
+/**
+ * Card 原子组件（零 JS 展示层）
+ * 统一承载 .card-base / 半透明壁纸叠层 / 边框开关契约
+ */
+type CardVariant = "base" | "transparent" | "elevated" | "outlined";
+type CardPadding = "none" | "sm" | "md" | "lg";
+
+interface Props {
+	as?: "div" | "article" | "section" | "a";
+	variant?: CardVariant;
+	padding?: CardPadding;
+	interactive?: boolean;
+	href?: string;
+	id?: string;
+	style?: string;
+	class?: string;
+	[key: string]: unknown;
+}
+
+const {
+	as = "div",
+	variant = "base",
+	padding = "none",
+	interactive = false,
+	href,
+	id,
+	style,
+	class: className,
+	...rest
+} = Astro.props;
+
+const variantClasses: Record<CardVariant, string> = {
+	base: "card-base",
+	transparent: "card-base-transparent",
+	elevated: "card-base shadow-md",
+	outlined: "card-base border border-(--line-divider)",
+};
+
+const paddingClasses: Record<CardPadding, string> = {
+	none: "",
+	sm: "p-3 md:p-4",
+	md: "p-4 md:p-6",
+	lg: "p-6 md:p-8",
+};
+
+const classes = [
+	variantClasses[variant],
+	paddingClasses[padding],
+	interactive &&
+		"transition-all duration-200 hover:shadow-md hover:border-(--primary)/30",
+	className,
+];
+
+const Tag = href ? "a" : as;
+---
+
+<Tag id={id} href={href} style={style} class:list={classes} {...rest}>
+	<slot />
+</Tag>

@@ -1,49 +1,56 @@
-// LQIP 方案来源: https://blog.cosine.ren/post/astro-lqip-implementation
+// LQIP + Tonal Bloom 方案（基于 lqips.json 三色采样）
 
 import lqipData from "@constants/lqips.json";
 
 const lqips: Record<string, string> = lqipData as Record<string, string>;
 
-const DEFAULT_GRADIENT =
-	"linear-gradient(135deg, #d6d3d1 0%, #a8a29e 50%, #d6d3d1 100%)";
+const DEFAULT_TONAL_BLOOM =
+	"radial-gradient(circle at 22% 24%, color-mix(in oklch, var(--primary) 22%, var(--muted)) 0%, transparent 62%), radial-gradient(circle at 82% 76%, color-mix(in oklch, var(--primary) 14%, var(--surface-container)) 0%, transparent 64%), linear-gradient(135deg, var(--muted) 0%, var(--surface-container-high) 52%, var(--muted) 100%)";
 
 function normalizePath(p: string): string {
 	return p.replace(/\/\.\//g, "/").replace(/\/+/g, "/");
 }
 
 /**
- * 将 LQIP 紧凑格式（18 字符 hex）解码为 CSS 线性渐变
- * 格式：6e3b38ae7472af7574 → linear-gradient(135deg, #6e3b38 0%, #ae7472 50%, #af7574 100%)
+ * 提取 LQIP 紧凑格式（18 字符 hex）的三色采样
+ */
+export function getLqipColors(
+	src: string,
+	basePath?: string,
+	isPublic?: boolean,
+): [string, string, string] | undefined {
+	let compact: string | undefined;
+	if (isPublic) {
+		const relativePath = src.replace(/^\//, "");
+		compact = lqips[`public:${relativePath}`] || lqips[relativePath];
+	} else {
+		const fullPath = basePath ? normalizePath(`${basePath}/${src}`) : src;
+		compact =
+			lqips[`src:${fullPath}`] ||
+			lqips[`src:${src}`] ||
+			lqips[fullPath] ||
+			lqips[src];
+	}
+	if (compact?.length !== 18) return undefined;
+	return [
+		`#${compact.slice(0, 6)}`,
+		`#${compact.slice(6, 12)}`,
+		`#${compact.slice(12, 18)}`,
+	];
+}
+
+/**
+ * 将 LQIP 三色采样合成为 Tonal Bloom 同源色调辉光背景
  */
 export function getLqipGradient(
 	src: string,
 	basePath?: string,
 	isPublic?: boolean,
 ): string | undefined {
-	if (isPublic) {
-		// public 图片：key 格式为 public:xxx（去掉开头的 /）
-		const relativePath = src.replace(/^\//, "");
-		const compact = lqips[`public:${relativePath}`] || lqips[relativePath];
-		if (compact?.length !== 18) return undefined;
-		const c1 = `#${compact.slice(0, 6)}`;
-		const c2 = `#${compact.slice(6, 12)}`;
-		const c3 = `#${compact.slice(12, 18)}`;
-		return `linear-gradient(135deg, ${c1} 0%, ${c2} 50%, ${c3} 100%)`;
-	}
-
-	// src 图片：key 格式为 src:xxx
-	const fullPath = basePath ? normalizePath(`${basePath}/${src}`) : src;
-	const compact =
-		lqips[`src:${fullPath}`] ||
-		lqips[`src:${src}`] ||
-		lqips[fullPath] ||
-		lqips[src];
-	if (compact?.length !== 18) return undefined;
-
-	const c1 = `#${compact.slice(0, 6)}`;
-	const c2 = `#${compact.slice(6, 12)}`;
-	const c3 = `#${compact.slice(12, 18)}`;
-	return `linear-gradient(135deg, ${c1} 0%, ${c2} 50%, ${c3} 100%)`;
+	const colors = getLqipColors(src, basePath, isPublic);
+	if (!colors) return undefined;
+	const [c1, c2, c3] = colors;
+	return `radial-gradient(circle at 22% 24%, ${c1} 0%, transparent 62%), radial-gradient(circle at 82% 76%, ${c3} 0%, transparent 64%), linear-gradient(135deg, ${c1} 0%, ${c2} 52%, ${c3} 100%)`;
 }
 
 /** 判断是否为外部图片 */
@@ -63,22 +70,28 @@ export function getLqipStyle(
 ): string | undefined {
 	if (isExternalImage(src)) return undefined;
 	const gradient = getLqipGradient(src, basePath, isPublic);
-	return gradient ? `background: ${gradient}` : undefined;
+	return gradient ? `background-image: ${gradient}` : undefined;
 }
 
-/** 获取 LQIP props（用于 Astro 组件），外部图片自动降级 */
+/** 获取 LQIP props（用于 Astro 组件），外部图片自动降级到同源主题辉光 */
 export function getLqipProps(
 	src: string,
 	basePath?: string,
 	isPublic?: boolean,
-): { style: string } {
-	if (isExternalImage(src)) return { style: "background: var(--muted)" };
+): { style: string; colors?: string } {
+	if (isExternalImage(src)) {
+		return { style: `background-image: ${DEFAULT_TONAL_BLOOM}` };
+	}
+	const colors = getLqipColors(src, basePath, isPublic);
 	const style = getLqipStyle(src, basePath, isPublic);
-	return { style: style || `background: ${DEFAULT_GRADIENT}` };
+	return {
+		style: style || `background-image: ${DEFAULT_TONAL_BLOOM}`,
+		colors: colors ? colors.join(",") : undefined,
+	};
 }
 
 /**
- * LQIP fade-in：图片加载完成后淡出占位渐变。
+ * LQIP / Tonal Bloom fade-in：图片加载完成后淡出占位辉光。
  * 纯函数（本模块被 frontmatter 导入，顶层不能有 DOM 副作用），
  * 监听器由 layout-init.ts 注册。
  */

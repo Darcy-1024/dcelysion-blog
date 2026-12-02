@@ -1,8 +1,8 @@
 /* Layout 基础布局样式（从 Layout.astro 内联 <style is:global> 迁出） */
 
-/* 普通页面的内容与非全宽导航共用宽度（布局 §3.2）；随 Swup 切换，文章保留原宽度。 */
-body:has(#swup-container:not([data-page-kind="post"])) #top-row[data-full-width="false"],
-.main-grid-shell:has(#swup-container:not([data-page-kind="post"])) {
+/* 普通页面的内容与非全宽导航共用宽度（布局 §3.2）；由 body[data-page-kind] 驱动，文章页保留原宽度。 */
+body:not([data-page-kind="post"]) #top-row[data-full-width="false"],
+body:not([data-page-kind="post"]) .main-grid-shell {
   max-width: min(var(--page-width), 80rem);
 }
 

@@ -11,8 +11,10 @@
 
 /* 沉浸态：阅读面强制为页面底色，遮盖任何壁纸/背景残留；顶部间距归一 1rem */
 body.immersive-reading {
-	background-color: var(--page-bg) !important;
-	--content-top: 1rem !important;
+	background-color: var(--page-bg);
+	--content-top: 1rem;
+	--card-surface-bg: var(--card-bg);
+	--card-bg-transparent: var(--card-bg);
 	/* 与普通网格共用 layout-base.css 的列、正文位置和间距消费规则。 */
 	--main-grid-active-cols: minmax(0, min(100%, var(--immersive-reading-width)));
 	--main-grid-active-content-column: 1;
@@ -58,64 +60,53 @@ body.immersive-reading #canvas_sakura {
 	visibility: hidden !important;
 }
 
-/* 内容贴顶：与目录栏保持一致的 1rem 顶部间距。
-   用高特异性覆盖全屏/经典、透明覆盖、纯色等壁纸布局的 `top/--content-top: ... !important`。 */
-body.immersive-reading .content-panel,
-html[data-wallpaper-mode] body.immersive-reading .content-panel,
-html[data-wallpaper-mode="overlay"] body.immersive-reading .content-panel,
-html[data-wallpaper-mode="none"] body.immersive-reading .content-panel,
-html[data-wallpaper-mode="fullscreen"] body.immersive-reading .content-panel,
-html[data-wallpaper-mode="fullscreen"][data-fullscreen-layout="classic"] body.immersive-reading .content-panel {
+/* 内容贴顶：与目录栏保持一致的 1rem 顶部间距，统一收口各壁纸模式偏移。 */
+html body.immersive-reading .content-panel {
 	top: 1rem !important;
-	min-height: calc(100vh - 1rem) !important;
-	margin-top: 0 !important;
-	padding-top: 0 !important;
-	--content-top: 1rem !important;
+	min-height: calc(100vh - 1rem);
+	margin-top: 0;
+	padding-top: 0;
+	--content-top: 1rem;
 }
 
 /* 沉浸态使用独立的 75rem 版心，不受全站 100rem 页面宽度和 92vw 外壳限制。 */
 body.immersive-reading .main-grid-shell {
-	width: 100% !important;
-	max-width: none !important;
+	width: 100%;
+	max-width: none;
 }
 
 /* 内容容器也统一为 0 顶部内边距/外边距，避免壁纸模式残留的偏移 */
 body.immersive-reading #main-grid,
 body.immersive-reading #content-wrapper,
 body.immersive-reading #swup-container {
-	margin-top: 0 !important;
-	padding-top: 0 !important;
+	margin-top: 0;
+	padding-top: 0;
 }
 
 /* 共同版心：目录关闭时正文居中；目录打开后在 1200px 以上形成左右双列。 */
 body.immersive-reading #main-grid {
-	display: grid !important;
-	grid-template-rows: auto !important;
-	justify-content: center !important;
-	align-items: start !important;
-	width: min(100%, var(--immersive-shell-width)) !important;
-	max-width: var(--immersive-shell-width) !important;
-	margin: 0 auto !important;
-	padding: 0 var(--immersive-shell-padding) !important;
+	display: grid;
+	grid-template-rows: auto;
+	justify-content: center;
+	align-items: start;
+	width: min(100%, var(--immersive-shell-width));
+	max-width: var(--immersive-shell-width);
+	margin: 0 auto;
+	padding: 0 var(--immersive-shell-padding);
 }
 
 body.immersive-reading #main-content-column {
-	grid-row: 1 !important;
-	min-width: 0 !important;
-	width: 100% !important;
+	grid-row: 1;
+	min-width: 0;
+	width: 100%;
 }
 
-/* 文章卡片填满 54.5rem 正文列。 */
+/* 文章卡片填满 54.5rem 正文列，且保持不透明（--card-surface-bg 已在 body.immersive-reading 重置）。 */
 body.immersive-reading #post-container {
-	width: 100% !important;
-	max-width: 100% !important;
-	margin: 0 !important;
-}
-
-/* 沉浸态一律不透明：无论壁纸模式的 wallpaper-transparent 如何，阅读面都不透出壁纸 */
-body.immersive-reading #post-container {
-	background-color: var(--card-bg) !important;
-	--card-bg-transparent: var(--card-bg); /* 让 .custom-md / 表格等子层也回到不透明 */
+	width: 100%;
+	max-width: 100%;
+	margin: 0;
+	background-color: var(--card-bg);
 }
 
 /* 自然高度封面在沉浸态裁为点缀，避免占满首屏。 */
