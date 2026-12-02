@@ -1,0 +1,174 @@
+---
+import { Icon } from "astro-icon/components";
+import Badge from "@/components/ui/Badge.astro";
+import Button from "@/components/ui/Button.astro";
+import Card from "@/components/ui/Card.astro";
+import { siteConfig } from "@/config";
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { getSeriesList, type Series } from "@/utils/content-utils";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+import { getPostUrlBySlug, url } from "@/utils/url-utils";
+
+export async function getStaticPaths() {
+	if (!isRouteEnabled(pageRegistry.series.path, siteConfig.pages)) {
+		return [];
+	}
+	const seriesList = await getSeriesList();
+	return seriesList.map((series) => ({
+		params: { slug: series.slug },
+		props: { series },
+	}));
+}
+
+interface Props {
+	series: Series;
+}
+
+if (!isRouteEnabled(pageRegistry.series.path, siteConfig.pages)) {
+	return Astro.redirect("/404/");
+}
+
+const { series } = Astro.props;
+const firstPost = series.posts[0];
+const latestPost = series.posts[series.posts.length - 1];
+---
+
+<MainGridLayout
+	title={`${series.name} - ${i18n(I18nKey.series)}`}
+	bannerTitle={series.name}
+	description={series.description || `${series.name} · 共 ${series.count} 篇连载文章`}
+>
+	<!-- 专题头部卡片 -->
+	<Card padding="lg" class="mb-4">
+		<div class="mb-3">
+			<a
+				href={url(pageRegistry.series.path)}
+				class="inline-flex items-center gap-1.5 text-sm text-(--on-surface-muted) hover:text-(--primary) transition-colors"
+			>
+				<Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" class="text-base" />
+				<span>返回{i18n(I18nKey.allSeries)}</span>
+			</a>
+		</div>
+
+		<div class="flex flex-col gap-4">
+			<div class="flex items-start gap-3.5">
+				<span class="shrink-0 w-12 h-12 rounded-2xl bg-(--primary)/12 text-(--primary) flex items-center justify-center">
+					<Icon name="material-symbols:collections-bookmark-rounded" aria-hidden="true" class="text-2xl" />
+				</span>
+				<div class="flex-1 min-w-0">
+					<h1 class="text-2xl md:text-3xl font-bold text-(--on-surface) leading-tight">
+						{series.name}
+					</h1>
+					<div class="flex flex-wrap items-center gap-2 mt-2">
+						<Badge variant="default" size="sm">
+							<Icon name="material-symbols:format-list-numbered-rounded" aria-hidden="true" class="text-sm" />
+							共 {series.count} {i18n(I18nKey.postsCount)}
+						</Badge>
+						<Badge variant="subtle" size="sm">
+							<Icon name="material-symbols:schedule-rounded" aria-hidden="true" class="text-sm" />
+							最近更新 {formatDateToYYYYMMDD(series.latestUpdated)}
+						</Badge>
+					</div>
+				</div>
+			</div>
+
+			{series.description && (
+				<p class="text-sm md:text-base text-(--on-surface-muted) leading-relaxed">
+					{series.description}
+				</p>
+			)}
+
+			{firstPost && (
+				<div class="flex flex-wrap items-center gap-2.5 pt-1">
+					<Button
+						href={getPostUrlBySlug(firstPost.id)}
+						variant="primary"
+						size="md"
+						rounded="xl"
+					>
+						<Icon name="material-symbols:play-arrow-rounded" aria-hidden="true" class="text-lg" />
+						<span>从第 1 篇开始阅读</span>
+					</Button>
+					{latestPost && latestPost.id !== firstPost.id && (
+						<Button
+							href={getPostUrlBySlug(latestPost.id)}
+							variant="regular"
+							size="md"
+							rounded="xl"
+						>
+							<Icon name="material-symbols:bolt-rounded" aria-hidden="true" class="text-lg" />
+							<span>阅读最新篇章</span>
+						</Button>
+					)}
+				</div>
+			)}
+		</div>
+	</Card>
+
+	<!-- 专题有序目录 -->
+	<Card padding="md" class="mb-4">
+		<div class="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-dashed border-(--line-divider)">
+			<h2 class="text-base font-bold text-(--on-surface) flex items-center gap-2">
+				<Icon name="material-symbols:format-list-bulleted-rounded" aria-hidden="true" class="text-lg text-(--primary)" />
+				<span>连载目录</span>
+			</h2>
+			<span class="text-xs text-(--on-surface-muted)">按连载顺序排列</span>
+		</div>
+
+		<ol class="flex flex-col">
+			{series.posts.map((post, idx) => {
+				const partLabel = i18n(I18nKey.seriesPart).replace("{n}", String(idx + 1));
+				return (
+					<li
+						class:list={[
+							idx < series.posts.length - 1 &&
+								"border-b border-dashed border-(--line-divider)",
+						]}
+					>
+						<a
+							href={getPostUrlBySlug(post.id)}
+							class="group flex items-start gap-3.5 py-4 px-2.5 -mx-2.5 rounded-xl hover:bg-(--btn-plain-bg-hover) active:scale-[0.99] transition-all"
+						>
+							<span class="shrink-0 w-9 h-9 rounded-xl bg-(--primary)/12 group-hover:bg-(--primary) text-(--primary) group-hover:text-(--on-primary) flex items-center justify-center text-sm font-bold tabular-nums transition-colors mt-0.5">
+								{String(idx + 1).padStart(2, "0")}
+							</span>
+
+							<div class="flex-1 min-w-0">
+								<div class="flex flex-wrap items-center gap-2 mb-1">
+									<span class="text-xs font-semibold text-(--primary)">{partLabel}</span>
+									<span class="text-xs text-(--on-surface-muted)">
+										{formatDateToYYYYMMDD(post.data.published)}
+									</span>
+									{post.data.category && (
+										<Badge variant="subtle" size="xs">
+											{post.data.category}
+										</Badge>
+									)}
+								</div>
+
+								<div class="text-base md:text-lg font-bold text-(--on-surface) group-hover:text-(--primary) transition-colors leading-snug">
+									{post.data.title}
+								</div>
+
+								{post.data.description && (
+									<p class="text-sm text-(--on-surface-muted) mt-1 line-clamp-2 leading-relaxed">
+										{post.data.description}
+									</p>
+								)}
+							</div>
+
+							<Icon
+								name="material-symbols:chevron-right-rounded"
+								aria-hidden="true"
+								class="shrink-0 text-2xl text-(--on-surface-subtle) group-hover:text-(--primary) group-hover:translate-x-0.5 transition-all self-center"
+							/>
+						</a>
+					</li>
+				);
+			})}
+		</ol>
+	</Card>
+</MainGridLayout>

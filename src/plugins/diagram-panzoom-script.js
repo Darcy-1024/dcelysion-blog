@@ -1,12 +1,12 @@
 /*
- * 图表 pan-zoom / 全屏交互脚本（共享）
+ * 图表 pan-zoom / 全屏预览 / 一键下载交互脚本（共享）
  *
  * 为 .diagram-container 提供：
  *   - 拖拽平移（鼠标，触摸设备禁用拖拽避免干扰滚动）
- *   - 缩放控制栏（+、−、重置、全屏）
+ *   - 右上角快捷操作栏（放大、缩小、重置、放大预览、一键下载图片）
  *   - 双击放大/重置
- *   - 全屏 overlay（带独立缩放、Escape 关闭、自适应暗色背景）
- *   - 响应 astro:page-load（Swup）页面切换
+ *   - 全屏预览 overlay（带独立缩放、一键下载、Escape 关闭、自适应暗色背景）
+ *   - 响应 astro:page-load / astro:before-preparation（Swup）页面切换并清理事件监听
  */
 (() => {
 	if (window._diagramPanZoomInit) return;
@@ -16,6 +16,38 @@
 	const MAX_SCALE = 5;
 	const SCALE_STEP = 1.2;
 	const overlays = new Set();
+	let downloadCounter = 0;
+
+	const ICONS = {
+		zoomIn:
+			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+		zoomOut:
+			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+		reset:
+			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+		fullscreen:
+			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+		download:
+			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+		close:
+			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+	};
+
+	function createCtrlBtn(iconKey, label, action) {
+		const el = document.createElement("button");
+		el.type = "button";
+		el.className = "diagram-ctrl-btn";
+		el.dataset.action = iconKey;
+		el.innerHTML = ICONS[iconKey] || "";
+		el.title = label;
+		el.setAttribute("aria-label", label);
+		el.addEventListener("click", (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			action();
+		});
+		return el;
+	}
 
 	/** 根据当前主题选择可见的 SVG/img 目标 */
 	function selectTarget(container) {
@@ -24,6 +56,151 @@
 		var darkEl = container.querySelector(".mermaid-svg-dark svg");
 		if (lightEl && darkEl) return isDark ? darkEl : lightEl;
 		return container.querySelector("svg, img, .diagram-panzoom-target");
+	}
+
+	function triggerBlobDownload(blob, filename) {
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = filename;
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	function resolveSvgDimensions(svg) {
+		const vb = svg.viewBox?.baseVal;
+		if (vb && vb.width > 0 && vb.height > 0) {
+			return { width: Math.ceil(vb.width), height: Math.ceil(vb.height) };
+		}
+		const rect = svg.getBoundingClientRect();
+		return {
+			width: Math.max(Math.ceil(rect.width), 320),
+			height: Math.max(Math.ceil(rect.height), 200),
+		};
+	}
+
+	function buildStandaloneSvg(svg, container) {
+		const clone = svg.cloneNode(true);
+		clone.style.transform = "";
+		clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+		clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+
+		const { width, height } = resolveSvgDimensions(svg);
+		clone.setAttribute("width", String(width));
+		clone.setAttribute("height", String(height));
+
+		// 解析当前深浅色主题变量并注入独立 SVG，确保脱离页面后色彩一致
+		const rootStyle = getComputedStyle(document.documentElement);
+		const containerStyle = getComputedStyle(container);
+		const cardBg =
+			containerStyle.backgroundColor ||
+			rootStyle.getPropertyValue("--card-bg").trim() ||
+			"#ffffff";
+		const primary = rootStyle.getPropertyValue("--primary").trim() || "#6366f1";
+		const btnBg =
+			rootStyle.getPropertyValue("--btn-regular-bg").trim() || "#f3f4f6";
+		const textCol =
+			rootStyle.getPropertyValue("--on-surface").trim() ||
+			(document.documentElement.classList.contains("dark")
+				? "#e5e7eb"
+				: "#1f2937");
+		const lineCol =
+			rootStyle.getPropertyValue("--line-color").trim() || "#d1d5db";
+
+		const styleEl = document.createElementNS(
+			"http://www.w3.org/2000/svg",
+			"style",
+		);
+		styleEl.textContent = `
+			:root { --primary: ${primary}; --card-bg: ${cardBg}; --btn-regular-bg: ${btnBg}; --tw-prose-body: ${textCol}; --content-meta: ${textCol}; --line-color: ${lineCol}; }
+			svg { background-color: ${cardBg}; }
+		`;
+		clone.insertBefore(styleEl, clone.firstChild);
+
+		const serializer = new XMLSerializer();
+		const svgMarkup = serializer.serializeToString(clone);
+		return { svgMarkup, width, height, cardBg };
+	}
+
+	async function downloadDiagram(container) {
+		const target = selectTarget(container);
+		if (!target) return;
+
+		downloadCounter += 1;
+		const themeSuffix = document.documentElement.classList.contains("dark")
+			? "dark"
+			: "light";
+		const baseName = `diagram-${themeSuffix}-${downloadCounter}`;
+
+		if (target.tagName.toLowerCase() === "svg") {
+			const { svgMarkup, width, height, cardBg } = buildStandaloneSvg(
+				target,
+				container,
+			);
+			const svgBlob = new Blob([svgMarkup], {
+				type: "image/svg+xml;charset=utf-8",
+			});
+
+			// 优先通过 2x HiDPI Canvas 导出 PNG；若浏览器因 foreignObject 限制导出，则自动回退下载独立 SVG
+			try {
+				const scale = Math.min(window.devicePixelRatio || 2, 2);
+				const padding = 24;
+				const canvas = document.createElement("canvas");
+				canvas.width = Math.round((width + padding * 2) * scale);
+				canvas.height = Math.round((height + padding * 2) * scale);
+				const ctx = canvas.getContext("2d");
+				if (!ctx) {
+					triggerBlobDownload(svgBlob, `${baseName}.svg`);
+					return;
+				}
+
+				const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+				const img = new Image();
+				await new Promise((resolve, reject) => {
+					img.onload = resolve;
+					img.onerror = reject;
+					img.src = dataUrl;
+				});
+
+				ctx.scale(scale, scale);
+				ctx.fillStyle = cardBg;
+				ctx.fillRect(0, 0, width + padding * 2, height + padding * 2);
+				ctx.drawImage(img, padding, padding, width, height);
+
+				const pngBlob = await new Promise((resolve) =>
+					canvas.toBlob(resolve, "image/png"),
+				);
+				if (pngBlob) {
+					triggerBlobDownload(pngBlob, `${baseName}.png`);
+					return;
+				}
+			} catch {
+				// Canvas tainted 或不支持时静默回退为独立 SVG
+			}
+
+			triggerBlobDownload(svgBlob, `${baseName}.svg`);
+			return;
+		}
+
+		if (target.tagName.toLowerCase() === "img" && target.src) {
+			try {
+				const resp = await fetch(target.src);
+				const blob = await resp.blob();
+				const ext = blob.type.includes("svg") ? "svg" : "png";
+				triggerBlobDownload(blob, `${baseName}.${ext}`);
+			} catch {
+				const link = document.createElement("a");
+				link.href = target.src;
+				link.download = `${baseName}.png`;
+				link.target = "_blank";
+				link.rel = "noopener noreferrer";
+				document.body.appendChild(link);
+				link.click();
+				link.remove();
+			}
+		}
 	}
 
 	function initInteraction(container) {
@@ -77,26 +254,17 @@
 			apply();
 		};
 
-		// 控制栏
+		// 右上角快捷操作栏（缩放 + 放大预览 + 一键下载）
 		const controls = document.createElement("div");
 		controls.className = "diagram-controls";
 		[
-			["+", "放大", () => zoomBy(SCALE_STEP)],
-			["−", "缩小", () => zoomBy(1 / SCALE_STEP)],
-			["↺", "重置", reset],
-			["⛶", "全屏", () => openFullscreen(container)],
+			["zoomIn", "放大", () => zoomBy(SCALE_STEP)],
+			["zoomOut", "缩小", () => zoomBy(1 / SCALE_STEP)],
+			["reset", "重置视图", reset],
+			["fullscreen", "放大预览", () => openFullscreen(container)],
+			["download", "下载图片", () => downloadDiagram(container)],
 		].forEach((b) => {
-			const el = document.createElement("button");
-			el.type = "button";
-			el.className = "diagram-ctrl-btn";
-			el.textContent = b[0];
-			el.title = b[1];
-			el.addEventListener("click", (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				b[2]();
-			});
-			controls.appendChild(el);
+			controls.appendChild(createCtrlBtn(b[0], b[1], b[2]));
 		});
 		container.appendChild(controls);
 
@@ -144,12 +312,14 @@
 	}
 
 	function openFullscreen(container) {
-		// 重新选择当前主题对应的目标元素
 		var currentTarget = selectTarget(container);
 		if (!currentTarget) return;
 
 		const overlay = document.createElement("div");
 		overlay.className = "diagram-fullscreen-overlay";
+		overlay.setAttribute("role", "dialog");
+		overlay.setAttribute("aria-modal", "true");
+		overlay.setAttribute("aria-label", "图表放大预览");
 
 		const content = document.createElement("div");
 		content.className = "diagram-fs-content";
@@ -187,32 +357,26 @@
 			st.ty = 0;
 			apply();
 		};
+
+		let entry = null;
 		const close = () => {
 			document.removeEventListener("keydown", onKey);
 			overlay.remove();
-			overlays.delete(overlay);
+			if (entry) overlays.delete(entry);
 		};
 		const onKey = (e) => {
 			if (e.key === "Escape") close();
 		};
+		entry = { overlay, close };
 
 		[
-			["+", "放大", () => zoom(SCALE_STEP)],
-			["−", "缩小", () => zoom(1 / SCALE_STEP)],
-			["↺", "重置", rst],
-			["✕", "关闭", close],
+			["zoomIn", "放大", () => zoom(SCALE_STEP)],
+			["zoomOut", "缩小", () => zoom(1 / SCALE_STEP)],
+			["reset", "重置视图", rst],
+			["download", "下载图片", () => downloadDiagram(container)],
+			["close", "关闭预览", close],
 		].forEach((b) => {
-			const el = document.createElement("button");
-			el.type = "button";
-			el.className = "diagram-ctrl-btn";
-			el.textContent = b[0];
-			el.title = b[1];
-			el.addEventListener("click", (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				b[2]();
-			});
-			fsControls.appendChild(el);
+			fsControls.appendChild(createCtrlBtn(b[0], b[1], b[2]));
 		});
 
 		// 全屏滚轮缩放
@@ -233,7 +397,6 @@
 		let fsty = 0;
 		content.addEventListener("pointerdown", (e) => {
 			if (e.target.closest(".diagram-fs-controls")) return;
-			// 多指触摸时由 pinch 处理，跳过单指拖拽
 			if (e.pointerType === "touch" && e.isPrimary === false) return;
 			fdrag = true;
 			fsx = e.clientX;
@@ -256,7 +419,7 @@
 		content.addEventListener("pointerup", fEnd);
 		content.addEventListener("pointercancel", fEnd);
 
-		// 双指缩放（pinch-to-zoom），基于手势初始状态计算避免闪烁
+		// 双指缩放（pinch-to-zoom）
 		let pinchDist = 0;
 		let pinchScale = 1;
 		let pinchTx = 0;
@@ -316,13 +479,13 @@
 		overlay.appendChild(content);
 		overlay.appendChild(fsControls);
 		document.body.appendChild(overlay);
-		overlays.add(overlay);
+		overlays.add(entry);
 		document.addEventListener("keydown", onKey);
 	}
 
 	function closeAll() {
-		overlays.forEach((o) => {
-			o.remove();
+		Array.from(overlays).forEach((item) => {
+			item.close();
 		});
 		overlays.clear();
 	}
@@ -335,7 +498,6 @@
 
 	// 暴露 re-init 入口，供 PlantUML 重试等场景调用
 	window._diagramPanZoomReinit = (container) => {
-		// 清理旧的控制栏，避免重复（类名与 utils/diagramConstants.js 保持同步）
 		const oldControls = container.querySelector(".diagram-controls");
 		if (oldControls) oldControls.remove();
 		container.dataset.pzInit = "false";

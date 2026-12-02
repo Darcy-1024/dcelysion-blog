@@ -18,6 +18,7 @@ import {
 } from "@/utils/grid-layout-utils";
 import { initIconLoader } from "@/utils/icon-loader";
 import { initImageLoadFadeIn } from "@/utils/lqip-utils";
+import { initMarkdownSpoilers, onPageLoad } from "@/utils/page-lifecycle";
 import { initScroll } from "@/utils/scroll-utils";
 import { initThemeListener, initWallpaperMode } from "@/utils/setting-utils";
 import { setupSwupTransitions } from "@/utils/swup-transitions";
@@ -96,12 +97,10 @@ export function initLayout(): void {
 
 	initImageLoadFadeIn();
 	initWallpaperAutoAccent();
+	initMarkdownSpoilers();
 	// 切页换入后延到下一帧再重扫 LQIP fade-in，避免 astro:page-load 在同帧叠加
-	// 一堆游标/事件重扫阻塞换入首帧（swup:contentReplaced 已 rAF，一并延后）
-	document.addEventListener("astro:page-load", () => {
-		requestAnimationFrame(initImageLoadFadeIn);
-	});
-	document.addEventListener("swup:contentReplaced", () => {
+	// 一堆游标/事件重扫阻塞换入首帧
+	onPageLoad("lqip-fade-in", () => {
 		requestAnimationFrame(initImageLoadFadeIn);
 	});
 }

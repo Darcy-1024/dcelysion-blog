@@ -531,46 +531,66 @@ a.card-github.fetch-error {
 
 .diagram-controls {
 	position: absolute;
-	top: 8px;
-	right: 8px;
+	top: 10px;
+	right: 10px;
 	display: flex;
 	gap: 4px;
-	opacity: 0.5;
-	transition: opacity 0.2s ease;
+	padding: 4px;
+	border-radius: 10px;
+	background: color-mix(in oklch, var(--card-bg) 82%, transparent);
+	border: 1px solid var(--line-divider);
+	backdrop-filter: blur(10px);
+	-webkit-backdrop-filter: blur(10px);
+	opacity: 0.72;
+	transition: opacity 0.2s var(--ease-standard), box-shadow 0.2s var(--ease-standard);
 	z-index: 10;
 }
 
-.diagram-controls:hover {
+.diagram-container:hover .diagram-controls,
+.diagram-controls:hover,
+.diagram-controls:focus-within {
 	opacity: 1;
+	box-shadow: var(--shadow-sm);
 }
 
 .diagram-ctrl-btn {
-	width: 28px;
-	height: 28px;
+	width: 30px;
+	height: 30px;
 	border: none;
-	border-radius: 6px;
-	background: var(--btn-regular-bg);
+	border-radius: 7px;
+	background: transparent;
 	color: var(--btn-content);
 	font-size: 14px;
-	line-height: 28px;
+	line-height: 1;
 	text-align: center;
 	cursor: pointer;
 	padding: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	transition: all 0.15s ease;
-	backdrop-filter: blur(8px);
+	transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.diagram-ctrl-btn svg {
+	display: block;
+	width: 16px;
+	height: 16px;
 }
 
 .diagram-ctrl-btn:hover {
 	background: var(--btn-regular-bg-hover);
+	color: var(--primary);
 	transform: translateY(-1px);
 }
 
 .diagram-ctrl-btn:active {
 	background: var(--btn-regular-bg-active);
 	transform: translateY(0);
+}
+
+.diagram-ctrl-btn:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 1px;
 }
 
 .diagram-fullscreen-overlay {
@@ -819,5 +839,109 @@ a.card-wiki-link .cover-image-container[data-error="true"] img {
 		min-width: 0;
 		aspect-ratio: 2 / 1;
 		align-self: stretch;
+	}
+}
+
+
+/* ─── 防剧透隐秘文本（:spoiler[内容]） ────────────────────────────────────── */
+
+.custom-md .md-spoiler {
+	display: inline;
+	padding: 0.08em 0.42em;
+	margin-inline: 0.08em;
+	border-radius: 0.35rem;
+	background-color: oklch(0.27 0.02 var(--hue));
+	color: transparent;
+	text-shadow: none;
+	cursor: pointer;
+	user-select: none;
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+	transition:
+		background-color 0.22s var(--ease-standard),
+		color 0.22s var(--ease-standard),
+		box-shadow 0.22s var(--ease-standard);
+}
+
+.dark .custom-md .md-spoiler {
+	background-color: oklch(0.76 0.025 var(--hue));
+}
+
+.custom-md .md-spoiler > * {
+	color: inherit !important;
+	opacity: 0;
+	transition: opacity 0.22s var(--ease-standard);
+}
+
+.custom-md .md-spoiler:hover,
+.custom-md .md-spoiler:focus-visible,
+.custom-md .md-spoiler.is-revealed {
+	background-color: color-mix(in oklch, var(--primary) 13%, transparent);
+	color: var(--tw-prose-body, var(--on-surface));
+	user-select: text;
+}
+
+.dark .custom-md .md-spoiler:hover,
+.dark .custom-md .md-spoiler:focus-visible,
+.dark .custom-md .md-spoiler.is-revealed {
+	background-color: color-mix(in oklch, var(--primary) 22%, transparent);
+	color: var(--tw-prose-body, var(--on-surface));
+}
+
+.custom-md .md-spoiler:hover > *,
+.custom-md .md-spoiler:focus-visible > *,
+.custom-md .md-spoiler.is-revealed > * {
+	opacity: 1;
+}
+
+.custom-md .md-spoiler:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+/* ─── 单图宽度指令与自动图题（![说明 w-60%](url "图题")） ──────────────────── */
+
+.custom-md figure.md-figure {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin: 1.5rem auto;
+	max-width: 100%;
+	text-align: center;
+}
+
+.custom-md figure.md-figure.md-figure-sized {
+	width: min(100%, var(--md-img-width, 100%));
+}
+
+.custom-md figure.md-figure img {
+	display: block;
+	margin-inline: auto;
+	max-width: 100%;
+	height: auto;
+	border-radius: 0.75rem;
+}
+
+.custom-md figure.md-figure.md-figure-sized img {
+	width: 100%;
+}
+
+.custom-md figure.md-figure > span {
+	display: block;
+	width: 100%;
+}
+
+.custom-md figcaption.md-figcaption {
+	margin-top: 0.6rem;
+	font-size: 0.85rem;
+	line-height: 1.5;
+	color: var(--on-surface-muted, var(--content-meta));
+	text-align: center;
+	max-width: 92%;
+}
+
+@media (max-width: 640px) {
+	.custom-md figure.md-figure.md-figure-sized {
+		width: min(100%, max(var(--md-img-width, 100%), 75%));
 	}
 }

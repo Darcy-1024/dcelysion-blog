@@ -39,6 +39,23 @@ export function getPostUrlBySlug(slug: string): string {
 	return url(`/posts/${slugWithoutExt}/`);
 }
 
+/** 将系列名称转换为稳定的 URL 片段（兼容中英文与空格） */
+export function getSeriesSlug(name: string): string {
+	const normalized = name
+		.trim()
+		.toLowerCase()
+		.replace(/\s+/g, "-")
+		.replace(/[/?#%\\]+/g, "-")
+		.replace(/-+/g, "-")
+		.replace(/^-|-$/g, "");
+	return normalized || "series";
+}
+
+export function getSeriesUrl(nameOrSlug: string, isSlug = false): string {
+	const slug = isSlug ? nameOrSlug : getSeriesSlug(nameOrSlug);
+	return url(`/series/${encodeURIComponent(slug)}/`);
+}
+
 export function getTagUrl(tag: string): string {
 	if (!tag) return url("/archive/");
 	return url(`/archive/?tag=${encodeURIComponent(tag.trim())}`);

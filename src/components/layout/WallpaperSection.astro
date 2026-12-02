@@ -654,8 +654,5 @@ const wallpaperPosition = state.isFullscreenMode
 
 {/* 当壁纸未渲染时，添加空的 Swup 占位容器，避免 Swup 找不到容器而回退为整页加载 */}
 {!(state.isWallpaperSwitchable || state.isBannerMode || state.isFullscreenMode || state.isOverlayMode) && (
-<>
     <div id="banner-overlay-container" class="hidden"></div>
-    <div id="banner-dim-container" class="hidden"></div>
-</>
 )}

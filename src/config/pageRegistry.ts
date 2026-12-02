@@ -1,4 +1,5 @@
 export const pageRegistry = {
+	series: { path: "/series/", defaultEnabled: true, descendants: true },
 	friends: { path: "/friends/", defaultEnabled: true, descendants: false },
 	guestbook: { path: "/guestbook/", defaultEnabled: true, descendants: false },
 	dynamic: { path: "/dynamic/", defaultEnabled: true, descendants: true },
@@ -38,12 +39,18 @@ export function isRouteEnabled(
 ): boolean {
 	const path = pathname.endsWith("/") ? pathname : pathname + "/";
 	if (path === pageRegistry.dynamic.path + "comments/") {
-		return flags.dynamic && commentState?.showComment !== false &&
-			Boolean(commentState?.type && commentState.type !== "none");
+		return (
+			flags.dynamic &&
+			commentState?.showComment !== false &&
+			Boolean(commentState?.type && commentState.type !== "none")
+		);
 	}
 	for (const key of keys) {
 		const route = pageRegistry[key];
-		if (path === route.path || (route.descendants && path.startsWith(route.path)))
+		if (
+			path === route.path ||
+			(route.descendants && path.startsWith(route.path))
+		)
 			return flags[key];
 	}
 	return true;

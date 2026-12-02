@@ -40,6 +40,26 @@ export function parseDirectiveNode() {
 			) {
 				const name = node.name ? node.name.toLowerCase() : "";
 
+				if (node.type === "textDirective" && name === "spoiler") {
+					const title =
+						typeof node.attributes?.title === "string" &&
+						node.attributes.title.trim()
+							? node.attributes.title.trim()
+							: "点击或悬停查看剧透内容";
+					const data = node.data || {};
+					node.data = data;
+					data.hName = "span";
+					data.hProperties = {
+						className: ["md-spoiler"],
+						tabIndex: 0,
+						role: "button",
+						"aria-pressed": "false",
+						"aria-label": "防剧透内容，悬停或轻触查看",
+						title,
+					};
+					return;
+				}
+
 				if (name === "music" || name === "video") {
 					if (node.type === "leafDirective") {
 						const hast = h(`dc-embed-${name}`, node.attributes);

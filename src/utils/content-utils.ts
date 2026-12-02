@@ -1,7 +1,7 @@
 import { type CollectionEntry, getCollection } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import { getCategoryUrl } from "@utils/url-utils";
+import { getCategoryUrl, getSeriesSlug } from "@utils/url-utils";
 
 // // Retrieve posts and sort them by publication date
 async function getRawSortedPosts() {
@@ -111,8 +111,11 @@ export async function getSeriesPosts(
 	currentPost: CollectionEntry<"posts">,
 ): Promise<{
 	seriesName: string;
+	seriesSlug: string;
 	posts: PostForList[];
 	currentIndex: number;
+	prevPost: PostForList | null;
+	nextPost: PostForList | null;
 } | null> {
 	const seriesName = currentPost.data.series.trim();
 	if (!seriesName) return null;
@@ -122,14 +125,34 @@ export async function getSeriesPosts(
 	posts.sort(sortBySeriesOrder);
 
 	const currentIndex = posts.findIndex((p) => p.id === currentPost.id);
-	return { seriesName, posts, currentIndex };
+	const prevPost = currentIndex > 0 ? posts[currentIndex - 1] : null;
+	const nextPost =
+		currentIndex >= 0 && currentIndex < posts.length - 1
+			? posts[currentIndex + 1]
+			: null;
+
+	return {
+		seriesName,
+		seriesSlug: getSeriesSlug(seriesName),
+		posts,
+		currentIndex,
+		prevPost,
+		nextPost,
+	};
 }
 
-export type Series = { name: string; count: number; posts: PostForList[] };
+export type Series = {
+	name: string;
+	slug: string;
+	count: number;
+	posts: PostForList[];
+	latestUpdated: Date;
+	description?: string;
+};
 
 /**
  * 获取全站所有系列（按文章中 series 字段分组，每组内部按系列序号排序）
- * 供 /series/ 索引页使用
+ * 供 /series/ 总览页与 /series/[slug]/ 专题详情页使用
  */
 export async function getSeriesList(): Promise<Series[]> {
 	const allPosts = await getSortedPostsList();
@@ -145,11 +168,29 @@ export async function getSeriesList(): Promise<Series[]> {
 	const seriesList: Series[] = [];
 	for (const [name, posts] of groupMap) {
 		posts.sort(sortBySeriesOrder);
-		seriesList.push({ name, count: posts.length, posts });
+		const latestTime = posts.reduce((max, p) => {
+			const t = (p.data.updated ?? p.data.published).getTime();
+			return t > max ? t : max;
+		}, 0);
+		const firstDesc = posts.find((p) => p.data.description?.trim())?.data
+			.description;
+		seriesList.push({
+			name,
+			slug: getSeriesSlug(name),
+			count: posts.length,
+			posts,
+			latestUpdated: new Date(latestTime || Date.now()),
+			description: firstDesc,
+		});
 	}
 
 	seriesList.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 	return seriesList;
+}
+
+export async function getSeriesBySlug(slug: string): Promise<Series | null> {
+	const list = await getSeriesList();
+	return list.find((s) => s.slug === slug) ?? null;
 }
 export type Tag = {
 	name: string;

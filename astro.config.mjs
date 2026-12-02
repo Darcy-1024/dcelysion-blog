@@ -134,11 +134,7 @@ export default defineConfig({
 			// when the Tailwind class `transition-all` is used
 			containers: [
 				"#banner-overlay-container",
-				"#banner-dim-container",
 				"#swup-container",
-				"#left-sidebar-dynamic",
-				"#right-sidebar-dynamic",
-				"#floating-toc-wrapper",
 			],
 			smoothScrolling: false,
 			cache: true,

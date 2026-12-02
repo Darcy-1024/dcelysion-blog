@@ -142,6 +142,7 @@ const {
                     class="transition-main"
                     data-current-post-category={postCategory || ""}
 					data-page-kind={isPostPage ? "post" : isHomePageCheck ? "home" : "default"}
+					data-banner-dim={banner.showBannerDim ? String(banner.dimOpacity) : ""}
                 >
                 {isPostPage ? <div class="sr-only">{title}</div> : <h1 class="sr-only">{heading || title}</h1>}
                 <div id="content-wrapper" class="onload-animation transition-leaving">

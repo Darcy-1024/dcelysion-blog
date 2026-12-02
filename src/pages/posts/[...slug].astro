@@ -381,6 +381,7 @@ const seriesData = await getSeriesPosts(entry);
         seriesData && (
           <SeriesNav
             seriesName={seriesData.seriesName}
+            seriesSlug={seriesData.seriesSlug}
             posts={seriesData.posts}
             currentPostId={entry.id}
           />
@@ -512,6 +513,18 @@ const seriesData = await getSeriesPosts(entry);
       customElements.define("post-outdated-card", PostOutdatedCard);
     }
   </script>
+
+  {
+    seriesData && (
+      <SeriesNav
+        variant="footer"
+        seriesName={seriesData.seriesName}
+        seriesSlug={seriesData.seriesSlug}
+        posts={seriesData.posts}
+        currentPostId={entry.id}
+      />
+    )
+  }
 
   {
     siteConfig.post.postNavigation && (

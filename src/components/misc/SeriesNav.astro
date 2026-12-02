@@ -1,80 +1,112 @@
 ---
 import { Icon } from "astro-icon/components";
+import Badge from "@/components/ui/Badge.astro";
+import Button from "@/components/ui/Button.astro";
+import Card from "@/components/ui/Card.astro";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { PostForList } from "@/utils/content-utils";
-import { getPostUrlBySlug } from "@/utils/url-utils";
+import { getPostUrlBySlug, getSeriesUrl } from "@/utils/url-utils";
 
 interface Props {
 	seriesName: string;
+	seriesSlug?: string;
 	posts: PostForList[];
 	currentPostId?: string;
+	variant?: "compact" | "footer";
 }
 
-const { seriesName, posts, currentPostId } = Astro.props;
+const {
+	seriesName,
+	seriesSlug,
+	posts,
+	currentPostId,
+	variant = "compact",
+} = Astro.props;
+
+const currentIndex = currentPostId
+	? posts.findIndex((p) => p.id === currentPostId)
+	: -1;
+const prevPost = currentIndex > 0 ? posts[currentIndex - 1] : null;
+const nextPost =
+	currentIndex >= 0 && currentIndex < posts.length - 1
+		? posts[currentIndex + 1]
+		: null;
+const seriesHref = seriesSlug
+	? getSeriesUrl(seriesSlug, true)
+	: getSeriesUrl(seriesName);
+const progressLabel =
+	currentIndex >= 0
+		? `第 ${currentIndex + 1} / ${posts.length} 篇`
+		: `共 ${posts.length} 篇`;
 ---
 
 {
-  posts.length > 0 && (
+  posts.length > 0 && variant === "compact" && (
     <div class="series-nav my-3 rounded-xl border border-(--primary)/25 overflow-hidden" data-pagefind-ignore>
-      <button
-        type="button"
-        aria-expanded="false"
-        class="series-nav-toggle flex w-full items-center gap-2 px-3 py-1.5 rounded-lg bg-(--btn-plain-bg-hover) group cursor-pointer select-none text-left"
-      >
-        <Icon name="material-symbols:format-list-bulleted" aria-hidden="true" class="shrink-0 text-lg text-(--primary)" />
-        <span class="font-bold text-base text-black/80 dark:text-white/80 transition group-hover:text-(--primary)">
-          {i18n(I18nKey.seriesPartOf)}：{seriesName}
-        </span>
-        <span class="ml-auto shrink-0 text-xs px-2 py-0.5 rounded-full bg-(--btn-regular-bg) text-(--btn-content) transition">
-          {posts.length}
-        </span>
-        <Icon
-          name="material-symbols:keyboard-arrow-down-rounded"
-          aria-hidden="true"
-          class="details-arrow shrink-0 text-[1.25rem] text-(--primary) transition-transform duration-300"
-        />
-      </button>
+      <div class="flex items-center bg-(--btn-plain-bg-hover)">
+        <button
+          type="button"
+          aria-expanded="false"
+          class="series-nav-toggle flex flex-1 min-w-0 items-center gap-2 px-3 py-2 group cursor-pointer select-none text-left"
+        >
+          <Icon name="material-symbols:format-list-bulleted" aria-hidden="true" class="shrink-0 text-lg text-(--primary)" />
+          <span class="font-bold text-sm md:text-base text-(--on-surface) truncate transition group-hover:text-(--primary)">
+            {i18n(I18nKey.seriesPartOf)}：{seriesName}
+          </span>
+          <Badge variant="default" size="xs" class="ml-auto shrink-0">
+            {progressLabel}
+          </Badge>
+          <Icon
+            name="material-symbols:keyboard-arrow-down-rounded"
+            aria-hidden="true"
+            class="details-arrow shrink-0 text-[1.25rem] text-(--primary) transition-transform duration-300"
+          />
+        </button>
+        <a
+          href={seriesHref}
+          title={`查看「${seriesName}」系列专题`}
+          class="shrink-0 px-3 py-2 text-xs font-medium text-(--primary) hover:bg-(--primary)/10 border-l border-(--line-divider) transition-colors whitespace-nowrap"
+        >
+          专题
+        </a>
+      </div>
 
       <div class="series-nav-content overflow-hidden max-h-0 transition-[max-height,opacity] duration-300 ease-in-out">
-        <ol class="flex flex-col mt-1">
+        <ol class="flex flex-col mt-1 px-1 pb-1">
           {posts.map((post, idx) => {
             const part = i18n(I18nKey.seriesPart).replace("{n}", String(idx + 1));
             const isCurrent = !!currentPostId && post.id === currentPostId;
             const rowClass = [
-              "group flex items-center gap-3 px-3 py-1.5 rounded-lg transition-all",
+              "group flex items-center gap-3 px-3 py-2 rounded-lg transition-all",
               !isCurrent && "hover:bg-black/5 dark:hover:bg-white/5 active:scale-[0.98]",
               idx < posts.length - 1 && "border-b border-dashed border-(--line-divider)",
             ];
             return isCurrent ? (
               <li class:list={rowClass}>
-                <span class="shrink-0 w-6 h-6 rounded-md bg-(--enter-btn-bg) text-(--primary) flex items-center justify-center text-sm font-bold transition">
+                <span class="shrink-0 w-6 h-6 rounded-md bg-(--primary) text-(--on-primary) flex items-center justify-center text-xs font-bold tabular-nums">
                   {idx + 1}
                 </span>
-                <span class="flex-1 min-w-0 font-bold text-sm text-black/75 dark:text-white/75 truncate transition group-hover:text-(--primary)">
+                <span class="flex-1 min-w-0 font-bold text-sm text-(--primary) truncate">
                   {post.data.title}
                 </span>
-                <span
-                  aria-current="page"
-                  title={part}
-                  class="ml-auto shrink-0 text-xs px-1.5 py-0.5 rounded-sm bg-(--enter-btn-bg) text-(--primary)"
-                >
+                <Badge variant="default" size="xs" class="ml-auto shrink-0">
                   {i18n(I18nKey.seriesThisArticle)}
-                </span>
+                </Badge>
               </li>
             ) : (
               <li>
                 <a href={getPostUrlBySlug(post.id)} title={part} aria-label={part} class:list={rowClass}>
-                  <span class="shrink-0 w-6 h-6 rounded-md bg-(--enter-btn-bg) text-(--primary) flex items-center justify-center text-sm font-bold transition">
+                  <span class="shrink-0 w-6 h-6 rounded-md bg-(--enter-btn-bg) text-(--primary) flex items-center justify-center text-xs font-bold tabular-nums">
                     {idx + 1}
                   </span>
-                  <span class="flex-1 min-w-0 font-bold text-sm text-black/75 dark:text-white/75 truncate transition group-hover:text-(--primary)">
+                  <span class="flex-1 min-w-0 font-medium text-sm text-(--on-surface) truncate transition group-hover:text-(--primary)">
                     {post.data.title}
                   </span>
                   <Icon
                     name="material-symbols:chevron-right-rounded"
                     aria-hidden="true"
-                    class="shrink-0 text-xl text-black/15 dark:text-white/15 transition group-hover:text-(--primary) group-hover:translate-x-0.5"
+                    class="shrink-0 text-xl text-(--on-surface-subtle) transition group-hover:text-(--primary) group-hover:translate-x-0.5"
                   />
                 </a>
               </li>
@@ -86,11 +118,95 @@ const { seriesName, posts, currentPostId } = Astro.props;
   )
 }
 
+{
+  posts.length > 0 && variant === "footer" && (
+    <Card as="section" padding="md" class="series-footer-card mb-4" data-pagefind-ignore>
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-dashed border-(--line-divider)">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="shrink-0 w-9 h-9 rounded-xl bg-(--primary)/12 text-(--primary) flex items-center justify-center">
+            <Icon name="material-symbols:collections-bookmark-rounded" aria-hidden="true" class="text-xl" />
+          </span>
+          <div class="min-w-0">
+            <div class="text-xs text-(--on-surface-muted)">{i18n(I18nKey.seriesPartOf)}</div>
+            <a
+              href={seriesHref}
+              class="block text-base font-bold text-(--on-surface) hover:text-(--primary) transition-colors truncate"
+            >
+              {seriesName}
+            </a>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <Badge variant="default" size="sm">{progressLabel}</Badge>
+          <Button href={seriesHref} variant="regular" size="xs" rounded="lg">
+            <span>全部目录</span>
+            <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" class="text-sm" />
+          </Button>
+        </div>
+      </div>
+
+      <!-- 同系列上下篇跳转 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {prevPost ? (
+          <a
+            href={getPostUrlBySlug(prevPost.id)}
+            class="group flex items-center gap-3 p-3 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/25 transition-all"
+          >
+            <Icon
+              name="material-symbols:chevron-left-rounded"
+              aria-hidden="true"
+              class="shrink-0 text-2xl text-(--primary) group-hover:-translate-x-0.5 transition-transform"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs text-(--on-surface-muted)">
+                同系列上一篇 · 第 {currentIndex} 篇
+              </div>
+              <div class="text-sm font-bold text-(--on-surface) group-hover:text-(--primary) truncate transition-colors mt-0.5">
+                {prevPost.data.title}
+              </div>
+            </div>
+          </a>
+        ) : (
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-(--surface-container)/40 dark:bg-white/[0.02] text-(--on-surface-muted) opacity-70">
+            <Icon name="material-symbols:first-page-rounded" aria-hidden="true" class="shrink-0 text-xl" />
+            <div class="text-xs">已是本系列第一篇</div>
+          </div>
+        )}
+
+        {nextPost ? (
+          <a
+            href={getPostUrlBySlug(nextPost.id)}
+            class="group flex items-center justify-end gap-3 p-3 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/25 transition-all text-right"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="text-xs text-(--on-surface-muted)">
+                同系列下一篇 · 第 {currentIndex + 2} 篇
+              </div>
+              <div class="text-sm font-bold text-(--on-surface) group-hover:text-(--primary) truncate transition-colors mt-0.5">
+                {nextPost.data.title}
+              </div>
+            </div>
+            <Icon
+              name="material-symbols:chevron-right-rounded"
+              aria-hidden="true"
+              class="shrink-0 text-2xl text-(--primary) group-hover:translate-x-0.5 transition-transform"
+            />
+          </a>
+        ) : (
+          <div class="flex items-center justify-end gap-3 p-3 rounded-xl bg-(--surface-container)/40 dark:bg-white/[0.02] text-(--on-surface-muted) opacity-70 text-right">
+            <div class="text-xs">已是本系列最新一篇</div>
+            <Icon name="material-symbols:last-page-rounded" aria-hidden="true" class="shrink-0 text-xl" />
+          </div>
+        )}
+      </div>
+    </Card>
+  )
+}
+
 <style>
   .series-nav-toggle[aria-expanded="true"] .details-arrow {
     transform: rotate(180deg);
   }
-  /* 展开后头部与列表相连，底部两角设为直角；收起动画走完才恢复圆角 */
   .series-nav.is-expanded .series-nav-toggle {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
@@ -120,7 +236,6 @@ const { seriesName, posts, currentPostId } = Astro.props;
     if (next) {
       box.classList.add('is-expanded');
     } else {
-      // 收起动画走完后再恢复圆角（与 max-height 过渡时长一致）
       setTimeout(function () {
         if (box && btn.getAttribute('aria-expanded') !== 'true') {
           box.classList.remove('is-expanded');
@@ -129,7 +244,6 @@ const { seriesName, posts, currentPostId } = Astro.props;
     }
   }
 
-  // 事件委托，Swup 切页后新内容也能直接工作；避免重复注册（@swup/scripts-plugin 会重跑内联脚本）
   if (!window.__seriesNavInit) {
     window.__seriesNavInit = true;
     document.addEventListener('click', onSeriesNavToggle);

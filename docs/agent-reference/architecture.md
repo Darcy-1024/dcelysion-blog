@@ -75,7 +75,7 @@ pnpm build
 | `posts/[...slug].astro` | 文章静态路径、正文渲染、前后篇、推荐、加密、评论、分享与结构化数据 |
 | `about.astro`, `friends.astro`, `guestbook.astro` | 从 `spec` 集合读取固定内容；后两者还组合配置或评论 |
 | `archive.astro`, `categories/index.astro`, `tags/index.astro` | 从文章集合派生的归档、分类和标签聚合页 |
-| `series/index.astro` | 按文章 `series` 元数据生成系列聚合与有序篇章列表 |
+| `series/index.astro`, `series/[slug].astro` | 已接入 `pageRegistry.ts`，按文章 `series` / `seriesOrder` 生成系列总览页与专题详情页 |
 | `search.astro` | 挂载 Pagefind 驱动的 `AdvancedSearch.svelte` |
 | `dynamic/index.astro` | 动态流页面；数据来自本地 JSON API、外部 API 或 Memos |
 | `dynamic/[...slug].astro` | 公开本地动态详情页，按固定 ID 生成，草稿不生成；复用图库、点赞、评论和按需分享海报 |
@@ -89,7 +89,7 @@ pnpm build
 | `api/dynamic.json.ts` | 将本地 `dynamic` 集合转换为前端消费的 JSON，并解析动态正文中的本地图片 |
 | `robots.txt.ts`, `404.astro` | 爬虫规则与错误页 |
 
-`siteConfig.pages` 控制 friends、sponsor、guestbook、bilibili、bangumi、vndb、mal、gallery、dynamic、booknav 等页面是否开放。关闭的页面会通过各路由守卫重定向到 `/404/`，导航栏按 `pageKey` 过滤链接；sitemap 在 `astro.config.mjs` 中另行维护过滤规则。新增或调整页面开关时，必须逐项核对页面守卫、导航 `pageKey`、页面子路由和 sitemap 过滤，不能假定这些入口会自动保持一致。
+`siteConfig.pages` 由 `src/config/pageRegistry.ts` 统一声明，控制 series、friends、sponsor、guestbook、bilibili、bangumi、vndb、mal、gallery、dynamic、booknav 等页面是否开放。关闭的页面通过 `isRouteEnabled()` 自动联动路由守卫重定向 `/404/`、导航栏 `pageKey` 过滤、sitemap 过滤与 FAB 路由解析。
 
 本地动态正文经 `rehype-dynamic-image-source` 标记本地图片，再由 `DynamicContent.astro` 在服务端把原图请求替换为最大 960px 的响应式预览，保留正文和图片顺序。图库网格、缩略图及页内查看使用预览，仅显式打开 Fancybox 时读取原图；未知远程图保持原样。这样避免多张手机照片同时以完整分辨率解码。
 
@@ -108,7 +108,7 @@ pnpm build
 
 侧栏顶部组通过 `.sidebar-top:has(> .card-base:not(.hidden))` 保留与吸顶组的 1rem 间隔，全隐藏时不留空位；不再按 `offsetHeight` 增删组间距，避免窄屏隐藏后恢复宽屏时卡片贴合。顶部作者卡随文档滚动，仅下方 sticky 组吸顶。
 
-普通站内页面优先使用 `MainGridLayout`；动态评论 iframe 使用独立轻量文档，保留评论样式、字体和主题同步，不挂载整站统计、音乐、特效或布局初始化。其高度以实际评论内容测量，父子消息去重，避免视口最小高度参与反馈；`body[data-no-swup]` 让评论链接不走整站局部导航。不要随意改动这些稳定 DOM 标识：`#swup-container`、`#banner-overlay-container`、`#banner-dim-container`、`#left-sidebar-dynamic`、`#right-sidebar-dynamic`、`#floating-toc-wrapper`，它们是 Swup 多容器切换契约的一部分。
+普通站内页面优先使用 `MainGridLayout`；动态评论 iframe 使用独立轻量文档，保留评论样式、字体和主题同步，不挂载整站统计、音乐、特效或布局初始化。其高度以实际评论内容测量，父子消息去重，避免视口最小高度参与反馈；`body[data-no-swup]` 让评论链接不走整站局部导航。Swup 替换容器已收敛为 `#swup-container` 与 `#banner-overlay-container` 两处：`#banner-dim-container` 由 `#swup-container[data-banner-dim]` 在换页时同步，左右侧栏与 `#floating-toc-wrapper` 保持常驻 DOM（不因切页卸载音乐播放器或丢失侧栏状态），页面级生命周期监听收口至 `src/utils/page-lifecycle.ts` 与 `astro:page-load`。
 
 ### `src/components/`：按职责分组的 UI
 
@@ -156,7 +156,7 @@ pnpm build
 
 ### `src/plugins/`：Markdown AST 扩展
 
-插件在 `astro.config.mjs` 中按顺序组成处理管线。Remark 阶段包括告示块兼容、数学、阅读时间、图片网格、摘要、指令、section、Mermaid 和 PlantUML；Rehype 阶段包括 KaTeX、callout、slug、图表渲染/缩放、figure、图片 referrer policy、外链、邮件保护、GitHub 卡片和标题锚点。
+插件在 `astro.config.mjs` 中按顺序组成处理管线。Remark 阶段包括告示块兼容、数学、阅读时间、图片网格、摘要、指令（含 `:spoiler[内容]` 防剧透文本与媒体嵌入）、section、Mermaid 和 PlantUML；Rehype 阶段包括 KaTeX、callout、slug、图表渲染与缩放/放大预览/一键下载（`rehype-diagram-panzoom`）、单图宽度指令与自动图题（`rehype-figure` 支持 `![说明 w-60%](url "图题")`）、图片 referrer policy、外链、邮件保护、GitHub 卡片和标题锚点。
 
 修改插件时必须考虑 AST 前后顺序，并至少用覆盖该语法的 Markdown 页面执行完整构建。插件相关浏览器脚本也在此目录中，不能只验证服务端转换结果。
 

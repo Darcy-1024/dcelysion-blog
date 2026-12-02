@@ -86,6 +86,7 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
 
 <script>
   import { resolveFabPageKey } from "@/config/fabConfig";
+  import { onPageLoad } from "@/utils/page-lifecycle";
 
   function syncFabCurrentPage() {
     const container = document.getElementById("floating-controls");
@@ -96,12 +97,7 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
     );
   }
 
-  const win = window as Window & { __fabPageSyncInit?: boolean };
-  if (!win.__fabPageSyncInit) {
-    win.__fabPageSyncInit = true;
-    document.addEventListener("swup:contentReplaced", syncFabCurrentPage);
-    document.addEventListener("astro:page-load", syncFabCurrentPage);
-  }
+  onPageLoad("fab-page-sync", syncFabCurrentPage);
 </script>
 
 <style>

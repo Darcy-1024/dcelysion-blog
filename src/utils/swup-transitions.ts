@@ -11,6 +11,7 @@ import {
 	updateMainGridCols,
 	updateSidebarComponentsVisibility,
 } from "@/utils/grid-layout-utils";
+import { getPageState } from "@/utils/page-lifecycle";
 import { scrollFunction } from "@/utils/scroll-utils";
 import {
 	syncBannerHomeTextVisibility,
@@ -55,6 +56,30 @@ function finishProgressBar(): void {
 		],
 		{ duration: 500, easing: "ease-out", fill: "forwards" },
 	);
+}
+
+/**
+ * 同步横幅暗化遮罩（原 #banner-dim-container Swup 替换区已收敛至 #swup-container[data-banner-dim]）
+ */
+function syncBannerDim(): void {
+	const dimContainer = document.getElementById("banner-dim-container");
+	if (!dimContainer) return;
+	const { bannerDim } = getPageState();
+	const existing = dimContainer.querySelector<HTMLElement>(
+		".banner-dim-overlay",
+	);
+	if (bannerDim) {
+		if (existing) {
+			existing.style.background = `rgba(0, 0, 0, ${bannerDim})`;
+		} else {
+			const overlay = document.createElement("div");
+			overlay.className = "banner-dim-overlay absolute inset-0";
+			overlay.style.background = `rgba(0, 0, 0, ${bannerDim})`;
+			dimContainer.appendChild(overlay);
+		}
+	} else if (existing) {
+		existing.remove();
+	}
 }
 
 /**
@@ -240,12 +265,10 @@ function registerSwupHooks(): void {
 		}
 	});
 	window.swup.hooks.on("page:view", () => {
-		// 同步 body[data-page-kind]，避免 CSS 依赖脆弱的 body:has(#swup-container...)
-		const nextPageKind =
-			document
-				.getElementById("swup-container")
-				?.getAttribute("data-page-kind") || "default";
-		document.body.setAttribute("data-page-kind", nextPageKind);
+		// 同步 body[data-page-kind] 与横幅暗化层，收口至 #swup-container 统一页面契约
+		const { pageKind } = getPageState();
+		document.body.setAttribute("data-page-kind", pageKind);
+		syncBannerDim();
 
 		// 更新网格列数和侧边栏组件可见性
 		updateMainGridCols();

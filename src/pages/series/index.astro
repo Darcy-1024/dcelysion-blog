@@ -1,145 +1,162 @@
 ---
 import { Icon } from "astro-icon/components";
+import Badge from "@/components/ui/Badge.astro";
+import Button from "@/components/ui/Button.astro";
+import Card from "@/components/ui/Card.astro";
+import { siteConfig } from "@/config";
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { getSeriesList } from "@/utils/content-utils";
-import { getPostUrlBySlug } from "@/utils/url-utils";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+import { getPostUrlBySlug, getSeriesUrl } from "@/utils/url-utils";
+
+if (!isRouteEnabled(pageRegistry.series.path, siteConfig.pages)) {
+	return Astro.redirect("/404/");
+}
 
 const seriesList = await getSeriesList();
 const totalPosts = seriesList.reduce((sum, series) => sum + series.count, 0);
 ---
 
 <MainGridLayout title={i18n(I18nKey.series)} description={i18n(I18nKey.allSeries)}>
-    <!-- 页面标题 -->
-    <div class="card-base px-8 py-6 mb-4">
-        <div class="text-2xl font-bold text-(--primary) mb-2">
-            {i18n(I18nKey.series)}
-        </div>
-        <p class="text-30 text-sm">
-            {i18n(I18nKey.allSeries)} · {totalPosts} {i18n(I18nKey.postsCount)}
-        </p>
-    </div>
+	<!-- 页面标题卡 -->
+	<Card padding="lg" class="mb-4">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex items-center gap-3">
+				<span class="shrink-0 w-11 h-11 rounded-xl bg-(--primary)/12 text-(--primary) flex items-center justify-center">
+					<Icon name="material-symbols:layers" aria-hidden="true" class="text-2xl" />
+				</span>
+				<div>
+					<h1 class="text-2xl font-bold text-(--on-surface) leading-tight">
+						{i18n(I18nKey.series)}
+					</h1>
+					<p class="text-sm text-(--on-surface-muted) mt-0.5">
+						{i18n(I18nKey.allSeries)}
+					</p>
+				</div>
+			</div>
+			<div class="flex items-center gap-2">
+				<Badge variant="default" size="md">
+					<Icon name="material-symbols:auto-stories-rounded" aria-hidden="true" class="text-base" />
+					{seriesList.length} 个专题
+				</Badge>
+				<Badge variant="subtle" size="md">
+					{totalPosts} {i18n(I18nKey.postsCount)}
+				</Badge>
+			</div>
+		</div>
+	</Card>
 
-    <!-- 系列列表：手风琴卡片（默认收起） -->
-    {
-        seriesList.length > 0 ? (
-            <div class="grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] items-start gap-4 mb-4">
-                {
-                    seriesList.map((series) => (
-                        <div class="series-acc card-base overflow-hidden">
-                            <button
-                                type="button"
-                                aria-expanded="false"
-                                class="series-acc-header group flex w-full items-center gap-3 p-5 md:p-6 pb-3 cursor-pointer select-none text-left transition"
-                            >
-                                <span class="shrink-0 w-12 h-12 rounded-full bg-(--primary)/10 group-hover:bg-(--primary)/20 flex items-center justify-center transition-colors">
-                                    <Icon name="material-symbols:layers" aria-hidden="true" class="text-2xl text-(--primary)" />
-                                </span>
-                                <span class="flex-1 min-w-0">
-                                    <span class="block text-lg font-bold text-90 truncate group-hover:text-(--primary) transition">
-                                        {series.name}
-                                    </span>
-                                    <span class="block text-sm text-30 mt-0.5 transition group-hover:text-(--primary)/60">
-                                        {series.count} {i18n(I18nKey.postsCount)}
-                                    </span>
-                                </span>
-                                <Icon
-                                    name="material-symbols:keyboard-arrow-down-rounded"
-                                    aria-hidden="true"
-                                    class="acc-arrow shrink-0 text-[1.25rem] text-30 group-hover:text-(--primary) transition-transform duration-300"
-                                />
-                            </button>
+	<!-- 系列专题网格 -->
+	{
+		seriesList.length > 0 ? (
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+				{
+					seriesList.map((series) => {
+						const seriesHref = getSeriesUrl(series.slug, true);
+						const previewPosts = series.posts.slice(0, 3);
+						const remainingCount = Math.max(0, series.count - previewPosts.length);
+						return (
+							<Card
+								as="article"
+								padding="md"
+								interactive
+								class="flex flex-col justify-between gap-4 border border-transparent hover:border-(--primary)/30"
+							>
+								<div class="flex flex-col gap-3">
+									<!-- 专题头信息 -->
+									<div class="flex items-start gap-3">
+										<a
+											href={seriesHref}
+											class="shrink-0 w-11 h-11 rounded-xl bg-(--primary)/12 hover:bg-(--primary)/20 text-(--primary) flex items-center justify-center transition-colors"
+											aria-label={series.name}
+										>
+											<Icon name="material-symbols:collections-bookmark-rounded" aria-hidden="true" class="text-xl" />
+										</a>
+										<div class="flex-1 min-w-0">
+											<a
+												href={seriesHref}
+												class="block text-lg font-bold text-(--on-surface) hover:text-(--primary) transition-colors truncate"
+											>
+												{series.name}
+											</a>
+											<div class="flex flex-wrap items-center gap-2 mt-1">
+												<Badge variant="default" size="xs">
+													{series.count} {i18n(I18nKey.postsCount)}
+												</Badge>
+												<span class="text-xs text-(--on-surface-muted) inline-flex items-center gap-1">
+													<Icon name="material-symbols:schedule-rounded" aria-hidden="true" class="text-sm" />
+													更新于 {formatDateToYYYYMMDD(series.latestUpdated)}
+												</span>
+											</div>
+										</div>
+									</div>
 
-                            <div class="series-acc-content overflow-hidden max-h-0 transition-[max-height,opacity] duration-300 ease-in-out">
-                                <ol class="flex flex-col px-5 md:px-6 pb-4">
-                                    {
-                                        series.posts.map((post, idx) => (
-                                            <li>
-                                                <a
-                                                    href={getPostUrlBySlug(post.id)}
-                                                    class:list={[
-                                                        "group flex items-center gap-3 px-3 py-3 -mx-1 rounded-lg transition-all",
-                                                        "hover:bg-black/5 dark:hover:bg-white/5 active:scale-[0.98]",
-                                                        idx < series.posts.length - 1 &&
-                                                            "border-b border-dashed border-(--line-divider)",
-                                                    ]}
-                                                >
-                                                    <span class="shrink-0 w-6 h-6 rounded-md bg-(--enter-btn-bg) text-(--primary) flex items-center justify-center text-sm font-bold transition">
-                                                        {idx + 1}
-                                                    </span>
-                                                    <span class="flex-1 min-w-0 font-bold text-sm text-black/75 dark:text-white/75 truncate transition group-hover:text-(--primary)">
-                                                        {post.data.title}
-                                                    </span>
-                                                    <Icon
-                                                        name="material-symbols:chevron-right-rounded"
-                                                        aria-hidden="true"
-                                                        class="shrink-0 text-xl text-black/15 dark:text-white/15 transition group-hover:text-(--primary) group-hover:translate-x-0.5"
-                                                    />
-                                                </a>
-                                            </li>
-                                        ))
-                                    }
-                                </ol>
-                            </div>
-                        </div>
-                    ))
-                }
-            </div>
-        ) : (
-            <div class="card-base px-8 py-12 text-center">
-                <Icon name="material-symbols:layers" class="text-5xl text-30 mx-auto mb-4" />
-                <p class="text-30">{i18n(I18nKey.noSeries)}</p>
-            </div>
-        )
-    }
+									{series.description && (
+										<p class="text-sm text-(--on-surface-muted) line-clamp-2 leading-relaxed">
+											{series.description}
+										</p>
+									)}
 
-    <script is:inline>
-        function onSeriesAccordion(e) {
-            var btn = e.target && e.target.closest ? e.target.closest('.series-acc-header') : null;
-            if (!btn) return;
-            var card = btn.closest('.series-acc');
-            var content = card ? card.querySelector('.series-acc-content') : null;
-            if (!content) return;
+									<!-- 前 3 篇目录预览 -->
+									<ol class="flex flex-col rounded-xl bg-(--surface-container)/60 dark:bg-white/[0.03] px-3 py-1.5">
+										{previewPosts.map((post, idx) => (
+											<li
+												class:list={[
+													idx < previewPosts.length - 1 &&
+														"border-b border-dashed border-(--line-divider)",
+												]}
+											>
+												<a
+													href={getPostUrlBySlug(post.id)}
+													class="group flex items-center gap-2.5 py-2 text-sm text-(--on-surface) hover:text-(--primary) transition-colors"
+												>
+													<span class="shrink-0 w-6 h-5 rounded-md bg-(--primary)/12 text-(--primary) flex items-center justify-center text-xs font-bold tabular-nums">
+														{String(idx + 1).padStart(2, "0")}
+													</span>
+													<span class="flex-1 min-w-0 truncate font-medium">
+														{post.data.title}
+													</span>
+													<Icon
+														name="material-symbols:chevron-right-rounded"
+														aria-hidden="true"
+														class="shrink-0 text-base text-(--on-surface-subtle) group-hover:text-(--primary) group-hover:translate-x-0.5 transition-all"
+													/>
+												</a>
+											</li>
+										))}
+									</ol>
+								</div>
 
-            var isOpen = btn.getAttribute('aria-expanded') === 'true';
-
-            // 手风琴：关闭其它已展开的系列
-            var others = document.querySelectorAll('.series-acc-header[aria-expanded="true"]');
-            for (var i = 0; i < others.length; i++) {
-                var o = others[i];
-                if (o === btn) continue;
-                o.setAttribute('aria-expanded', 'false');
-                var oc = o.closest('.series-acc');
-                var ocC = oc ? oc.querySelector('.series-acc-content') : null;
-                if (ocC) {
-                    ocC.setAttribute('data-open', 'false');
-                    ocC.style.maxHeight = '0px';
-                }
-            }
-
-            var next = !isOpen;
-            btn.setAttribute('aria-expanded', String(next));
-            content.setAttribute('data-open', String(next));
-            content.style.maxHeight = next ? content.scrollHeight + 'px' : '0px';
-        }
-
-        // 事件委托，Swup 切页后新内容也能工作；避免重复注册（@swup/scripts-plugin 会重跑内联脚本）
-        if (!window.__seriesAccordionInit) {
-            window.__seriesAccordionInit = true;
-            document.addEventListener('click', onSeriesAccordion);
-        }
-    </script>
+								<!-- 专题底部操作 -->
+								<div class="flex items-center justify-between gap-2 pt-1 border-t border-(--line-divider)/70">
+									<span class="text-xs text-(--on-surface-muted)">
+										{remainingCount > 0
+											? `还有 ${remainingCount} 篇连载文章`
+											: `共 ${series.count} 篇完整收录`}
+									</span>
+									<Button
+										href={seriesHref}
+										variant="regular"
+										size="sm"
+										rounded="lg"
+									>
+										<span>查看完整专题</span>
+										<Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" class="text-base" />
+									</Button>
+								</div>
+							</Card>
+						);
+					})
+				}
+			</div>
+		) : (
+			<Card padding="lg" class="text-center py-12">
+				<Icon name="material-symbols:layers" class="text-5xl text-(--on-surface-subtle) mx-auto mb-3" />
+				<p class="text-(--on-surface-muted)">{i18n(I18nKey.noSeries)}</p>
+			</Card>
+		)
+	}
 </MainGridLayout>
-
-<style>
-    .series-acc-header[aria-expanded="true"] .acc-arrow {
-        transform: rotate(180deg);
-    }
-    .series-acc-content {
-        opacity: 0;
-    }
-    .series-acc-content[data-open="true"] {
-        opacity: 1;
-    }
-</style>

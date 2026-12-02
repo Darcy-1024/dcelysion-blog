@@ -68,7 +68,6 @@ import FloatingButton from "@/components/common/FloatingButton.astro";
         const onUpdate = () => this.scheduleUpdate();
         window.addEventListener("scroll", onUpdate, { passive: true });
         window.addEventListener("resize", onUpdate, { passive: true });
-        document.addEventListener("swup:contentReplaced", onUpdate);
         document.addEventListener("astro:page-load", onUpdate);
       }
     };

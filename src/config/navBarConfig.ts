@@ -1,10 +1,10 @@
-import { pageRegistry } from "./pageRegistry";
 import {
 	type NavBarConfig,
 	type NavBarLink,
 	type NavBarSearchConfig,
 	NavBarSearchMethod,
 } from "../types/navBarConfig";
+import { pageRegistry } from "./pageRegistry";
 
 // ============================================================================
 // 导航栏配置 - 根据顺序动态生成导航栏链接
@@ -176,8 +176,9 @@ export const LinkPresets: Record<string, NavBarLink> = {
 	},
 	Series: {
 		name: "系列",
-		url: "/series/",
+		url: pageRegistry.series.path,
 		icon: "material-symbols:layers",
+		pageKey: "series",
 	},
 	Friends: {
 		name: "友链",
