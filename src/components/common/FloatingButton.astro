@@ -78,10 +78,22 @@ const {
   <button
     type="button"
     aria-label={ariaLabel}
-    class:list={["h-full w-full rounded-2xl relative z-10", toggleIcon && "has-toggle-icon"]}
+    class:list={[
+      "h-full w-full rounded-2xl relative z-10",
+      toggleIcon && "has-toggle-icon",
+      progressRing && "has-progress-display",
+    ]}
   >
-    <Icon name={icon} class:list={["mx-auto", toggleIcon && "icon-default"]} />
+    <Icon
+      name={icon}
+      class:list={[
+        "mx-auto",
+        toggleIcon && "icon-default",
+        progressRing && "fab-progress-icon",
+      ]}
+    />
     {toggleIcon && <Icon name={toggleIcon} class="icon-toggled" />}
+    {progressRing && <span class="fab-progress-percent" aria-hidden="true">0%</span>}
   </button>
 </div>
 
@@ -141,6 +153,48 @@ const {
 	stroke-dasharray: 100;
 	stroke-dashoffset: calc(100 - (var(--scroll-progress, 0) * 100));
 	transition: stroke-dashoffset 80ms linear;
+}
+
+/* 滚动百分比与返回顶部图标平滑切换 */
+.floating-btn button.has-progress-display {
+	display: grid;
+	place-items: center;
+}
+
+.floating-btn button.has-progress-display > :global(*) {
+	grid-area: 1 / 1;
+}
+
+.floating-btn .fab-progress-percent {
+	font-size: 0.72rem;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--primary);
+	opacity: 1;
+	transform: scale(1);
+	transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.floating-btn :global(svg.fab-progress-icon) {
+	opacity: 0;
+	transform: translateY(4px) scale(0.85);
+	transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+@media (hover: hover) {
+	.floating-btn.has-progress-ring:hover .fab-progress-percent,
+	.floating-btn.has-progress-ring:focus-within .fab-progress-percent {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.85);
+	}
+
+	.floating-btn.has-progress-ring:hover :global(svg.fab-progress-icon),
+	.floating-btn.has-progress-ring:focus-within :global(svg.fab-progress-icon) {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
 }
 
 /* 双图标切换：两个图标叠放在按钮正中（grid 同格），靠 .toggled 切换显隐 */
@@ -265,7 +319,9 @@ const {
 
 @media (prefers-reduced-motion: reduce) {
 	.floating-btn,
-	.fab-progress-bar {
+	.fab-progress-bar,
+	.floating-btn .fab-progress-percent,
+	.floating-btn :global(svg.fab-progress-icon) {
 		transition: none;
 	}
 }

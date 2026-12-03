@@ -253,7 +253,36 @@ const seriesData = await getSeriesPosts(entry);
               preview={false}
               apiUrls={apiUrls}
             />
-            <div class="absolute inset-x-4 top-3 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs font-medium text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.9)]">
+            <div class="absolute inset-x-4 top-3 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-medium text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.9)]">
+              <nav
+                aria-label="Breadcrumb"
+                class="inline-flex items-center gap-1.5 text-white/90"
+              >
+                <span class="w-[3px] h-3 rounded-full bg-(--primary) shrink-0" aria-hidden="true"></span>
+                <a
+                  href={url("/")}
+                  class="hover:text-white transition"
+                >
+                  {i18n(I18nKey.home)}
+                </a>
+                <Icon name="fa7-solid:chevron-right" class="text-[0.6rem] opacity-70 shrink-0" />
+                {entry.data.category ? (
+                  <a
+                    href={getCategoryUrl(entry.data.category)}
+                    class="hover:text-white transition truncate max-w-[12rem]"
+                  >
+                    {entry.data.category}
+                  </a>
+                ) : (
+                  <a
+                    href={url("/archive/")}
+                    class="hover:text-white transition"
+                  >
+                    {i18n(I18nKey.archive)}
+                  </a>
+                )}
+              </nav>
+              <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 ml-auto">
               {!encrypted && (
                 <>
                   <div class="flex items-center gap-1 whitespace-nowrap">
@@ -278,6 +307,7 @@ const seriesData = await getSeriesPosts(entry);
                   <span>{i18n(I18nKey.postEncrypted)}</span>
                 </div>
               )}
+              </div>
             </div>
             <div class="absolute inset-x-0 bottom-0 px-6 md:px-9 pt-10 pb-3 bg-gradient-to-t from-black/80 via-black/45 to-transparent">
               <div
@@ -303,7 +333,39 @@ const seriesData = await getSeriesPosts(entry);
         )
       }
 
-      <!-- word count and reading time -->
+      <!-- breadcrumb + word count and reading time -->
+      {
+        !usePostCoverOverlay && (
+          <nav
+            aria-label="Breadcrumb"
+            class="flex items-center gap-1.5 text-xs font-medium text-(--on-surface-muted) mb-2.5 transition onload-animation"
+          >
+            <span class="w-[3px] h-3.5 rounded-full bg-(--primary) shrink-0" aria-hidden="true"></span>
+            <a
+              href={url("/")}
+              class="hover:text-(--primary) transition"
+            >
+              {i18n(I18nKey.home)}
+            </a>
+            <Icon name="fa7-solid:chevron-right" class="text-[0.6rem] opacity-55 shrink-0" />
+            {entry.data.category ? (
+              <a
+                href={getCategoryUrl(entry.data.category)}
+                class="text-(--primary) hover:underline underline-offset-4 transition truncate"
+              >
+                {entry.data.category}
+              </a>
+            ) : (
+              <a
+                href={url("/archive/")}
+                class="text-(--primary) hover:underline underline-offset-4 transition"
+              >
+                {i18n(I18nKey.archive)}
+              </a>
+            )}
+          </nav>
+        )
+      }
       {
         !usePostCoverOverlay && (
           <div

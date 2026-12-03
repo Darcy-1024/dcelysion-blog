@@ -47,7 +47,7 @@
 	overflow: hidden;
 	box-sizing: border-box;
 	position: relative;
-	padding: 0.48rem 0.62rem;
+	padding: 0.48rem 0.62rem 0.48rem 0.72rem;
 	min-height: 2.2rem;
 }
 
@@ -120,7 +120,8 @@
 }
 
 .toc-item.visible .toc-label {
-	color: color-mix(in oklab, var(--content-meta) 58%, var(--primary));
+	color: var(--primary);
+	font-weight: 600;
 	opacity: 1;
 }
 
@@ -129,16 +130,29 @@
 	background: var(--primary);
 }
 
-/* 活动指示器基础样式 */
+/* 活动指示器基础样式：柔和胶囊底 + 左侧主题色圆角指示条 */
 .toc-active-indicator {
 	position: absolute;
 	left: 0;
 	right: 0;
-	background: color-mix(in oklab, var(--toc-indicator-bg), transparent);
+	background: color-mix(in oklch, var(--primary) 10%, var(--toc-indicator-bg));
+	border: 1px solid color-mix(in oklch, var(--primary) 22%, transparent);
 	border-radius: 0.875rem;
 	transition: top 0.18s ease, height 0.18s ease, opacity 0.14s ease;
-	box-shadow: 0 6px 18px -14px color-mix(in oklab, var(--primary) 55%, transparent);
+	box-shadow: 0 6px 18px -14px color-mix(in oklch, var(--primary) 55%, transparent);
 	z-index: -1;
+}
+
+.toc-active-indicator::before {
+	content: "";
+	position: absolute;
+	left: 3px;
+	top: 6px;
+	bottom: 6px;
+	width: 3px;
+	border-radius: 999px;
+	background: var(--primary);
+	box-shadow: 0 0 8px color-mix(in oklch, var(--primary) 45%, transparent);
 }
 
 @media (max-width: 768px) {

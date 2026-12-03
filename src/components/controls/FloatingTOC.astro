@@ -2,8 +2,6 @@
 import type { MarkdownHeading } from "astro";
 import FloatingButton from "@/components/common/FloatingButton.astro";
 import { sidebarLayoutConfig } from "@/config/sidebarConfig";
-import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
 import "@/styles/toc.css";
 import { computeTocItems } from "@/utils/toc-shared";
 
@@ -72,12 +70,7 @@ const hideSidebarOnPostPage =
             <div id="floating-active-indicator" class="toc-active-indicator" style="opacity: 0;"></div>
           </>
         )}
-        {!encrypted && items.length === 0 && (
-          <div class="text-center py-8 text-gray-500 dark:text-gray-400">
-            <p>{i18n(I18nKey.tocEmpty)}</p>
-          </div>
-        )}
-        {/* 加密文章：留空，客户端解密后由 TOCManager 填充 */}
+        {/* 无目录或加密未解密时留空，由客户端按是否有条目控制按钮显隐 */}
         </div>
     </div>
   </div>
@@ -265,8 +258,12 @@ const hideSidebarOnPostPage =
 
   // 检查是否应该显示悬浮目录
   function shouldShowFloatingTOC() {
-    // 只在文章页面显示
+    // 只在文章页面且存在目录条目时显示
     if (!window.FloatingTOC.isPostPage()) {
+      return false;
+    }
+
+    if (!window.FloatingTOC.manager?.hasItems()) {
       return false;
     }
 
@@ -297,9 +294,6 @@ const hideSidebarOnPostPage =
       return;
     }
 
-    // 更新显示状态
-    updateFloatingTOCVisibility();
-
     try {
       // 清理旧实例
       if (window.FloatingTOC.manager) {
@@ -317,6 +311,9 @@ const hideSidebarOnPostPage =
       // attach() 自校正：SSR 锚点与当前正文一致则直接附着；
       // 缺失或过时（加密未解密/异常情况）则自动回退 DOM 遍历重建。
       window.FloatingTOC.manager.attach();
+
+      // 目录内容就绪后再决定按钮是否显示（无目录时隐藏）
+      updateFloatingTOCVisibility();
 
       // 设置点击事件 - 标记为 TOC 内部导航（幂等绑定，避免持久容器重复注册监听器）
       const tocContent = document.getElementById("floating-toc-content");

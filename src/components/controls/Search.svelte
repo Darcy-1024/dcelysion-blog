@@ -15,6 +15,8 @@ let result: SearchResult[] = [];
 let activeIndex = -1;
 let isSearching = false;
 let initialized = false;
+let desktopInput: HTMLInputElement | null = null;
+let mobileInput: HTMLInputElement | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 let searchRequestId = 0;
 
@@ -130,6 +132,15 @@ const handleKeydown = (event: KeyboardEvent, isDesktop: boolean): void => {
 		return;
 	}
 
+	if (event.key === "Escape") {
+		event.preventDefault();
+		closeSearchPanel();
+		if (event.currentTarget instanceof HTMLElement) {
+			event.currentTarget.blur();
+		}
+		return;
+	}
+
 	if (event.key === "Enter") {
 		if (isPanelOpen && activeIndex >= 0 && activeIndex < navUrls.length) {
 			event.preventDefault();
@@ -196,6 +207,33 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 
 // --- Initialization onMount ---
 onMount(() => {
+	const handleGlobalKeydown = (event: KeyboardEvent): void => {
+		if (event.isComposing || event.keyCode === 229) return;
+		if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+		if (event.key.toLowerCase() !== "k") return;
+
+		event.preventDefault();
+		requestPagefind();
+
+		if (window.matchMedia("(min-width: 1024px)").matches && desktopInput) {
+			desktopInput.focus();
+			desktopInput.select();
+			if (keywordDesktop) {
+				setPanelVisibility(true, true);
+			}
+			return;
+		}
+
+		const panel = document.getElementById("search-panel");
+		if (panel?.classList.contains("float-panel-closed")) {
+			document.getElementById("search-switch")?.click();
+		}
+		requestAnimationFrame(() => {
+			mobileInput?.focus();
+			mobileInput?.select();
+		});
+	};
+
 	const initializePagefind = () => {
 		initialized = true;
 		if (keywordDesktop) search(keywordDesktop, true);
@@ -216,10 +254,12 @@ onMount(() => {
 		if (window.pagefind) initializePagefind();
 	}
 
+	window.addEventListener("keydown", handleGlobalKeydown);
 	const panel = document.getElementById("search-panel");
 	panel?.addEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
 
 	return () => {
+		window.removeEventListener("keydown", handleGlobalKeydown);
 		panel?.removeEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
 		document.removeEventListener("pagefindready", initializePagefind);
 		document.removeEventListener("pagefindloaderror", initializePagefind);
@@ -256,9 +296,11 @@ $: if (initialized && (keywordMobile || keywordMobile === "")) {
 	/>
 	<input
 		id="search-input-desktop"
+		bind:this={desktopInput}
 		placeholder={i18n(I18nKey.search)}
 		bind:value={keywordDesktop}
 		aria-controls="search-panel"
+		aria-keyshortcuts="Control+K Meta+K"
 		data-floating-panel-no-expanded
 		on:focus={handleDesktopFocus}
 		on:keydown={(e) => handleKeydown(e, true)}
@@ -302,6 +344,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 			class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"
 		/>
 		<input
+			bind:this={mobileInput}
 			placeholder={i18n(I18nKey.search)}
 			bind:value={keywordMobile}
 			on:focus={requestPagefind}

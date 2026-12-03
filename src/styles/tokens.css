@@ -75,13 +75,13 @@
 
 	--float-panel-bg: #ffffff;
 
-	--scrollbar-bg-light: rgba(0, 0, 0, 0.4);
-	--scrollbar-bg-hover-light: rgba(0, 0, 0, 0.5);
-	--scrollbar-bg-active-light: rgba(0, 0, 0, 0.6);
+	--scrollbar-bg-light: oklch(0.55 0.045 var(--hue) / 0.34);
+	--scrollbar-bg-hover-light: oklch(0.5 0.065 var(--hue) / 0.5);
+	--scrollbar-bg-active-light: oklch(0.46 0.08 var(--hue) / 0.64);
 
-	--scrollbar-bg-dark: rgba(255, 255, 255, 0.4);
-	--scrollbar-bg-hover-dark: rgba(255, 255, 255, 0.5);
-	--scrollbar-bg-active-dark: rgba(255, 255, 255, 0.6);
+	--scrollbar-bg-dark: oklch(0.76 0.055 var(--hue) / 0.34);
+	--scrollbar-bg-hover-dark: oklch(0.8 0.075 var(--hue) / 0.5);
+	--scrollbar-bg-active-dark: oklch(0.84 0.085 var(--hue) / 0.64);
 
 	--scrollbar-bg: var(--scrollbar-bg-light);
 	--scrollbar-bg-hover: var(--scrollbar-bg-hover-light);

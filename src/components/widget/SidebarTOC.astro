@@ -33,7 +33,7 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
   name={i18n(I18nKey.tableOfContents)}
   showTitle={showTitle}
   id="sidebar-toc"
-  class={className}
+  class={[className, items.length === 0 ? "hidden" : ""].filter(Boolean).join(" ")}
   style={style}
 >
   <div class="toc-scroll-container custom-scrollbar">
@@ -68,12 +68,7 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
           <div id="sidebar-active-indicator" class="toc-active-indicator" style="opacity: 0;"></div>
         </>
       )}
-      {!encrypted && items.length === 0 && (
-        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
-          <p>{i18n(I18nKey.tocEmpty)}</p>
-        </div>
-      )}
-      {/* 加密文章：留空，客户端解密后由 TOCManager 填充 */}
+      {/* 无目录或加密未解密时保持空容器并隐藏整个卡片，解密或切页后由 TOCManager 填充 */}
     </div>
   </div>
 </WidgetLayout>
@@ -118,6 +113,13 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
       });
 
       window.SidebarTOC.manager.attach();
+      const sidebarWidget = document.getElementById("sidebar-toc");
+      if (sidebarWidget) {
+        sidebarWidget.classList.toggle(
+          "hidden",
+          !window.SidebarTOC.manager.hasItems(),
+        );
+      }
     } catch (error) {
       console.error("Failed to load TOCManager for SidebarTOC:", error);
     }

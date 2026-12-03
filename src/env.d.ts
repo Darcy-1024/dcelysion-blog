@@ -12,6 +12,7 @@ declare global {
 		init: () => void;
 		render: () => void;
 		attach: () => void;
+		hasItems: () => boolean;
 		cleanup: () => void;
 	}
 

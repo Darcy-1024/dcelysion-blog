@@ -72,12 +72,7 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
                 ></div>
               </>
             )}
-            {!encrypted && items.length === 0 && (
-              <div class="text-center py-8 text-gray-500 dark:text-gray-400">
-                <p>{i18n(I18nKey.tocEmpty)}</p>
-              </div>
-            )}
-            {/* 加密文章：留空，客户端解密后由 TOCManager 填充 */}
+            {/* 无目录或加密未解密时留空，由 immersive-reading-utils 控制显隐 */}
           </div>
         </div>
     </aside>

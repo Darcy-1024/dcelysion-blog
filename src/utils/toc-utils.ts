@@ -3,8 +3,6 @@
  * 用于 SidebarTOC 和 FloatingTOC 的共享逻辑
  */
 
-import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
 import {
 	computeTocItems,
 	renderTocItemHTML,
@@ -108,10 +106,17 @@ export class TOCManager {
 	}
 
 	/**
-	 * 空状态文案
+	 * 空状态文案（无目录时隐藏整个目录模块，不再输出占位提示）
 	 */
 	private getEmptyStateHTML(): string {
-		return `<div class="text-center py-8 text-gray-500 dark:text-gray-400"><p>${i18n(I18nKey.tocEmpty)}</p></div>`;
+		return "";
+	}
+
+	/**
+	 * 当前目录是否包含有效条目
+	 */
+	public hasItems(): boolean {
+		return this.tocItems.length > 0;
 	}
 
 	/**

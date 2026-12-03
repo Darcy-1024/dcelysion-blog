@@ -50,6 +50,10 @@ import FloatingButton from "@/components/common/FloatingButton.astro";
         this.button.style.setProperty("--scroll-progress", progress.toFixed(4));
         this.button.setAttribute("data-scroll-percent", String(percent));
         this.button.setAttribute("title", `Back to Top (${percent}%)`);
+        const percentEl = this.button.querySelector(".fab-progress-percent");
+        if (percentEl) {
+          percentEl.textContent = `${percent}%`;
+        }
 
         if (scrollTop > 200) {
           this.button.classList.remove("hide");

@@ -115,23 +115,29 @@ function updateArticleScrollRail(): void {
 function setupImmersiveTOC(): void {
 	const cfg = immersiveConfig();
 	const content = document.getElementById("immersive-toc-content");
+	let hasTocItems = false;
+
 	if (cfg.tocEnabled !== false && content) {
-		IR.tocBtn?.classList.remove("hide");
-		// 默认展开目录（桌面/移动一致）；关闭后由 CSS 释放文章让位空间
-		IR.toc?.classList.add("open");
-		IR.tocBtn?.classList.add("toggled"); // 目录打开时按钮切到「关闭」图标
-		setFloatingButtonLabel(IR.tocBtn, i18n(I18nKey.tocCollapse));
-		document.body.classList.add("immersive-toc-open");
 		try {
 			if (IR.manager) IR.manager.cleanup();
 			IR.manager = createImmersiveTOCManager();
 			// attach() 自校正：SSR 锚点与当前正文一致则直接附着；
 			// 切到别的文章后锚点过期会回退 DOM 遍历重建。
 			IR.manager.attach();
+			hasTocItems = IR.manager.hasItems();
 			IR.rail?.refresh();
 		} catch (error) {
 			console.error("Failed to init immersive TOC:", error);
 		}
+	}
+
+	if (hasTocItems) {
+		IR.tocBtn?.classList.remove("hide");
+		// 默认展开目录（桌面/移动一致）；关闭后由 CSS 释放文章让位空间
+		IR.toc?.classList.add("open");
+		IR.tocBtn?.classList.add("toggled"); // 目录打开时按钮切到「关闭」图标
+		setFloatingButtonLabel(IR.tocBtn, i18n(I18nKey.tocCollapse));
+		document.body.classList.add("immersive-toc-open");
 	} else {
 		IR.tocBtn?.classList.add("hide");
 		IR.toc?.classList.remove("open");

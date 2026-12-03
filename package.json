@@ -26,6 +26,7 @@
 		"gallery-previews": "npx tsx scripts/generate-gallery-previews.ts",
 		"github-cards": "npx tsx scripts/generate-github-card-data.ts",
 		"sync:external": "tsx scripts/sync-external.ts",
+		"export:home-sync": "tsx scripts/export-home-sync.ts",
 		"admin:dev": "tsx watch admin/server/index.ts",
 		"admin:build": "vite build --config admin/vite.config.ts",
 		"admin:check": "tsc --noEmit --project admin/tsconfig.json && svelte-check --tsconfig admin/tsconfig.json",
