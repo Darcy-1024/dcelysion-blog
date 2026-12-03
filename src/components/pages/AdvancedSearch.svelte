@@ -95,9 +95,6 @@ const search = async () => {
 // --- Initialization onMount ---
 onMount(() => {
 	const initialize = () => {
-		if (initialized) return;
-		document.removeEventListener("pagefindready", initialize);
-		window.removeEventListener("pagefindready", initialize);
 		initialized = true;
 		clearTimeout(debounceTimer);
 		void search();
@@ -116,22 +113,15 @@ onMount(() => {
 		initialize();
 	} else {
 		// 生产环境等待 Pagefind 加载
+		document.addEventListener("pagefindready", initialize, { once: true });
 		window.__loadPagefind?.();
-		if (window.pagefind) {
-			initialize();
-		} else {
-			document.addEventListener("pagefindready", initialize, {
-				once: true,
-			});
-			window.addEventListener("pagefindready", initialize, { once: true });
-		}
+		if (window.pagefind) initialize();
 	}
 	return () => {
 		++requestId;
 		clearTimeout(debounceTimer);
 		window.removeEventListener("popstate", handlePopState);
 		document.removeEventListener("pagefindready", initialize);
-		window.removeEventListener("pagefindready", initialize);
 	};
 });
 

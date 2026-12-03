@@ -9,6 +9,7 @@ import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import "@/styles/banner-post.css";
 import {
+	getPostNeighbors,
 	getPublicPostDescription,
 	getRelatedPosts,
 	getSeriesPosts,
@@ -46,7 +47,9 @@ import {
 import { url } from "@/utils/url-utils";
 
 export async function getStaticPaths() {
-	const blogEntries = await getSortedPosts();
+	const posts = await getSortedPosts();
+	const neighbors = getPostNeighbors(posts);
+	const blogEntries = [...posts];
 	if (import.meta.env.MODE === "code-group-test") {
 		const fixture = await getEntry("posts", "code-examples");
 		if (fixture?.data.draft) blogEntries.push(fixture);
@@ -56,12 +59,12 @@ export async function getStaticPaths() {
 		const slug = removeFileExtension(entry.id);
 		return {
 			params: { slug },
-			props: { entry },
+			props: { entry, neighbors: neighbors.get(entry.id) },
 		};
 	});
 }
 
-const { entry } = Astro.props;
+const { entry, neighbors } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 const { encrypted } = entry.data;
 const publicStatsPath =
@@ -552,7 +555,7 @@ const seriesData = await getSeriesPosts(entry);
         class="flex flex-col md:flex-row justify-between mb-4 gap-4 overflow-hidden w-full"
       >
     <a
-      href={entry.data.nextSlug ? getPostUrlBySlug(entry.data.nextSlug) : url("/")}
+      href={neighbors?.nextSlug ? getPostUrlBySlug(neighbors.nextSlug) : url("/")}
       class="w-full font-bold overflow-hidden active:scale-95"
     >
       <div class="btn-card rounded-2xl w-full h-15 max-w-full px-4 flex items-center justify-start! gap-4">
@@ -561,18 +564,18 @@ const seriesData = await getSeriesPosts(entry);
           class="text-[2rem] text-(--primary)"
         />
         <div class="overflow-hidden transition text-ellipsis whitespace-nowrap max-w-[calc(100%-3rem)] text-black/75 dark:text-white/75">
-          {entry.data.nextTitle || i18n(I18nKey.home)}
+          {neighbors?.nextTitle || i18n(I18nKey.home)}
         </div>
       </div>
     </a>
 
     <a
-      href={entry.data.prevSlug ? getPostUrlBySlug(entry.data.prevSlug) : url("/")}
+      href={neighbors?.prevSlug ? getPostUrlBySlug(neighbors.prevSlug) : url("/")}
       class="w-full font-bold overflow-hidden active:scale-95"
     >
       <div class="btn-card rounded-2xl w-full h-15 max-w-full px-4 flex items-center justify-end! gap-4">
         <div class="overflow-hidden transition text-ellipsis whitespace-nowrap max-w-[calc(100%-3rem)] text-black/75 dark:text-white/75">
-          {entry.data.prevTitle || i18n(I18nKey.home)}
+          {neighbors?.prevTitle || i18n(I18nKey.home)}
         </div>
         <Icon
           name="material-symbols:chevron-right-rounded"

@@ -206,18 +206,14 @@ onMount(() => {
 		console.log("Pagefind mock enabled in development mode.");
 		initializePagefind();
 	} else {
-		if (window.pagefind) {
-			// If script already loaded
-			initializePagefind();
-		} else {
-			// Listen for the event
-			document.addEventListener("pagefindready", initializePagefind, {
-				once: true,
-			});
-			document.addEventListener("pagefindloaderror", initializePagefind, {
-				once: true,
-			});
-		}
+		// A fallback may already exist while a later attempt can still succeed.
+		document.addEventListener("pagefindready", initializePagefind, {
+			once: true,
+		});
+		document.addEventListener("pagefindloaderror", initializePagefind, {
+			once: true,
+		});
+		if (window.pagefind) initializePagefind();
 	}
 
 	const panel = document.getElementById("search-panel");

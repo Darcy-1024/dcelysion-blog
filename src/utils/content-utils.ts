@@ -22,19 +22,45 @@ async function getRawSortedPosts() {
 	return sorted;
 }
 
-export async function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
-	const sorted = await getRawSortedPosts();
+export function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
+	if (!import.meta.env.PROD) return getRawSortedPosts();
+	sortedPosts ??= getRawSortedPosts();
+	return sortedPosts;
+}
 
-	for (let i = 1; i < sorted.length; i++) {
-		sorted[i].data.nextSlug = sorted[i - 1].id;
-		sorted[i].data.nextTitle = sorted[i - 1].data.title;
-	}
-	for (let i = 0; i < sorted.length - 1; i++) {
-		sorted[i].data.prevSlug = sorted[i + 1].id;
-		sorted[i].data.prevTitle = sorted[i + 1].data.title;
-	}
+type PostNeighbors = {
+	nextSlug?: string;
+	nextTitle?: string;
+	prevSlug?: string;
+	prevTitle?: string;
+};
 
-	return sorted;
+let sortedPosts: ReturnType<typeof getRawSortedPosts> | undefined;
+let postsList: Promise<PostForList[]> | undefined;
+let postNeighbors: Map<string, PostNeighbors> | undefined;
+let seriesGroups: Promise<Map<string, PostForList[]>> | undefined;
+
+export function getPostNeighbors(
+	posts: CollectionEntry<"posts">[],
+): Map<string, PostNeighbors> {
+	if (import.meta.env.PROD && postNeighbors) return postNeighbors;
+	const neighbors = new Map(
+		posts.map((post, index) => {
+			const next = posts[index - 1];
+			const prev = posts[index + 1];
+			return [
+				post.id,
+				{
+					nextSlug: next?.id,
+					nextTitle: next?.data.title,
+					prevSlug: prev?.id,
+					prevTitle: prev?.data.title,
+				},
+			];
+		}),
+	);
+	if (import.meta.env.PROD) postNeighbors = neighbors;
+	return neighbors;
 }
 export type PostForList = {
 	id: string;
@@ -56,8 +82,11 @@ function toPostForList({ id, data }: CollectionEntry<"posts">): PostForList {
 	};
 }
 
-export async function getSortedPostsList(): Promise<PostForList[]> {
-	return (await getRawSortedPosts()).map(toPostForList);
+export function getSortedPostsList(): Promise<PostForList[]> {
+	const collect = async () => (await getSortedPosts()).map(toPostForList);
+	if (!import.meta.env.PROD) return collect();
+	postsList ??= collect();
+	return postsList;
 }
 
 /**
@@ -111,6 +140,25 @@ function sortBySeriesOrder(a: PostForList, b: PostForList): number {
 	);
 }
 
+async function collectSeriesGroups() {
+	const groups = new Map<string, PostForList[]>();
+	for (const post of await getSortedPostsList()) {
+		const name = post.data.series.trim();
+		if (!name) continue;
+		const group = groups.get(name);
+		if (group) group.push(post);
+		else groups.set(name, [post]);
+	}
+	for (const posts of groups.values()) posts.sort(sortBySeriesOrder);
+	return groups;
+}
+
+function getSeriesGroups() {
+	if (!import.meta.env.PROD) return collectSeriesGroups();
+	seriesGroups ??= collectSeriesGroups();
+	return seriesGroups;
+}
+
 /**
  * 获取当前文章所属系列的全部文章（按系列序号排序）
  * 文章未设置 series 时返回 null（文章页不渲染系列导航盒）
@@ -128,9 +176,7 @@ export async function getSeriesPosts(
 	const seriesName = currentPost.data.series.trim();
 	if (!seriesName) return null;
 
-	const allPosts = await getSortedPostsList();
-	const posts = allPosts.filter((p) => p.data.series.trim() === seriesName);
-	posts.sort(sortBySeriesOrder);
+	const posts = (await getSeriesGroups()).get(seriesName) ?? [];
 
 	const currentIndex = posts.findIndex((p) => p.id === currentPost.id);
 	const prevPost = currentIndex > 0 ? posts[currentIndex - 1] : null;
@@ -163,19 +209,8 @@ export type Series = {
  * 供 /series/ 总览页与 /series/[slug]/ 专题详情页使用
  */
 export async function getSeriesList(): Promise<Series[]> {
-	const allPosts = await getSortedPostsList();
-
-	const groupMap = new Map<string, PostForList[]>();
-	for (const post of allPosts) {
-		const name = post.data.series.trim();
-		if (!name) continue;
-		if (!groupMap.has(name)) groupMap.set(name, []);
-		groupMap.get(name)?.push(post);
-	}
-
 	const seriesList: Series[] = [];
-	for (const [name, posts] of groupMap) {
-		posts.sort(sortBySeriesOrder);
+	for (const [name, posts] of await getSeriesGroups()) {
 		const latestTime = posts.reduce((max, p) => {
 			const t = (p.data.updated ?? p.data.published).getTime();
 			return t > max ? t : max;

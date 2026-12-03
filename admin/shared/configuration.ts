@@ -130,9 +130,21 @@ export function parseConfiguration(
 ): Configuration {
 	const raw = JSON.parse(source);
 	object(raw);
-	const schema = { music: musicManifestSchema, gallery: galleryManifestSchema, settings: settingsManifestSchema }[kind];
+	const schema = {
+		music: musicManifestSchema,
+		gallery: galleryManifestSchema,
+		settings: settingsManifestSchema,
+	}[kind];
 	const parsed = schema.safeParse(raw);
-	if (!parsed.success) fail(parsed.error.issues[0].message);
+	if (!parsed.success) {
+		const issue = parsed.error.issues[0];
+		const path = issue.path
+			.map((key, i) =>
+				typeof key === "number" ? `[${key}]` : `${i ? "." : ""}${String(key)}`,
+			)
+			.join("");
+		fail(path ? `${path}: ${issue.message}` : issue.message);
+	}
 	const data = raw as Configuration;
 	const base = baseline ? JSON.parse(baseline) : undefined;
 	if (base) object(base);

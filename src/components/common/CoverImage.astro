@@ -65,8 +65,7 @@ const lqipProps = isLocal
 		? getLqipProps(src, basePath, true)
 		: getLqipProps(src);
 
-// 列表卡片和文章详情共享同一组封面产物
-const widths = [828];
+const widths = preview ? [420, 828] : [828];
 const sizes = preview
 	? "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 320px"
 	: "(max-width: 768px) 100vw, 828px";
