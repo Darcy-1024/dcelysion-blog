@@ -360,7 +360,12 @@ let hasVisibleOverlaySlider = $derived(
 );
 
 function resetHue() {
+	if (autoWallpaperHue) {
+		autoWallpaperHue = false;
+		setAutoWallpaperHueEnabled(false);
+	}
 	hue = getDefaultHue();
+	setHue(hue);
 	requestAnimationFrame(refreshAllRangeProgress);
 }
 
@@ -602,6 +607,15 @@ onMount(() => {
 	cardBorderEnabled = getStoredCardBorderEnabled();
 	cardFollowThemeEnabled = getStoredCardFollowThemeEnabled();
 	autoWallpaperHue = getAutoWallpaperHueEnabled();
+	if (autoWallpaperHue) {
+		const currentHue = Number.parseInt(
+			document.documentElement.style.getPropertyValue("--hue").trim(),
+			10,
+		);
+		if (Number.isFinite(currentHue)) {
+			hue = currentHue;
+		}
+	}
 
 	// 从localStorage读取全屏透明设置状态
 	overlayOpacity = getStoredOverlayOpacity();
@@ -701,12 +715,6 @@ function handleManualHueInput() {
 	}
 	setHue(hue);
 }
-
-$effect(() => {
-	if (!autoWallpaperHue && (hue || hue === 0)) {
-		setHue(hue);
-	}
-});
 
 $effect(() => {
 	if (wallpaperMode === WALLPAPER_OVERLAY) {

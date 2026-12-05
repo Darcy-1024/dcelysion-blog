@@ -402,10 +402,21 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
         isDark ? darkTheme : lightTheme
       );
 
-      // Only honor a saved hue while theme color customization is enabled
-      const hue = isThemeColorSwitchable
-        ? localStorage.getItem("hue") || configHue
-        : configHue;
+      // Only honor a saved hue while theme color customization is enabled.
+      // When wallpaper auto-accent is enabled and --hue was already computed on
+      // the current session (e.g. Swup navigation re-running this head script),
+      // keep it instead of flashing back to configHue.
+      const isAutoWallpaperHue =
+        localStorage.getItem("autoWallpaperHue") === "true";
+      const existingHue = document.documentElement.style
+        .getPropertyValue("--hue")
+        .trim();
+      const hue =
+        isAutoWallpaperHue && existingHue
+          ? existingHue
+          : isThemeColorSwitchable
+            ? localStorage.getItem("hue") || configHue
+            : configHue;
       document.documentElement.style.setProperty("--hue", hue);
       // 首帧先匹配深浅背景，BrowserChrome 随后同步实际计算后的主题底色。
       const browserThemeMeta = document.querySelector('meta[name="theme-color"]');
