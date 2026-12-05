@@ -1,3 +1,4 @@
+import { onPageLoad } from "@/utils/page-lifecycle";
 import { getHue } from "@/utils/setting-utils";
 
 const AUTO_HUE_STORAGE_KEY = "autoWallpaperHue";
@@ -222,27 +223,42 @@ export function initWallpaperAutoAccent(): void {
 	if (win.__wallpaperAutoAccentInit) return;
 	win.__wallpaperAutoAccentInit = true;
 
+	const boundImages = new WeakSet<HTMLImageElement>();
+
 	const syncIfEnabled = () => {
 		if (!getAutoWallpaperHueEnabled()) return;
-		const applied = applyAutoWallpaperHue();
-		if (applied === null) {
-			const active = getActiveWallpaperContainer();
-			const img = active?.querySelector<HTMLImageElement>("img");
-			if (img && !img.complete) {
-				img.addEventListener(
-					"load",
-					() => {
-						if (getAutoWallpaperHueEnabled()) applyAutoWallpaperHue();
-					},
-					{ once: true },
-				);
-			}
+		applyAutoWallpaperHue();
+		const active = getActiveWallpaperContainer();
+		const img = active?.querySelector<HTMLImageElement>("img");
+		if (
+			img &&
+			!(img.complete && img.naturalWidth > 0) &&
+			!boundImages.has(img)
+		) {
+			boundImages.add(img);
+			img.addEventListener(
+				"load",
+				() => {
+					if (getAutoWallpaperHueEnabled()) applyAutoWallpaperHue();
+				},
+				{ once: true },
+			);
 		}
 	};
 
 	window.addEventListener("wallpaper:slide-change", syncIfEnabled);
 	window.addEventListener("wallpaperModeChange", syncIfEnabled);
 	document.addEventListener("media:images-added", syncIfEnabled);
+	onPageLoad("wallpaper-auto-accent", syncIfEnabled);
+
+	if (window.matchMedia) {
+		const lgQuery = window.matchMedia("(min-width: 1024px)");
+		if (lgQuery.addEventListener) {
+			lgQuery.addEventListener("change", syncIfEnabled);
+		} else if (lgQuery.addListener) {
+			lgQuery.addListener(syncIfEnabled);
+		}
+	}
 
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", syncIfEnabled, {

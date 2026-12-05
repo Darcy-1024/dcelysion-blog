@@ -132,12 +132,14 @@ export function registerDynamicInlineComments(): void {
 
 		private static observeTheme() {
 			if (document.documentElement.dataset.dynamicThemeObserver) return;
-			new MutationObserver(() => {
+			const notify = () => {
 				window.dispatchEvent(new Event("dynamic-theme-change"));
-			}).observe(document.documentElement, {
+			};
+			new MutationObserver(notify).observe(document.documentElement, {
 				attributes: true,
 				attributeFilter: ["class"],
 			});
+			window.addEventListener("wallpaper-hue-change", notify);
 			document.documentElement.dataset.dynamicThemeObserver = "true";
 		}
 
