@@ -580,4 +580,29 @@ export const zh_TW: Translation = {
 	[Key.shareSystemFailed]: "系统分享失败，可复制链接或保存海报。",
 	[Key.sharePosterFailed]: "海报生成失败，请重试；仍可复制链接。",
 	[Key.dynamicLinkMissing]: "这条动态不存在或已不再公开。",
+
+	// 朋友圈
+	[Key.circle]: "朋友圈",
+	[Key.circleDescription]:
+		"匯聚友鏈部落客的近期更新，點開卡片即可前往閱讀全文。",
+	[Key.circleSearch]: "搜尋文章標題、摘要或好友...",
+	[Key.circleAllFriends]: "全部好友",
+	[Key.circleViewFriends]: "全部友鏈",
+	[Key.circleSortPublished]: "最新發布",
+	[Key.circleSortUpdated]: "最近更新",
+	[Key.circleRefresh]: "重新整理",
+	[Key.circleShuffle]: "換一條",
+	[Key.circleSpotlightLabel]: "隨機推薦",
+	[Key.circleReadArticle]: "閱讀原文",
+	[Key.circleUpdatedAt]: "更新於",
+	[Key.circleActiveFriends]: "位活躍好友",
+	[Key.circleLastSynced]: "上次同步",
+	[Key.circleEmpty]: "暫時還沒有友鏈動態",
+	[Key.circleEmptyHint]:
+		"在友鏈設定中補充 RSS/Atom 訂閱位址並執行同步後，這裡會展示朋友們的最新文章。",
+	[Key.circleNoResults]: "沒有找到符合的友鏈文章",
+	[Key.circleLoadMore]: "載入更多",
+	[Key.circleNoMore]: "已經到底啦",
+	[Key.circleLoading]: "正在同步最新友鏈動態...",
+	[Key.circleLoadFailed]: "即時同步失敗，目前顯示本機快取快照。",
 };

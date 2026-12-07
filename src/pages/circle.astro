@@ -1,0 +1,65 @@
+---
+import CircleFeed from "@/components/pages/circle/CircleFeed.svelte";
+import { circleConfig, siteConfig } from "@/config";
+import { isRouteEnabled } from "@/config/pageRegistry";
+import initialCircleSnapshot from "@/data/external/circle.json";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import "@/styles/pages/common.css";
+import "@/styles/pages/circle.css";
+import type { CircleSnapshot } from "@/types/circleConfig";
+import { url } from "@/utils/url-utils";
+
+if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
+	return Astro.redirect("/404/");
+}
+
+const title = circleConfig.title || i18n(I18nKey.circle);
+const description = circleConfig.description || i18n(I18nKey.circleDescription);
+const itemsPerPage = Math.max(1, circleConfig.itemsPerPage ?? 20);
+const showSummary = circleConfig.showSummary !== false;
+const allFriendsUrl = url(circleConfig.allFriendsUrl || "/friends/");
+const timeoutMs = circleConfig.timeoutMs ?? 8000;
+const timezone = siteConfig.timezone || "UTC";
+const initialSnapshot = initialCircleSnapshot as CircleSnapshot;
+
+const texts = {
+	title,
+	description,
+	searchPlaceholder: i18n(I18nKey.circleSearch),
+	allFriends: i18n(I18nKey.circleAllFriends),
+	viewFriends: i18n(I18nKey.circleViewFriends),
+	sortPublished: i18n(I18nKey.circleSortPublished),
+	sortUpdated: i18n(I18nKey.circleSortUpdated),
+	refresh: i18n(I18nKey.circleRefresh),
+	shuffle: i18n(I18nKey.circleShuffle),
+	spotlightLabel: i18n(I18nKey.circleSpotlightLabel),
+	readArticle: i18n(I18nKey.circleReadArticle),
+	updatedAt: i18n(I18nKey.circleUpdatedAt),
+	activeFriends: i18n(I18nKey.circleActiveFriends),
+	lastSynced: i18n(I18nKey.circleLastSynced),
+	empty: i18n(I18nKey.circleEmpty),
+	emptyHint: i18n(I18nKey.circleEmptyHint),
+	noResults: i18n(I18nKey.circleNoResults),
+	loadMore: i18n(I18nKey.circleLoadMore),
+	noMore: i18n(I18nKey.circleNoMore),
+	loading: i18n(I18nKey.circleLoading),
+	loadFailed: i18n(I18nKey.circleLoadFailed),
+	resetLabel: i18n(I18nKey.all),
+};
+---
+
+<MainGridLayout title={title} description={description}>
+	<CircleFeed
+		client:load
+		{initialSnapshot}
+		sources={circleConfig.sources}
+		{itemsPerPage}
+		{showSummary}
+		{allFriendsUrl}
+		{timeoutMs}
+		{timezone}
+		{texts}
+	/>
+</MainGridLayout>

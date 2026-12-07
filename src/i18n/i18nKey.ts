@@ -569,6 +569,29 @@ enum I18nKey {
 	shareSystemFailed = "shareSystemFailed",
 	sharePosterFailed = "sharePosterFailed",
 	dynamicLinkMissing = "dynamicLinkMissing",
+
+	// 朋友圈
+	circle = "circle",
+	circleDescription = "circleDescription",
+	circleSearch = "circleSearch",
+	circleAllFriends = "circleAllFriends",
+	circleViewFriends = "circleViewFriends",
+	circleSortPublished = "circleSortPublished",
+	circleSortUpdated = "circleSortUpdated",
+	circleRefresh = "circleRefresh",
+	circleShuffle = "circleShuffle",
+	circleSpotlightLabel = "circleSpotlightLabel",
+	circleReadArticle = "circleReadArticle",
+	circleUpdatedAt = "circleUpdatedAt",
+	circleActiveFriends = "circleActiveFriends",
+	circleLastSynced = "circleLastSynced",
+	circleEmpty = "circleEmpty",
+	circleEmptyHint = "circleEmptyHint",
+	circleNoResults = "circleNoResults",
+	circleLoadMore = "circleLoadMore",
+	circleNoMore = "circleNoMore",
+	circleLoading = "circleLoading",
+	circleLoadFailed = "circleLoadFailed",
 }
 
 export default I18nKey;

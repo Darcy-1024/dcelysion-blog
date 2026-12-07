@@ -18,6 +18,7 @@ export const prerender = true;
 const pageLabels: Record<PageKey, I18nKey> = {
 	series: I18nKey.series,
 	friends: I18nKey.friends,
+	circle: I18nKey.circle,
 	guestbook: I18nKey.guestbook,
 	dynamic: I18nKey.dynamic,
 	projects: I18nKey.projects,

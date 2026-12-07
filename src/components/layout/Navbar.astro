@@ -144,18 +144,14 @@ const logoVariants = await Promise.all(
     }
 
     .navbar-brand :global(.navbar-wordmark) {
-        width: clamp(8.5rem, 38vw, 12rem);
-        height: 3.5rem;
+        width: clamp(8rem, 34vw, 11rem);
+        height: 3rem;
         object-fit: contain;
+        filter: drop-shadow(0 1px 1.5px rgba(255, 255, 255, 0.35));
     }
 
     :global(html.dark) .navbar-brand :global(.navbar-wordmark) {
-        filter:
-            drop-shadow(0.3px 0 0 rgba(48, 40, 56, 0.12))
-            drop-shadow(-0.3px 0 0 rgba(48, 40, 56, 0.12))
-            drop-shadow(0 0.3px 0 rgba(48, 40, 56, 0.12))
-            drop-shadow(0 -0.3px 0 rgba(48, 40, 56, 0.12))
-            drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
     }
 
     .navbar-brand-wordmark {

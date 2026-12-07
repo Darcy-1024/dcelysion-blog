@@ -47,17 +47,21 @@ const defaults: SiteConfig = {
 	// 如果启用了OpenGraph图片功能，数组中需要包含png格式的favicon图标
 	favicon: [
 		{
-			src: "/favicon/dc-mark-v2-32.png",
+			src: "/favicon/dc-favicon-badge-32.png",
 			sizes: "32x32",
 		},
 		{
 			// 图标文件路径
-			src: "/favicon/dc-mark-v2-64.png",
+			src: "/favicon/dc-favicon-badge-64.png",
 			sizes: "64x64",
 			// 可选，指定主题 'light' | 'dark'
 			// theme: "light",
 			// 可选，图标大小
 			// sizes: "32x32",
+		},
+		{
+			src: "/favicon/apple-touch-icon.png",
+			sizes: "180x180",
 		},
 	],
 
@@ -75,8 +79,8 @@ const defaults: SiteConfig = {
 		// wordmark: true 用完整字标替代图标和标题，保留图片原色
 		logo: {
 			type: "image",
-			value: "/assets/brand/dcelysion-portal-v3.png",
-			valueDark: "/assets/brand/dcelysion-portal-v3-dark.png",
+			value: "/assets/brand/dcelysion-wordmark-light-nav-400.webp",
+			valueDark: "/assets/brand/dcelysion-wordmark-dark-nav-400.webp",
 			alt: "DcElysion",
 			wordmark: true,
 		},

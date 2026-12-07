@@ -26,6 +26,9 @@ export type {
 	BooknavGroup,
 	BooknavItem,
 	BooknavPageConfig,
+	CircleArticle,
+	CircleConfig,
+	CircleSnapshot,
 	CommentConfig,
 	CoverImageConfig,
 	DisplaySettingsConfig,
@@ -61,6 +64,7 @@ export { announcementConfig } from "./announcementConfig"; // 公告配置
 export { backgroundWallpaper } from "./backgroundWallpaper"; // 背景壁纸配置
 export { booknavConfig, booknavPageConfig } from "./booknavConfig"; // 书签导航配置
 // 功能配置
+export { circleConfig } from "./circleConfig";
 export { commentConfig } from "./commentConfig"; // 评论系统配置
 export { coverImageConfig } from "./coverImageConfig"; // 封面图配置
 export { displaySettingsConfig } from "./displaySettingsConfig"; // 显示设置面板开关配置

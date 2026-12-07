@@ -10,6 +10,11 @@ export type {
 	BooknavItem,
 	BooknavPageConfig,
 } from "./booknavConfig";
+export type {
+	CircleArticle,
+	CircleConfig,
+	CircleSnapshot,
+} from "./circleConfig";
 export type { CommentConfig } from "./commentConfig";
 export type { CoverImageConfig } from "./coverImageConfig";
 export type { DisplaySettingsConfig } from "./displaySettingsConfig";

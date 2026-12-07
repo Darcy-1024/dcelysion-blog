@@ -1,0 +1,647 @@
+/* 朋友圈页专属样式：沿用动态页（dynamic.css）的卡片、筛选栏与时间线流视觉语言 */
+
+.circle-header-right {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.625rem;
+	align-self: center;
+}
+
+.circle-action-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	min-height: 2.125rem;
+	padding: 0 0.75rem;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 115%, transparent);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--btn-regular-bg) 72%, transparent);
+	color: var(--content-meta);
+	font-size: 0.8rem;
+	font-weight: 500;
+	line-height: 1;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		color 150ms ease;
+}
+
+.circle-action-btn:hover:not(:disabled) {
+	border-color: color-mix(in srgb, var(--primary) 35%, var(--line-divider));
+	background: color-mix(in srgb, var(--primary) 10%, var(--card-bg));
+	color: var(--primary);
+}
+
+.circle-action-btn:disabled {
+	opacity: 0.65;
+	cursor: progress;
+}
+
+.circle-action-btn svg {
+	width: 0.95rem;
+	height: 0.95rem;
+	flex: 0 0 auto;
+}
+
+.circle-spin {
+	animation: circle-rotate 0.9s linear infinite;
+}
+
+@keyframes circle-rotate {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* 筛选栏：与动态页 .page-filter 保持一致 */
+.circle-filter {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.circle-search {
+	position: relative;
+	display: block;
+	min-width: 12rem;
+	flex: 1 1 14rem;
+}
+
+.circle-search svg {
+	position: absolute;
+	top: 50%;
+	left: 0.875rem;
+	width: 1.15rem;
+	height: 1.15rem;
+	color: var(--content-meta);
+	pointer-events: none;
+	transform: translateY(-50%);
+	transition: color 150ms ease;
+}
+
+.circle-search:focus-within svg {
+	color: var(--primary);
+}
+
+.circle-search input {
+	width: 100%;
+	min-height: 2.625rem;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 115%, transparent);
+	border-radius: calc(var(--radius-large) - 0.125rem);
+	outline: none;
+	background: color-mix(in srgb, var(--btn-regular-bg) 72%, transparent);
+	color: rgb(0 0 0 / 90%);
+	padding: 0.55rem 1rem 0.55rem 2.6rem;
+	font-size: 0.9rem;
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		box-shadow 150ms ease;
+}
+
+.circle-search input::placeholder {
+	color: var(--content-meta);
+	opacity: 0.85;
+}
+
+.circle-search input:hover {
+	border-color: color-mix(in srgb, var(--primary) 30%, var(--line-divider));
+	background: var(--btn-regular-bg);
+}
+
+.circle-search input:focus {
+	border-color: var(--primary);
+	background: var(--card-bg);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.circle-select {
+	position: relative;
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	color: var(--content-meta);
+}
+
+.circle-select svg:first-child {
+	position: absolute;
+	left: 0.75rem;
+	width: 1.05rem;
+	height: 1.05rem;
+	pointer-events: none;
+	transition: color 150ms ease;
+}
+
+.circle-select svg:last-child {
+	position: absolute;
+	right: 0.55rem;
+	width: 1.15rem;
+	height: 1.15rem;
+	pointer-events: none;
+	transition: color 150ms ease;
+}
+
+.circle-select:focus-within svg {
+	color: var(--primary);
+}
+
+.circle-select select {
+	min-width: 9.25rem;
+	max-width: 13.5rem;
+	min-height: 2.625rem;
+	-webkit-appearance: none;
+	appearance: none;
+	background-image: none;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 115%, transparent);
+	border-radius: calc(var(--radius-large) - 0.125rem);
+	outline: none;
+	background: color-mix(in srgb, var(--btn-regular-bg) 72%, transparent);
+	color: rgb(0 0 0 / 90%);
+	color-scheme: light;
+	padding: 0.55rem 2.2rem 0.55rem 2.3rem;
+	font-size: 0.9rem;
+	cursor: pointer;
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		box-shadow 150ms ease;
+}
+
+.circle-select select option {
+	background: var(--card-bg);
+	color: rgb(0 0 0 / 90%);
+}
+
+.circle-select select:hover {
+	border-color: color-mix(in srgb, var(--primary) 30%, var(--line-divider));
+	background: var(--btn-regular-bg);
+}
+
+.circle-select select:focus {
+	border-color: var(--primary);
+	background: var(--card-bg);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.circle-sort-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.25rem;
+	min-height: 2.625rem;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 115%, transparent);
+	border-radius: calc(var(--radius-large) - 0.125rem);
+	background: color-mix(in srgb, var(--btn-regular-bg) 72%, transparent);
+}
+
+.circle-sort-btn {
+	min-height: 2rem;
+	padding: 0 0.75rem;
+	border: 0;
+	border-radius: calc(var(--radius-large) - 0.35rem);
+	background: transparent;
+	color: var(--content-meta);
+	font-size: 0.84rem;
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 150ms ease,
+		color 150ms ease;
+}
+
+.circle-sort-btn:hover {
+	color: var(--primary);
+}
+
+.circle-sort-btn[data-active="true"] {
+	background: var(--primary);
+	color: white;
+}
+
+:root.dark .circle-sort-btn[data-active="true"] {
+	color: rgb(0 0 0 / 82%);
+}
+
+.circle-filter-reset {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	min-height: 2.625rem;
+	padding: 0 0.875rem;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 115%, transparent);
+	border-radius: calc(var(--radius-large) - 0.125rem);
+	background: color-mix(in srgb, var(--btn-regular-bg) 72%, transparent);
+	color: var(--content-meta);
+	font-size: 0.85rem;
+	font-weight: 500;
+	cursor: pointer;
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		color 150ms ease;
+}
+
+.circle-filter-reset:hover {
+	border-color: color-mix(in srgb, var(--primary) 35%, var(--line-divider));
+	background: color-mix(in srgb, var(--primary) 10%, var(--card-bg));
+	color: var(--primary);
+}
+
+.circle-filter-reset svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+/* 随机推荐横条 */
+.circle-spotlight {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
+	margin-bottom: 1rem;
+	padding: 0.875rem 1.25rem;
+}
+
+.circle-spotlight-main {
+	display: flex;
+	min-width: 0;
+	flex: 1 1 16rem;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+.circle-spotlight-badge {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.22rem 0.6rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--primary) 12%, transparent);
+	color: var(--primary);
+	font-size: 0.76rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.circle-spotlight-badge svg {
+	width: 0.875rem;
+	height: 0.875rem;
+}
+
+.circle-spotlight-link {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	align-items: baseline;
+	gap: 0.45rem;
+	color: rgb(0 0 0 / 88%);
+	font-size: 0.9rem;
+	text-decoration: none;
+	overflow: hidden;
+}
+
+.circle-spotlight-link:hover .circle-spotlight-title {
+	color: var(--primary);
+}
+
+.circle-spotlight-author {
+	flex: 0 0 auto;
+	color: var(--content-meta);
+	font-size: 0.82rem;
+	font-weight: 500;
+}
+
+.circle-spotlight-title {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	transition: color 150ms ease;
+}
+
+.circle-spotlight-side {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+.circle-sync-time {
+	color: var(--content-meta);
+	font-size: 0.76rem;
+	white-space: nowrap;
+}
+
+/* 状态提示横条 */
+.circle-status-banner {
+	margin-bottom: 1rem;
+	padding: 0.75rem 1.25rem;
+	color: var(--content-meta);
+	font-size: 0.85rem;
+}
+
+/* 单列时间线卡片流：与动态页 .page-feed / .page-entry 同节奏 */
+.circle-feed {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.circle-entry {
+	position: relative;
+	min-width: 0;
+	overflow: hidden;
+	padding: 1.25rem 1.5rem;
+	transition:
+		border-color 150ms ease,
+		transform 150ms ease;
+}
+
+.circle-entry:hover {
+	transform: translateY(-1px);
+}
+
+.circle-entry-header {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	gap: 0.75rem;
+}
+
+.circle-avatar {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 2.85rem;
+	height: 2.85rem;
+	flex: 0 0 2.85rem;
+	overflow: hidden;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--primary) 12%, var(--btn-regular-bg));
+	color: var(--primary);
+	font-size: 1rem;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.circle-avatar img {
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	object-fit: cover;
+}
+
+.circle-identity {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+}
+
+.circle-author {
+	width: fit-content;
+	max-width: 100%;
+	overflow: hidden;
+	color: rgb(0 0 0 / 90%);
+	font-size: 0.95rem;
+	font-weight: 700;
+	line-height: 1.35;
+	text-decoration: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	transition: color 150ms ease;
+}
+
+.circle-author:hover {
+	color: var(--primary);
+}
+
+.circle-meta {
+	display: flex;
+	min-width: 0;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.625rem;
+	margin-top: 0.1rem;
+}
+
+.circle-time,
+.circle-host {
+	color: var(--content-meta);
+	font-size: 0.78rem;
+	line-height: 1.45;
+}
+
+.circle-host {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.circle-read-link {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 0.2rem;
+	min-height: 1.875rem;
+	padding: 0.25rem 0.65rem 0.25rem 0.75rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--primary) 8%, transparent);
+	color: var(--content-meta);
+	font-size: 0.76rem;
+	font-weight: 500;
+	line-height: 1;
+	text-decoration: none;
+	white-space: nowrap;
+	transition:
+		background-color 150ms ease,
+		color 150ms ease;
+}
+
+.circle-read-link:hover {
+	background: color-mix(in srgb, var(--primary) 16%, transparent);
+	color: var(--primary);
+}
+
+.circle-read-link svg {
+	width: 0.95rem;
+	height: 0.95rem;
+}
+
+.circle-entry-body {
+	margin-top: 0.85rem;
+	padding-left: 3.6rem;
+}
+
+.circle-entry-title {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	color: rgb(0 0 0 / 92%);
+	font-size: 1.05rem;
+	font-weight: 700;
+	line-height: 1.5;
+	text-decoration: none;
+	transition: color 150ms ease;
+}
+
+.circle-entry-title:hover {
+	color: var(--primary);
+}
+
+.circle-entry-summary {
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	margin: 0.45rem 0 0;
+	color: var(--content-meta);
+	font-size: 0.89rem;
+	line-height: 1.65;
+}
+
+/* 加载更多与空态 */
+.circle-footer {
+	display: flex;
+	justify-content: center;
+	margin-top: 1.25rem;
+}
+
+.circle-load-more {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	min-height: 2.5rem;
+	padding: 0 1.4rem;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 115%, transparent);
+	border-radius: 999px;
+	background: var(--card-bg);
+	color: rgb(0 0 0 / 82%);
+	font-size: 0.875rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		color 150ms ease;
+}
+
+.circle-load-more:hover {
+	border-color: color-mix(in srgb, var(--primary) 45%, var(--line-divider));
+	background: color-mix(in srgb, var(--primary) 10%, var(--card-bg));
+	color: var(--primary);
+}
+
+.circle-end-text {
+	margin: 0;
+	color: var(--content-meta);
+	font-size: 0.82rem;
+}
+
+.circle-empty-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 2.75rem 1.5rem;
+	text-align: center;
+}
+
+.circle-empty-icon {
+	display: grid;
+	place-items: center;
+	width: 3rem;
+	height: 3rem;
+	margin-bottom: 0.25rem;
+	border-radius: var(--radius-large);
+	background: color-mix(in srgb, var(--primary) 12%, transparent);
+	color: var(--primary);
+}
+
+.circle-empty-icon svg {
+	width: 1.5rem;
+	height: 1.5rem;
+}
+
+.circle-empty-card strong {
+	color: rgb(0 0 0 / 88%);
+	font-size: 1rem;
+}
+
+.circle-empty-card p {
+	max-width: 28rem;
+	margin: 0;
+	color: var(--content-meta);
+	font-size: 0.875rem;
+	line-height: 1.65;
+}
+
+/* 暗黑模式适配 */
+:root.dark .circle-search input,
+:root.dark .circle-select select {
+	color: rgb(255 255 255 / 90%);
+}
+
+:root.dark .circle-select select {
+	color-scheme: dark;
+}
+
+:root.dark .circle-select select option {
+	color: rgb(255 255 255 / 90%);
+}
+
+:root.dark .circle-spotlight-link,
+:root.dark .circle-author,
+:root.dark .circle-entry-title,
+:root.dark .circle-load-more,
+:root.dark .circle-empty-card strong {
+	color: rgb(255 255 255 / 90%);
+}
+
+/* 移动端适配 */
+@media (max-width: 640px) {
+	.circle-header-right {
+		grid-column: 1 / -1;
+		justify-content: flex-start;
+	}
+
+	.circle-select,
+	.circle-select select,
+	.circle-sort-group {
+		width: 100%;
+		max-width: none;
+	}
+
+	.circle-sort-btn {
+		flex: 1;
+	}
+
+	.circle-entry {
+		padding: 1.125rem 1.15rem;
+	}
+
+	.circle-entry-body {
+		padding-left: 0;
+	}
+
+	.circle-spotlight-side {
+		width: 100%;
+		justify-content: space-between;
+	}
+}

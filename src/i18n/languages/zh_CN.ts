@@ -577,4 +577,28 @@ export const zh_CN: Translation = {
 	[Key.shareSystemFailed]: "系统分享失败，可复制链接或保存海报。",
 	[Key.sharePosterFailed]: "海报生成失败，请重试；仍可复制链接。",
 	[Key.dynamicLinkMissing]: "这条动态不存在或已不再公开。",
+
+	// 朋友圈
+	[Key.circle]: "朋友圈",
+	[Key.circleDescription]: "汇聚友链博主的近期更新，点开卡片即可前往阅读全文。",
+	[Key.circleSearch]: "搜索文章标题、摘要或博主...",
+	[Key.circleAllFriends]: "全部好友",
+	[Key.circleViewFriends]: "全部友链",
+	[Key.circleSortPublished]: "最新发布",
+	[Key.circleSortUpdated]: "最近更新",
+	[Key.circleRefresh]: "刷新",
+	[Key.circleShuffle]: "换一条",
+	[Key.circleSpotlightLabel]: "随机推荐",
+	[Key.circleReadArticle]: "阅读原文",
+	[Key.circleUpdatedAt]: "更新于",
+	[Key.circleActiveFriends]: "位活跃好友",
+	[Key.circleLastSynced]: "上次同步",
+	[Key.circleEmpty]: "暂时还没有友链动态",
+	[Key.circleEmptyHint]:
+		"在友链配置中补充 RSS/Atom 订阅地址并运行同步后，这里会展示朋友们的最新文章。",
+	[Key.circleNoResults]: "没有找到匹配的友链文章",
+	[Key.circleLoadMore]: "加载更多",
+	[Key.circleNoMore]: "已经到底啦",
+	[Key.circleLoading]: "正在同步最新友链动态...",
+	[Key.circleLoadFailed]: "实时同步失败，当前展示本地缓存快照。",
 };
