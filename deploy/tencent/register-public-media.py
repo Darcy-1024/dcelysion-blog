@@ -80,8 +80,11 @@ def main():
             matching['sources']['tencent'] = old_entry['sources']['tencent']
     snapshot = hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
     candidate['snapshot'] = 'public-' + snapshot
+    cache_control = 'public, max-age=180, stale-while-revalidate=120'
     saved_report = json.loads(report_path.read_text()) if report_path.exists() else {}
-    if saved_report.get('snapshot') == candidate['snapshot'] and saved_report.get('published') and old.get('snapshot') == candidate['snapshot']:
+    if (saved_report.get('snapshot') == candidate['snapshot'] and saved_report.get('published')
+            and saved_report.get('cacheControl') == cache_control
+            and old.get('snapshot') == candidate['snapshot']):
         print(json.dumps({'unchanged': True, 'snapshot': candidate['snapshot']}))
         return
     prior_gets = saved_report.get('getSampleChecks', [])
@@ -150,12 +153,12 @@ def main():
         endpoint, access, secret = credentials()
         with signed_request(endpoint, access, secret, 'PUT', 'dcelysion-admin-public',
                             'media-routing/distribution-v1.json', data=payload,
-                            mime='application/json', cache_control='no-store') as response:
+                            mime='application/json', cache_control=cache_control) as response:
             assert response.status == 200
         pathlib.Path(args.manifest_out).write_bytes(payload)
         atomic_json(report_path, {'version': 1, 'snapshot': candidate['snapshot'], 'entries': len(entries),
                                  'bytes': sum(e['size'] for e in entries), 'heads': validations,
-                                 'getSampleChecks': checked_gets,
+                                 'getSampleChecks': checked_gets, 'cacheControl': cache_control,
                                  'getSampleIds': list({e['id'] for e in samples}), 'published': True})
     except Exception:
         temporary.write_bytes(previous)

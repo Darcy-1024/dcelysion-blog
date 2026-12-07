@@ -48,8 +48,34 @@ export function routeHeaders() {
 	];
 }
 
+const immutableAssetPaths = [
+	// These splats also cover fingerprinted files under /_astro/fonts/.
+	"/_astro/*.js",
+	"/_astro/*.css",
+	"/_astro/*.webp",
+	"/_astro/*.avif",
+	"/_astro/*.png",
+	"/_astro/*.jpg",
+	"/_astro/*.woff2",
+	"/_astro/*.woff",
+	"/_astro/*.ttf",
+	"/pagefind/fragment/*.pf_fragment",
+	"/pagefind/index/*.pf_index",
+	"/pagefind/pagefind.*.pf_meta",
+];
+
+function publicHeaders() {
+	return [
+		...routeHeaders(),
+		...immutableAssetPaths.map((path) => ({
+			path,
+			headers: { "Cache-Control": "public, max-age=31536000, immutable" },
+		})),
+	];
+}
+
 export function cloudflareHeaders() {
-	return `${routeHeaders()
+	return `${publicHeaders()
 		.map(
 			({ path, headers }) =>
 				`${path}\n${Object.entries(headers)
@@ -62,7 +88,7 @@ export function cloudflareHeaders() {
 export function edgeoneConfig() {
 	return {
 		outputDirectory: "./assets",
-		headers: routeHeaders().map(({ path, headers }) => ({
+		headers: publicHeaders().map(({ path, headers }) => ({
 			source: path,
 			headers: Object.entries(headers).map(([key, value]) => ({ key, value })),
 		})),

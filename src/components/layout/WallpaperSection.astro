@@ -1,4 +1,7 @@
 ---
+import { getImage } from "astro:assets";
+import * as path from "node:path";
+import type { ImageMetadata } from "astro";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import ScrollDownIndicator from "@/components/controls/ScrollDownIndicator.astro";
 import BackgroundPlayer from "@/components/features/BackgroundPlayer.astro";
@@ -9,7 +12,16 @@ import type {
 	BannerPostMeta,
 	BannerVisibilityState,
 } from "@/utils/banner-visibility-utils";
+import {
+	getFallbackFormat,
+	getImageFormats,
+	getImageQuality,
+	shouldAddNoReferrer,
+} from "@/utils/image-utils";
 import type { BackgroundImages } from "@/utils/layout-utils";
+import { getLqipColors } from "@/utils/lqip-utils";
+import { mediaImageProps } from "@/utils/media-image-props";
+import { url } from "@/utils/url-utils";
 
 interface Props {
 	state: BannerVisibilityState;
@@ -18,11 +30,125 @@ interface Props {
 	bannerPostMeta?: BannerPostMeta;
 }
 
+type CompactWallpaperSlide = {
+	s: string;
+	ss?: string;
+	v?: [string, string][];
+	w?: number;
+	h?: number;
+	c?: string;
+	r?: 1;
+	nr?: 1;
+};
+
 const { state, backgroundImages, title, bannerPostMeta } = Astro.props;
-const wallpaperPosition = state.isFullscreenMode
-	? (backgroundWallpaper.fullscreen?.position ??
-		backgroundWallpaper.banner?.position)
-	: backgroundWallpaper.banner?.position;
+const wallpaperPosition =
+	(state.isFullscreenMode
+		? (backgroundWallpaper.fullscreen?.position ??
+			backgroundWallpaper.banner?.position)
+		: backgroundWallpaper.banner?.position) ?? "center";
+
+const localImageFiles = state.hasMultipleImages
+	? import.meta.glob<ImageMetadata>("../../**/*.{png,jpg,jpeg,webp,avif}", {
+			import: "default",
+		})
+	: {};
+const imageFormats = getImageFormats();
+const fallbackFormat = getFallbackFormat();
+const extraFormats = imageFormats.filter((format) => format !== fallbackFormat);
+const defaultQuality = getImageQuality();
+
+async function resolveSlide(
+	rawSrc: string,
+	width: number,
+	widths: number[],
+	quality?: number,
+): Promise<CompactWallpaperSlide> {
+	const isLocal = !(
+		rawSrc.startsWith("/") ||
+		rawSrc.startsWith("http") ||
+		rawSrc.startsWith("https") ||
+		rawSrc.startsWith("data:")
+	);
+	const isPublic = rawSrc.startsWith("/");
+	const colors = isLocal
+		? getLqipColors(rawSrc, "/")
+		: isPublic
+			? getLqipColors(rawSrc, "/", true)
+			: getLqipColors(rawSrc);
+	const c = colors ? colors.map((hex) => hex.slice(1)).join("") : undefined;
+
+	if (isLocal) {
+		const normalizedPath = path
+			.normalize(path.join("../../", "/", rawSrc))
+			.replace(/\\/g, "/");
+		const loader = localImageFiles[normalizedPath];
+		if (loader) {
+			const img = await loader();
+			const options = {
+				src: img,
+				width,
+				widths,
+				sizes: "100vw",
+				quality: quality ?? defaultQuality,
+				layout: "constrained" as const,
+				fit: "cover" as const,
+			};
+			const fallback = await getImage({ ...options, format: fallbackFormat });
+			const variants =
+				extraFormats.length > 0
+					? await Promise.all(
+							extraFormats.map(async (fmt) => {
+								const out = await getImage({ ...options, format: fmt });
+								const mime = `image/${fmt === "jpg" ? "jpeg" : fmt}`;
+								return [mime, out.srcSet.attribute || out.src] as [
+									string,
+									string,
+								];
+							}),
+						)
+					: undefined;
+			const ss = fallback.srcSet.attribute || undefined;
+			const routed = mediaImageProps(fallback.src, true, ss);
+			const w = Number(fallback.attributes.width) || undefined;
+			const h = Number(fallback.attributes.height) || undefined;
+			return {
+				s: fallback.src,
+				...(ss ? { ss } : {}),
+				...(variants && variants.length > 0 ? { v: variants } : {}),
+				...(w ? { w } : {}),
+				...(h ? { h } : {}),
+				...(c ? { c } : {}),
+				...(routed["data-media-src"] ? { r: 1 as const } : {}),
+			};
+		}
+	}
+
+	const fullSrc = isPublic ? url(rawSrc) : rawSrc;
+	const routed = mediaImageProps(fullSrc, true);
+	return {
+		s: fullSrc,
+		...(c ? { c } : {}),
+		...(routed["data-media-src"] ? { r: 1 as const } : {}),
+		...(shouldAddNoReferrer(fullSrc) ? { nr: 1 as const } : {}),
+	};
+}
+
+const slidesJson = state.hasMultipleImages
+	? JSON.stringify({
+			pos: wallpaperPosition,
+			m: await Promise.all(
+				backgroundImages.mobile.map((src) =>
+					resolveSlide(src, 828, [640, 828], state.mobileQuality),
+				),
+			),
+			d: await Promise.all(
+				backgroundImages.desktop.map((src) =>
+					resolveSlide(src, 1920, [1280, 1920], state.configQuality),
+				),
+			),
+		}).replace(/</g, "\\u003c")
+	: "";
 ---
 
 <!-- Wallpaper - 如果允许切换则始终渲染，否则只渲染当前模式 -->
@@ -37,43 +163,8 @@ const wallpaperPosition = state.isFullscreenMode
          data-carousel-switchable={state.bannerCarouselSwitchable}
          data-carousel-interval={state.bannerCarouselInterval}
          data-carousel-effect={state.bannerCarouselEffect}>
-        {/* 图片放在 <template> 里，浏览器不会发起请求；由轮播脚本挑中随机那张后克隆进 DOM */}
-        {backgroundImages.mobile.map((src, index) => (
-            <div class:list={["slide-item block lg:hidden", index === 0 && "active"]} data-index={index}>
-                <template>
-                    <ImageWrapper
-                        alt="Mobile background image of the blog"
-                        class="object-cover h-full w-full"
-                        src={src}
-                        deferRouting={true}
-                        position={wallpaperPosition}
-                        width={828}
-                        widths={[640, 828]}
-                        sizes="100vw"
-                        loading="eager"
-                        quality={state.mobileQuality}
-                    />
-                </template>
-            </div>
-        ))}
-        {backgroundImages.desktop.map((src, index) => (
-            <div class:list={["slide-item hidden lg:block", index === 0 && "active"]} data-index={index}>
-                <template>
-                    <ImageWrapper
-                        alt="Desktop background image of the blog"
-                        class="object-cover h-full"
-                        src={src}
-                        deferRouting={true}
-                        position={wallpaperPosition}
-                        width={1920}
-                        widths={[1280, 1920]}
-                        sizes="100vw"
-                        loading="eager"
-                        quality={state.configQuality}
-                    />
-                </template>
-            </div>
-        ))}
+        {/* 紧凑候选清单：避免在每个 HTML 页面重复内联 70+ 组 <template><ImageWrapper/></template>（约 200KB），仅按需实例化当前选中的壁纸 */}
+        <script is:inline type="application/json" id="banner-slides-data" set:html={slidesJson} />
         <noscript>
             {backgroundImages.mobile.length > 0 && (
                 <div class="slide-item active block lg:hidden">
@@ -120,7 +211,7 @@ const wallpaperPosition = state.isFullscreenMode
             <div class="banner-image-slot absolute inset-0 block lg:hidden">
                 <template>
                     <ImageWrapper
-                        deferRouting={true}
+                        deferRouting={false}
                         alt="Mobile background image of the blog"
                         class="object-cover h-full w-full"
                         src={backgroundImages.mobile[0]}
@@ -138,7 +229,7 @@ const wallpaperPosition = state.isFullscreenMode
             <div class="banner-image-slot absolute inset-0 hidden lg:block">
                 <template>
                     <ImageWrapper
-                        deferRouting={true}
+                        deferRouting={false}
                         alt="Desktop background image of the blog"
                         class="object-cover h-full"
                         src={backgroundImages.desktop[0]}
@@ -240,29 +331,110 @@ const wallpaperPosition = state.isFullscreenMode
                 }
             }
 
-            // 把 <template> 里的图片实例化进 DOM —— 插入的那一刻才开始下载
-            function materialize(slideEl, high) {
-                if (!slideEl) return false;
-                var tpl = slideEl.querySelector('template');
-                if (!tpl) return false;
-                var frag = tpl.content.cloneNode(true);
-                if (high) {
-                    var img = frag.querySelector('img');
-                    // 必须在插入前写，插入即发起请求
-                    if (img) {
-                        img.setAttribute('fetchpriority', 'high');
-                        // 这张是 LCP 元素，不做淡入：图片没下完时 <img> 本来就不画东西，
-                        // 那 500ms 过渡只是把已经能看的画面又藏半秒，Chrome 会把 LCP 往后记。
-                        img.classList.remove('opacity-0', 'transition-opacity', 'duration-500', 'ease-out');
-                        img.style.opacity = '1';
-                    }
-                    // LQIP 占位层是 absolute + z-index:0，盖在 img 上面，
-                    // 它那 0.5s 淡出同样会挡住 LCP
-                    var ph = frag.querySelector('.lqip-placeholder');
-                    if (ph) ph.style.transition = 'none';
+            var dataNode = document.getElementById('banner-slides-data');
+            var slidesData = { pos: 'center', m: [], d: [] };
+            if (dataNode) {
+                try {
+                    slidesData = JSON.parse(dataNode.textContent || '{}');
+                } catch (_e) {}
+                dataNode.remove();
+            }
+
+            var DEFAULT_TONAL_BLOOM = 'radial-gradient(circle at 22% 24%, color-mix(in oklch, var(--primary) 22%, var(--muted)) 0%, transparent 62%), radial-gradient(circle at 82% 76%, color-mix(in oklch, var(--primary) 14%, var(--surface-container)) 0%, transparent 64%), linear-gradient(135deg, var(--muted) 0%, var(--surface-container-high) 52%, var(--muted) 100%)';
+
+            function buildSlideShells(list, side, cls) {
+                for (var i = 0; i < list.length; i++) {
+                    var div = document.createElement('div');
+                    div.className = 'slide-item ' + cls + (i === 0 ? ' active' : '');
+                    div.dataset.side = side;
+                    div.dataset.index = String(i);
+                    container.appendChild(div);
                 }
-                slideEl.appendChild(frag);
-                tpl.remove();
+            }
+            buildSlideShells(slidesData.m || [], 'm', 'block lg:hidden');
+            buildSlideShells(slidesData.d || [], 'd', 'hidden lg:block');
+
+            // 按需实例化选中壁纸 —— 首张可见关键图直接输出默认 src/srcset（零选路等待），后续轮播候选走媒体选路
+            function materialize(slideEl, high) {
+                if (!slideEl || slideEl.dataset.ready === '1') return false;
+                var side = slideEl.dataset.side;
+                var idx = parseInt(slideEl.dataset.index || '0', 10);
+                var list = side === 'm' ? (slidesData.m || []) : (slidesData.d || []);
+                var item = list[idx];
+                if (!item) return false;
+                slideEl.dataset.ready = '1';
+
+                var wrap = document.createElement('div');
+                wrap.className = 'object-cover h-full w-full overflow-hidden relative';
+
+                var ph = document.createElement('div');
+                ph.className = 'lqip-placeholder tonal-bloom absolute inset-0 pointer-events-none';
+                ph.setAttribute('aria-hidden', 'true');
+                if (item.c && item.c.length === 18) {
+                    var c1 = '#' + item.c.slice(0, 6);
+                    var c2 = '#' + item.c.slice(6, 12);
+                    var c3 = '#' + item.c.slice(12, 18);
+                    ph.dataset.lqipColors = c1 + ',' + c2 + ',' + c3;
+                    ph.style.backgroundImage = 'radial-gradient(circle at 22% 24%, ' + c1 + ' 0%, transparent 62%), radial-gradient(circle at 82% 76%, ' + c3 + ' 0%, transparent 64%), linear-gradient(135deg, ' + c1 + ' 0%, ' + c2 + ' 52%, ' + c3 + ' 100%)';
+                } else {
+                    ph.style.backgroundImage = DEFAULT_TONAL_BLOOM;
+                }
+                if (high) ph.style.transition = 'none';
+                wrap.appendChild(ph);
+
+                var overlay = document.createElement('div');
+                overlay.className = 'transition absolute inset-0 dark:bg-black/10 pointer-events-none';
+                wrap.appendChild(overlay);
+
+                var img = document.createElement('img');
+                img.alt = side === 'm' ? 'Mobile background image of the blog' : 'Desktop background image of the blog';
+                img.decoding = 'async';
+                img.loading = 'eager';
+                if (item.w) img.width = item.w;
+                if (item.h) img.height = item.h;
+                img.style.objectPosition = slidesData.pos || 'center';
+                if (item.nr) img.referrerPolicy = 'no-referrer';
+
+                var useDeferredRoute = !high && item.r === 1;
+                if (high) {
+                    img.setAttribute('fetchpriority', 'high');
+                    img.className = 'w-full h-full object-cover';
+                    img.style.opacity = '1';
+                } else {
+                    img.className = 'w-full h-full object-cover opacity-0 transition-opacity duration-500 ease-out';
+                }
+
+                if (useDeferredRoute) {
+                    img.dataset.mediaSrc = item.s;
+                    if (item.ss) {
+                        img.dataset.mediaSrcset = item.ss;
+                        img.sizes = '100vw';
+                    }
+                } else {
+                    if (item.ss) {
+                        img.sizes = '100vw';
+                        img.srcset = item.ss;
+                    }
+                    img.src = item.s;
+                }
+
+                if (item.v && item.v.length > 0) {
+                    var pic = document.createElement('picture');
+                    for (var vi = 0; vi < item.v.length; vi++) {
+                        var source = document.createElement('source');
+                        source.type = item.v[vi][0];
+                        source.sizes = '100vw';
+                        if (useDeferredRoute) source.dataset.mediaSrcset = item.v[vi][1];
+                        else source.srcset = item.v[vi][1];
+                        pic.appendChild(source);
+                    }
+                    pic.appendChild(img);
+                    wrap.appendChild(pic);
+                } else {
+                    wrap.appendChild(img);
+                }
+
+                slideEl.appendChild(wrap);
                 document.dispatchEvent(new CustomEvent('media:images-added', { detail: slideEl }));
                 fadeInWhenLoaded(slideEl);
                 return true;

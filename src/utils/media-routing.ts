@@ -38,7 +38,15 @@ export class MediaRouter {
 				["ready", "pending"].includes(cached.phase)
 			) {
 				// Interrupted probes are consumed rounds too; refresh never starts another round.
-				this.state = { ...cached, phase: "ready" };
+				this.state =
+					cached.phase === "pending"
+						? {
+								version: 1,
+								phase: "ready",
+								preferred: "r2",
+								tencentAllowed: false,
+							}
+						: cached;
 				this.persist();
 				return;
 			}
@@ -227,12 +235,17 @@ export class MediaRouter {
 	}
 	attempt(url: string): MediaAttempt {
 		const entry = this.policy.enabled ? this.entry(url) : undefined;
-		const source = entry?.sources[this.preferred] ? this.preferred : "r2";
+		const tencentAllowed =
+			this.state.phase === "ready" && this.state.tencentAllowed === true;
+		const source =
+			tencentAllowed && this.preferred === "tencent" && entry?.sources.tencent
+				? "tencent"
+				: "r2";
 		return new MediaAttempt(
 			entry?.sources[source] || url,
 			entry,
 			source,
-			this.state.tencentAllowed === true,
+			tencentAllowed,
 		);
 	}
 	startedAttempt(url: string): MediaAttempt {

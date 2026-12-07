@@ -1,8 +1,8 @@
 import type { AnalyticsConfig } from "../types/analyticsConfig";
 
 export const analyticsConfig: AnalyticsConfig = {
-	// Google Analytics ID
-	googleAnalyticsId: "G-DKB5MQJKR8",
+	// Google Analytics ID（已停用：国内直连易超时，仅保留自建 Umami + Clarity）
+	googleAnalyticsId: "",
 	// Microsoft Clarity ID
 	microsoftClarityId: "xkmnsvd130",
 	// Umami 统计配置
@@ -41,10 +41,10 @@ export const analyticsConfig: AnalyticsConfig = {
 			blockSelector: "",
 		},
 	},
-	// 51la 统计配置
+	// 51la 统计配置（已停用并关闭录屏，避免与 Clarity 双重 DOM 录屏及多域建连开销）
 	la51Analytics: {
 		// 51la 统计 ID
-		Id: "3QWkUycmfqUjO4kz",
+		Id: "",
 		// 自定义 SDK JS 地址，防止 DNS 污染，留空使用默认地址
 		sdkUrl: "",
 		// 多个统计 ID 的数据分离标识，留空则使用 Id
@@ -54,6 +54,6 @@ export const analyticsConfig: AnalyticsConfig = {
 		//  Hash路由模式, 项目使用History API路由, 所以不必开启默认false
 		hashMode: false,
 		// 是否开启网站录屏功能
-		screenRecord: true,
+		screenRecord: false,
 	},
 };

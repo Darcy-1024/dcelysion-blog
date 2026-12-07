@@ -16,21 +16,75 @@ import {
 	packagePublicBlog,
 } from "./package-public-blog.mjs";
 
-test("fixed probe and exact-path platform headers", () => {
+test("fixed probe and platform header whitelist", async () => {
 	const probe = makeProbe();
 	assert.equal(probe.length, probeBytes);
 	assert.deepEqual(probe, makeProbe());
 	assert.ok(gzipSync(probe).length >= probe.length);
 	const config = edgeoneConfig();
-	assert.equal(config.headers.length, 2);
 	assert.ok(!config.rewrites && !config.redirects);
-	for (const rule of config.headers) {
-		assert.ok(
-			rule.source.startsWith("/__route/") && !rule.source.includes("*"),
-		);
-		for (const { key, value } of rule.headers)
-			assert.ok(cloudflareHeaders().includes(`${key}: ${value}`));
-	}
+	const probeHeaders = {
+		"Cache-Control": "no-store, no-transform",
+		"Access-Control-Allow-Origin": "*",
+	};
+	const immutablePaths = [
+		"/_astro/*.js",
+		"/_astro/*.css",
+		"/_astro/*.webp",
+		"/_astro/*.avif",
+		"/_astro/*.png",
+		"/_astro/*.jpg",
+		"/_astro/*.woff2",
+		"/_astro/*.woff",
+		"/_astro/*.ttf",
+		"/pagefind/fragment/*.pf_fragment",
+		"/pagefind/index/*.pf_index",
+		"/pagefind/pagefind.*.pf_meta",
+	];
+	const expected = [
+		[
+			"/__route/probe-v1.bin",
+			{
+				"Content-Type": "application/octet-stream",
+				...probeHeaders,
+				"Access-Control-Expose-Headers":
+					"Content-Length, Content-Encoding, ETag",
+				"X-Content-Type-Options": "nosniff",
+			},
+		],
+		[
+			"/__route/version.json",
+			{
+				"Content-Type": "application/json; charset=utf-8",
+				...probeHeaders,
+				"X-Content-Type-Options": "nosniff",
+			},
+		],
+		...immutablePaths.map((source) => [
+			source,
+			{ "Cache-Control": "public, max-age=31536000, immutable" },
+		]),
+	];
+	assert.deepEqual(
+		config.headers,
+		expected.map(([source, headers]) => ({
+			source,
+			headers: Object.entries(headers).map(([key, value]) => ({ key, value })),
+		})),
+	);
+	assert.deepEqual(
+		cloudflareHeaders().trimEnd().split("\n\n"),
+		expected.map(([source, headers]) =>
+			[
+				source,
+				...Object.entries(headers).map(([key, value]) => `  ${key}: ${value}`),
+			].join("\n"),
+		),
+	);
+	const rootConfig = JSON.parse(
+		await readFile(new URL("../edgeone.json", import.meta.url), "utf8"),
+	);
+	assert.deepEqual(rootConfig.headers, config.headers);
 });
 
 test("public boundary retains routes/search and rejects private inputs", () => {

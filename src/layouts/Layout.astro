@@ -24,6 +24,7 @@ import {
 	musicPlayerConfig,
 	navbarMode,
 	profileConfig,
+	sakuraConfig,
 	siteConfig,
 } from "@/config";
 import {
@@ -161,36 +162,12 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
 <html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]" data-wallpaper-mode={backgroundWallpaper.mode} data-fullscreen-layout={fullscreenLayout} data-has-wallpaper={hasWallpaper ? "" : undefined} data-tag-style={siteConfig.tagStyle ?? "pill"} data-category-style={siteConfig.categoryStyle ?? "rectangle"}>
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <style is:inline>
 			@layer properties, theme, base, components, utilities;
 		</style>
-    {analyticsConfig?.googleAnalyticsId && (
-            <GoogleAnalytics analyticsId={analyticsConfig.googleAnalyticsId} />
-    )}
-    {analyticsConfig?.microsoftClarityId && (
-            <MicrosoftClarity clarityId={analyticsConfig.microsoftClarityId} />
-    )}
-        {analyticsConfig?.umamiAnalytics?.websiteId && (
-          <UmamiAnalytics
-          websiteId={analyticsConfig.umamiAnalytics.websiteId}
-          scriptUrl={analyticsConfig.umamiAnalytics.scriptUrl}
-          domains={analyticsConfig.umamiAnalytics.domains}
-          replaysScriptUrl={analyticsConfig.umamiAnalytics.replaysScriptUrl}
-          trackOutboundLinks={analyticsConfig.umamiAnalytics.trackOutboundLinks}
-          collectWebVitals={analyticsConfig.umamiAnalytics.collectWebVitals}
-          replays={analyticsConfig.umamiAnalytics.replays}
-          />
-        )}
-        {analyticsConfig?.la51Analytics?.Id && (
-            <La51Analytics
-            analyticsId={analyticsConfig.la51Analytics.Id}
-            sdkUrl={analyticsConfig.la51Analytics?.sdkUrl}
-            ck={analyticsConfig.la51Analytics?.ck}
-            autoTrack={analyticsConfig.la51Analytics?.autoTrack}
-            hashMode={analyticsConfig.la51Analytics?.hashMode}
-            screenRecord={analyticsConfig.la51Analytics?.screenRecord}
-            />
-    )}
+    <!-- Font Setup (Astro Font API) - 置于 head 顶部，让预加载扫描器最早拉取首屏字体 -->
+    <FontSetup />
 
     <title>{pageTitle}</title>
     <meta
@@ -255,7 +232,6 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
       )
     }
 
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
     <meta name="theme-color" content={`hsl(${siteConfig.themeColor.hue} 12% 96%)`} />
     {
@@ -525,8 +501,33 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
       href={`${Astro.site}atom.xml`}
     />
 
-    <!-- Font Setup (Astro Font API) -->
-    <FontSetup />
+    {analyticsConfig?.googleAnalyticsId && (
+      <GoogleAnalytics analyticsId={analyticsConfig.googleAnalyticsId} />
+    )}
+    {analyticsConfig?.microsoftClarityId && (
+      <MicrosoftClarity clarityId={analyticsConfig.microsoftClarityId} />
+    )}
+    {analyticsConfig?.umamiAnalytics?.websiteId && (
+      <UmamiAnalytics
+        websiteId={analyticsConfig.umamiAnalytics.websiteId}
+        scriptUrl={analyticsConfig.umamiAnalytics.scriptUrl}
+        domains={analyticsConfig.umamiAnalytics.domains}
+        replaysScriptUrl={analyticsConfig.umamiAnalytics.replaysScriptUrl}
+        trackOutboundLinks={analyticsConfig.umamiAnalytics.trackOutboundLinks}
+        collectWebVitals={analyticsConfig.umamiAnalytics.collectWebVitals}
+        replays={analyticsConfig.umamiAnalytics.replays}
+      />
+    )}
+    {analyticsConfig?.la51Analytics?.Id && (
+      <La51Analytics
+        analyticsId={analyticsConfig.la51Analytics.Id}
+        sdkUrl={analyticsConfig.la51Analytics?.sdkUrl}
+        ck={analyticsConfig.la51Analytics?.ck}
+        autoTrack={analyticsConfig.la51Analytics?.autoTrack}
+        hashMode={analyticsConfig.la51Analytics?.hashMode}
+        screenRecord={analyticsConfig.la51Analytics?.screenRecord}
+      />
+    )}
   </head>
   <body
     class="min-h-screen"
@@ -591,8 +592,8 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
       musicPlayerConfig.showFloatingLyrics === true && <FloatingLyrics />}
 
 
-    <!-- Sakura Effect -->
-    <SakuraEffect />
+    <!-- Sakura Effect（仅启用时渲染，避免打包无用脚本） -->
+    {sakuraConfig.enable && <SakuraEffect />}
 
     <!-- Water Waves Effect -->
     <WavesEffect />

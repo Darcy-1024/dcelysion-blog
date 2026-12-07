@@ -11,59 +11,63 @@ import { type MediaAttempt, MediaRouter } from "./media-routing";
 let singleton: MediaRouter | undefined;
 let initialized: Promise<void> | undefined;
 export function initializeMedia(): Promise<void> {
-	if (!initialized)
-		initialized = (async () => {
-			const router = mediaRouter();
-			const controller = new AbortController();
-			const timer = setTimeout(() => controller.abort(), 2500);
-			try {
-				const response = await fetch(publicMediaManifestUrl, {
-					signal: controller.signal,
-					credentials: "omit",
-					redirect: "error",
-					cache: "no-store",
-				});
-				if (
-					!response.ok ||
-					!response.body ||
-					response.headers.get("content-type")?.split(";")[0] !==
-						"application/json" ||
-					Number(response.headers.get("content-length")) > 1048576
-				)
-					throw new Error("media manifest response");
-				const reader = response.body.getReader();
-				const chunks: Uint8Array[] = [];
-				let size = 0;
-				try {
-					for (;;) {
-						const part = await reader.read();
-						if (part.done) break;
-						size += part.value.byteLength;
-						if (size > 1048576) throw new Error("media manifest limit");
-						chunks.push(part.value);
-					}
-				} finally {
-					await reader.cancel();
-				}
-				const bytes = new Uint8Array(size);
-				let offset = 0;
-				for (const chunk of chunks) {
-					bytes.set(chunk, offset);
-					offset += chunk.length;
-				}
-				router.updateEntries(
-					parsePublicMediaManifest(JSON.parse(new TextDecoder().decode(bytes)))
-						.entries,
-				);
-			} catch {
-				/* Build snapshot remains valid. Unknown media retains its URL. */
-			} finally {
-				clearTimeout(timer);
-			}
-			await router.start();
-		})();
+	if (!initialized) {
+		const router = mediaRouter();
+		void refreshDistribution(router);
+		initialized = router.start().then(() => undefined);
+	}
 	return initialized;
 }
+
+async function refreshDistribution(router: MediaRouter): Promise<void> {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), 2500);
+	try {
+		const response = await fetch(publicMediaManifestUrl, {
+			signal: controller.signal,
+			credentials: "omit",
+			redirect: "error",
+			cache: "default",
+		});
+		if (
+			!response.ok ||
+			!response.body ||
+			response.headers.get("content-type")?.split(";")[0] !==
+				"application/json" ||
+			Number(response.headers.get("content-length")) > 1048576
+		)
+			throw new Error("media manifest response");
+		const reader = response.body.getReader();
+		const chunks: Uint8Array[] = [];
+		let size = 0;
+		try {
+			for (;;) {
+				const part = await reader.read();
+				if (part.done) break;
+				size += part.value.byteLength;
+				if (size > 1048576) throw new Error("media manifest limit");
+				chunks.push(part.value);
+			}
+		} finally {
+			await reader.cancel();
+		}
+		const bytes = new Uint8Array(size);
+		let offset = 0;
+		for (const chunk of chunks) {
+			bytes.set(chunk, offset);
+			offset += chunk.length;
+		}
+		router.updateEntries(
+			parsePublicMediaManifest(JSON.parse(new TextDecoder().decode(bytes)))
+				.entries,
+		);
+	} catch {
+		/* Build snapshot remains valid. Unknown media retains its URL. */
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 export function mediaRouter(): MediaRouter {
 	if (!singleton) {
 		let storage: Storage | undefined;
@@ -231,8 +235,7 @@ export function activateDeferredImages(root: ParentNode = document): void {
 	)) {
 		if (element.dataset.mediaActive || deferred.has(element)) continue;
 		deferred.add(element);
-		const activate = async () => {
-			if (element.loading === "lazy") await initializeMedia();
+		const activate = () => {
 			if (!element.isConnected || element.dataset.mediaActive) return;
 			element.dataset.mediaActive = "true";
 			assignMedia(

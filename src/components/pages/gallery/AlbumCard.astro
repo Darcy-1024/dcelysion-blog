@@ -40,7 +40,7 @@ const {
 const lqipProps = cover
 	? getLqipProps(lqipSrc || cover, undefined, true)
 	: { style: "", colors: undefined };
-const coverMediaProps = cover ? mediaImageProps(previewSrc) : {};
+const coverMediaProps = cover ? mediaImageProps(previewSrc, !priority) : {};
 ---
 
 <a
