@@ -9,12 +9,19 @@ import { getPublicPostDescription } from "@utils/content-utils";
 import { url } from "@utils/url-utils";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import sanitizeHtml from "sanitize-html";
+import { dynamicConfig, siteConfig } from "@/config";
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
+import {
+	extractDynamicSummary,
+	getLocalDynamicEntries,
+	isLocalDynamicSource,
+} from "@/utils/dynamic-server";
 
 /**
  * 归一化后的 feed 条目，供 RSS 与 Atom 共用。
  */
 export type FeedEntry = {
-	post: CollectionEntry<"posts">;
+	author?: string;
 	title: string;
 	/** BASE_URL 感知的相对路径，如 "/posts/foo/" */
 	link: string;
@@ -77,6 +84,14 @@ function collapseFeedWhitespace(html: string): string {
 	});
 }
 
+function sanitizeFeedContent(html: string): string {
+	return collapseFeedWhitespace(
+		sanitizeHtml(stripInvalidXmlChars(html), {
+			allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
+		}),
+	);
+}
+
 /**
  * 把路径解析成绝对 URL（Atom 规范强制要求绝对 IRI）。
  * path 为相对路径时直接相对 site 求绝对。
@@ -86,16 +101,15 @@ export function toAbsoluteUrl(site: URL, path: string): string {
 }
 
 /**
- * 渲染全部文章正文为 feed 条目。
+ * 渲染文章和已发布的本地动态，并按发布时间倒序合并。
  *
  * 复用 AstroContainer + 渲染器（MDX/Svelte），密码文章跳过渲染改用提示文案。
  * 保持「先剥离 XML 非法字符、后 sanitize」的顺序，确保 RSS 输出与旧版逐字节一致。
  */
 export async function renderFeedEntries(
 	posts: CollectionEntry<"posts">[],
-	opts: { includeContent?: boolean } = {},
+	{ site, includeContent = true }: { site: URL; includeContent?: boolean },
 ): Promise<FeedEntry[]> {
-	const { includeContent = true } = opts;
 	const renderers = await loadRenderers([
 		getMDXRenderer(),
 		getSvelteRenderer(),
@@ -106,7 +120,7 @@ export async function renderFeedEntries(
 		const link = url(`/posts/${post.id}/`);
 		const updated = post.data.updated ?? post.data.published;
 		const base: Omit<FeedEntry, "content" | "isPasswordProtected"> = {
-			post,
+			author: post.data.author?.trim() || undefined,
 			title: post.data.title,
 			link,
 			published: post.data.published,
@@ -128,18 +142,46 @@ export async function renderFeedEntries(
 		}
 		const { Content } = await render(post);
 		const rawContent = await container.renderToString(Content);
-		const cleanedContent = stripInvalidXmlChars(rawContent);
 		entries.push({
 			...base,
-			content: collapseFeedWhitespace(
-				sanitizeHtml(cleanedContent, {
-					allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
-				}),
-			),
+			content: sanitizeFeedContent(rawContent),
 			isPasswordProtected: false,
 		});
 	}
-	return entries;
+
+	if (
+		isRouteEnabled(pageRegistry.dynamic.path, siteConfig.pages) &&
+		isLocalDynamicSource()
+	) {
+		const sectionTitle = dynamicConfig.title || i18n(I18nKey.dynamic);
+		for (const entry of await getLocalDynamicEntries()) {
+			if (!entry.detailUrl) continue;
+			const published = new Date(entry.published);
+			const summary = extractDynamicSummary(entry.html);
+			const excerpt =
+				summary.length > 48 ? `${summary.slice(0, 48)}…` : summary;
+			let content = "";
+			if (includeContent) {
+				const images = entry.images
+					.map(
+						({ src, alt }) =>
+							`<p><img src="${escapeXml(new URL(src, site).href)}" alt="${escapeXml(alt)}" /></p>`,
+					)
+					.join("\n");
+				content = sanitizeFeedContent(`${entry.html}\n${images}`);
+			}
+			entries.push({
+				title: `[${sectionTitle}] ${excerpt || published.toISOString().slice(0, 10)}`,
+				link: entry.detailUrl,
+				published,
+				updated: published,
+				description: summary.slice(0, 180) || i18n(I18nKey.dynamicDescription),
+				content,
+				isPasswordProtected: false,
+			});
+		}
+	}
+	return entries.sort((a, b) => b.published.getTime() - a.published.getTime());
 }
 
 /**
@@ -175,7 +217,7 @@ export function buildAtomFeed(opts: {
 	const entryXml = entries
 		.map((e) => {
 			const entryUrl = toAbsoluteUrl(site, e.link);
-			const entryAuthor = e.post.data.author?.trim() || authorName;
+			const entryAuthor = e.author ?? authorName;
 			const contentXml = includeContent
 				? `\n      <content type="html">${cdataWrapped(e.content)}</content>`
 				: "";

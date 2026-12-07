@@ -8,9 +8,9 @@ export const prerender = true;
 
 export async function GET(context: APIContext): Promise<Response> {
 	const includeContent = (siteConfig.feed?.contentMode ?? "full") === "full";
-	const blog = await getSortedPosts();
-	const entries = await renderFeedEntries(blog, { includeContent });
 	const site = context.site ?? new URL(siteConfig.site_url);
+	const blog = await getSortedPosts();
+	const entries = await renderFeedEntries(blog, { site, includeContent });
 	const xml = buildAtomFeed({
 		site,
 		title: siteConfig.title,

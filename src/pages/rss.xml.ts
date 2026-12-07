@@ -10,8 +10,9 @@ export const prerender = true;
 
 export async function GET(context: APIContext): Promise<Response> {
 	const includeContent = (siteConfig.feed?.contentMode ?? "full") === "full";
+	const site = context.site ?? new URL(siteConfig.site_url);
 	const blog = await getSortedPosts();
-	const entries = await renderFeedEntries(blog, { includeContent });
+	const entries = await renderFeedEntries(blog, { site, includeContent });
 	const feedItems: RSSFeedItem[] = entries.map((entry) => ({
 		title: entry.title,
 		pubDate: entry.published,
@@ -22,7 +23,7 @@ export async function GET(context: APIContext): Promise<Response> {
 	return rss({
 		title: siteConfig.title,
 		description: siteConfig.subtitle || "No description",
-		site: context.site ?? siteConfig.site_url,
+		site,
 		customData: `<templateTheme>Firefly</templateTheme>
 		<templateThemeVersion>${pkg.version}</templateThemeVersion>
 		<templateThemeUrl>https://github.com/CuteLeaf/Firefly</templateThemeUrl>
