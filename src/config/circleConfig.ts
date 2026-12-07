@@ -1,5 +1,7 @@
 import type { CircleConfig } from "../types/circleConfig";
 
+const buildEnv = import.meta.env ?? process.env;
+
 export const circleConfig: CircleConfig = {
 	title: "",
 	description: "",
@@ -8,7 +10,7 @@ export const circleConfig: CircleConfig = {
 	allFriendsUrl: "/friends/",
 	timeoutMs: 8000,
 	sources: {
-		r2: import.meta.env.PUBLIC_CIRCLE_R2_URL || "",
-		tencent: import.meta.env.PUBLIC_CIRCLE_TENCENT_URL || "",
+		r2: buildEnv.PUBLIC_CIRCLE_R2_URL || "",
+		tencent: buildEnv.PUBLIC_CIRCLE_TENCENT_URL || "",
 	},
 };
