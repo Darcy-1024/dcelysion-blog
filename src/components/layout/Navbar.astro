@@ -102,28 +102,52 @@ async function resolveLocalLogo(value: string): Promise<ImageMetadata | null> {
 const logoLightValue = logoConfig?.value || "";
 const logoDarkValue = logoConfig?.valueDark || "";
 const hasDarkLogo = !!logoDarkValue && logoDarkValue !== logoLightValue;
+const defaultThemeMode = siteConfig.themeColor.defaultMode;
+
+function resolveLogoFetchHints(theme: "light" | "dark"): {
+	loading: "eager" | "lazy";
+	fetchpriority: "high" | "auto" | "low";
+} {
+	if (!hasDarkLogo || defaultThemeMode === theme) {
+		return { loading: "eager", fetchpriority: "high" };
+	}
+	if (defaultThemeMode === "system") {
+		return { loading: "lazy", fetchpriority: "auto" };
+	}
+	return { loading: "lazy", fetchpriority: "low" };
+}
 
 const logoVariants = await Promise.all(
 	(hasDarkLogo
 		? [
-				{ value: logoLightValue, theme: "light", themeClass: "dark:hidden" },
+				{
+					value: logoLightValue,
+					theme: "light" as const,
+					themeClass: "dark:hidden",
+				},
 				{
 					value: logoDarkValue,
-					theme: "dark",
+					theme: "dark" as const,
 					themeClass: "hidden dark:block",
 				},
 			]
-		: [{ value: logoLightValue, theme: "light", themeClass: "" }]
+		: [{ value: logoLightValue, theme: "light" as const, themeClass: "" }]
 	)
 		.filter((variant) => !!variant.value)
-		.map(async (variant) => ({
-			theme: variant.theme,
-			class: variant.themeClass
-				? `${logoBaseClass} ${variant.themeClass}`
-				: logoBaseClass,
-			image: await resolveLocalLogo(variant.value),
-			src: logoConfig?.type === "url" ? variant.value : url(variant.value),
-		})),
+		.map(async (variant) => {
+			const hints = resolveLogoFetchHints(variant.theme);
+			return {
+				theme: variant.theme,
+				themeClass: variant.themeClass,
+				class: variant.themeClass
+					? `${logoBaseClass} ${variant.themeClass}`
+					: logoBaseClass,
+				image: await resolveLocalLogo(variant.value),
+				src: logoConfig?.type === "url" ? variant.value : url(variant.value),
+				loading: hints.loading,
+				fetchpriority: hints.fetchpriority,
+			};
+		}),
 );
 ---
 <style>
@@ -135,6 +159,10 @@ const logoVariants = await Promise.all(
         transition: transform 180ms ease;
     }
 
+    .navbar-brand:hover {
+        transform: translateY(-0.5px);
+    }
+
     .navbar-brand-logo {
         background-color: var(--btn-content);
         mask-image: var(--navbar-logo-url);
@@ -144,18 +172,36 @@ const logoVariants = await Promise.all(
     }
 
     .navbar-brand :global(.navbar-wordmark) {
-        width: clamp(8rem, 34vw, 11rem);
-        height: 3rem;
+        height: 2.875rem;
+        width: auto;
+        max-width: clamp(8rem, 34vw, 11rem);
         object-fit: contain;
-        filter: drop-shadow(0 1px 1.5px rgba(255, 255, 255, 0.35));
+        transition: filter 180ms ease;
+        /* 亮色：与暗色版同源的水晶高光字标，仅用柔和冷紫投影承托轮廓 */
+        filter: drop-shadow(0 1.5px 2.5px rgba(64, 22, 96, 0.2));
+    }
+
+    .navbar-brand:hover :global(.navbar-wordmark) {
+        filter: brightness(1.06) drop-shadow(0 2px 5px rgba(96, 36, 148, 0.26));
     }
 
     :global(html.dark) .navbar-brand :global(.navbar-wordmark) {
-        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+        filter: drop-shadow(0 1px 2.5px rgba(0, 0, 0, 0.34));
+    }
+
+    :global(html.dark) .navbar-brand:hover :global(.navbar-wordmark) {
+        filter: brightness(1.07) drop-shadow(0 2px 6px rgba(236, 148, 228, 0.28));
     }
 
     .navbar-brand-wordmark {
-        padding-inline: 0.25rem;
+        padding-inline: 0.375rem;
+    }
+
+    @media (min-width: 1024px) {
+        .navbar-brand-wordmark {
+            padding-inline: 0.5rem;
+            margin-right: 0.25rem;
+        }
     }
 
     .navbar-wordmark-menu :global(.dropdown-container > .btn-plain) {
@@ -172,10 +218,12 @@ const logoVariants = await Promise.all(
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .navbar-brand {
+        .navbar-brand,
+        .navbar-brand :global(.navbar-wordmark) {
             transition: none;
         }
 
+        .navbar-brand:hover,
         .navbar-brand:active {
             transform: none;
         }
@@ -290,15 +338,26 @@ const logoVariants = await Promise.all(
                                                 src={variant.image}
                                                 alt={logoAlt}
                                                 class={variant.class}
+                                                pictureAttributes={variant.themeClass ? { class: variant.themeClass } : undefined}
                                                 data-logo-theme={variant.theme}
                                                 formats={getImageFormats()}
                                                 fallbackFormat={getFallbackFormat()}
-                                                widths={logoIsWordmark ? [192, 384, 576] : [28, 56]}
-                                                loading="eager"
-                                                fetchpriority="high"
+                                                widths={logoIsWordmark ? [240, 400, 640] : [28, 56]}
+                                                sizes={logoIsWordmark ? "(max-width: 640px) 140px, 176px" : "28px"}
+                                                loading={variant.loading}
+                                                decoding="async"
+                                                fetchpriority={variant.fetchpriority}
                                             />
                                         ) : (
-                                            <img src={variant.src} alt={logoAlt} class={variant.class} data-logo-theme={variant.theme} fetchpriority="high" />
+                                            <img
+                                                src={variant.src}
+                                                alt={logoAlt}
+                                                class={variant.class}
+                                                data-logo-theme={variant.theme}
+                                                loading={variant.loading}
+                                                decoding="async"
+                                                fetchpriority={variant.fetchpriority}
+                                            />
                                         ))
                                     ) : (
                                         <Icon name="material-symbols:home-pin-outline" class="navbar-logo text-[1.75rem] mb-1 mr-2" />

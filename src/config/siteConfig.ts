@@ -79,8 +79,8 @@ const defaults: SiteConfig = {
 		// wordmark: true 用完整字标替代图标和标题，保留图片原色
 		logo: {
 			type: "image",
-			value: "/assets/brand/dcelysion-wordmark-light-nav-400.webp",
-			valueDark: "/assets/brand/dcelysion-wordmark-dark-nav-400.webp",
+			value: "assets/brand/dcelysion-wordmark-light-v4.webp",
+			valueDark: "assets/brand/dcelysion-wordmark-dark-v3.webp",
 			alt: "DcElysion",
 			wordmark: true,
 		},
