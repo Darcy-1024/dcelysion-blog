@@ -114,8 +114,8 @@ async function boundedDownload(url, destination, limit, deadline) {
 		}
 		if (response.status === 404) {
 			await response.body?.cancel();
-			console.log("Release artifact pending; retrying in 30 seconds.");
-			await pause(Math.min(30_000, Math.max(0, deadline - Date.now())));
+			console.log("Release artifact pending; retrying in 10 seconds.");
+			await pause(Math.min(10_000, Math.max(0, deadline - Date.now())));
 			continue;
 		}
 		if (!response.ok) {

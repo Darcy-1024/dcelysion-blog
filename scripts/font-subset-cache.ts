@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import subsetFont from "subset-font";
 
@@ -111,9 +112,13 @@ export async function openFontSubsetCache(): Promise<
 > {
 	if (process.env.BLOG_FONT_SUBSET_CACHE !== "1") return;
 	try {
-		const algorithm = createHash("sha256").update(process.version);
+		const { version } = createRequire(import.meta.url)(
+			"subset-font/package.json",
+		);
+		const algorithm = createHash("sha256")
+			.update(process.version)
+			.update(version);
 		for (const file of [
-			"../pnpm-lock.yaml",
 			"./subset-fonts.ts",
 			"./font-subsets.ts",
 			"./font-subset-cache.ts",

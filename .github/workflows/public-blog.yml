@@ -34,6 +34,14 @@ jobs:
           key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json') }}
 
       - run: pnpm install --frozen-lockfile
+      - name: Read installed build tool versions
+        id: build-tool-versions
+        run: |
+          node - <<'NODE' >> "$GITHUB_OUTPUT"
+          for (const pkg of ['sharp', 'subset-font', 'astro']) {
+            console.log(`${pkg}=${require(`./node_modules/${pkg}/package.json`).version}`);
+          }
+          NODE
       - name: Restore generated font subsets
         id: font-cache
         uses: actions/cache/restore@v4
@@ -42,27 +50,32 @@ jobs:
             cache/build/font-subsets/????????????????????????????????????????????????????????????????.bin
             cache/build/font-subsets/manifest.json
           # The final set of glyphs is known only after Astro renders the site.
-          key: public-fonts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/subset-fonts.ts', 'scripts/font-subsets.ts', 'scripts/font-subset-cache.ts') }}
+          key: public-fonts-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.build-tool-versions.outputs.subset-font }}-${{ hashFiles('scripts/subset-fonts.ts', 'scripts/font-subsets.ts', 'scripts/font-subset-cache.ts') }}
           restore-keys: |
-            public-fonts-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/subset-fonts.ts', 'scripts/font-subsets.ts', 'scripts/font-subset-cache.ts') }}-
-      - name: Restore public build metadata
+            public-fonts-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.build-tool-versions.outputs.subset-font }}-${{ hashFiles('scripts/subset-fonts.ts', 'scripts/font-subsets.ts', 'scripts/font-subset-cache.ts') }}-
+      - name: Restore LQIP metadata
         uses: actions/cache@v4
         with:
-          path: |
-            cache/build/lqip-meta.json
-            cache/build/github-card-meta.json
-          key: public-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/generate-lqips.ts', 'scripts/generate-github-card-data.ts') }}-${{ github.sha }}
+          path: cache/build/lqip-meta.json
+          key: public-lqip-${{ runner.os }}-${{ steps.build-tool-versions.outputs.sharp }}-${{ hashFiles('scripts/generate-lqips.ts') }}-${{ github.sha }}
           restore-keys: |
-            public-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/generate-lqips.ts', 'scripts/generate-github-card-data.ts') }}-
+            public-lqip-${{ runner.os }}-${{ steps.build-tool-versions.outputs.sharp }}-${{ hashFiles('scripts/generate-lqips.ts') }}-
+      - name: Restore GitHub card metadata
+        uses: actions/cache@v4
+        with:
+          path: cache/build/github-card-meta.json
+          key: public-github-cards-${{ runner.os }}-${{ hashFiles('scripts/generate-github-card-data.ts') }}-${{ github.sha }}
+          restore-keys: |
+            public-github-cards-${{ runner.os }}-${{ hashFiles('scripts/generate-github-card-data.ts') }}-
       - name: Restore Astro image transforms
         id: astro-images-restore
         uses: actions/cache/restore@v4
         continue-on-error: true
         with:
           path: node_modules/.astro/assets
-          key: astro-images-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'astro.config.mjs') }}-lookup
+          key: astro-images-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.build-tool-versions.outputs.astro }}-${{ steps.build-tool-versions.outputs.sharp }}-${{ hashFiles('astro.config.mjs') }}-lookup
           restore-keys: |
-            astro-images-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'astro.config.mjs') }}-
+            astro-images-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.build-tool-versions.outputs.astro }}-${{ steps.build-tool-versions.outputs.sharp }}-${{ hashFiles('astro.config.mjs') }}-
       - run: pnpm run build
         env:
           PUBLIC_BUILD_REVISION: ${{ github.sha }}
@@ -137,6 +150,11 @@ jobs:
         run: |
           tar -czf blog-public.tar.gz -C "cache/public-$GITHUB_SHA" cloudflare edgeone manifest.json
           sha256sum blog-public.tar.gz > blog-public.tar.gz.sha256
+      - name: Publish immutable public build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "blog-$GITHUB_SHA" blog-public.tar.gz blog-public.tar.gz.sha256 --target "$GITHUB_SHA" --latest=false --title "Public blog $GITHUB_SHA" --notes "Shared public static output built from this commit. No backend or private data."
       - uses: actions/upload-artifact@v4
         with:
           name: blog-public-${{ github.sha }}
@@ -144,11 +162,7 @@ jobs:
             blog-public.tar.gz
             blog-public.tar.gz.sha256
           retention-days: 7
-      - name: Publish immutable public build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "blog-$GITHUB_SHA" blog-public.tar.gz blog-public.tar.gz.sha256 --target "$GITHUB_SHA" --latest=false --title "Public blog $GITHUB_SHA" --notes "Shared public static output built from this commit. No backend or private data."
+          compression-level: 0
 
       - name: Restore IndexNow article inventory
         if: vars.INDEXNOW_KEY != ''
