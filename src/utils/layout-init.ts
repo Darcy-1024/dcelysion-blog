@@ -16,7 +16,7 @@ import {
 	updateMainGridCols,
 	updateSidebarComponentsVisibility,
 } from "@/utils/grid-layout-utils";
-import { initIconLoader } from "@/utils/icon-loader";
+import { preserveAstroIconSymbols } from "@/utils/icon-loader";
 import { initImageLoadFadeIn } from "@/utils/lqip-utils";
 import { initMarkdownSpoilers, onPageLoad } from "@/utils/page-lifecycle";
 import { initScroll } from "@/utils/scroll-utils";
@@ -83,7 +83,7 @@ export function initLayout(): void {
 			updateSidebarComponentsVisibility();
 			initWallpaperMode();
 			initThemeListener();
-			initIconLoader();
+			preserveAstroIconSymbols();
 			syncFullscreenStateAfterInit();
 		});
 	} else {
@@ -91,7 +91,7 @@ export function initLayout(): void {
 		updateSidebarComponentsVisibility();
 		initWallpaperMode();
 		initThemeListener();
-		initIconLoader();
+		preserveAstroIconSymbols();
 		syncFullscreenStateAfterInit();
 	}
 

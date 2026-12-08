@@ -1,125 +1,67 @@
 /**
- * 图标加载管理器
- * 负责处理图标的加载状态显示
+ * astro-icon SVG symbol 持久缓存
+ *
+ * 解决 astro-icon 单页去重机制与 Swup 局部导航的冲突：
+ * - 正向：某页唯一 `<symbol>` 落在 `#swup-container` 内，切页替换后被销毁，
+ *   导致导航栏等持久区的 `<use href="#ai:...">` 悬空、图标变空白；
+ * - 反向：目标页 `#swup-container` 内的 `<use>` 引用了目标页外层区域的 `<symbol>`，
+ *   Swup 不替换外层导致新页内容区图标缺失；
+ * - 同时避免 `<symbol>` 留在隐藏抽屉（如 `#nav-menu-panel`）内带来的跨浏览器引用风险。
  */
 
-let bodyObserver: MutationObserver | null = null;
+const ASTRO_ICON_SPRITE_ID = "astro-icon-sprite-cache";
+const SVG_NS = "http://www.w3.org/2000/svg";
 
-export function initIconLoader(): void {
-	// 初始化单个图标容器
-	function initContainer(container: Element) {
-		if (container.hasAttribute("data-icon-initialized")) return;
-		container.setAttribute("data-icon-initialized", "true");
+function getOrCreateAstroIconSprite(): SVGSVGElement | null {
+	if (typeof document === "undefined" || !document.body) return null;
+	const existing = document.getElementById(ASTRO_ICON_SPRITE_ID);
+	if (existing instanceof SVGSVGElement) return existing;
 
-		const loadingIndicator = container.querySelector(
-			"[data-loading-indicator]",
-		) as HTMLElement;
-		const iconElement = container.querySelector(
-			"[data-icon-element]",
-		) as HTMLElement;
-		const iconName = iconElement?.getAttribute("icon");
+	const sprite = document.createElementNS(SVG_NS, "svg");
+	sprite.id = ASTRO_ICON_SPRITE_ID;
+	sprite.setAttribute("aria-hidden", "true");
+	sprite.setAttribute("focusable", "false");
+	sprite.style.cssText =
+		"position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;";
+	document.body.appendChild(sprite);
+	return sprite;
+}
 
-		if (!loadingIndicator || !iconElement) return;
+/**
+ * 将页面（或 Swup 即将换入的目标文档）中的 astro-icon `<symbol id="ai:...">`
+ * 统一收拢到位于 Swup 容器之外的持久隐藏 `<svg>` 中并按 id 去重。
+ */
+export function preserveAstroIconSymbols(sourceDoc: Document = document): void {
+	const sprite = getOrCreateAstroIconSprite();
+	if (!sprite) return;
 
-		// 检查图标是否已经加载
-		function checkIconLoaded() {
-			const hasContent =
-				iconElement.shadowRoot && iconElement.shadowRoot.children.length > 0;
-
-			if (hasContent) {
-				showIcon();
-				return true;
-			}
-			return false;
-		}
-
-		// 显示图标，隐藏加载指示器
-		function showIcon() {
-			loadingIndicator.style.display = "none";
-			iconElement.classList.remove("opacity-0");
-			iconElement.classList.add("opacity-100");
-		}
-
-		// 显示加载指示器，隐藏图标
-		function showLoading() {
-			loadingIndicator.style.display = "inline-flex";
-			iconElement.classList.remove("opacity-100");
-			iconElement.classList.add("opacity-0");
-		}
-
-		// 初始状态
-		showLoading();
-
-		// 监听图标加载事件
-		iconElement.addEventListener("load", () => {
-			showIcon();
-		});
-
-		// 监听图标加载错误
-		iconElement.addEventListener("error", () => {
-			// 保持显示fallback
-			if (iconName) {
-				console.warn(`Failed to load icon: ${iconName}`);
-			}
-		});
-
-		// 使用MutationObserver监听shadow DOM变化
-		if (window.MutationObserver) {
-			const observer = new MutationObserver(() => {
-				if (checkIconLoaded()) {
-					observer.disconnect();
-				}
-			});
-
-			// 监听iconify-icon元素的变化
-			observer.observe(iconElement, {
-				childList: true,
-				subtree: true,
-				attributes: true,
-			});
-
-			// 设置超时，避免无限等待
-			setTimeout(() => {
-				observer.disconnect();
-				if (!checkIconLoaded()) {
-					// console.warn(`Icon load timeout: ${iconName}`);
-				}
-			}, 5000);
-		}
-
-		// 立即检查一次（可能已经加载完成）
-		setTimeout(() => {
-			checkIconLoaded();
-		}, 100);
+	const existingIds = new Set<string>();
+	for (const sym of sprite.querySelectorAll("symbol[id]")) {
+		if (sym.id) existingIds.add(sym.id);
 	}
 
-	// 初始化页面上现有的图标
-	document.querySelectorAll("[data-icon-container]").forEach(initContainer);
+	const isCurrentDoc = sourceDoc === document;
+	const symbols =
+		sourceDoc.querySelectorAll<SVGSymbolElement>('symbol[id^="ai:"]');
 
-	// 复用单个 body observer，避免 Swup 切页重复调用 initIconLoader 时累积多个 observer
-	bodyObserver?.disconnect();
-	if (window.MutationObserver) {
-		const observer = new MutationObserver((mutations) => {
-			mutations.forEach((mutation) => {
-				mutation.addedNodes.forEach((node) => {
-					if (node.nodeType === Node.ELEMENT_NODE) {
-						const el = node as Element;
-						if (el.hasAttribute?.("data-icon-container")) {
-							initContainer(el);
-						} else {
-							el.querySelectorAll("[data-icon-container]").forEach(
-								initContainer,
-							);
-						}
-					}
-				});
-			});
-		});
+	for (const sym of symbols) {
+		const id = sym.id;
+		if (!id || sym.parentNode === sprite) continue;
 
-		observer.observe(document.body, {
-			childList: true,
-			subtree: true,
-		});
-		bodyObserver = observer;
+		if (existingIds.has(id)) {
+			// 持久缓存中已存在同名 symbol：移除副本避免文档中出现重复 id
+			sym.remove();
+			continue;
+		}
+
+		existingIds.add(id);
+		if (isCurrentDoc) {
+			// 直接移动节点：原 <svg> 保留 <use href="#ai:...">，全页 id 保持严格唯一
+			sprite.appendChild(sym);
+		} else {
+			// 来自 Swup visit.to.document：导入持久缓存并从待换入文档移除，避免换入后重复 id
+			sprite.appendChild(document.importNode(sym, true));
+			sym.remove();
+		}
 	}
 }

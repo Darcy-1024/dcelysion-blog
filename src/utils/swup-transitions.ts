@@ -11,6 +11,7 @@ import {
 	updateMainGridCols,
 	updateSidebarComponentsVisibility,
 } from "@/utils/grid-layout-utils";
+import { preserveAstroIconSymbols } from "@/utils/icon-loader";
 import { getPageState } from "@/utils/page-lifecycle";
 import { scrollFunction } from "@/utils/scroll-utils";
 import {
@@ -126,7 +127,18 @@ function registerSwupHooks(): void {
 			}
 		},
 	);
+	window.swup.hooks.before(
+		"content:replace",
+		(visit: { to?: { document?: Document } }) => {
+			// 同步抢救当前页与目标页的 astro-icon <symbol>，避免替换 #swup-container 时销毁持久区引用的图标定义
+			preserveAstroIconSymbols(document);
+			if (visit?.to?.document) {
+				preserveAstroIconSymbols(visit.to.document);
+			}
+		},
+	);
 	window.swup.hooks.on("content:replace", () => {
+		preserveAstroIconSymbols(document);
 		initializeFloatingPanels();
 
 		// 侧边栏组件可见性由 page:view 统一更新（含 refreshSidebarStickyState 的
@@ -134,11 +146,6 @@ function registerSwupHooks(): void {
 
 		// 只处理katex元素的容器，使用浏览器原生滚动条
 		scheduleContentOverflowEnhancements();
-
-		// 重新初始化图标加载器
-		import("@/utils/icon-loader").then(({ initIconLoader }) => {
-			initIconLoader();
-		});
 
 		// 检查当前页面是否为文章页面（有TOC元素）
 		const tocWrapper = document.getElementById("toc-wrapper");

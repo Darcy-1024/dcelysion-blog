@@ -168,6 +168,12 @@ function initialActive(categoryName: string): {
 </style>
 
 <script>
+  import {
+    onContentReplace,
+    onPageLoad,
+    onVisitStart,
+  } from "@/utils/page-lifecycle";
+
   let delayedCategoryBarScrollTimer: number | undefined;
 
   function getCategoryBarState(bar: HTMLElement, currentUrl: URL) {
@@ -413,36 +419,23 @@ function initialActive(categoryName: string): {
   updateCategoryBar();
   initCategoryBarInteractions();
   initScrollFeatures();
-  // 防止 Swup 切页重跑脚本时重复注册监听器/hooks
-  if (!window.__categoryBarInit) {
-    window.__categoryBarInit = true;
-    document.addEventListener("astro:page-load", () => {
+  onPageLoad("category-bar", () => {
+    updateCategoryBar();
+    initScrollFeatures();
+  });
+  onContentReplace("category-bar", () => {
+    updateCategoryBar();
+    // 某些 swup 生命周期下 URL/DOM 状态同步稍晚，下一帧再校正一次避免状态残留
+    requestAnimationFrame(() => {
       updateCategoryBar();
-      initScrollFeatures();
     });
-    document.addEventListener("swup:contentReplaced", () => {
-      updateCategoryBar();
-      // 某些 swup 生命周期下 URL/DOM 状态同步稍晚，下一帧再校正一次避免状态残留
-      requestAnimationFrame(() => {
-        updateCategoryBar();
-      });
-    });
-
-    if (window.swup?.hooks) {
-      setupSwupEarlyUpdate();
-    } else {
-      document.addEventListener("swup:enable", setupSwupEarlyUpdate);
-    }
-  }
-
+  });
   // 在 Swup 导航时提前更新状态，避免切换期间激活态闪烁
-  function setupSwupEarlyUpdate() {
-    if (!window.swup?.hooks) return;
-    window.swup.hooks.on("visit:start", (visit: any) => {
-      const bar = document.getElementById("category-bar");
-      if (!bar) return;
-      const targetUrl = new URL(visit.to.url, window.location.href);
-      setActiveCategory(bar, targetUrl);
-    });
-  }
+  onVisitStart("category-bar", (visit) => {
+    if (!visit?.to?.url) return;
+    const bar = document.getElementById("category-bar");
+    if (!bar) return;
+    const targetUrl = new URL(visit.to.url, window.location.href);
+    setActiveCategory(bar, targetUrl);
+  });
 </script>

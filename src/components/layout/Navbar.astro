@@ -429,6 +429,7 @@ import {
     closeNavbarPanelsExcept,
     toggleNavbarPanel,
 } from "@/utils/floating-panel-utils";
+import { onContentReplace } from "@/utils/page-lifecycle";
 
 type NavbarMusicWindow = Window & {
     __navbarMusicSwitchInit?: boolean;
@@ -539,13 +540,7 @@ function loadButtonScript() {
             var playing = document.documentElement.hasAttribute("data-bg-video-playing");
             toggleBgPlayerIcon(playing);
         }
-        if (window.swup && window.swup.hooks) {
-            window.swup.hooks.on("content:replace", syncBgPlayerBtn);
-        } else {
-            document.addEventListener("swup:enable", function () {
-                window.swup.hooks.on("content:replace", syncBgPlayerBtn);
-            });
-        }
+        onContentReplace("navbar-bg-player-sync", syncBgPlayerBtn);
     }
 
     let themeSwitchBtn = document.getElementById("scheme-switch");

@@ -188,9 +188,14 @@ const isTopActive = Boolean(
 </style>
 
 <script>
+	import {
+		onContentReplace,
+		onPageLoad,
+		onVisitStart,
+	} from "@/utils/page-lifecycle";
+
 	type DesktopNavWindow = Window & {
 		__desktopNavActiveInit?: boolean;
-		__desktopNavSwupHooked?: boolean;
 	};
 
 	function normalizeNavPath(rawInput: string): string {
@@ -378,32 +383,15 @@ const isTopActive = Boolean(
 			initDom();
 		}
 
-		document.addEventListener("astro:page-load", () => {
+		const syncCurrentPath = () => {
 			markDesktopActiveNav(window.location.pathname);
-		});
-		document.addEventListener("swup:contentReplaced", () => {
-			markDesktopActiveNav(window.location.pathname);
-		});
-
-		const attachSwupVisitStart = () => {
-			if (win.__desktopNavSwupHooked || !win.swup?.hooks) return;
-			win.__desktopNavSwupHooked = true;
-			win.swup.hooks.on(
-				"visit:start",
-				(visit: { to?: { url?: string } } | undefined) => {
-					if (visit?.to?.url) {
-						markDesktopActiveNav(visit.to.url);
-					}
-				},
-			);
 		};
-
-		if (win.swup?.hooks) {
-			attachSwupVisitStart();
-		} else {
-			document.addEventListener("swup:enable", attachSwupVisitStart, {
-				once: true,
-			});
-		}
+		onPageLoad("desktop-nav-active", syncCurrentPath);
+		onContentReplace("desktop-nav-active", syncCurrentPath);
+		onVisitStart("desktop-nav-active", (visit) => {
+			if (visit?.to?.url) {
+				markDesktopActiveNav(visit.to.url);
+			}
+		});
 	}
 </script>
