@@ -285,6 +285,9 @@ importers:
       rehype-callouts:
         specifier: ^2.2.0
         version: 2.2.0
+      sitemap:
+        specifier: 9.0.1
+        version: 9.0.1
       subset-font:
         specifier: ^2.9.0
         version: 2.9.0

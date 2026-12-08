@@ -94,6 +94,7 @@ test("public boundary retains routes/search and rejects private inputs", () => {
 		"pagefind/index.pf_index",
 		"_astro/fonts/a.woff2",
 		"api/allPostMeta.json",
+		"indexnow.txt",
 	]) {
 		assert.equal(classifyPublicFile(file), "include");
 	}

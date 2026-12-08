@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, rename } from "node:fs/promises";
+import { cp, mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { indexNowKeyFile, validateIndexNowKey } from "./indexnow.mjs";
 import { packagePublicBlog } from "./package-public-blog.mjs";
 
 // Called only after the complete build succeeds. Local builds remain unchanged.
@@ -31,6 +32,15 @@ if (!platform) {
 	const cache = path.resolve("cache");
 	await mkdir(cache, { recursive: true });
 	const output = path.join(cache, `public-${revision}`);
+	const indexNowKey = process.env.INDEXNOW_KEY;
+	if (platform === "github" && indexNowKey) {
+		try {
+			validateIndexNowKey(indexNowKey);
+			await writeFile(path.join("dist", indexNowKeyFile), indexNowKey);
+		} catch (error) {
+			console.warn(`IndexNow proof skipped: ${error.code ?? error.message}`);
+		}
+	}
 	const manifest = await packagePublicBlog({
 		input: "dist",
 		output,

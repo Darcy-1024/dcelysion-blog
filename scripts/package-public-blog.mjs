@@ -62,6 +62,7 @@ const rootFiles = new Set([
 	"sitemap-0.xml",
 	"sitemap-index.xml",
 	"robots.txt",
+	"indexnow.txt",
 	"llms.txt",
 	"llms-full.txt",
 	"anime-list.json",

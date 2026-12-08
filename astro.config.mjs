@@ -1,7 +1,6 @@
 import { setMaxListeners } from "node:events";
 import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
-import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
@@ -27,6 +26,7 @@ import remarkAdmonitionToBlockquoteCallout from "remark-admonition-to-blockquote
 import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
+import { blogSitemap } from "./scripts/blog-sitemap.mjs";
 import {
 	commentConfig,
 	dynamicConfig,
@@ -240,11 +240,13 @@ export default defineConfig({
 			},
 		}),
 		svelte(),
-		sitemap({
-			filter: (page) => isRouteEnabled(new URL(page).pathname, siteConfig.pages, {
-				showComment: dynamicConfig.showComment,
-				type: commentConfig.type,
-			}),
+		blogSitemap({
+			site: siteConfig.site_url,
+			filter: (page) =>
+				isRouteEnabled(new URL(page).pathname, siteConfig.pages, {
+					showComment: dynamicConfig.showComment,
+					type: commentConfig.type,
+				}),
 		}),
 		mdx(),
 	],

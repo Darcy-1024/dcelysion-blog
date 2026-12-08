@@ -66,6 +66,7 @@ jobs:
       - run: pnpm run build
         env:
           PUBLIC_BUILD_REVISION: ${{ github.sha }}
+          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
       - name: Verify full build artifacts
         shell: bash
         run: |
@@ -148,3 +149,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "blog-$GITHUB_SHA" blog-public.tar.gz blog-public.tar.gz.sha256 --target "$GITHUB_SHA" --latest=false --title "Public blog $GITHUB_SHA" --notes "Shared public static output built from this commit. No backend or private data."
+
+      - name: Restore IndexNow article inventory
+        if: vars.INDEXNOW_KEY != ''
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: cache/indexnow/posts.json
+          key: blog-indexnow-v1-${{ github.sha }}
+          restore-keys: |
+            blog-indexnow-v1-
+
+      - name: Notify IndexNow after the canonical blog is live
+        id: indexnow
+        if: vars.INDEXNOW_KEY != ''
+        continue-on-error: true
+        timeout-minutes: 18
+        env:
+          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
+        run: node scripts/indexnow.mjs
+
+      - name: Save IndexNow article inventory
+        if: steps.indexnow.outcome == 'success'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: cache/indexnow/posts.json
+          key: blog-indexnow-v1-${{ github.sha }}
