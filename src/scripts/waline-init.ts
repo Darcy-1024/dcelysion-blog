@@ -131,7 +131,10 @@ function refreshIdentity(): void {
 }
 
 function handleStorage(event: StorageEvent): void {
-	if (event.isTrusted && event.key === "WALINE_USER") refreshIdentity();
+	if (event.isTrusted && event.key === "WALINE_USER") {
+		syncWalineAuth();
+		refreshIdentity();
+	}
 }
 
 function scheduleMount(): void {
