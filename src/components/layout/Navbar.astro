@@ -433,6 +433,12 @@ import { onContentReplace } from "@/utils/page-lifecycle";
 
 type NavbarMusicWindow = Window & {
     __navbarMusicSwitchInit?: boolean;
+    __fireflyMobileMusic?: {
+        openSheet: () => void;
+        closeSheet: () => void;
+        toggleSheet: () => void;
+        isMobileViewport: () => boolean;
+    };
 };
 
 function loadButtonScript() {
@@ -460,6 +466,12 @@ function loadButtonScript() {
     let musicBtn = document.getElementById("music-player-switch");
     if (musicBtn) {
         musicBtn.onclick = function () {
+            const mobileMusic = (window as NavbarMusicWindow).__fireflyMobileMusic;
+            if (mobileMusic?.isMobileViewport()) {
+                closeNavbarPanelsExcept();
+                mobileMusic.toggleSheet();
+                return;
+            }
             toggleNavbarPanel("music-nav-panel");
         };
 

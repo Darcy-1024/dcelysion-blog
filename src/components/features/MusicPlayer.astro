@@ -58,8 +58,8 @@ const widgetId =
                 <span class="total-time">--:--</span>
             </div>
 
-            <!-- Volume (Always visible) -->
-            <div class="flex items-center gap-1 bg-transparent h-full ml-auto">
+            <!-- Volume (Always visible on desktop; hidden inside mobile bottom sheet) -->
+            <div class="music-volume-control flex items-center gap-1 bg-transparent h-full ml-auto">
                 <button class="btn-mute hover:text-(--primary) transition-colors p-0.5 rounded-md flex items-center" title={i18n(I18nKey.musicVolume)} aria-label={i18n(I18nKey.musicVolume)}>
                     <Icon name="material-symbols:volume-up-rounded" class=" icon-vol-high text-lg" aria-hidden="true" />
                     <Icon name="material-symbols:volume-off-rounded" class="icon-vol-mute text-lg hidden" aria-hidden="true" />

@@ -9,6 +9,7 @@ import FloatingLyrics from "@components/features/FloatingLyrics.astro";
 import FontSetup from "@components/features/FontSetup.astro";
 import GithubCardManager from "@components/features/GithubCardManager.astro";
 import MediaRouting from "@components/features/MediaRouting.astro";
+import MobileMusicBar from "@components/features/MobileMusicBar.astro";
 import MusicManager from "@components/features/MusicManager.astro";
 import MusicPlayerView from "@components/features/MusicPlayerView.astro";
 import SakuraEffect from "@components/features/SakuraEffect.astro";
@@ -584,6 +585,9 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
     <ConfigCarrier />
     <MusicManager />
     <slot />
+
+    <!-- 移动端底部迷你音乐条与半屏抽屉（挂载于 Swup 容器外，确保跨页保活；位于 MusicPlayerView 之前以便首次自动接管） -->
+    {musicPlayerConfig.showInNavbar && <MobileMusicBar />}
 
     <!-- 播放器视图配置位于 widget DOM 之后；视图模块显式调用 MusicManager 的幂等入口，
          并在 Swup 替换侧栏时挂载新 widget，不依赖两个独立脚本的执行顺序。 -->

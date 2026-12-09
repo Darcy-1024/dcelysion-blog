@@ -1,0 +1,526 @@
+---
+import { Icon } from "astro-icon/components";
+import MusicPlayer from "@/components/features/MusicPlayer.astro";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+---
+
+<div id="mobile-music-root" class="mobile-music-root md:hidden">
+	<!-- 移动端底部迷你胶囊条 -->
+	<div
+		id="mobile-music-bar"
+		class="mobile-music-bar"
+		role="region"
+		aria-label={i18n(I18nKey.music)}
+		aria-hidden="true"
+		inert
+	>
+		<div class="mobile-music-bar-inner">
+			<button
+				type="button"
+				class="mobile-music-bar-main"
+				aria-label={i18n(I18nKey.music)}
+				aria-controls="mobile-music-sheet"
+			>
+				<span class="mobile-music-cover-wrap">
+					<Icon
+						name="material-symbols:music-note-rounded"
+						class="mobile-music-cover-fallback"
+						aria-hidden="true"
+					/>
+					<img
+						class="mobile-music-cover animate-spin-slow opacity-0 transition-opacity duration-300"
+						src=""
+						alt={i18n(I18nKey.musicCover)}
+						style="animation-play-state: paused;"
+					/>
+				</span>
+				<span class="mobile-music-meta">
+					<span class="mobile-music-title">{i18n(I18nKey.music)}</span>
+					<span class="mobile-music-artist">{i18n(I18nKey.musicNoPlaying)}</span>
+				</span>
+			</button>
+
+			<div class="mobile-music-bar-actions">
+				<button
+					type="button"
+					class="mobile-music-play"
+					aria-label={i18n(I18nKey.musicPlay)}
+					title={i18n(I18nKey.musicPlay)}
+					data-active="false"
+					data-buffering="false"
+				>
+					<Icon
+						name="material-symbols:play-arrow-rounded"
+						class="mobile-music-icon-play text-[1.35rem] ml-0.5"
+						aria-hidden="true"
+					/>
+					<Icon
+						name="material-symbols:pause-rounded"
+						class="mobile-music-icon-pause text-[1.35rem] hidden"
+						aria-hidden="true"
+					/>
+					<svg
+						class="mobile-music-icon-buffering w-4 h-4 hidden animate-spin"
+						viewBox="0 0 24 24"
+						fill="none"
+						aria-hidden="true"
+					>
+						<circle
+							class="opacity-25"
+							cx="12"
+							cy="12"
+							r="9"
+							stroke="currentColor"
+							stroke-width="2.5"
+						/>
+						<path
+							class="opacity-95"
+							fill="currentColor"
+							d="M12 3a9 9 0 0 1 9 9h-2.5a6.5 6.5 0 0 0-6.5-6.5V3Z"
+						/>
+					</svg>
+				</button>
+
+				<button
+					type="button"
+					class="mobile-music-next"
+					aria-label={i18n(I18nKey.musicNext)}
+					title={i18n(I18nKey.musicNext)}
+				>
+					<Icon
+						name="material-symbols:skip-next-rounded"
+						class="text-[1.45rem]"
+						aria-hidden="true"
+					/>
+				</button>
+
+				<button
+					type="button"
+					class="mobile-music-dismiss"
+					aria-label={i18n(I18nKey.announcementClose)}
+					title={i18n(I18nKey.announcementClose)}
+				>
+					<Icon
+						name="material-symbols:close"
+						class="text-[1.05rem]"
+						aria-hidden="true"
+					/>
+				</button>
+			</div>
+		</div>
+
+		<div class="mobile-music-progress-track" aria-hidden="true">
+			<div class="mobile-music-progress-fill"></div>
+		</div>
+	</div>
+
+	<!-- 移动端底部半屏抽屉 -->
+	<div
+		id="mobile-music-sheet"
+		class="mobile-music-sheet"
+		role="dialog"
+		aria-modal="true"
+		aria-label={i18n(I18nKey.music)}
+		aria-hidden="true"
+		inert
+	>
+		<div class="mobile-music-sheet-backdrop"></div>
+		<div class="mobile-music-sheet-panel">
+			<div class="mobile-music-sheet-header">
+				<span class="mobile-music-sheet-handle" aria-hidden="true"></span>
+				<button
+					type="button"
+					class="mobile-music-sheet-close"
+					aria-label={i18n(I18nKey.announcementClose)}
+					title={i18n(I18nKey.announcementClose)}
+				>
+					<Icon
+						name="material-symbols:keyboard-arrow-down-rounded"
+						class="text-[1.4rem]"
+						aria-hidden="true"
+					/>
+				</button>
+			</div>
+			<div class="mobile-music-sheet-body">
+				<MusicPlayer id="mobile-music-sheet-player" />
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	import "@/scripts/mobile-music-bar.js";
+</script>
+
+<style is:global>
+	.mobile-music-root {
+		display: none;
+	}
+
+	@media (max-width: 767px) {
+		.mobile-music-root {
+			display: block;
+		}
+
+		/* ── Bottom Mini Bar ─────────────────────────────────────── */
+		.mobile-music-bar {
+			position: fixed;
+			left: 0.75rem;
+			right: 0.75rem;
+			bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+			z-index: 990;
+			max-width: 28rem;
+			margin-inline: auto;
+			border-radius: 1.125rem;
+			overflow: hidden;
+			background: var(--card-bg);
+			background: color-mix(in oklch, var(--card-bg) 88%, transparent);
+			-webkit-backdrop-filter: blur(var(--blur-xl, 18px)) saturate(1.25);
+			backdrop-filter: blur(var(--blur-xl, 18px)) saturate(1.25);
+			border: 1px solid var(--line-color);
+			box-shadow: var(--shadow-lg);
+			opacity: 0;
+			visibility: hidden;
+			pointer-events: none;
+			transform: translate3d(0, 1.25rem, 0) scale(0.98);
+			transition:
+				opacity var(--duration-slower, 280ms) var(--ease-standard, ease),
+				transform var(--duration-slower, 280ms) var(--ease-standard, ease),
+				visibility var(--duration-slower, 280ms) var(--ease-standard, ease);
+			will-change: opacity, transform;
+		}
+
+		.mobile-music-bar.is-visible {
+			opacity: 1;
+			visibility: visible;
+			pointer-events: auto;
+			transform: translate3d(0, 0, 0) scale(1);
+		}
+
+		.mobile-music-bar-inner {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.45rem 0.45rem 0.55rem 0.55rem;
+		}
+
+		.mobile-music-bar-main {
+			flex: 1 1 auto;
+			min-width: 0;
+			display: flex;
+			align-items: center;
+			gap: 0.625rem;
+			padding: 0;
+			border: none;
+			background: transparent;
+			text-align: left;
+			color: inherit;
+			cursor: pointer;
+		}
+
+		.mobile-music-cover-wrap {
+			position: relative;
+			flex: 0 0 auto;
+			width: 2.35rem;
+			height: 2.35rem;
+			border-radius: 9999px;
+			overflow: hidden;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			background: color-mix(in oklch, var(--primary) 12%, transparent);
+			border: 1.5px solid color-mix(in oklch, var(--primary) 28%, transparent);
+			box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+		}
+
+		.mobile-music-cover-fallback {
+			position: absolute;
+			font-size: 1.1rem;
+			color: var(--primary);
+			opacity: 0.55;
+		}
+
+		.mobile-music-cover {
+			position: relative;
+			z-index: 1;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+
+		.mobile-music-meta {
+			flex: 1 1 auto;
+			min-width: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 0.08rem;
+		}
+
+		.mobile-music-title {
+			font-size: 0.84rem;
+			font-weight: 700;
+			line-height: 1.25;
+			color: var(--btn-content);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.mobile-music-artist {
+			font-size: 0.7rem;
+			font-weight: 500;
+			line-height: 1.2;
+			color: var(--content-meta);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.mobile-music-bar-actions {
+			flex: 0 0 auto;
+			display: flex;
+			align-items: center;
+			gap: 0.15rem;
+		}
+
+		.mobile-music-play {
+			width: 2.05rem;
+			height: 2.05rem;
+			border: none;
+			border-radius: 9999px;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			background: var(--btn-regular-bg);
+			color: var(--primary);
+			cursor: pointer;
+			transition:
+				transform 150ms ease,
+				background-color 180ms ease,
+				color 180ms ease;
+		}
+
+		.mobile-music-play[data-active="true"] {
+			background: var(--primary);
+			color: #fff;
+		}
+
+		.mobile-music-play:active {
+			transform: scale(0.92);
+		}
+
+		.mobile-music-next,
+		.mobile-music-dismiss {
+			width: 1.9rem;
+			height: 1.9rem;
+			border: none;
+			border-radius: 9999px;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			background: transparent;
+			color: var(--content-meta);
+			cursor: pointer;
+			transition:
+				transform 150ms ease,
+				color 150ms ease,
+				background-color 150ms ease;
+		}
+
+		.mobile-music-dismiss {
+			width: 1.65rem;
+			height: 1.65rem;
+			opacity: 0.75;
+		}
+
+		.mobile-music-next:active,
+		.mobile-music-dismiss:active {
+			transform: scale(0.9);
+			background: var(--btn-plain-bg-active);
+			color: var(--primary);
+		}
+
+		.mobile-music-progress-track {
+			position: absolute;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			height: 2.5px;
+			background: color-mix(in oklch, var(--primary) 16%, transparent);
+		}
+
+		.mobile-music-progress-fill {
+			width: 0%;
+			height: 100%;
+			background: var(--primary);
+			border-radius: 0 9999px 9999px 0;
+			transition: width 150ms linear;
+		}
+
+		/* ── Bottom Sheet ────────────────────────────────────────── */
+		.mobile-music-sheet {
+			position: fixed;
+			inset: 0;
+			z-index: 1100;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;
+			pointer-events: none;
+			visibility: hidden;
+			transition: visibility 280ms ease;
+		}
+
+		.mobile-music-sheet.is-open {
+			pointer-events: auto;
+			visibility: visible;
+		}
+
+		.mobile-music-sheet-backdrop {
+			position: absolute;
+			inset: 0;
+			background: rgb(0 0 0 / 0.42);
+			-webkit-backdrop-filter: blur(4px);
+			backdrop-filter: blur(4px);
+			opacity: 0;
+			transition: opacity 260ms ease;
+		}
+
+		.mobile-music-sheet.is-open .mobile-music-sheet-backdrop {
+			opacity: 1;
+		}
+
+		.mobile-music-sheet-panel {
+			position: relative;
+			z-index: 1;
+			width: 100%;
+			max-height: 82dvh;
+			display: flex;
+			flex-direction: column;
+			border-radius: 1.5rem 1.5rem 0 0;
+			background: var(--float-panel-bg);
+			background: color-mix(in oklch, var(--card-bg) 95%, transparent);
+			-webkit-backdrop-filter: blur(var(--blur-xl, 20px)) saturate(1.25);
+			backdrop-filter: blur(var(--blur-xl, 20px)) saturate(1.25);
+			border-top: 1px solid var(--line-color);
+			box-shadow: 0 -10px 36px rgb(0 0 0 / 0.28);
+			padding: 0.35rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+			transform: translate3d(0, 100%, 0);
+			transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+			will-change: transform;
+		}
+
+		.mobile-music-sheet.is-open .mobile-music-sheet-panel {
+			transform: translate3d(0, 0, 0);
+		}
+
+		.mobile-music-sheet-panel.is-dragging {
+			transition: none;
+		}
+
+		.mobile-music-sheet-header {
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			height: 2rem;
+			margin-bottom: 0.35rem;
+			touch-action: none;
+		}
+
+		.mobile-music-sheet-handle {
+			width: 2.5rem;
+			height: 0.25rem;
+			border-radius: 9999px;
+			background: color-mix(in oklch, var(--content-meta) 45%, transparent);
+		}
+
+		.mobile-music-sheet-close {
+			position: absolute;
+			right: -0.25rem;
+			top: 50%;
+			transform: translateY(-50%);
+			width: 2rem;
+			height: 2rem;
+			border: none;
+			border-radius: 9999px;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			background: transparent;
+			color: var(--content-meta);
+			cursor: pointer;
+		}
+
+		.mobile-music-sheet-close:active {
+			background: var(--btn-plain-bg-active);
+			color: var(--primary);
+		}
+
+		.mobile-music-sheet-body {
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding-bottom: 0.25rem;
+		}
+
+		/* 移动端抽屉隐藏冗余的音量滑块（移动端由物理按键控音） */
+		.mobile-music-sheet-body .music-volume-control {
+			display: none;
+		}
+
+		/* 移动端抽屉打开时锁定页面背景滚动 */
+		body.mobile-music-sheet-open {
+			overflow: hidden;
+		}
+
+		/* 迷你条可见时，让右下角悬浮球与悬浮歌词自动抬升避让 */
+		.floating-controls-container {
+			transition: bottom var(--duration-slower, 280ms) var(--ease-standard, ease);
+		}
+
+		body.mobile-music-bar-visible .floating-controls-container {
+			bottom: calc(
+				var(--mobile-music-bar-height, 3.6rem) +
+					env(safe-area-inset-bottom, 0px) + 1.35rem
+			);
+		}
+
+		body.mobile-music-bar-visible.floating-lyrics-visible .floating-lyrics {
+			bottom: calc(
+				var(--mobile-music-bar-height, 3.6rem) +
+					env(safe-area-inset-bottom, 0px) + 1.25rem
+			);
+		}
+
+		body.mobile-music-bar-visible.floating-lyrics-visible
+			.floating-controls-container {
+			bottom: calc(
+				var(--mobile-music-bar-height, 3.6rem) +
+					var(--floating-lyrics-height, 3rem) +
+					env(safe-area-inset-bottom, 0px) + 2.25rem
+			);
+		}
+
+		/* 移动端隐藏桌面端导航栏下拉音乐面板，避免与底部抽屉冲突 */
+		#music-nav-panel {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.mobile-music-bar,
+		.mobile-music-sheet,
+		.mobile-music-sheet-backdrop,
+		.mobile-music-sheet-panel,
+		.mobile-music-cover {
+			transition: none;
+			animation: none;
+		}
+	}
+
+	@media print {
+		.mobile-music-root {
+			display: none;
+		}
+	}
+</style>
