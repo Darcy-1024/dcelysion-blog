@@ -20,6 +20,8 @@ const showTitle = widgetConfig?.showTitle !== false;
 
 {musicPlayerConfig.showInSidebar !== false && (
 	<WidgetLayout id={`${widgetId}-layout`} class={className} style={style} name={i18n(I18nKey.music)} showTitle={showTitle}>
-		<MusicPlayer id={widgetId} />
+		<div class="pt-1.5">
+			<MusicPlayer id={widgetId} />
+		</div>
 	</WidgetLayout>
 )}

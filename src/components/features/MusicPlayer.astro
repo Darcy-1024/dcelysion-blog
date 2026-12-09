@@ -20,9 +20,9 @@ const widgetId =
 <div id={widgetId} class:list={["music-player-widget w-full relative transition-all duration-300", className]} style={style} role="region" aria-label={i18n(I18nKey.music)}>
 
     <!-- Top Row: Cover & Info -->
-<div class="flex items-center gap-3">
+<div class="music-top-row flex items-center">
     <!-- Circular Cover -->
-    <div class="relative shrink-0 w-14 h-14 group">
+    <div class="music-cover-box relative shrink-0 group">
             <div class="w-full h-full rounded-full overflow-hidden shadow-lg border-2 border-white dark:border-neutral-700 relative z-10 bg-(--primary)/10 flex items-center justify-center">
             <Icon name="material-symbols:music-note-rounded" class="text-2xl text-(--primary) opacity-40 absolute" aria-hidden="true" />
             <img class="music-cover w-full h-full object-cover animate-spin-slow relative z-10 opacity-0 transition-opacity duration-300" src="" alt={i18n(I18nKey.musicCover)} style="animation-play-state: paused;" />
@@ -30,7 +30,7 @@ const widgetId =
     </div>
 
     <!-- Info Section -->
-    <div class="music-track-info flex-1 min-w-0 flex flex-col justify-center gap-1 overflow-hidden">
+    <div class="music-track-info flex-1 min-w-0 flex flex-col justify-center overflow-hidden">
         <div class="flex items-center justify-between overflow-hidden gap-2">
             <div class="flex-1 min-w-0 overflow-hidden relative">
                 <h3 class="music-title font-bold text-[15px] text-neutral-800 dark:text-neutral-100 leading-snug truncate">
@@ -58,13 +58,13 @@ const widgetId =
                 <span class="total-time">--:--</span>
             </div>
 
-            <!-- Volume (Always visible on desktop; hidden inside mobile bottom sheet) -->
+            <!-- Volume -->
             <div class="music-volume-control flex items-center gap-1.5 bg-transparent h-full ml-auto">
                 <button class="btn-mute hover:text-(--primary) transition-colors p-0.5 rounded-md flex items-center" title={i18n(I18nKey.musicVolume)} aria-label={i18n(I18nKey.musicVolume)}>
                     <Icon name="material-symbols:volume-up-rounded" class="icon-vol-high text-base" aria-hidden="true" />
                     <Icon name="material-symbols:volume-off-rounded" class="icon-vol-mute text-base hidden" aria-hidden="true" />
                 </button>
-                <div class="w-15 transition-all duration-300 ease-out flex items-center">
+                <div class="music-vol-track transition-all duration-300 ease-out flex items-center">
                     <div class="vol-container h-1 w-full bg-neutral-300/50 dark:bg-neutral-500/40 rounded-full cursor-pointer relative touch-none before:absolute before:-top-2 before:-bottom-2 before:left-0 before:right-0 group" role="slider" tabindex="0" aria-label={i18n(I18nKey.musicVolume)} aria-valuemin="0" aria-valuemax="100" aria-valuenow="70">
                         <div class="vol-bar pointer-events-none absolute left-0 top-0 h-full bg-(--primary) rounded-full w-[70%] transition-[width] duration-100"></div>
                         <!-- Hover Thumb -->
@@ -77,7 +77,7 @@ const widgetId =
 </div>
 
 <!-- Progress Bar (Slim) -->
-<div class="mt-3.5 mb-2.5">
+<div class="music-progress-row">
     <div class="progress-container relative w-full h-1 bg-neutral-300/60 dark:bg-neutral-500/40 rounded-full cursor-pointer touch-none group before:absolute before:-top-2 before:-bottom-2 before:left-0 before:right-0" role="slider" tabindex="0" aria-label={i18n(I18nKey.musicProgress)} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="progress-bar pointer-events-none absolute left-0 top-0 h-full bg-(--primary) rounded-full w-0 transition-[width] duration-100"></div>
         <!-- Hover Thumb -->
@@ -86,7 +86,7 @@ const widgetId =
 </div>
 
 <!-- Controls Row -->
-<div class="flex items-center justify-between select-none">
+<div class="music-controls-row flex items-center justify-between select-none">
     <!-- Repeat Mode -->
     <button class="btn-repeat text-neutral-300 dark:text-neutral-600 hover:text-(--primary) transition-colors py-2 pr-2 pl-0 active:scale-95" title={i18n(I18nKey.musicPlayMode)} aria-label={i18n(I18nKey.musicPlayMode)}>
         <Icon name="material-symbols:repeat-rounded" class="icon-repeat text-xl" aria-hidden="true" />
@@ -100,7 +100,7 @@ const widgetId =
     </button>
 
     <!-- Play/Pause (Feature) -->
-    <button class="btn-play relative w-11 h-11 bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) active:bg-(--btn-regular-bg-active) text-(--primary) rounded-full flex items-center justify-center transition-all duration-300" title={i18n(I18nKey.musicPlay)} aria-label={i18n(I18nKey.musicPlay)}>
+    <button class="btn-play music-play-btn relative bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) active:bg-(--btn-regular-bg-active) text-(--primary) rounded-full flex items-center justify-center transition-all duration-300" title={i18n(I18nKey.musicPlay)} aria-label={i18n(I18nKey.musicPlay)}>
         <Icon name="material-symbols:play-arrow-rounded" class="icon-play text-[1.75rem] ml-0.5" aria-hidden="true" />
         <Icon name="material-symbols:pause-rounded" class="icon-pause text-[1.75rem] hidden" aria-hidden="true" />
         <svg class="icon-buffering w-5 h-5 hidden animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -153,8 +153,37 @@ const widgetId =
 <style>
     /* Follow the global body font selected by FontSetup.astro. */
     .music-player-widget {
+        container-type: inline-size;
         font-family: inherit;
         font-synthesis: none;
+    }
+
+    /* 按容器实际宽度比例（cqi）无级自适应封面、间距、音量条与主按钮尺寸 */
+    .music-top-row {
+        gap: clamp(0.65rem, 4.2cqi, 1.15rem);
+    }
+
+    .music-cover-box {
+        width: clamp(3.35rem, 19cqi, 4.1rem);
+        height: clamp(3.35rem, 19cqi, 4.1rem);
+    }
+
+    .music-track-info {
+        gap: clamp(0.2rem, 1.4cqi, 0.38rem);
+    }
+
+    .music-vol-track {
+        width: clamp(3.5rem, 22cqi, 6.25rem);
+    }
+
+    .music-progress-row {
+        margin-top: clamp(0.8rem, 4.8cqi, 1.2rem);
+        margin-bottom: clamp(0.55rem, 3.4cqi, 0.9rem);
+    }
+
+    .music-play-btn {
+        width: clamp(2.65rem, 15cqi, 3.1rem);
+        height: clamp(2.65rem, 15cqi, 3.1rem);
     }
 
     @keyframes spin-slow {

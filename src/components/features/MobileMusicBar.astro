@@ -177,11 +177,12 @@ import { i18n } from "@/i18n/translation";
 			opacity: 0;
 			visibility: hidden;
 			pointer-events: none;
-			transform: translate3d(0, 1.25rem, 0) scale(0.98);
+			transform-origin: center bottom;
+			transform: translate3d(0, 1.35rem, 0) scale(0.94);
 			transition:
-				opacity var(--duration-slower, 280ms) var(--ease-standard, ease),
-				transform var(--duration-slower, 280ms) var(--ease-standard, ease),
-				visibility var(--duration-slower, 280ms) var(--ease-standard, ease);
+				opacity 220ms cubic-bezier(0.4, 0, 0.2, 1),
+				transform 240ms cubic-bezier(0.4, 0, 0.2, 1),
+				visibility 220ms ease;
 			will-change: opacity, transform;
 		}
 
@@ -194,6 +195,10 @@ import { i18n } from "@/i18n/translation";
 			visibility: visible;
 			pointer-events: auto;
 			transform: translate3d(0, 0, 0) scale(1);
+			transition:
+				opacity 260ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+				transform 360ms cubic-bezier(0.22, 1.12, 0.36, 1) 40ms,
+				visibility 260ms ease 40ms;
 		}
 
 		.mobile-music-bar-inner {
@@ -368,24 +373,28 @@ import { i18n } from "@/i18n/translation";
 			padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
 			pointer-events: none;
 			visibility: hidden;
-			transition: visibility 280ms ease;
+			transition: visibility 260ms ease;
 		}
 
 		.mobile-music-sheet.is-open {
 			pointer-events: auto;
 			visibility: visible;
+			transition: visibility 0ms linear;
 		}
 
 		.mobile-music-sheet-backdrop {
 			position: absolute;
 			inset: 0;
-			background: rgb(0 0 0 / 0.16);
+			background: rgb(0 0 0 / 0.22);
+			-webkit-backdrop-filter: blur(6px);
+			backdrop-filter: blur(6px);
 			opacity: 0;
-			transition: opacity 240ms ease;
+			transition: opacity 240ms cubic-bezier(0.4, 0, 0.2, 1);
 		}
 
 		.mobile-music-sheet.is-open .mobile-music-sheet-backdrop {
 			opacity: 1;
+			transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
 		}
 
 		.mobile-music-sheet-panel {
@@ -403,11 +412,12 @@ import { i18n } from "@/i18n/translation";
 				0 20px 25px -5px rgb(0 0 0 / 0.1),
 				0 8px 10px -6px rgb(0 0 0 / 0.1);
 			padding: 0.875rem 0.875rem 0.75rem;
-			transform: translate3d(0, calc(100% + 1.5rem), 0) scale(0.98);
+			transform-origin: center bottom;
+			transform: translate3d(0, 2.25rem, 0) scale(0.92);
 			opacity: 0;
 			transition:
-				transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-				opacity 220ms ease;
+				transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+				opacity 180ms cubic-bezier(0.4, 0, 0.2, 1);
 			will-change: transform, opacity;
 		}
 
@@ -447,6 +457,9 @@ import { i18n } from "@/i18n/translation";
 		.mobile-music-sheet.is-open .mobile-music-sheet-panel {
 			transform: translate3d(0, 0, 0) scale(1);
 			opacity: 1;
+			transition:
+				transform 360ms cubic-bezier(0.22, 1.1, 0.36, 1),
+				opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
 		}
 
 		.mobile-music-sheet-panel.is-dragging {
