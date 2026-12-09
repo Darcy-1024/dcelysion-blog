@@ -215,17 +215,17 @@ import { ensureMusicManager } from "./music-manager.js";
 			var primaryColor = "text-(--primary)";
 			if (playMode === 0) {
 				ui.btnRepeat.className =
-					"p-2 active:scale-95 transition-colors text-neutral-300 dark:text-neutral-600 hover:text-(--primary)";
+					"py-2 pr-2 pl-0 active:scale-95 transition-colors text-neutral-300 dark:text-neutral-600 hover:text-(--primary)";
 				ui.iconRepeat.classList.remove("hidden");
 				ui.iconRepeatOne.classList.add("hidden");
 				ui.iconShuffle.classList.add("hidden");
 			} else if (playMode === 1) {
-				ui.btnRepeat.className = `p-2 active:scale-95 transition-colors ${primaryColor}`;
+				ui.btnRepeat.className = `py-2 pr-2 pl-0 active:scale-95 transition-colors ${primaryColor}`;
 				ui.iconRepeat.classList.add("hidden");
 				ui.iconRepeatOne.classList.remove("hidden");
 				ui.iconShuffle.classList.add("hidden");
 			} else {
-				ui.btnRepeat.className = `p-2 active:scale-95 transition-colors ${primaryColor}`;
+				ui.btnRepeat.className = `py-2 pr-2 pl-0 active:scale-95 transition-colors ${primaryColor}`;
 				ui.iconRepeat.classList.add("hidden");
 				ui.iconRepeatOne.classList.add("hidden");
 				ui.iconShuffle.classList.remove("hidden");

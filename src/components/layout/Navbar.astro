@@ -416,7 +416,7 @@ const logoVariants = await Promise.all(
             </div>
         </div>
         {musicPlayerConfig.showInNavbar && (
-            <div id="music-nav-panel" class="float-panel float-panel-closed absolute transition-all right-16 p-2 pt-4.5 w-80 z-50" data-floating-panel data-floating-panel-trigger="music-player-switch" inert aria-hidden="true">
+            <div id="music-nav-panel" class="float-panel float-panel-closed absolute transition-all right-16 p-3.5 pb-3 w-80 z-50" data-floating-panel data-floating-panel-trigger="music-player-switch" inert aria-hidden="true">
                 <MusicPlayer />
             </div>
         )}
@@ -467,11 +467,7 @@ function loadButtonScript() {
     if (musicBtn) {
         musicBtn.onclick = function () {
             const mobileMusic = (window as NavbarMusicWindow).__fireflyMobileMusic;
-            if (mobileMusic?.isMobileViewport()) {
-                closeNavbarPanelsExcept();
-                mobileMusic.toggleSheet();
-                return;
-            }
+            mobileMusic?.closeSheet();
             toggleNavbarPanel("music-nav-panel");
         };
 

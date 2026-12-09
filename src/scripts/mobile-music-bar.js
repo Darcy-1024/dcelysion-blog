@@ -30,7 +30,6 @@ import { ensureMusicManager } from "./music-manager.js";
 		const sheet = document.getElementById("mobile-music-sheet");
 		const backdrop = sheet?.querySelector(".mobile-music-sheet-backdrop");
 		const panel = sheet?.querySelector(".mobile-music-sheet-panel");
-		const sheetHeader = sheet?.querySelector(".mobile-music-sheet-header");
 		const btnCloseSheet = sheet?.querySelector(".mobile-music-sheet-close");
 
 		if (
@@ -49,7 +48,6 @@ import { ensureMusicManager } from "./music-manager.js";
 			!sheet ||
 			!backdrop ||
 			!panel ||
-			!sheetHeader ||
 			!btnCloseSheet
 		) {
 			return;
@@ -77,18 +75,18 @@ import { ensureMusicManager } from "./music-manager.js";
 
 		let armed = false;
 		let sheetOpen = false;
+		let navPanelOpen = false;
 		let isPlaying = false;
 		let isBuffering = false;
 		let wasPlaying = false;
 		let hasTrack = false;
 		let barVisible = false;
 
-		function syncNavSwitchExpanded() {
-			if (!isMobileViewport()) return;
-			const navBtn = document.getElementById("music-player-switch");
-			if (navBtn) {
-				navBtn.setAttribute("aria-expanded", String(sheetOpen));
-			}
+		function readNavPanelOpen() {
+			const navPanel = document.getElementById("music-nav-panel");
+			return Boolean(
+				navPanel && !navPanel.classList.contains("float-panel-closed"),
+			);
 		}
 
 		function syncBarVisibility() {
@@ -96,6 +94,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				isMobileViewport() &&
 				armed &&
 				!sheetOpen &&
+				!navPanelOpen &&
 				(hasTrack || isPlaying || isBuffering);
 
 			if (barVisible !== shouldShow) {
@@ -182,6 +181,10 @@ import { ensureMusicManager } from "./music-manager.js";
 
 		function openSheet() {
 			if (!isMobileViewport()) return;
+			const navPanel = document.getElementById("music-nav-panel");
+			if (navPanel && !navPanel.classList.contains("float-panel-closed")) {
+				navPanel.classList.add("float-panel-closed");
+			}
 			const state = mgr.getState();
 			if (!state.initialized) {
 				mgr.init();
@@ -192,7 +195,6 @@ import { ensureMusicManager } from "./music-manager.js";
 			sheet.setAttribute("aria-hidden", "false");
 			document.body.classList.add("mobile-music-sheet-open");
 			panel.style.transform = "";
-			syncNavSwitchExpanded();
 			syncBarVisibility();
 		}
 
@@ -204,7 +206,6 @@ import { ensureMusicManager } from "./music-manager.js";
 			sheet.setAttribute("aria-hidden", "true");
 			document.body.classList.remove("mobile-music-sheet-open");
 			panel.style.transform = "";
-			syncNavSwitchExpanded();
 			syncBarVisibility();
 		}
 
@@ -250,10 +251,19 @@ import { ensureMusicManager } from "./music-manager.js";
 		let dragOffsetY = 0;
 		let isDragging = false;
 
-		sheetHeader.addEventListener(
+		panel.addEventListener(
 			"touchstart",
 			(event) => {
 				if (!sheetOpen || event.touches.length !== 1) return;
+				const target = event.target;
+				if (
+					target instanceof Element &&
+					target.closest(
+						".progress-container, .vol-container, .playlist-container, .lrc-container",
+					)
+				) {
+					return;
+				}
 				dragStartY = event.touches[0].clientY;
 				dragOffsetY = 0;
 				isDragging = true;
@@ -262,7 +272,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			{ passive: true },
 		);
 
-		sheetHeader.addEventListener(
+		panel.addEventListener(
 			"touchmove",
 			(event) => {
 				if (!isDragging || event.touches.length !== 1) return;
@@ -288,8 +298,8 @@ import { ensureMusicManager } from "./music-manager.js";
 			dragOffsetY = 0;
 		}
 
-		sheetHeader.addEventListener("touchend", finishDrag, { passive: true });
-		sheetHeader.addEventListener("touchcancel", finishDrag, { passive: true });
+		panel.addEventListener("touchend", finishDrag, { passive: true });
+		panel.addEventListener("touchcancel", finishDrag, { passive: true });
 
 		document.addEventListener("keydown", (event) => {
 			if (event.key === "Escape" && sheetOpen) {
@@ -334,6 +344,31 @@ import { ensureMusicManager } from "./music-manager.js";
 				updateProgress(event.detail.progress);
 			}
 		});
+
+		// ── Observe desktop/navbar full-size panel state ────────
+		function syncNavPanelState() {
+			const nextOpen = readNavPanelOpen();
+			if (nextOpen === navPanelOpen) return;
+			const wasOpen = navPanelOpen;
+			navPanelOpen = nextOpen;
+			if (nextOpen) {
+				if (sheetOpen) closeSheet();
+			} else if (wasOpen) {
+				// 顶部大卡片收起时：若处于播放或缓冲状态则唤出迷你条；已出现过则保持显示，直到用户主动关闭
+				if (isPlaying || isBuffering) armed = true;
+			}
+			syncBarVisibility();
+		}
+
+		const navPanelEl = document.getElementById("music-nav-panel");
+		if (navPanelEl) {
+			navPanelOpen = readNavPanelOpen();
+			const navObserver = new MutationObserver(syncNavPanelState);
+			navObserver.observe(navPanelEl, {
+				attributes: true,
+				attributeFilter: ["class"],
+			});
+		}
 
 		// ── Viewport changes ────────────────────────────────────
 		function handleViewportChange() {
