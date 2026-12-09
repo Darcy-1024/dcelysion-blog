@@ -42,8 +42,8 @@ const server = createServer(
 		enabled: process.env.MEDIA_EDGE_ENABLED === "1",
 		admission: () => hostMediaPermit(process.env.MEDIA_EDGE_HOST_PERMIT),
 		advertiseCapacity: process.env.MEDIA_EDGE_ADVERTISE_CAPACITY === "1",
-		concurrent: Number(process.env.MEDIA_EDGE_CONCURRENT || 2),
-		bytesPerSecond: Number(process.env.MEDIA_EDGE_BYTES_PER_SECOND || 327680),
+		concurrent: Number(process.env.MEDIA_EDGE_CONCURRENT ?? 0),
+		bytesPerSecond: Number(process.env.MEDIA_EDGE_BYTES_PER_SECOND ?? 0),
 		budget: new MediaBudget(
 			process.env.MEDIA_EDGE_BUDGET_JOURNAL ||
 				"/srv/dcelysion/media-budget/edge.jsonl",
@@ -51,9 +51,9 @@ const server = createServer(
 		),
 	}),
 );
-server.maxConnections = 32;
-server.requestTimeout = 15000;
-server.headersTimeout = 10000;
+server.maxConnections = 256;
+server.requestTimeout = 0;
+server.headersTimeout = 15000;
 server.keepAliveTimeout = 5000;
 // Docker may bind its isolated bridge; never publish that backend port publicly.
 const bind = process.env.MEDIA_EDGE_BIND || "127.0.0.1";

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Conservative whole-interface observation; never a provider billing ledger.
 
-Requires an operator-created baseline. Reboots, counter rollback, expired cycle,
-or corrupt state lock media admission closed until an operator reviews the state.
-Only the small permit is readable by the media runtime; metrics remain private.
+Enforces only the monthly stop-line (mediaStopAtBytes). Automatically rolls over
+to the next monthly cycle when cycleEndsAt passes, and preserves cumulative usage
+across reboots or counter rollbacks without locking media admission closed.
 """
+import calendar
+import datetime
 import fcntl
 import json
 import os
@@ -26,14 +28,31 @@ def atomic(path, value, mode):
     os.replace(temp, path)
 
 
+def next_cycle_end(cycle_end, now):
+    dt = datetime.datetime.fromtimestamp(cycle_end, tz=datetime.timezone.utc)
+    while dt.timestamp() <= now:
+        year = dt.year + (1 if dt.month == 12 else 0)
+        month = 1 if dt.month == 12 else dt.month + 1
+        day = min(dt.day, calendar.monthrange(year, month)[1])
+        dt = dt.replace(year=year, month=month, day=day)
+    return dt.timestamp()
+
+
 def observe(state, boot, rx, tx, now):
-    # A fault persists even when subsequent counters look valid.
     if state.get('fault'):
         return state, False
-    if (state['bootId'] != boot or rx < state['lastRx'] or tx < state['lastTx']
-            or now >= state['cycleEndsAt']):
-        state['fault'] = 'baseline-review-required'
-        return state, False
+    if now >= state['cycleEndsAt']:
+        state['cycleEndsAt'] = next_cycle_end(state['cycleEndsAt'], now)
+        state['observedBytes'] = 0
+        state['bootId'] = boot
+        state['lastRx'] = rx
+        state['lastTx'] = tx
+        state['checkedAt'] = now
+        return state, state['observedBytes'] < state['mediaStopAtBytes']
+    if state['bootId'] != boot or rx < state['lastRx'] or tx < state['lastTx']:
+        state['observedBytes'] += rx + tx
+        state.update(bootId=boot, lastRx=rx, lastTx=tx, checkedAt=now)
+        return state, state['observedBytes'] < state['mediaStopAtBytes']
     state['observedBytes'] += rx - state['lastRx'] + tx - state['lastTx']
     state.update(lastRx=rx, lastTx=tx, checkedAt=now)
     return state, state['observedBytes'] < state['mediaStopAtBytes']

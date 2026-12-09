@@ -20,11 +20,10 @@ export function createMediaEdge(config: {
 }) {
 	if (
 		!Number.isInteger(config.concurrent) ||
-		config.concurrent < 1 ||
-		config.concurrent > 4 ||
+		config.concurrent < 0 ||
 		!Number.isInteger(config.bytesPerSecond) ||
-		config.bytesPerSecond < 16384 ||
-		config.bytesPerSecond > 524288
+		config.bytesPerSecond < 0 ||
+		(config.bytesPerSecond > 0 && config.bytesPerSecond < 16384)
 	)
 		throw new Error("Bounded edge limits required");
 	let active = 0;
@@ -34,7 +33,7 @@ export function createMediaEdge(config: {
 	let indexedPaths = new Map<string, MediaDistribution["entries"][number]>();
 	const allowed = async () =>
 		config.enabled &&
-		active < config.concurrent &&
+		(config.concurrent === 0 || active < config.concurrent) &&
 		(!config.admission || (await config.admission())) &&
 		(await config.budget.available());
 	return async (req: IncomingMessage, res: ServerResponse) => {
@@ -115,7 +114,7 @@ export function createMediaEdge(config: {
 				return;
 			}
 			// Acquire synchronously after asynchronous capacity read; never oversubscribe.
-			if (active >= config.concurrent) {
+			if (config.concurrent > 0 && active >= config.concurrent) {
 				res.writeHead(503);
 				res.end();
 				return;
@@ -187,19 +186,21 @@ export function createMediaEdge(config: {
 				const stream = createReadStream(filename, {
 					start,
 					end,
-					highWaterMark: 16384,
+					highWaterMark: config.bytesPerSecond > 0 ? 16384 : 65536,
 				});
 				const close = () => stream.destroy();
 				res.once("close", close);
 				try {
 					for await (const bytes of stream) {
 						if (res.destroyed) break;
-						// One scheduler for ALL media hosts/connections in this process.
-						nextSlot =
-							Math.max(Date.now(), nextSlot) +
-							(bytes.length * 1000) / config.bytesPerSecond;
-						await delay(Math.max(0, nextSlot - Date.now()));
-						if (res.destroyed) break;
+						if (config.bytesPerSecond > 0) {
+							// One scheduler for ALL media hosts/connections in this process.
+							nextSlot =
+								Math.max(Date.now(), nextSlot) +
+								(bytes.length * 1000) / config.bytesPerSecond;
+							await delay(Math.max(0, nextSlot - Date.now()));
+							if (res.destroyed) break;
+						}
 						if (!res.write(bytes))
 							await once(res, "drain", { signal: AbortSignal.timeout(10000) });
 					}

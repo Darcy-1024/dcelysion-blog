@@ -21,14 +21,25 @@ class Admission(unittest.TestCase):
         self.assertFalse(allowed)
         self.assertEqual(state['observedBytes'], 2000)
 
-    def test_reboot_counter_rollback_and_expiry_remain_locked(self):
-        for boot, rx, tx, now in [('boot2', 200, 300, 100), ('boot1', 99, 300, 100),
-                                   ('boot1', 200, 199, 100), ('boot1', 200, 300, 10000)]:
-            state, allowed = usage.observe(copy.deepcopy(self.state), boot, rx, tx, now)
-            self.assertFalse(allowed)
-            self.assertIsNotNone(state['fault'])
-            state, allowed = usage.observe(state, 'boot1', 300, 400, 200)
-            self.assertFalse(allowed)
+    def test_reboot_and_counter_rollback_preserve_stop_line(self):
+        state, allowed = usage.observe(copy.deepcopy(self.state), 'boot2', 200, 300, 100)
+        self.assertTrue(allowed)
+        self.assertIsNone(state['fault'])
+        self.assertEqual(state['bootId'], 'boot2')
+        self.assertEqual(state['observedBytes'], 1500)
+
+        state, allowed = usage.observe(state, 'boot2', 400, 200, 101)
+        self.assertFalse(allowed)
+        self.assertEqual(state['observedBytes'], 2100)
+
+    def test_cycle_expiry_rolls_over_automatically(self):
+        state, allowed = usage.observe(copy.deepcopy(self.state), 'boot1', 200, 300, 10000)
+        self.assertTrue(allowed)
+        self.assertIsNone(state['fault'])
+        self.assertEqual(state['observedBytes'], 0)
+        self.assertGreater(state['cycleEndsAt'], 10000)
+        self.assertEqual(state['lastRx'], 200)
+        self.assertEqual(state['lastTx'], 300)
 
 
 if __name__ == '__main__':
