@@ -72,15 +72,15 @@ test("fixed probe and platform header whitelist", async () => {
 			headers: Object.entries(headers).map(([key, value]) => ({ key, value })),
 		})),
 	);
-	assert.deepEqual(
-		cloudflareHeaders().trimEnd().split("\n\n"),
-		expected.map(([source, headers]) =>
+	assert.deepEqual(cloudflareHeaders().trimEnd().split("\n\n"), [
+		...expected.map(([source, headers]) =>
 			[
 				source,
 				...Object.entries(headers).map(([key, value]) => `  ${key}: ${value}`),
 			].join("\n"),
 		),
-	);
+		"https://blog.elysion.moe/*\n  X-Robots-Tag: noindex, follow",
+	]);
 	const rootConfig = JSON.parse(
 		await readFile(new URL("../edgeone.json", import.meta.url), "utf8"),
 	);

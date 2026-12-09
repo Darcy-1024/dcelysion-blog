@@ -22,7 +22,7 @@ if [[ ! -e "$app_dir/.env" ]]; then
     printf '%s\n' \
       'SITE_URL=https://blog.dcelysion.cn' \
       'SERVER_URL=https://comments.dcelysion.cn' \
-      'SECURE_DOMAINS=blog.dcelysion.cn,comments.dcelysion.cn,localhost,127.0.0.1' \
+      'SECURE_DOMAINS=blog.dcelysion.cn,blog.elysion.moe,comments.dcelysion.cn,localhost,127.0.0.1' \
       'COMMENT_AUDIT=true' \
       'AUTHOR_EMAIL=dcelysion@gmail.com' \
       'SMTP_HOST=' \

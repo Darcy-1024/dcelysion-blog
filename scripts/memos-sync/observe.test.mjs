@@ -39,7 +39,7 @@ test("same SHA with different tree, wrong provenance or unavailable site never p
 		const result = await observe(commit, {
 			readJson: async (url) => {
 				if (url.includes("api.github.com")) return release();
-				return url.includes("blog-eo")
+				return new URL(url).origin === "https://blog.dcelysion.cn"
 					? { ...version(), ...change }
 					: version();
 			},

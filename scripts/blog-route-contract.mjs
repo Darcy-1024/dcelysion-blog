@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 
+export const canonicalOrigin = "https://blog.dcelysion.cn";
 export const origins = Object.freeze({
-	cloudflare: "https://blog.dcelysion.cn",
-	edgeone: "https://blog-eo.dcelysion.cn",
+	cloudflare: "https://blog.elysion.moe",
+	edgeone: canonicalOrigin,
 });
 export const probePath = "/__route/probe-v1.bin";
 export const versionPath = "/__route/version.json";
@@ -82,7 +83,9 @@ export function cloudflareHeaders() {
 					.map(([key, value]) => `  ${key}: ${value}`)
 					.join("\n")}`,
 		)
-		.join("\n\n")}\n`;
+		.join(
+			"\n\n",
+		)}\n\nhttps://blog.elysion.moe/*\n  X-Robots-Tag: noindex, follow\n`;
 }
 
 export function edgeoneConfig() {

@@ -225,7 +225,7 @@ export class MediaRouter {
 				urls.set(alias.url, entry);
 				for (const origin of [
 					"https://blog.dcelysion.cn",
-					"https://blog-eo.dcelysion.cn",
+					"https://blog.elysion.moe",
 				])
 					urls.set(origin + alias.url, entry);
 			}

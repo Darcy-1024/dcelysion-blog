@@ -17,7 +17,7 @@ export const analyticsConfig: AnalyticsConfig = {
 		// 仅正式域名采集，localhost、私有预览及后台不发送访问。
 		domains: [
 			"blog.dcelysion.cn",
-			"blog-eo.dcelysion.cn",
+			"blog.elysion.moe",
 			"dcelysion.cn",
 			"www.dcelysion.cn",
 		],

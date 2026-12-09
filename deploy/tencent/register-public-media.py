@@ -15,7 +15,7 @@ import urllib.request
 from public_r2_plan import credentials, signed_request
 from sync_public_media import digest, atomic_json
 
-ORIGINS = ['https://blog.dcelysion.cn', 'https://blog-eo.dcelysion.cn']
+ORIGINS = ['https://blog.dcelysion.cn', 'https://blog.elysion.moe']
 TX = 'https://media-tx.dcelysion.cn/media/objects/'
 
 def request(url, method='HEAD', origin=ORIGINS[0], byte_range=None):

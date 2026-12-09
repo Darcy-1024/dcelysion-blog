@@ -2,9 +2,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { origins, versionPath } from "./blog-route-contract.mjs";
+import { canonicalOrigin, versionPath } from "./blog-route-contract.mjs";
 
-const origin = origins.cloudflare;
+const origin = canonicalOrigin;
 export const indexNowKeyFile = "indexnow.txt";
 const keyLocation = `${origin}/${indexNowKeyFile}`;
 const endpoint = "https://api.indexnow.org/indexnow";

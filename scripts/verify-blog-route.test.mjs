@@ -63,6 +63,15 @@ test("strict success observes both origins and both homepage CORS origins", asyn
 	});
 	assert.equal(result.passed, true);
 	assert.deepEqual(result.errors, []);
+	assert.deepEqual(
+		Object.fromEntries(
+			result.routes.map(({ source, origin }) => [source, origin]),
+		),
+		{
+			cloudflare: "https://blog.elysion.moe",
+			edgeone: "https://blog.dcelysion.cn",
+		},
+	);
 	assert.equal(new Set(observations).size, 8);
 });
 
@@ -85,7 +94,7 @@ test("old revisions remain diagnostic-valid but fail the explicit release target
 
 test("different public trees across sites or homepage origins fail", async () => {
 	for (const differs of [
-		({ url }) => url.hostname === "blog-eo.dcelysion.cn",
+		({ url }) => url.hostname === "blog.dcelysion.cn",
 		({ options }) => options.headers.Origin === "https://home.dcelysion.cn",
 	]) {
 		const result = await verifyBlogRelease(revision, {

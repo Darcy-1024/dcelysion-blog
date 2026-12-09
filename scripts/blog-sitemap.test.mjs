@@ -88,7 +88,7 @@ test("only indexed public article metadata is allowed in generated sitemaps", as
 		sitemap(
 			url(site),
 			url(article, published),
-			url("https://blog-eo.dcelysion.cn/"),
+			url("https://blog.elysion.moe/"),
 		),
 	);
 	await assert.rejects(
