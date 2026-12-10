@@ -23,6 +23,15 @@ export const friendsPageConfig: FriendsPageConfig = {
 // 友链配置
 export const friendsConfig: FriendLink[] = [
 	{
+		title: "余弦の博客",
+		imgurl: "https://blog.cosine.ren/img/avatar.webp",
+		desc: "WA 的一声就哭了",
+		siteurl: "https://blog.cosine.ren/",
+		tags: ["Blog"],
+		weight: 10,
+		enabled: true,
+	},
+	{
 		title: "夏夜流萤",
 		imgurl:
 			"https://weavatar.com/avatar/d252655d40d6874417a720bad0a6c5f77f8f6a1fd2f882f8f338402dc37e4190?s=640",

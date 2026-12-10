@@ -214,6 +214,9 @@ pnpm build
 - 修改网格时先查看 `responsive-utils.ts`、`MainGridLayout.astro` 和 `sidebarConfig.ts`，不要只改一个 class。
 - 通用颜色与圆角优先复用 `--primary`、`--page-bg`、`--card-bg`、`--radius-*` 等现有变量，避免写死主题颜色。
 - 视觉修改应检查本次变更实际影响的桌面/移动端、明暗主题、普通整页加载与 Swup 导航组合。全局布局或生命周期修改应覆盖完整组合；局部改动可缩小范围，有影响结论的未覆盖项时在交付中说明。
+- `SideBar.astro` 的 `isMobileBottom` 分支会独立渲染移动端底部组件，且 `widget-non-post-only` 等样式可能覆盖 Tailwind `hidden`；移动端隐藏侧栏组件应从该分支源头移除（零 DOM），而非仅叠隐藏类。
+- 带 `overflow-y: auto` 的抽屉/浮层容器内避免对子行使用负横向外边距（`-mx-*`），否则会隐式触发横向滚动条撑大底部留白；首尾按钮对齐改用单侧 padding + `overflow-x: hidden`。
+- 毛玻璃浮层的全屏遮罩宜保持轻暗角与适度虚化（如 `rgba(0,0,0,0.22)` + `blur(6px)`），避免过重暗幕导致前景玻璃发灰失透。
 
 ### Scroll Performance Constraints
 
