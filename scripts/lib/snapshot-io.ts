@@ -276,7 +276,7 @@ export async function publishSnapshot({
 	tencentOut?: string;
 	r2?: R2UploadSettings;
 	body: string;
-}) {
+}): Promise<{ out: string; tencent: string; r2: string }> {
 	await writeAtomic(out, body);
 	const [tencent, uploaded] = await Promise.allSettled([
 		tencentOut ? writeAtomic(tencentOut, body) : undefined,
