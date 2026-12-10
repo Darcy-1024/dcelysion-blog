@@ -23,6 +23,15 @@ export const friendsPageConfig: FriendsPageConfig = {
 // 友链配置
 export const friendsConfig: FriendLink[] = [
 	{
+		title: "Furinafans",
+		imgurl: "https://furinafans.com/favicon/furinafans-32.png",
+		desc: "Furinafans 是一款基于 Astro 框架和 Firefly 模板开发的清新美观且现代化个人博客",
+		siteurl: "https://furinafans.com",
+		tags: ["Blog"],
+		weight: 0,
+		enabled: true,
+	},
+	{
 		title: "年华",
 		imgurl: "https://q1.qlogo.cn/g?b=qq&nk=1323860289&s=640",
 		desc: "分享生活和技术。",
