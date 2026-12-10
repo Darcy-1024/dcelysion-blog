@@ -80,6 +80,10 @@ jobs:
         env:
           PUBLIC_BUILD_REVISION: ${{ github.sha }}
           INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
+          PUBLIC_CIRCLE_R2_URL: ${{ vars.PUBLIC_CIRCLE_R2_URL }}
+          PUBLIC_CIRCLE_TENCENT_URL: ${{ vars.PUBLIC_CIRCLE_TENCENT_URL }}
+          PUBLIC_FRIEND_WEIGHTS_R2_URL: ${{ vars.PUBLIC_FRIEND_WEIGHTS_R2_URL }}
+          PUBLIC_FRIEND_WEIGHTS_TENCENT_URL: ${{ vars.PUBLIC_FRIEND_WEIGHTS_TENCENT_URL }}
       - name: Verify full build artifacts
         shell: bash
         run: |

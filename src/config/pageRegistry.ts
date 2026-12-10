@@ -1,7 +1,7 @@
 export const pageRegistry = {
 	series: { path: "/series/", defaultEnabled: true, descendants: true },
 	friends: { path: "/friends/", defaultEnabled: true, descendants: false },
-	circle: { path: "/circle/", defaultEnabled: false, descendants: false },
+	circle: { path: "/circle/", defaultEnabled: true, descendants: false },
 	guestbook: { path: "/guestbook/", defaultEnabled: true, descendants: false },
 	dynamic: { path: "/dynamic/", defaultEnabled: true, descendants: true },
 	projects: { path: "/projects/", defaultEnabled: false, descendants: true },

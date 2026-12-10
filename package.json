@@ -27,6 +27,7 @@
 		"github-cards": "npx tsx scripts/generate-github-card-data.ts",
 		"sync:external": "tsx scripts/sync-external.ts",
 		"sync:circle": "tsx scripts/sync-circle.ts",
+		"sync:friend-weights": "tsx scripts/sync-friend-weights.ts",
 		"export:home-sync": "tsx scripts/export-home-sync.ts",
 		"admin:dev": "tsx watch admin/server/index.ts",
 		"admin:build": "vite build --config admin/vite.config.ts",

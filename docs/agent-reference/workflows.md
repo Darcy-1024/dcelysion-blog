@@ -21,6 +21,16 @@
 
 使用仓库 `.agents/skills/publish-dynamic/SKILL.md`。正文、附件和本地验证要求在该 Skill 维护；Git 与 Sites 的授权边界在根目录 AGENTS.md 维护。
 
+### 新增或维护友链（含朋友圈订阅源）
+
+1. 在 `src/config/friendsConfig.ts` 新增或启用友链时，若对方未主动提供 `feed` 地址，Agent 应按以下顺序自动探测与处理：
+   - **优先探测隐藏 Feed**：抓取对方首页 `<link rel="alternate" type="application/rss+xml|application/atom+xml">`，或探测常见路径（`/rss.xml`、`/atom.xml`、`/feed.xml`、`/index.xml`、`/feed/`、`/rss/`）；找到有效 XML 订阅源后直接回填到 `friendsConfig.ts` 的 `feed` 字段，避免后续同步重复猜测。
+   - **无 RSS 但有 Sitemap**：记录其 `/sitemap-index.xml` 或 `/sitemap.xml`；仅当确有需要收录该站点文章时，再按需为 `scripts/sync-circle.ts` 扩展轻量 Sitemap + `<meta>` 兜底，不为单个站点编写易碎的 CSS 选择器爬虫。
+   - **第三方同步源**：若对方在 GitHub / 掘金 / 知乎 / B站等平台同步发文，可按需使用稳定可用的 RSSHub 路由作为 `feed`。
+   - **彻底无源**：保持 `feed` 留空，由 `scripts/sync-circle.ts` 自动跳过，仅在 `/friends/` 正常展示友链。
+2. 更新 `friendsConfig.ts` 后，若朋友圈（`pageRegistry.circle`）处于启用状态，运行 `pnpm sync:circle` 刷新本地快照 `src/data/external/circle.json` 并确认抓取统计正常。
+3. 生产同步时，将服务器 `/opt/dcelysion-circle` 更新到目标 SHA 并按锁文件安装依赖（权重脚本需要开发依赖 `sitemap`）；CI 通过 GitHub `vars` 注入 `PUBLIC_CIRCLE_R2_URL`、`PUBLIC_CIRCLE_TENCENT_URL`、`PUBLIC_FRIEND_WEIGHTS_R2_URL` 和 `PUBLIC_FRIEND_WEIGHTS_TENCENT_URL`；两项 systemd 服务以 `dc-circle-sync` 非 root 账户运行，启用前需创建该用户和同名组，并配置各自必需的环境文件。
+
 ### 新增普通页面
 
 1. 在 `src/pages/` 建路由，默认用 `MainGridLayout`。

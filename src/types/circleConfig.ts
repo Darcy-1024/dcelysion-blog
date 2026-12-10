@@ -8,6 +8,7 @@ export type CircleArticle = {
 	author: string;
 	siteUrl: string;
 	avatar: string;
+	cover?: string;
 };
 
 export type CircleSnapshot = {

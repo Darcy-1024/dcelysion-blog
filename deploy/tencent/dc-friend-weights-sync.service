@@ -1,0 +1,21 @@
+[Unit]
+Description=Synchronize the DcElysion friend weights
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dc-circle-sync
+Group=dc-circle-sync
+UMask=0022
+Nice=10
+WorkingDirectory=/opt/dcelysion-circle
+StateDirectory=dcelysion-friend-weights
+EnvironmentFile=/etc/dcelysion/friend-weights-sync.env
+ExecStart=/usr/bin/node --import tsx scripts/sync-friend-weights.ts --out /var/lib/dcelysion-friend-weights/last.json
+TimeoutStartSec=30min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

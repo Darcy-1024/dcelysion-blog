@@ -1,5 +1,7 @@
 import type { FriendLink, FriendsPageConfig } from "../types/friendsConfig";
 
+const buildEnv = import.meta.env ?? process.env;
+
 // 可以在src/content/spec/friends.md中编写友链页面下方的自定义内容
 
 // 友链页面配置
@@ -18,17 +20,33 @@ export const friendsPageConfig: FriendsPageConfig = {
 
 	// 是否开启随机排序配置，如果开启，就会忽略权重，构建时进行一次随机排序
 	randomizeSort: false,
+	weightSources: {
+		r2: buildEnv.PUBLIC_FRIEND_WEIGHTS_R2_URL || "",
+		tencent: buildEnv.PUBLIC_FRIEND_WEIGHTS_TENCENT_URL || "",
+	},
+	weightTimeoutMs: 8000,
 };
 
 // 友链配置
 export const friendsConfig: FriendLink[] = [
 	{
+		title: "户目怀南",
+		imgurl: "https://blog.lernuo.tech/favicon/len-72.png",
+		desc: "记录一些迟早会忘的事。",
+		siteurl: "https://blog.lernuo.tech",
+		feed: "https://blog.lernuo.tech/rss.xml",
+		tags: ["Blog"],
+		weight: 2,
+		enabled: true,
+	},
+	{
 		title: "Furinafans",
 		imgurl: "https://furinafans.com/favicon/furinafans-32.png",
 		desc: "Furinafans 是一款基于 Astro 框架和 Firefly 模板开发的清新美观且现代化个人博客",
 		siteurl: "https://furinafans.com",
+		feed: "https://furinafans.com/rss.xml",
 		tags: ["Blog"],
-		weight: 0,
+		weight: 33,
 		enabled: true,
 	},
 	{
@@ -38,7 +56,7 @@ export const friendsConfig: FriendLink[] = [
 		siteurl: "https://blog.amamo.top",
 		feed: "https://blog.amamo.top/rss.xml",
 		tags: ["Blog"],
-		weight: 10,
+		weight: 63,
 		enabled: true,
 	},
 	{
@@ -46,8 +64,15 @@ export const friendsConfig: FriendLink[] = [
 		imgurl: "https://blog.nw177.cn/assets/avatar.webp",
 		desc: "春风得意马蹄疾 一日看尽长安花",
 		siteurl: "https://blog.nw177.cn",
+		feed: "https://blog.nw177.cn/rss.xml",
 		tags: ["Blog"],
-		weight: 10,
+		weight: 117,
+		weightProbe: {
+			type: "nuxt-moments",
+			archivesPath: "/archives/",
+			momentsPath: "/moments/",
+			sections: ["日记", "相册", "视频"],
+		},
 		enabled: true,
 	},
 	{
@@ -55,8 +80,14 @@ export const friendsConfig: FriendLink[] = [
 		imgurl: "https://blog.cosine.ren/img/avatar.webp",
 		desc: "WA 的一声就哭了",
 		siteurl: "https://blog.cosine.ren/",
+		feed: "https://blog.cosine.ren/rss.xml",
 		tags: ["Blog"],
-		weight: 10,
+		weight: 4141,
+		weightProbe: {
+			type: "koharu",
+			suiteApiUrl: "https://suite.cosine.ren",
+			channelId: "693f36a8-cb69-4d99-b150-b627debc56e3",
+		},
 		enabled: true,
 	},
 	{

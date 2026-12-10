@@ -1,36 +1,29 @@
 <script lang="ts">
 import { onDestroy, onMount } from "svelte";
 import type { CircleArticle, CircleSnapshot } from "@/types/circleConfig";
-import { formatDynamicDate, formatDynamicDateFull } from "@/utils/date-utils";
-import { mediaRouter } from "@/utils/media-client";
+import { fetchRemoteSnapshot } from "@/utils/remote-snapshot";
 
 interface CircleTexts {
 	title: string;
 	description: string;
-	searchPlaceholder: string;
-	allFriends: string;
 	viewFriends: string;
-	sortPublished: string;
-	sortUpdated: string;
 	refresh: string;
 	shuffle: string;
 	spotlightLabel: string;
 	readArticle: string;
-	updatedAt: string;
-	activeFriends: string;
 	lastSynced: string;
 	empty: string;
 	emptyHint: string;
-	noResults: string;
 	loadMore: string;
 	noMore: string;
 	loading: string;
 	loadFailed: string;
-	resetLabel: string;
+	localSiteLabel: string;
 }
 
 interface Props {
 	initialSnapshot: CircleSnapshot;
+	localEntries?: CircleArticle[];
 	sources: { r2?: string; tencent?: string };
 	itemsPerPage: number;
 	showSummary: boolean;
@@ -42,6 +35,7 @@ interface Props {
 
 const {
 	initialSnapshot,
+	localEntries = [],
 	sources,
 	itemsPerPage,
 	showSummary,
@@ -52,14 +46,12 @@ const {
 }: Props = $props();
 
 let snapshot = $state<CircleSnapshot>(initialSnapshot);
-let searchQuery = $state("");
-let selectedAuthor = $state("all");
-let sortBy = $state<"published" | "updated">("published");
 let visibleCount = $state(itemsPerPage);
 let syncing = $state(false);
 let syncError = $state(false);
 let spotlightIndex = $state(0);
 let failedAvatars = $state<Record<string, boolean>>({});
+let failedCovers = $state<Record<string, boolean>>({});
 let activeController: AbortController | null = null;
 let alive = true;
 
@@ -67,41 +59,40 @@ const hasRemoteSource = $derived(
 	Boolean(sources.r2?.trim() || sources.tencent?.trim()),
 );
 
-const authors = $derived(
-	[...new Set(snapshot.articles.map((item) => item.author))].sort((a, b) =>
-		a.localeCompare(b, "zh-CN"),
-	),
-);
-
 const sortedArticles = $derived.by(() => {
-	const items = [...snapshot.articles];
+	const seen = new Set<string>();
+	const items: CircleArticle[] = [];
+	for (const entry of [...localEntries, ...snapshot.articles]) {
+		if (seen.has(entry.id)) continue;
+		seen.add(entry.id);
+		items.push(entry);
+	}
 	items.sort((a, b) => {
-		const left = Date.parse(sortBy === "updated" ? a.updated : a.published);
-		const right = Date.parse(sortBy === "updated" ? b.updated : b.published);
+		const left = Date.parse(a.published);
+		const right = Date.parse(b.published);
 		return (Number.isNaN(right) ? 0 : right) - (Number.isNaN(left) ? 0 : left);
 	});
 	return items;
 });
 
-const filteredArticles = $derived.by(() => {
-	const keyword = searchQuery.trim().toLowerCase();
-	return sortedArticles.filter((item) => {
-		if (selectedAuthor !== "all" && item.author !== selectedAuthor) {
-			return false;
+const visibleArticles = $derived(sortedArticles.slice(0, visibleCount));
+const groupedVisibleArticles = $derived.by(() => {
+	const groups: Array<{
+		key: string;
+		label: string;
+		items: CircleArticle[];
+	}> = [];
+	for (const article of visibleArticles) {
+		const { key, label } = formatMonthGroup(article.published);
+		const last = groups[groups.length - 1];
+		if (last && last.key === key) {
+			last.items.push(article);
+		} else {
+			groups.push({ key, label, items: [article] });
 		}
-		if (!keyword) return true;
-		return (
-			item.title.toLowerCase().includes(keyword) ||
-			item.author.toLowerCase().includes(keyword) ||
-			item.summary.toLowerCase().includes(keyword)
-		);
-	});
+	}
+	return groups;
 });
-
-const visibleArticles = $derived(filteredArticles.slice(0, visibleCount));
-const hasFilter = $derived(
-	searchQuery.trim().length > 0 || selectedAuthor !== "all",
-);
 const spotlightPool = $derived(sortedArticles.slice(0, 12));
 const spotlightArticle = $derived<CircleArticle | null>(
 	spotlightPool.length > 0
@@ -109,61 +100,86 @@ const spotlightArticle = $derived<CircleArticle | null>(
 		: null,
 );
 
-function isValidSnapshot(value: unknown): value is CircleSnapshot {
-	if (!value || typeof value !== "object") return false;
-	const candidate = value as Partial<CircleSnapshot>;
-	return (
-		candidate.version === 1 &&
-		Array.isArray(candidate.articles) &&
-		Boolean(candidate.stats)
-	);
-}
-
-function orderedRemoteUrls(): string[] {
-	const r2 = sources.r2?.trim() || "";
-	const tencent = sources.tencent?.trim() || "";
-	let preferred: "r2" | "tencent" = "r2";
+function isHttpUrl(value: unknown): value is string {
+	if (typeof value !== "string" || !value.trim()) return false;
 	try {
-		preferred = mediaRouter().preferred;
+		const parsed = new URL(value);
+		return parsed.protocol === "http:" || parsed.protocol === "https:";
 	} catch {
-		preferred = "r2";
+		return false;
 	}
-	const list = preferred === "tencent" ? [tencent, r2] : [r2, tencent];
-	return [...new Set(list.filter(Boolean))];
 }
 
-async function fetchSingleSource(
-	targetUrl: string,
-	forceFresh: boolean,
-	signal: AbortSignal,
-): Promise<CircleSnapshot> {
-	const controller = new AbortController();
-	const onAbort = () => controller.abort();
-	signal.addEventListener("abort", onAbort, { once: true });
-	const timer = setTimeout(() => controller.abort(), Math.max(1500, timeoutMs));
-	try {
-		const response = await fetch(targetUrl, {
-			signal: controller.signal,
-			credentials: "omit",
-			cache: forceFresh ? "no-store" : "default",
-		});
-		if (!response.ok) {
-			throw new Error(`HTTP ${response.status}`);
-		}
-		const payload: unknown = await response.json();
-		if (!isValidSnapshot(payload)) {
-			throw new Error("Invalid circle snapshot format");
-		}
-		return payload;
-	} finally {
-		clearTimeout(timer);
-		signal.removeEventListener("abort", onAbort);
+function isNonNegativeInt(value: unknown): value is number {
+	return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isValidTimestamp(value: unknown): value is string {
+	return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
+function isInternalLink(href: string): boolean {
+	return href.startsWith("/");
+}
+
+function parseCircleSnapshot(
+	value: unknown,
+	currentGeneratedAt: string,
+): CircleSnapshot | null {
+	if (!value || typeof value !== "object") return null;
+	const candidate = value as Partial<CircleSnapshot>;
+	if (
+		candidate.version !== 1 ||
+		!isValidTimestamp(candidate.generatedAt) ||
+		!Array.isArray(candidate.articles) ||
+		!candidate.stats ||
+		typeof candidate.stats !== "object"
+	) {
+		return null;
 	}
+	const currentTs = Date.parse(currentGeneratedAt);
+	const nextTs = Date.parse(candidate.generatedAt);
+	if (Number.isFinite(currentTs) && nextTs < currentTs) {
+		return null;
+	}
+	const { friends, active, articles: statsArticles } = candidate.stats;
+	if (
+		!isNonNegativeInt(friends) ||
+		!isNonNegativeInt(active) ||
+		!isNonNegativeInt(statsArticles) ||
+		statsArticles !== candidate.articles.length
+	) {
+		return null;
+	}
+	const seenIds = new Set<string>();
+	for (const item of candidate.articles) {
+		if (!item || typeof item !== "object") return null;
+		const article = item as Partial<CircleArticle>;
+		if (
+			typeof article.id !== "string" ||
+			!article.id ||
+			seenIds.has(article.id) ||
+			typeof article.title !== "string" ||
+			!article.title.trim() ||
+			typeof article.author !== "string" ||
+			!article.author.trim() ||
+			typeof article.summary !== "string" ||
+			!isHttpUrl(article.link) ||
+			!isValidTimestamp(article.published) ||
+			!isValidTimestamp(article.updated) ||
+			typeof article.siteUrl !== "string" ||
+			typeof article.avatar !== "string" ||
+			(article.cover !== undefined && !isHttpUrl(article.cover))
+		) {
+			return null;
+		}
+		seenIds.add(article.id);
+	}
+	return candidate as CircleSnapshot;
 }
 
 async function loadRemoteSnapshot(forceFresh: boolean) {
-	const urls = orderedRemoteUrls();
-	if (urls.length === 0) return;
+	if (!hasRemoteSource) return;
 
 	activeController?.abort();
 	const controller = new AbortController();
@@ -172,24 +188,19 @@ async function loadRemoteSnapshot(forceFresh: boolean) {
 	syncError = false;
 
 	try {
-		for (const candidateUrl of urls) {
-			if (!alive || controller.signal.aborted) return;
-			try {
-				const next = await fetchSingleSource(
-					candidateUrl,
-					forceFresh,
-					controller.signal,
-				);
-				if (!alive || controller.signal.aborted) return;
-				snapshot = next;
-				syncError = false;
-				if (forceFresh) shuffleSpotlight();
-				return;
-			} catch {
-				// 尝试下一个可用源（R2 <-> 腾讯云单次自动降级）
-			}
-		}
-		if (alive && !controller.signal.aborted) {
+		const next = await fetchRemoteSnapshot<CircleSnapshot>({
+			sources,
+			timeoutMs,
+			signal: controller.signal,
+			forceFresh,
+			parse: (payload) => parseCircleSnapshot(payload, snapshot.generatedAt),
+		});
+		if (!alive || controller.signal.aborted) return;
+		if (next) {
+			snapshot = next;
+			syncError = false;
+			if (forceFresh) shuffleSpotlight();
+		} else {
 			syncError = true;
 		}
 	} finally {
@@ -212,19 +223,10 @@ function shuffleSpotlight() {
 	spotlightIndex = next;
 }
 
-function resetFilters() {
-	searchQuery = "";
-	selectedAuthor = "all";
-	visibleCount = itemsPerPage;
-}
-
-function handleSort(mode: "published" | "updated") {
-	if (sortBy === mode) return;
-	sortBy = mode;
-	visibleCount = itemsPerPage;
-}
-
 function formatHost(siteUrl: string): string {
+	if (isInternalLink(siteUrl)) {
+		return texts.localSiteLabel;
+	}
 	try {
 		return new URL(siteUrl).hostname.replace(/^www\./, "");
 	} catch {
@@ -232,16 +234,42 @@ function formatHost(siteUrl: string): string {
 	}
 }
 
-function formatArticleDate(iso: string): string {
+function getDateParts(
+	iso: string,
+): { year: string; month: string; day: string } | null {
 	const parsed = new Date(iso);
-	return Number.isNaN(parsed.getTime()) ? "" : formatDynamicDate(parsed);
+	if (Number.isNaN(parsed.getTime())) return null;
+	const parts = new Intl.DateTimeFormat("zh-CN", {
+		timeZone: timezone,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).formatToParts(parsed);
+	const year = parts.find((p) => p.type === "year")?.value ?? "";
+	const month = parts.find((p) => p.type === "month")?.value ?? "";
+	const day = parts.find((p) => p.type === "day")?.value ?? "";
+	return year && month && day ? { year, month, day } : null;
+}
+
+function formatMonthGroup(iso: string): { key: string; label: string } {
+	const parts = getDateParts(iso);
+	if (!parts) return { key: "unknown", label: "更早" };
+	return {
+		key: `${parts.year}-${parts.month}`,
+		label: `${parts.year} 年 ${Number(parts.month)} 月`,
+	};
+}
+
+function formatArticleDate(iso: string): string {
+	const parts = getDateParts(iso);
+	if (!parts) return "";
+	return `${Number(parts.month)}月${Number(parts.day)}日`;
 }
 
 function formatArticleDateFull(iso: string): string {
-	const parsed = new Date(iso);
-	return Number.isNaN(parsed.getTime())
-		? ""
-		: formatDynamicDateFull(parsed, { timezone });
+	const parts = getDateParts(iso);
+	if (!parts) return "";
+	return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function authorInitial(name: string): string {
@@ -251,6 +279,10 @@ function authorInitial(name: string): string {
 
 function markAvatarFailed(id: string) {
 	failedAvatars = { ...failedAvatars, [id]: true };
+}
+
+function markCoverFailed(id: string) {
+	failedCovers = { ...failedCovers, [id]: true };
 }
 
 onMount(() => {
@@ -285,13 +317,6 @@ onDestroy(() => {
 		</div>
 
 		<div class="circle-header-right">
-			<div class="page-count" aria-label={texts.title}>
-				<strong>{filteredArticles.length}</strong>
-				<span>
-					/ {snapshot.stats.active} {texts.activeFriends}
-				</span>
-			</div>
-
 			{#if hasRemoteSource}
 				<button
 					type="button"
@@ -332,115 +357,10 @@ onDestroy(() => {
 				</svg>
 			</a>
 		</div>
-
-		{#if snapshot.articles.length > 0}
-			<div class="circle-filter">
-				<label class="circle-search">
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<circle cx="11" cy="11" r="8" />
-						<path d="m21 21-4.3-4.3" />
-					</svg>
-					<input
-						type="search"
-						bind:value={searchQuery}
-						oninput={() => {
-							visibleCount = itemsPerPage;
-						}}
-						placeholder={texts.searchPlaceholder}
-					/>
-				</label>
-
-				<label class="circle-select">
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-						<circle cx="9" cy="7" r="4" />
-					</svg>
-					<select
-						bind:value={selectedAuthor}
-						onchange={() => {
-							visibleCount = itemsPerPage;
-						}}
-						aria-label={texts.allFriends}
-					>
-						<option value="all">{texts.allFriends}</option>
-						{#each authors as author}
-							<option value={author}>{author}</option>
-						{/each}
-					</select>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="m6 9 6 6 6-6" />
-					</svg>
-				</label>
-
-				<div class="circle-sort-group" role="group" aria-label={texts.sortPublished}>
-					<button
-						type="button"
-						class="circle-sort-btn"
-						data-active={sortBy === "published"}
-						onclick={() => handleSort("published")}
-					>
-						{texts.sortPublished}
-					</button>
-					<button
-						type="button"
-						class="circle-sort-btn"
-						data-active={sortBy === "updated"}
-						onclick={() => handleSort("updated")}
-					>
-						{texts.sortUpdated}
-					</button>
-				</div>
-
-				{#if hasFilter}
-					<button
-						type="button"
-						class="circle-filter-reset"
-						onclick={resetFilters}
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M18 6 6 18" />
-							<path d="m6 6 12 12" />
-						</svg>
-						<span>{texts.resetLabel}</span>
-					</button>
-				{/if}
-			</div>
-		{/if}
 	</header>
 
 	{#if spotlightArticle}
+		{@const spotlightInternal = isInternalLink(spotlightArticle.link)}
 		<div class="circle-spotlight card-base">
 			<div class="circle-spotlight-main">
 				<span class="circle-spotlight-badge">
@@ -460,8 +380,8 @@ onDestroy(() => {
 				<a
 					class="circle-spotlight-link"
 					href={spotlightArticle.link}
-					target="_blank"
-					rel="noopener noreferrer"
+					target={spotlightInternal ? undefined : "_blank"}
+					rel={spotlightInternal ? undefined : "noopener noreferrer"}
 				>
 					<span class="circle-spotlight-author">{spotlightArticle.author}</span>
 					<span class="circle-spotlight-title">{spotlightArticle.title}</span>
@@ -505,7 +425,7 @@ onDestroy(() => {
 		</div>
 	{/if}
 
-	{#if syncing && snapshot.articles.length === 0}
+	{#if syncing && sortedArticles.length === 0}
 		<p class="circle-status-banner card-base" role="status">
 			{texts.loading}
 		</p>
@@ -515,103 +435,129 @@ onDestroy(() => {
 		</p>
 	{/if}
 
-	{#if visibleArticles.length > 0}
+	{#if groupedVisibleArticles.length > 0}
 		<div class="circle-feed">
-			{#each visibleArticles as article (article.id)}
-				{@const activeIso =
-					sortBy === "updated" ? article.updated : article.published}
-				{@const host = formatHost(article.siteUrl || article.link)}
-				<article class="circle-entry card-base">
-					<header class="circle-entry-header">
-						<a
-							class="circle-avatar"
-							href={article.siteUrl || article.link}
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label={article.author}
-						>
-							{#if article.avatar && !failedAvatars[article.id]}
-								<img
-									src={article.avatar}
-									alt={article.author}
-									loading="lazy"
-									decoding="async"
-									referrerpolicy="no-referrer"
-									onerror={() => markAvatarFailed(article.id)}
-								/>
-							{:else}
-								<span aria-hidden="true">{authorInitial(article.author)}</span>
-							{/if}
-						</a>
-
-						<div class="circle-identity">
+			{#each groupedVisibleArticles as group (group.key)}
+				<div class="circle-month-divider" role="separator" aria-label={group.label}>
+					<span class="circle-month-dot" aria-hidden="true"></span>
+					<span class="circle-month-label">{group.label}</span>
+					<span class="circle-month-line" aria-hidden="true"></span>
+				</div>
+				{#each group.items as article (article.id)}
+					{@const host = formatHost(article.siteUrl || article.link)}
+					{@const hasCover = Boolean(article.cover && !failedCovers[article.id])}
+					{@const articleInternal = isInternalLink(article.link)}
+					{@const siteHref = article.siteUrl || article.link}
+					{@const siteInternal = isInternalLink(siteHref)}
+					<article class="circle-entry card-base">
+						<header class="circle-entry-header">
 							<a
-								class="circle-author"
-								href={article.siteUrl || article.link}
-								target="_blank"
-								rel="noopener noreferrer"
+								class="circle-avatar"
+								href={siteHref}
+								target={siteInternal ? undefined : "_blank"}
+								rel={siteInternal ? undefined : "noopener noreferrer"}
+								aria-label={article.author}
 							>
-								{article.author}
+								{#if article.avatar && !failedAvatars[article.id]}
+									<img
+										src={article.avatar}
+										alt={article.author}
+										loading="lazy"
+										decoding="async"
+										referrerpolicy={siteInternal ? undefined : "no-referrer"}
+										onerror={() => markAvatarFailed(article.id)}
+									/>
+								{:else}
+									<span aria-hidden="true">{authorInitial(article.author)}</span>
+								{/if}
 							</a>
-							<div class="circle-meta">
-								<time
-									class="circle-time"
-									datetime={activeIso}
-									title={formatArticleDateFull(activeIso)}
+
+							<div class="circle-identity">
+								<a
+									class="circle-author"
+									href={siteHref}
+									target={siteInternal ? undefined : "_blank"}
+									rel={siteInternal ? undefined : "noopener noreferrer"}
 								>
-									{#if sortBy === "updated"}
-										{texts.updatedAt} {formatArticleDate(activeIso)}
-									{:else}
-										{formatArticleDate(activeIso)}
+									{article.author}
+								</a>
+								<div class="circle-meta">
+									<time
+										class="circle-time"
+										datetime={formatArticleDateFull(article.published)}
+										title={formatArticleDateFull(article.published)}
+									>
+										{formatArticleDate(article.published)}
+									</time>
+									{#if host}
+										<span class="circle-host">· {host}</span>
 									{/if}
-								</time>
-								{#if host}
-									<span class="circle-host">· {host}</span>
+								</div>
+							</div>
+
+							<a
+								class="circle-read-link"
+								href={article.link}
+								target={articleInternal ? undefined : "_blank"}
+								rel={articleInternal ? undefined : "noopener noreferrer"}
+							>
+								<span>{texts.readArticle}</span>
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d="M7 17 17 7" />
+									<path d="M7 7h10v10" />
+								</svg>
+							</a>
+						</header>
+
+						<div class="circle-entry-body" class:has-cover={hasCover}>
+							<div class="circle-entry-text">
+								<a
+									class="circle-entry-title"
+									href={article.link}
+									target={articleInternal ? undefined : "_blank"}
+									rel={articleInternal ? undefined : "noopener noreferrer"}
+								>
+									{article.title}
+								</a>
+								{#if showSummary && article.summary}
+									<p class="circle-entry-summary">{article.summary}</p>
 								{/if}
 							</div>
+							{#if hasCover && article.cover}
+								<a
+									class="circle-entry-cover"
+									href={article.link}
+									target={articleInternal ? undefined : "_blank"}
+									rel={articleInternal ? undefined : "noopener noreferrer"}
+									aria-hidden="true"
+									tabindex="-1"
+								>
+									<img
+										src={article.cover}
+										alt=""
+										loading="lazy"
+										decoding="async"
+										referrerpolicy={articleInternal ? undefined : "no-referrer"}
+										onerror={() => markCoverFailed(article.id)}
+									/>
+								</a>
+							{/if}
 						</div>
-
-						<a
-							class="circle-read-link"
-							href={article.link}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<span>{texts.readArticle}</span>
-							<svg
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M7 17 17 7" />
-								<path d="M7 7h10v10" />
-							</svg>
-						</a>
-					</header>
-
-					<div class="circle-entry-body">
-						<a
-							class="circle-entry-title"
-							href={article.link}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							{article.title}
-						</a>
-						{#if showSummary && article.summary}
-							<p class="circle-entry-summary">{article.summary}</p>
-						{/if}
-					</div>
-				</article>
+					</article>
+				{/each}
 			{/each}
 		</div>
 
 		<div class="circle-footer">
-			{#if visibleCount < filteredArticles.length}
+			{#if visibleCount < sortedArticles.length}
 				<button
 					type="button"
 					class="circle-load-more"
@@ -619,31 +565,11 @@ onDestroy(() => {
 						visibleCount += itemsPerPage;
 					}}
 				>
-					{texts.loadMore} ({filteredArticles.length - visibleCount})
+					{texts.loadMore} ({sortedArticles.length - visibleCount})
 				</button>
 			{:else}
 				<p class="circle-end-text">—— {texts.noMore} ——</p>
 			{/if}
-		</div>
-	{:else if hasFilter}
-		<div class="circle-empty-card card-base" role="status">
-			<div class="circle-empty-icon" aria-hidden="true">
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				>
-					<circle cx="11" cy="11" r="8" />
-					<path d="m21 21-4.3-4.3" />
-				</svg>
-			</div>
-			<strong>{texts.noResults}</strong>
-			<button type="button" class="circle-action-btn" onclick={resetFilters}>
-				{texts.resetLabel}
-			</button>
 		</div>
 	{:else if !syncing}
 		<div class="circle-empty-card card-base" role="status">

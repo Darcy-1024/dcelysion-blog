@@ -27,7 +27,13 @@ export type {
 	PluginLanguageBadgeConfig,
 } from "./expressiveCodeConfig";
 export type { FontSelectionConfig } from "./fontConfig";
-export type { FriendLink, FriendsPageConfig } from "./friendsConfig";
+export type {
+	FriendLink,
+	FriendsPageConfig,
+	FriendWeightEntry,
+	FriendWeightProbe,
+	FriendWeightsSnapshot,
+} from "./friendsConfig";
 export type {
 	GalleryAlbum,
 	GalleryAssetVersioning,

@@ -1,137 +1,23 @@
 import { createHash } from "node:crypto";
-import { lookup } from "node:dns/promises";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { request as httpRequest } from "node:http";
-import { request as httpsRequest } from "node:https";
-import { BlockList } from "node:net";
-import { dirname } from "node:path";
-import { aborted, parseArgs } from "node:util";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { readFile } from "node:fs/promises";
+import { setTimeout as sleep } from "node:timers/promises";
+import { parseArgs } from "node:util";
 import { friendsConfig } from "../src/config/friendsConfig";
 import type { CircleArticle, CircleSnapshot } from "../src/types/circleConfig";
 import type { FriendLink } from "../src/types/friendsConfig";
+import { siteKey } from "../src/utils/site-key";
+import {
+	fetchPublicText,
+	publishSnapshot,
+	resolveR2Settings,
+	webUrl,
+} from "./lib/snapshot-io";
 
 const CONCURRENCY = 6;
-const FEED_TIMEOUT = 10_000;
-const MAX_BODY = 2 * 1024 * 1024;
+const FEED_TIMEOUT = 25_000;
+const MAX_BODY = 5 * 1024 * 1024;
 const PER_FRIEND = 10;
 const TOTAL = 200;
-
-const blocked = new BlockList();
-for (const [address, prefix] of [
-	["0.0.0.0", 8],
-	["10.0.0.0", 8],
-	["100.64.0.0", 10],
-	["127.0.0.0", 8],
-	["169.254.0.0", 16],
-	["172.16.0.0", 12],
-	["192.0.0.0", 24],
-	["192.0.2.0", 24],
-	["192.88.99.0", 24],
-	["192.168.0.0", 16],
-	["198.18.0.0", 15],
-	["198.51.100.0", 24],
-	["203.0.113.0", 24],
-	["224.0.0.0", 3],
-] as const) {
-	blocked.addSubnet(address, prefix, "ipv4");
-}
-const globalV6 = new BlockList();
-globalV6.addSubnet("2000::", 3, "ipv6");
-for (const [address, prefix] of [
-	["2001::", 23],
-	["2001:db8::", 32],
-	["2002::", 16],
-	["3ffe::", 16],
-	["3fff::", 20],
-] as const) {
-	blocked.addSubnet(address, prefix, "ipv6");
-}
-
-function webUrl(value: string, base?: URL): URL | undefined {
-	const url = value.trim() && URL.parse(value, base);
-	if (url && (url.protocol === "http:" || url.protocol === "https:")) {
-		return url;
-	}
-}
-
-async function fetchFeed(
-	url: URL,
-	signal: AbortSignal,
-	redirects = 0,
-): Promise<{ xml: string; url: URL }> {
-	signal.throwIfAborted();
-	const hostname = url.hostname.replace(/^\[|\]$/g, "");
-	if (/(^|\.)localhost\.?$/i.test(hostname) || url.username || url.password) {
-		throw new Error("Forbidden feed host or URL credentials");
-	}
-	const addresses = await Promise.race([
-		lookup(hostname, { all: true }),
-		aborted(signal, signal).then(() => {
-			throw signal.reason;
-		}),
-	]);
-	if (
-		!addresses.length ||
-		addresses.some(({ address, family }) =>
-			family === 4
-				? blocked.check(address, "ipv4")
-				: !globalV6.check(address, "ipv6") || blocked.check(address, "ipv6"),
-		)
-	) {
-		throw new Error("Feed hostname resolves to a non-public address");
-	}
-
-	const request = url.protocol === "https:" ? httpsRequest : httpRequest;
-	const response = await new Promise<import("node:http").IncomingMessage>(
-		(resolve, reject) => {
-			const req = request(
-				url,
-				{
-					agent: false,
-					signal,
-					headers: { "Accept-Encoding": "identity" },
-					// Connect only to validated addresses while retaining the HTTP host and TLS SNI.
-					lookup: (_hostname, options, callback) => {
-						const { address, family } = addresses[0];
-						if (options.all) callback(null, addresses);
-						else callback(null, address, family);
-					},
-				},
-				resolve,
-			);
-			req.on("error", reject);
-			req.end();
-		},
-	);
-	const status = response.statusCode ?? 0;
-	if ([301, 302, 303, 307, 308].includes(status)) {
-		response.destroy();
-		const next = webUrl(response.headers.location ?? "", url);
-		if (!next || redirects >= 5)
-			throw new Error("Invalid or excessive redirects");
-		return fetchFeed(next, signal, redirects + 1);
-	}
-	if (
-		status < 200 ||
-		status >= 300 ||
-		Number(response.headers["content-length"]) > MAX_BODY
-	) {
-		response.destroy();
-		throw new Error(
-			status < 200 || status >= 300 ? `HTTP ${status}` : "Feed exceeds 2 MB",
-		);
-	}
-
-	const chunks: Buffer[] = [];
-	let bytes = 0;
-	for await (const chunk of response as AsyncIterable<Buffer>) {
-		bytes += chunk.length;
-		if (bytes > MAX_BODY) throw new Error("Feed exceeds 2 MB");
-		chunks.push(chunk);
-	}
-	return { xml: Buffer.concat(chunks, bytes).toString("utf8"), url };
-}
 
 type Element = {
 	name: string;
@@ -231,6 +117,61 @@ function baseUrl(element: Element, base: URL): URL {
 	return webUrl(attr(element, "xml:base"), base) ?? base;
 }
 
+function imageUrl(src: string, width: string, height: string, base: URL) {
+	const pixel = /^1(?:\.0+)?(?:px)?$/i;
+	if (!pixel.test(width.trim()) && !pixel.test(height.trim())) {
+		return webUrl(src, base);
+	}
+}
+
+function mediaCover(elements: Element[], base: URL): URL | undefined {
+	for (const element of elements) {
+		let cover: URL | undefined;
+		if (element.name === "media:group") {
+			cover = mediaCover(element.children, baseUrl(element, base));
+		} else if (
+			element.name === "media:thumbnail" ||
+			(element.name === "media:content" &&
+				(attr(element, "medium").toLowerCase() === "image" ||
+					/^image\//i.test(attr(element, "type"))))
+		) {
+			cover = imageUrl(
+				attr(element, "url"),
+				attr(element, "width"),
+				attr(element, "height"),
+				baseUrl(element, base),
+			);
+		}
+		if (cover) return cover;
+	}
+}
+
+function htmlCover(html: string, base: URL): URL | undefined {
+	const unwrapped = html.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+	const markup = /<[a-z!/]/i.test(unwrapped)
+		? unwrapped
+		: decodeEntities(unwrapped);
+	for (const [tag] of markup.matchAll(
+		/<!--[\s\S]*?-->|<img(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi,
+	)) {
+		if (tag.startsWith("<!--")) continue;
+		const attrs = new Map<string, string>();
+		for (const [, name, double, single, bare] of tag.matchAll(
+			/\s([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g,
+		)) {
+			attrs.set(name.toLowerCase(), decodeEntities(double ?? single ?? bare));
+		}
+		const src = attrs.get("src")?.trim() ?? "";
+		const cover = imageUrl(
+			!src || /^data:/i.test(src) ? (attrs.get("data-src") ?? "") : src,
+			attrs.get("width") ?? "",
+			attrs.get("height") ?? "",
+			base,
+		);
+		if (cover) return cover;
+	}
+}
+
 function date(value: string, now: number): string | undefined {
 	const timestamp = Date.parse(value);
 	if (Number.isFinite(timestamp)) {
@@ -258,8 +199,11 @@ function readArticles(
 	const rootBase = baseUrl(root, url);
 	const feedBase = atom ? rootBase : baseUrl(channel, rootBase);
 	const articles: CircleArticle[] = [];
-	for (const entry of channel.children) {
-		if (!named(entry, atom ? "entry" : "item")) continue;
+	const entries = channel.children.filter((entry) =>
+		named(entry, atom ? "entry" : "item"),
+	);
+	for (const entry of entries) {
+		const entryBase = baseUrl(entry, feedBase);
 		const children = (name: string) =>
 			entry.children.filter((child) => named(child, name));
 		const content = (element: Element) => xml.slice(element.start, element.end);
@@ -274,7 +218,7 @@ function readArticles(
 			linkElement &&
 			webUrl(
 				atom ? attr(linkElement, "href") : plainText(content(linkElement)),
-				baseUrl(linkElement, baseUrl(entry, feedBase)),
+				baseUrl(linkElement, entryBase),
 			);
 		const title = field("title");
 		const updated = date(field("updated"), now);
@@ -283,6 +227,28 @@ function readArticles(
 			date(field("date"), now) ??
 			updated;
 		if (!title || !link || !published) continue;
+		// Without an xml:base, relative images are relative to the article.
+		const coverBase = entryBase === url ? link : entryBase;
+		let cover = mediaCover(entry.children, coverBase);
+		for (const element of children("enclosure")) {
+			if (cover) break;
+			if (/^image\//i.test(attr(element, "type"))) {
+				cover = imageUrl(
+					attr(element, "url"),
+					attr(element, "width"),
+					attr(element, "height"),
+					baseUrl(element, coverBase),
+				);
+			}
+		}
+		for (const name of atom
+			? ["content", "summary"]
+			: ["encoded", "description"]) {
+			if (cover) break;
+			const [element] = children(name);
+			if (element)
+				cover = htmlCover(content(element), baseUrl(element, coverBase));
+		}
 		articles.push({
 			id: createHash("sha256").update(link.href).digest("hex").slice(0, 16),
 			title: Array.from(title).slice(0, 160).join(""),
@@ -299,36 +265,58 @@ function readArticles(
 			author: friend.title,
 			siteUrl: friend.siteurl,
 			avatar: friend.imgurl,
+			...(cover ? { cover: cover.href } : {}),
 		});
 	}
+	if (entries.length && !articles.length)
+		throw new Error(
+			"Feed entries are missing a title, link, or publication date",
+		);
 	return articles.sort(newestFirst).slice(0, PER_FRIEND);
 }
 
-async function writeAtomic(target: string, body: string): Promise<void> {
-	await mkdir(dirname(target), { recursive: true });
-	const temp = `${target}.tmp.${process.pid}`;
-	await writeFile(temp, body, "utf8");
-	await rename(temp, target);
+async function fetchFeed(url: URL) {
+	const signal = AbortSignal.timeout(FEED_TIMEOUT);
+	const options = { maxBytes: MAX_BODY };
+	try {
+		return await fetchPublicText(url, signal, options);
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		if (
+			signal.aborted ||
+			code === undefined ||
+			!["EAI_AGAIN", "ECONNRESET", "ETIMEDOUT", "EPIPE"].includes(code)
+		)
+			throw error;
+		await sleep(250, undefined, { signal });
+		return fetchPublicText(url, signal, options);
+	}
 }
 
-function r2Settings() {
-	const required = (key: string) => {
-		const value = process.env[key]?.trim();
-		if (!value) throw new Error(`R2 upload requires ${key}`);
-		return value;
-	};
-	return {
-		endpoint: required("CIRCLE_R2_ENDPOINT"),
-		bucket: required("CIRCLE_R2_BUCKET"),
-		key: process.env.CIRCLE_R2_KEY?.trim() || "circle/feed-v1.json",
-		credentials: {
-			accessKeyId: required("CIRCLE_R2_ACCESS_KEY_ID"),
-			secretAccessKey: required("CIRCLE_R2_SECRET_ACCESS_KEY"),
-		},
-	};
+async function readPrevious(
+	path: string,
+): Promise<Map<string, CircleArticle[]>> {
+	const previous = new Map<string, CircleArticle[]>();
+	const body = await readFile(path, "utf8").catch((error) => {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+		throw error;
+	});
+	if (body === undefined) return previous;
+	const snapshot: CircleSnapshot = JSON.parse(body);
+	for (const article of snapshot.articles) {
+		if (typeof article.cover !== "string" || !webUrl(article.cover)) {
+			delete article.cover;
+		}
+		const key = siteKey(article.siteUrl);
+		const group = previous.get(key);
+		if (group) group.push(article);
+		else previous.set(key, [article]);
+	}
+	return previous;
 }
 
 async function main(): Promise<void> {
+	const started = performance.now();
 	const { values } = parseArgs({
 		options: {
 			friends: { type: "string" },
@@ -339,35 +327,48 @@ async function main(): Promise<void> {
 	});
 	const r2 =
 		values["upload-r2"] || process.env.CIRCLE_R2_UPLOAD === "1"
-			? r2Settings()
+			? resolveR2Settings("CIRCLE", "circle/feed-v1.json")
 			: undefined;
 	const configured: FriendLink[] = values.friends
 		? JSON.parse(await readFile(values.friends, "utf8"))
 		: friendsConfig;
 	if (!Array.isArray(configured))
 		throw new Error("Expected a friends JSON array");
-	const feeds = configured.flatMap((friend) => {
+	const keys = new Set<string>();
+	const feeds = configured.flatMap((friend, index) => {
+		if (
+			!friend ||
+			typeof friend.siteurl !== "string" ||
+			!webUrl(friend.siteurl) ||
+			typeof friend.title !== "string" ||
+			!friend.title.trim() ||
+			typeof friend.imgurl !== "string" ||
+			(friend.feed !== undefined && typeof friend.feed !== "string")
+		)
+			throw new Error(`Invalid friend configuration at index ${index}`);
+		const key = siteKey(friend.siteurl);
+		if (keys.has(key)) throw new Error(`Duplicate friend siteKey: ${key}`);
+		keys.add(key);
 		const feed = friend.feed?.trim();
-		return friend.enabled && feed ? [{ friend, feed }] : [];
+		return friend.enabled === true && feed ? [{ friend, feed, key }] : [];
 	});
 	const now = Date.now();
 	const articles: CircleArticle[] = [];
+	const failedKeys: string[] = [];
 	let active = 0;
 	let cursor = 0;
 	await Promise.all(
 		Array.from({ length: Math.min(CONCURRENCY, feeds.length) }, async () => {
 			while (cursor < feeds.length) {
-				const { friend, feed } = feeds[cursor++];
+				const { friend, feed, key } = feeds[cursor++];
 				try {
 					const url = webUrl(feed);
 					if (!url) throw new Error("Expected an HTTP(S) feed URL");
-					const result = await fetchFeed(
-						url,
-						AbortSignal.timeout(FEED_TIMEOUT),
-					);
-					articles.push(...readArticles(result.xml, result.url, friend, now));
+					const result = await fetchFeed(url);
+					articles.push(...readArticles(result.text, result.url, friend, now));
 					active++;
 				} catch (error) {
+					failedKeys.push(key);
 					console.warn(
 						"Skipped feed for",
 						friend.title,
@@ -378,6 +379,21 @@ async function main(): Promise<void> {
 			}
 		}),
 	);
+	if (feeds.length && !active) {
+		throw new Error(
+			`All ${feeds.length} configured feeds failed; snapshot unchanged`,
+		);
+	}
+	let fallback = 0;
+	if (failedKeys.length) {
+		const previous = await readPrevious(values.out);
+		for (const key of failedKeys) {
+			const group = previous.get(key);
+			if (!group) continue;
+			articles.push(...group.sort(newestFirst).slice(0, PER_FRIEND));
+			fallback++;
+		}
+	}
 	const ids = new Set<string>();
 	const latest = articles
 		.sort(newestFirst)
@@ -394,35 +410,14 @@ async function main(): Promise<void> {
 		articles: latest,
 	};
 	const body = `${JSON.stringify(snapshot, null, "\t")}\n`;
-	await writeAtomic(values.out, body);
-	const tencent = values["tencent-out"] || process.env.CIRCLE_TENCENT_OUT;
-	if (tencent) await writeAtomic(tencent, body);
-	if (r2) {
-		const client = new S3Client({
-			region: "auto",
-			endpoint: r2.endpoint,
-			credentials: r2.credentials,
-		});
-		try {
-			await client.send(
-				new PutObjectCommand({
-					Bucket: r2.bucket,
-					Key: r2.key,
-					Body: body,
-					ContentType: "application/json; charset=utf-8",
-					CacheControl: "public, max-age=300, stale-while-revalidate=600",
-				}),
-			);
-		} finally {
-			client.destroy();
-		}
-	}
+	const published = await publishSnapshot({
+		out: values.out,
+		tencentOut: values["tencent-out"] || process.env.CIRCLE_TENCENT_OUT,
+		r2,
+		body,
+	});
 	console.log(
-		"Circle snapshot:",
-		latest.length,
-		"articles from",
-		`${active}/${feeds.length}`,
-		"feeds",
+		`Circle snapshot: live=${active} fallback=${fallback} failed=${failedKeys.length - fallback} articles=${latest.length} elapsedMs=${Math.round(performance.now() - started)} publish=${JSON.stringify(published)}`,
 	);
 }
 

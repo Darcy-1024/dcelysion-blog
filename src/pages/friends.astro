@@ -15,6 +15,7 @@ import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import "@/styles/pages/friends.css";
+import { url } from "@/utils/url-utils";
 
 // 检查页面是否启用
 if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
@@ -38,11 +39,23 @@ const isCommentEnabled =
 // 使用配置文件中的友链数据，按权重排序
 const items = getEnabledFriends();
 const allTags = [...new Set(items.flatMap((item) => item.tags || []))].sort();
+const weightR2Url = friendsPageConfig.randomizeSort
+	? ""
+	: friendsPageConfig.weightSources?.r2?.trim() || "";
+const weightTencentUrl = friendsPageConfig.randomizeSort
+	? ""
+	: friendsPageConfig.weightSources?.tencent?.trim() || "";
+const weightTimeoutMs = Math.max(
+	1500,
+	friendsPageConfig.weightTimeoutMs ?? 8000,
+);
 
 // 页面标题和描述
 const title = friendsPageConfig.title || i18n(I18nKey.friends);
 const description =
 	friendsPageConfig.description || i18n(I18nKey.friendsDescription);
+const isCircleEnabled = isRouteEnabled("/circle/", siteConfig.pages);
+const circleUrl = url("/circle/");
 ---
 
 <MainGridLayout title={title} description={description}>
@@ -51,7 +64,7 @@ const description =
   >
     <div class="card-base z-10 px-9 py-6 relative w-full">
       <!-- 页面标题和描述 -->
-      <div class="mb-4">
+      <div class="friends-page-header mb-4">
         <div class="page-heading">
           <div class="page-icon" aria-hidden="true">
             <Icon name="material-symbols:group" />
@@ -61,6 +74,13 @@ const description =
             {description && <p>{description}</p>}
           </div>
         </div>
+        {isCircleEnabled && (
+          <a class="friends-circle-link" href={circleUrl}>
+            <Icon name="material-symbols:rss-feed-rounded" class="text-base" aria-hidden="true" />
+            <span>{i18n(I18nKey.circle)}</span>
+            <Icon name="material-symbols:arrow-forward-rounded" class="text-base" aria-hidden="true" />
+          </a>
+        )}
       </div>
 
       <!-- 搜索框 -->
@@ -100,7 +120,14 @@ const description =
         )
       }
 
-      <div class="friends-grid my-4">
+      <div
+        class="friends-grid my-4"
+        data-weight-r2={weightR2Url || undefined}
+        data-weight-tencent={weightTencentUrl || undefined}
+        data-weight-timeout={
+          weightR2Url || weightTencentUrl ? String(weightTimeoutMs) : undefined
+        }
+      >
         {
           items.length === 0 && (
             <div class="col-span-full rounded-2xl border border-dashed border-(--line-divider) bg-black/[0.015] dark:bg-white/[0.02] px-6 py-10 flex flex-col items-center justify-center text-center">
@@ -134,12 +161,15 @@ const description =
           )
         }
         {
-          items.map((item) => (
+          items.map((item, index) => (
             <a
               href={item.siteurl}
               target="_blank"
               rel="noopener noreferrer"
               data-tags={item.tags?.join(",")}
+              data-site-url={item.siteurl}
+              data-base-weight={String(item.weight)}
+              data-initial-index={String(index)}
               class="friend-card group flex items-center gap-3 p-2.5 rounded-xl border border-(--line-divider) hover:border-(--primary) hover:bg-(--card-bg) transition-all duration-300 hover:shadow-lg relative overflow-hidden"
             >
               {/* 背景装饰 - 仅悬停显示 */}
@@ -306,15 +336,19 @@ const description =
 
         connectedCallback() {
           this.addEventListener("click", this.handleClick);
-          const input = this.querySelector("[data-search]");
-          if (input) {
-            input.addEventListener("input", () => this.applyFilters());
-          }
+          this.addEventListener("input", this.handleInput);
         }
 
         disconnectedCallback() {
           this.removeEventListener("click", this.handleClick);
+          this.removeEventListener("input", this.handleInput);
         }
+
+        handleInput = (e) => {
+          const target = e.target;
+          if (!(target instanceof Element) || !target.matches("[data-search]")) return;
+          this.applyFilters();
+        };
 
         handleClick(e) {
           const target = e.target;
@@ -376,6 +410,131 @@ const description =
       }
       customElements.define("friend-filter", FriendFilter);
     }
+  </script>
+
+  <script>
+    import type { FriendWeightsSnapshot } from "@/types/friendsConfig";
+    import { onBeforeSwap, onPageLoad } from "@/utils/page-lifecycle";
+    import { fetchRemoteSnapshot } from "@/utils/remote-snapshot";
+    import { siteKey } from "@/utils/site-key";
+
+    let activeController: AbortController | null = null;
+
+    function abortWeightSync(): void {
+      activeController?.abort();
+      activeController = null;
+    }
+
+    function parseWeights(
+      payload: unknown,
+      cardKeys: Set<string>,
+    ): Map<string, number> | null {
+      if (!payload || typeof payload !== "object") return null;
+      const candidate = payload as Partial<FriendWeightsSnapshot>;
+      if (
+        candidate.version !== 1 ||
+        typeof candidate.generatedAt !== "string" ||
+        !Number.isFinite(Date.parse(candidate.generatedAt)) ||
+        !Array.isArray(candidate.friends)
+      ) {
+        return null;
+      }
+      const weights = new Map<string, number>();
+      for (const entry of candidate.friends) {
+        if (
+          entry &&
+          typeof entry.siteUrl === "string" &&
+          typeof entry.weight === "number" &&
+          Number.isFinite(entry.weight) &&
+          entry.weight >= 0
+        ) {
+          const key = siteKey(entry.siteUrl);
+          if (key) weights.set(key, entry.weight);
+        }
+      }
+      if (cardKeys.size > 0) {
+        let matched = 0;
+        for (const key of cardKeys) {
+          if (weights.has(key)) matched++;
+        }
+        if (matched === 0) return null;
+      }
+      return weights;
+    }
+
+    function reorderCards(
+      grid: HTMLElement,
+      weights: Map<string, number>,
+    ): void {
+      const cards = Array.from(
+        grid.querySelectorAll<HTMLElement>(".friend-card"),
+      );
+      if (cards.length <= 1) return;
+
+      const sorted = [...cards].sort((a, b) => {
+        const weightA =
+          weights.get(siteKey(a.dataset.siteUrl ?? "")) ??
+          Number(a.dataset.baseWeight ?? 0);
+        const weightB =
+          weights.get(siteKey(b.dataset.siteUrl ?? "")) ??
+          Number(b.dataset.baseWeight ?? 0);
+        if (weightB !== weightA) return weightB - weightA;
+        return (
+          Number(a.dataset.initialIndex ?? 0) -
+          Number(b.dataset.initialIndex ?? 0)
+        );
+      });
+
+      const changed = sorted.some((card, index) => card !== cards[index]);
+      if (!changed) return;
+
+      grid.append(...sorted);
+      const filter = grid
+        .closest(".card-base")
+        ?.querySelector("friend-filter") as
+        | (HTMLElement & { applyFilters?: () => void })
+        | null;
+      filter?.applyFilters?.();
+    }
+
+    async function syncFriendWeights(): Promise<void> {
+      abortWeightSync();
+      const grid = document.querySelector<HTMLElement>(
+        ".friends-grid[data-weight-r2], .friends-grid[data-weight-tencent]",
+      );
+      if (!grid) return;
+
+      const r2 = grid.dataset.weightR2?.trim() || "";
+      const tencent = grid.dataset.weightTencent?.trim() || "";
+      if (!r2 && !tencent) return;
+
+      const cardKeys = new Set(
+        Array.from(grid.querySelectorAll<HTMLElement>(".friend-card"))
+          .map((card) => siteKey(card.dataset.siteUrl ?? ""))
+          .filter(Boolean),
+      );
+
+      const timeoutMs = Math.max(
+        1500,
+        Number(grid.dataset.weightTimeout) || 8000,
+      );
+      const controller = new AbortController();
+      activeController = controller;
+
+      const weights = await fetchRemoteSnapshot<Map<string, number>>({
+        sources: { r2, tencent },
+        timeoutMs,
+        signal: controller.signal,
+        parse: (payload) => parseWeights(payload, cardKeys),
+      });
+      if (!weights || !grid.isConnected || controller.signal.aborted) return;
+      reorderCards(grid, weights);
+    }
+
+    onBeforeSwap("friends-dynamic-weights", abortWeightSync);
+    onPageLoad("friends-dynamic-weights", () => void syncFriendWeights(), {
+      runImmediately: true,
+    });
   </script>
 
 </MainGridLayout>

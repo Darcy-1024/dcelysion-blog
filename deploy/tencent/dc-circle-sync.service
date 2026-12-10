@@ -5,12 +5,13 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=root
+User=dc-circle-sync
+Group=dc-circle-sync
 UMask=0022
 Nice=10
 WorkingDirectory=/opt/dcelysion-circle
 StateDirectory=dcelysion-circle
-EnvironmentFile=-/etc/dcelysion/circle-sync.env
+EnvironmentFile=/etc/dcelysion/circle-sync.env
 ExecStart=/usr/bin/node --import tsx scripts/sync-circle.ts --out /var/lib/dcelysion-circle/circle.json
 TimeoutStartSec=15min
 NoNewPrivileges=true

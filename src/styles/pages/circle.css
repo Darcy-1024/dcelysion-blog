@@ -486,6 +486,83 @@
 	padding-left: 3.6rem;
 }
 
+.circle-entry-body.has-cover {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.75rem;
+}
+
+.circle-entry-text {
+	width: 100%;
+	min-width: 0;
+}
+
+.circle-entry-cover {
+	display: block;
+	width: fit-content;
+	max-width: min(100%, 26rem);
+	max-height: 18rem;
+	overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 90%, transparent);
+	border-radius: calc(var(--radius-large) - 0.15rem);
+	background: color-mix(in srgb, var(--btn-regular-bg) 75%, transparent);
+}
+
+.circle-entry-cover img {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: 18rem;
+	object-fit: contain;
+	transition: transform 220ms ease;
+}
+
+.circle-entry-cover:hover img {
+	transform: scale(1.04);
+}
+
+/* 月份时间分界线 */
+.circle-month-divider {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	margin-top: 0.5rem;
+	padding: 0.15rem 0.35rem;
+}
+
+.circle-month-divider:first-child {
+	margin-top: 0;
+}
+
+.circle-month-dot {
+	width: 0.45rem;
+	height: 0.45rem;
+	flex: 0 0 auto;
+	border-radius: 999px;
+	background: var(--primary);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.circle-month-label {
+	flex: 0 0 auto;
+	color: var(--content-meta);
+	font-size: 0.82rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+
+.circle-month-line {
+	flex: 1 1 auto;
+	height: 1px;
+	background: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--line-divider) 130%, transparent),
+		transparent
+	);
+}
+
 .circle-entry-title {
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
@@ -638,6 +715,19 @@
 
 	.circle-entry-body {
 		padding-left: 0;
+	}
+
+	.circle-entry-body.has-cover {
+		gap: 0.7rem;
+	}
+
+	.circle-entry-cover {
+		max-width: 100%;
+		max-height: 22rem;
+	}
+
+	.circle-entry-cover img {
+		max-height: 22rem;
 	}
 
 	.circle-spotlight-side {
