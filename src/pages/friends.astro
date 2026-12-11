@@ -169,6 +169,7 @@ const circleUrl = url("/circle/");
               data-tags={item.tags?.join(",")}
               data-site-url={item.siteurl}
               data-base-weight={String(item.weight)}
+              data-fixed-weight={item.fixedWeight ? "true" : undefined}
               data-initial-index={String(index)}
               class="friend-card group flex items-center gap-3 p-2.5 rounded-xl border border-(--line-divider) hover:border-(--primary) hover:bg-(--card-bg) transition-all duration-300 hover:shadow-lg relative overflow-hidden"
             >
@@ -471,13 +472,14 @@ const circleUrl = url("/circle/");
       );
       if (cards.length <= 1) return;
 
+      const cardWeight = ({ dataset }: HTMLElement): number => {
+        const base = Number(dataset.baseWeight ?? 0);
+        if (dataset.fixedWeight === "true") return base;
+        return weights.get(siteKey(dataset.siteUrl ?? "")) ?? base;
+      };
       const sorted = [...cards].sort((a, b) => {
-        const weightA =
-          weights.get(siteKey(a.dataset.siteUrl ?? "")) ??
-          Number(a.dataset.baseWeight ?? 0);
-        const weightB =
-          weights.get(siteKey(b.dataset.siteUrl ?? "")) ??
-          Number(b.dataset.baseWeight ?? 0);
+        const weightA = cardWeight(a);
+        const weightB = cardWeight(b);
         if (weightB !== weightA) return weightB - weightA;
         return (
           Number(a.dataset.initialIndex ?? 0) -

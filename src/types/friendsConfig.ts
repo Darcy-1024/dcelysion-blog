@@ -16,6 +16,7 @@ export type FriendLink = {
 	feed?: string;
 	tags?: string[]; // 标签数组
 	weight: number; // 权重，数字越大排序越靠前
+	fixedWeight?: boolean; // 使用本地权重，不接受远端统计覆盖
 	weightProbe?: FriendWeightProbe;
 	enabled: boolean; // 是否启用
 };

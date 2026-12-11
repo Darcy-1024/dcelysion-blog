@@ -91,6 +91,18 @@ export const friendsConfig: FriendLink[] = [
 		enabled: true,
 	},
 	{
+		title: "One",
+		imgurl:
+			"https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp",
+		desc: "明心见性，爱自己",
+		siteurl: "https://onedayxyy.cn/",
+		feed: "https://onedayxyy.cn/feed",
+		tags: ["Blog"],
+		weight: 9, // 7 篇精选文章 + 2 分动态加分
+		fixedWeight: true,
+		enabled: true,
+	},
+	{
 		title: "夏夜流萤",
 		imgurl:
 			"https://weavatar.com/avatar/d252655d40d6874417a720bad0a6c5f77f8f6a1fd2f882f8f338402dc37e4190?s=640",

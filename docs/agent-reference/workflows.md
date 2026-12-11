@@ -28,8 +28,9 @@
    - **无 RSS 但有 Sitemap**：记录其 `/sitemap-index.xml` 或 `/sitemap.xml`；仅当确有需要收录该站点文章时，再按需为 `scripts/sync-circle.ts` 扩展轻量 Sitemap + `<meta>` 兜底，不为单个站点编写易碎的 CSS 选择器爬虫。
    - **第三方同步源**：若对方在 GitHub / 掘金 / 知乎 / B站等平台同步发文，可按需使用稳定可用的 RSSHub 路由作为 `feed`。
    - **彻底无源**：保持 `feed` 留空，由 `scripts/sync-circle.ts` 自动跳过，仅在 `/friends/` 正常展示友链。
-2. 更新 `friendsConfig.ts` 后，若朋友圈（`pageRegistry.circle`）处于启用状态，运行 `pnpm sync:circle` 刷新本地快照 `src/data/external/circle.json` 并确认抓取统计正常。
-3. 生产同步时，将服务器 `/opt/dcelysion-circle` 更新到目标 SHA 并按锁文件安装依赖（权重脚本需要开发依赖 `sitemap`）；CI 通过 GitHub `vars` 注入 `PUBLIC_CIRCLE_R2_URL`、`PUBLIC_CIRCLE_TENCENT_URL`、`PUBLIC_FRIEND_WEIGHTS_R2_URL` 和 `PUBLIC_FRIEND_WEIGHTS_TENCENT_URL`；两项 systemd 服务以 `dc-circle-sync` 非 root 账户运行，启用前需创建该用户和同名组，并配置各自必需的环境文件。
+2. 每次新增或启用友链时，Agent 须主动核算 `weight`，无需用户另行提醒。口径为公开文章数 + 公开动态数；同一内容按规范链接只计一次，不计归档、分类、标签等索引页。优先用 `pnpm sync:friend-weights --friends <仅含该站点的配置 JSON> --out <临时输出路径>` 本地试算（不上传，不覆盖正式快照），仅将 `source: "live"` 作为脚本实测结果。默认探测不支持对方站点时，改用对方公开归档、Sitemap、RSS 或动态列表核对并回填本地基准值；不能可靠核算时应报告缺项，不把占位值或回退值当作实测值。交付时说明权重和来源。
+3. 更新 `friendsConfig.ts` 后，若朋友圈（`pageRegistry.circle`）处于启用状态，运行 `pnpm sync:circle` 刷新本地快照 `src/data/external/circle.json` 并确认抓取统计正常。
+4. 生产同步时，将服务器 `/opt/dcelysion-circle` 更新到目标 SHA 并按锁文件安装依赖（权重脚本需要开发依赖 `sitemap`）；CI 通过 GitHub `vars` 注入 `PUBLIC_CIRCLE_R2_URL`、`PUBLIC_CIRCLE_TENCENT_URL`、`PUBLIC_FRIEND_WEIGHTS_R2_URL` 和 `PUBLIC_FRIEND_WEIGHTS_TENCENT_URL`；两项 systemd 服务以 `dc-circle-sync` 非 root 账户运行，启用前需创建该用户和同名组，并配置各自必需的环境文件。
 
 ### 新增普通页面
 

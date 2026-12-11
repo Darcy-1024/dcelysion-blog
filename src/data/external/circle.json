@@ -1,10 +1,10 @@
 {
 	"version": 1,
-	"generatedAt": "2026-12-10T14:52:28.213Z",
+	"generatedAt": "2026-12-11T12:19:43.192Z",
 	"stats": {
-		"friends": 5,
-		"active": 4,
-		"articles": 42
+		"friends": 6,
+		"active": 5,
+		"articles": 52
 	},
 	"articles": [
 		{
@@ -17,6 +17,39 @@
 			"author": "Furinafans",
 			"siteUrl": "https://furinafans.com",
 			"avatar": "https://furinafans.com/favicon/furinafans-32.png"
+		},
+		{
+			"id": "946eb04385545f3a",
+			"title": "赤狐",
+			"summary": "雪地辽阔，赤狐给这片雪景赋予了生命的气息，一幅不错的照片😊。",
+			"link": "https://onedayxyy.cn/yule/wbmmk/",
+			"published": "2026-12-03T23:44:38.000Z",
+			"updated": "2026-12-03T23:44:38.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
+			"id": "0be3c0b1493b1ec6",
+			"title": "灵魂伴侣",
+			"summary": "灵魂伴侣 &amp; 精神支柱❤️",
+			"link": "https://onedayxyy.cn/love/ekbss/",
+			"published": "2026-12-02T23:41:27.000Z",
+			"updated": "2026-12-02T23:41:27.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
+			"id": "b76b5fdd7d7c34df",
+			"title": "从业20年厨师教你做番茄炒鸡蛋",
+			"summary": "从业20年厨师教你做番茄炒鸡蛋啦😊",
+			"link": "https://onedayxyy.cn/life/negmb/",
+			"published": "2026-12-02T09:32:00.000Z",
+			"updated": "2026-12-02T09:32:00.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
 		},
 		{
 			"id": "e1d1bd759ab230d3",
@@ -63,6 +96,28 @@
 			"avatar": "https://furinafans.com/favicon/furinafans-32.png"
 		},
 		{
+			"id": "256ee102d691bf86",
+			"title": "家庭自吃火锅底料如何加",
+			"summary": "人民日报既然转发啦，那我先写个文档，后续亲自测试下哈哈哈。😂",
+			"link": "https://onedayxyy.cn/life/xthyv/",
+			"published": "2026-11-30T13:06:06.000Z",
+			"updated": "2026-11-30T13:06:06.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
+			"id": "6a82b5e80c61eb3e",
+			"title": "2026.11.28-周六-上海-5.2km",
+			"summary": "晚上好呀😊",
+			"link": "https://onedayxyy.cn/moments/vdimw/",
+			"published": "2026-11-28T10:16:52.000Z",
+			"updated": "2026-11-28T10:16:52.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
 			"id": "99bb42fd202da631",
 			"title": "图片滤镜的数学原理，从卷积傅里叶到 PS 为什么能把人 P 好看",
 			"summary": "把「滤镜」还原成作用在二维离散信号上的算子，用卷积、频域分解、直方图均衡、MLS 变形、暗通道先验这些公式，讲清楚 PS 修图为什么好看，以及风景与人像为什么是两套技术栈",
@@ -85,6 +140,17 @@
 			"avatar": "https://blog.nw177.cn/assets/avatar.webp"
 		},
 		{
+			"id": "0fa3af839890b710",
+			"title": "高圆圆",
+			"summary": "女神真美😊",
+			"link": "https://onedayxyy.cn/yule/ymdea/",
+			"published": "2026-11-27T04:09:08.000Z",
+			"updated": "2026-11-27T04:09:08.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
 			"id": "6c39edaeaeea0d03",
 			"title": "从平台托管到自建 VPS：用 GitHub Actions 构建并部署 Firefly",
 			"summary": "记录把 Firefly 静态博客从 Vercel / EdgeOne 等平台迁到自建 VPS 的完整过程：GitHub Actions 构建、SSH 密钥、rsync 上传、宝塔面板配置、DNS 解析，以及一路踩过的坑。",
@@ -96,6 +162,17 @@
 			"avatar": "https://q1.qlogo.cn/g?b=qq&nk=1323860289&s=640"
 		},
 		{
+			"id": "61fa40696a7362b9",
+			"title": "2026.11.26-周四-上海-独立站点的重要性",
+			"summary": "所有数据必须掌握在自己手里🤣",
+			"link": "https://onedayxyy.cn/moments/adipb/",
+			"published": "2026-11-26T04:32:11.000Z",
+			"updated": "2026-11-26T04:32:11.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
 			"id": "3c24154961a5f679",
 			"title": "一次移动端可用性排查：从点不动的底栏到 Swup 静默失败",
 			"summary": "记录 Firefly 主题移动端底部侧栏整块不可点击、Swup 导航偶发静默失败的排查与修复，顺带总结上一次提交里的性能优化。",
@@ -105,6 +182,39 @@
 			"author": "年华",
 			"siteUrl": "https://blog.amamo.top",
 			"avatar": "https://q1.qlogo.cn/g?b=qq&nk=1323860289&s=640"
+		},
+		{
+			"id": "3213605b2a238ee5",
+			"title": "2026.11.25-周三-上海-5.2km",
+			"summary": "遇见一只可爱的小猫咪🐈‍⬛",
+			"link": "https://onedayxyy.cn/moments/itfvq/",
+			"published": "2026-11-25T10:57:43.000Z",
+			"updated": "2026-11-25T10:57:43.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
+			"id": "9149be85a41c4a98",
+			"title": "心愿浏览器(网页视频下载)",
+			"summary": "这个方法下载网页视频很方便哦😊",
+			"link": "https://onedayxyy.cn/topics/lcelw/",
+			"published": "2026-11-23T04:17:35.000Z",
+			"updated": "2026-11-23T04:17:35.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
+			"id": "cbdc2e344901d12c",
+			"title": "2026.11.22-周日-上海-5.2km",
+			"summary": "小猫好可爱哦😊",
+			"link": "https://onedayxyy.cn/moments/haopt/",
+			"published": "2026-11-22T12:54:11.000Z",
+			"updated": "2026-11-22T12:54:11.000Z",
+			"author": "One",
+			"siteUrl": "https://onedayxyy.cn/",
+			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
 		},
 		{
 			"id": "84ebecbb0d153ac3",
