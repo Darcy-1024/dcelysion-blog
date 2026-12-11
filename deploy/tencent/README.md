@@ -1,5 +1,11 @@
 # 腾讯云私有部署记录
 
+## Waline 登录请求审计
+
+公网评论域仅对 `/api/token`（含尾斜杠）写入独立 JSON 日志 `/var/log/nginx/dc-waline-auth/audit.log`，涵盖所有 HTTP 方法及返回结果。记录时间、请求 ID、方法、协议、HTTP 与上游状态、限流结果和各阶段耗时。`http_accepted` 仅代表 HTTP 2xx，不代表登录成功；不解析 Waline 响应正文，也不记录原始 URL、请求头、IP、账号或凭据。
+
+通过 `sudo bash install-waline-auth-audit.sh` 安装；脚本备份当前站点配置，仅替换公网评论站的 `access_log off`，在 `nginx -t` 和轮转配置检查通过后平滑重载。使用系统 `logrotate.timer` 每天轮转，保留 90 天；活跃文件和轮转文件仅限有日志读取权限的人员访问。回退时恢复脚本报告的站点配置，移除本次新增的 HTTP 配置，再检查并重载 Nginx；日志及独立轮转配置继续保留，不手工清空。
+
 ## 后台公开内容自动同步
 
 后台的 `ADMIN_CONTENT_ROOT=/app/repository` 是独立只读快照，宿主来源为 `/opt/dcelysion-admin-stage2/repository`，更新后台 UI 不会更新内容。`dc-admin-content-sync.timer` 每 5 分钟（加最多 15 秒抖动）检查主博客 `/__route/version.json`，只接受 GitHub Actions 正式构建的已发布 SHA，启动后约 2 分钟也会检查。仅推送尚未发布的提交不会进入后台。
