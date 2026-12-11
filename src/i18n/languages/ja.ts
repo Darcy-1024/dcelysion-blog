@@ -17,6 +17,14 @@ export const ja: Translation = {
 	[Key.walineAuthPending]: "ログイン中…",
 	[Key.walineAuthRejected]:
 		"ログインを確認できませんでした。入力内容を確認するか、再試行してください。",
+	[Key.walineAuthCredentials]:
+		"ログイン情報を確認できませんでした。メールアドレスまたはニックネーム、パスワード、二段階認証を有効にしている場合は認証コードを確認してください。",
+	[Key.walineAuthRateLimited]:
+		"ログイン要求が多すぎます。1 分ほど待ってから再試行してください。",
+	[Key.walineAuthUnavailable]:
+		"ログインサービスは一時的に利用できません。しばらくしてから再試行してください。",
+	[Key.walineAuthNetwork]:
+		"ログインサービスに接続できませんでした。ネットワーク接続を確認してください。",
 	[Key.walineAuthIdentity]: "メールアドレスまたはニックネーム",
 	[Key.walineAuthPassword]: "パスワード",
 	[Key.walineAuthCode]: "認証コード",

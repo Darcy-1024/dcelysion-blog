@@ -35,28 +35,54 @@ export function initWalineAuthPage(root: HTMLElement): void {
 		busy = true;
 		submit.disabled = true;
 		status.textContent = status.dataset.pending ?? "";
+		const signal = AbortSignal.timeout(10000);
 		try {
-			const response = await fetch(`${server}/api/token`, {
-				...request,
-				cache: "no-store",
-				redirect: "error",
-				signal: AbortSignal.timeout(10000),
-			});
+			let response: Response;
+			try {
+				response = await fetch(`${server}/api/token`, {
+					...request,
+					cache: "no-store",
+					redirect: "error",
+					signal,
+				});
+			} catch {
+				status.textContent =
+					(signal.aborted ? status.dataset.timeout : status.dataset.network) ??
+					"";
+				return;
+			}
+			if (response.status === 429) {
+				status.textContent = status.dataset.rateLimited ?? "";
+				return;
+			}
+			if (response.status >= 500) {
+				status.textContent = status.dataset.unavailable ?? "";
+				return;
+			}
+			if (!response.ok) {
+				status.textContent =
+					(!bearer && response.status === 401
+						? status.dataset.credentials
+						: status.dataset.rejected) ?? "";
+				return;
+			}
 			const result = await response.json();
+			if (typeof result?.errno === "number" && result.errno !== 0) {
+				status.textContent =
+					(bearer ? status.dataset.rejected : status.dataset.credentials) ?? "";
+				return;
+			}
 			const user = result?.data;
 			const verified = bearer
 				? user?.objectId != null
 				: typeof user?.token === "string" && user.token;
-			if (!response.ok && response.status >= 500)
-				throw new Error("Waline request failed");
-			if (!response.ok || result?.errno !== 0 || !verified) {
-				status.textContent = status.dataset.rejected ?? "";
-				return;
-			}
+			if (result?.errno !== 0 || !verified)
+				throw new Error("Invalid Waline response");
 			saveWalineUser({ ...user, token: bearer ?? user.token }, persistent);
 			returnFromWalineAuth();
 		} catch {
-			status.textContent = status.dataset.failed ?? "";
+			status.textContent =
+				(signal.aborted ? status.dataset.timeout : status.dataset.failed) ?? "";
 		} finally {
 			busy = false;
 			submit.disabled = false;

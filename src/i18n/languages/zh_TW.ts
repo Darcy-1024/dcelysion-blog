@@ -14,6 +14,11 @@ export const zh_TW: Translation = {
 	[Key.walineLoginFailed]: "登入失敗，請再試一次。",
 	[Key.walineAuthPending]: "正在登入…",
 	[Key.walineAuthRejected]: "無法驗證登入，請檢查輸入內容或再試一次。",
+	[Key.walineAuthCredentials]:
+		"無法驗證登入資訊。請檢查電子郵件或暱稱、密碼；若已啟用兩步驟驗證，也請檢查驗證碼。",
+	[Key.walineAuthRateLimited]: "登入請求過於頻繁，請等一分鐘再試。",
+	[Key.walineAuthUnavailable]: "登入服務暫時無法使用，請稍後再試。",
+	[Key.walineAuthNetwork]: "無法連線到登入服務，請檢查網路後再試。",
 	[Key.walineAuthIdentity]: "電子郵件或暱稱",
 	[Key.walineAuthPassword]: "密碼",
 	[Key.walineAuthCode]: "驗證碼",

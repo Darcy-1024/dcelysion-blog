@@ -17,6 +17,14 @@ export const es: Translation = {
 	[Key.walineAuthPending]: "Iniciando sesión…",
 	[Key.walineAuthRejected]:
 		"No se pudo verificar el inicio de sesión. Revisa tus datos o inténtalo de nuevo.",
+	[Key.walineAuthCredentials]:
+		"No se pudo verificar el acceso. Revisa el correo o alias, la contraseña y el código, si lo has activado.",
+	[Key.walineAuthRateLimited]:
+		"Demasiadas solicitudes de acceso. Espera un minuto y vuelve a intentarlo.",
+	[Key.walineAuthUnavailable]:
+		"El servicio de acceso no está disponible temporalmente. Vuelve a intentarlo más tarde.",
+	[Key.walineAuthNetwork]:
+		"No se pudo conectar con el servicio de acceso. Revisa tu conexión y vuelve a intentarlo.",
 	[Key.walineAuthIdentity]: "Correo electrónico o alias",
 	[Key.walineAuthPassword]: "Contraseña",
 	[Key.walineAuthCode]: "Código de verificación",

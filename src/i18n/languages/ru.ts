@@ -16,6 +16,14 @@ export const ru: Translation = {
 	[Key.walineAuthPending]: "Выполняется вход…",
 	[Key.walineAuthRejected]:
 		"Не удалось подтвердить вход. Проверьте данные или повторите попытку.",
+	[Key.walineAuthCredentials]:
+		"Не удалось проверить данные входа. Проверьте почту или псевдоним, пароль и код, если включена двухэтапная проверка.",
+	[Key.walineAuthRateLimited]:
+		"Слишком много запросов на вход. Подождите минуту и повторите попытку.",
+	[Key.walineAuthUnavailable]:
+		"Сервис входа временно недоступен. Повторите попытку позже.",
+	[Key.walineAuthNetwork]:
+		"Не удалось подключиться к сервису входа. Проверьте подключение и повторите попытку.",
 	[Key.walineAuthIdentity]: "Электронная почта или псевдоним",
 	[Key.walineAuthPassword]: "Пароль",
 	[Key.walineAuthCode]: "Код подтверждения",

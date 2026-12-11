@@ -16,6 +16,14 @@ export const ko: Translation = {
 	[Key.walineAuthPending]: "로그인 중…",
 	[Key.walineAuthRejected]:
 		"로그인을 확인할 수 없습니다. 입력 내용을 확인하거나 다시 시도해 주세요.",
+	[Key.walineAuthCredentials]:
+		"로그인 정보를 확인하지 못했습니다. 이메일 또는 닉네임과 비밀번호를 확인하고, 2단계 인증을 사용 중이면 인증 코드도 확인하세요.",
+	[Key.walineAuthRateLimited]:
+		"로그인 요청이 너무 많습니다. 1분 후 다시 시도하세요.",
+	[Key.walineAuthUnavailable]:
+		"로그인 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
+	[Key.walineAuthNetwork]:
+		"로그인 서비스에 연결하지 못했습니다. 네트워크 연결을 확인하고 다시 시도하세요.",
 	[Key.walineAuthIdentity]: "이메일 또는 닉네임",
 	[Key.walineAuthPassword]: "비밀번호",
 	[Key.walineAuthCode]: "인증 코드",

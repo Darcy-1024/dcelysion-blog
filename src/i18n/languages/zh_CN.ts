@@ -13,7 +13,12 @@ export const zh_CN: Translation = {
 	[Key.walineLoginTimeout]: "登录超时，请重试。",
 	[Key.walineLoginFailed]: "登录失败，请重试。",
 	[Key.walineAuthPending]: "正在登录…",
-	[Key.walineAuthRejected]: "未能验证登录，请检查输入或重试。",
+	[Key.walineAuthRejected]: "登录请求被拒绝，请重新打开登录页再试。",
+	[Key.walineAuthCredentials]:
+		"登录信息有误或账号暂不可用。请检查邮箱或昵称、密码，以及验证码（如已开启两步验证）。",
+	[Key.walineAuthRateLimited]: "登录请求过于频繁，请等一分钟再试。",
+	[Key.walineAuthUnavailable]: "登录服务暂时不可用，请稍后再试。",
+	[Key.walineAuthNetwork]: "无法连接登录服务，请检查网络后重试。",
 	[Key.walineAuthIdentity]: "邮箱或昵称",
 	[Key.walineAuthPassword]: "密码",
 	[Key.walineAuthCode]: "验证码",

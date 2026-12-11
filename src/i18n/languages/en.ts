@@ -16,6 +16,14 @@ export const en: Translation = {
 	[Key.walineAuthPending]: "Signing in…",
 	[Key.walineAuthRejected]:
 		"Sign-in could not be verified. Check your details or try again.",
+	[Key.walineAuthCredentials]:
+		"Sign-in was rejected. Check your email or nickname, password, and verification code if enabled.",
+	[Key.walineAuthRateLimited]:
+		"Too many sign-in requests. Wait a minute and try again.",
+	[Key.walineAuthUnavailable]:
+		"The sign-in service is temporarily unavailable. Try again later.",
+	[Key.walineAuthNetwork]:
+		"Could not reach the sign-in service. Check your connection and try again.",
 	[Key.walineAuthIdentity]: "Email or nickname",
 	[Key.walineAuthPassword]: "Password",
 	[Key.walineAuthCode]: "Verification code",

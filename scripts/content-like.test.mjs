@@ -16,7 +16,57 @@ const compile = (name) =>
 	).outputText;
 const source = compile("content-like");
 const authSource = compile("content-like-auth");
+const authPageSource = compile("waline-auth-page");
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+test("Waline login shows only safe, actionable reasons and permits retry", async () => {
+	const cases = [
+		[
+			() => Response.json({ errno: 1000, errmsg: "private detail" }),
+			"credentials",
+		],
+		[() => new Response(null, { status: 401 }), "credentials"],
+		[() => new Response(null, { status: 403 }), "rejected"],
+		[() => new Response(null, { status: 429 }), "rateLimited"],
+		[() => new Response("unavailable", { status: 502 }), "unavailable"],
+		[() => new Response("invalid response"), "failed"],
+		[() => Promise.reject(new TypeError()), "network"],
+		[() => Promise.reject(new DOMException()), "timeout"],
+	];
+	for (const [respond, reason] of cases) {
+		const signal = { aborted: reason === "timeout" };
+		const elements = new Map();
+		const root = {
+			dataset: { server: "https://comments.example" },
+			querySelector(selector) {
+				if (!elements.has(selector)) {
+					const element = Object.assign(new EventTarget(), {
+						value: "synthetic",
+						dataset: { [reason]: reason },
+					});
+					elements.set(selector, element);
+				}
+				return elements.get(selector);
+			},
+			querySelectorAll: () => [],
+		};
+		const exports = {};
+		vm.runInNewContext(authPageSource, {
+			exports,
+			require: () => ({ saveWalineUser: assert.fail }),
+			URL,
+			window: { location: { href: "https://blog.example/auth/waline/" } },
+			sessionStorage: { removeItem() {} },
+			AbortSignal: { timeout: () => signal },
+			fetch: respond,
+		});
+		exports.initWalineAuthPage(root);
+		root.querySelector("[data-auth-form]").dispatchEvent(new Event("submit"));
+		await flush();
+		assert.equal(root.querySelector("[data-auth-status]").textContent, reason);
+		assert.equal(root.querySelector("[data-auth-submit]").disabled, false);
+	}
+});
 function fixture() {
 	const registry = new Map();
 	const requests = [];
