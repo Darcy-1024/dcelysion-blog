@@ -119,11 +119,11 @@ module.exports = class UserController extends BaseRest {
         from: SENDER_EMAIL && SENDER_NAME ? `"${SENDER_NAME}" <${SENDER_EMAIL}>` : SMTP_USER,
         to: data.email,
         subject: this.mailLocale('[{{name | safe}}] Registration Confirm Mail', {
-          name: SITE_NAME || 'Waline',
+          name: SITE_NAME || 'DcElysion',
         }),
         html: this.mailLocale(
           'Please click <a href="{{url}}">{{url}}<a/> to confirm registration, the link is valid for 1 hour. If you are not registering, please ignore this email.',
-          { url: apiUrl },
+          { url: apiUrl, name: SITE_NAME || 'DcElysion' },
         ),
       });
     } catch {

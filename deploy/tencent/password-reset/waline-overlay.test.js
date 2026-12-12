@@ -20,11 +20,16 @@ test('new session JWT has explicit purpose/version; legacy is accepted only at v
 });
 
 test('all fixed-version mail templates render Simplified Chinese while preserving user content', () => {
-  const url = 'https://comments.example.com/verification?token=1234';
-  const register = nunjucks.renderString(chinese['Please click <a href="{{url}}">{{url}}<a/> to confirm registration, the link is valid for 1 hour. If you are not registering, please ignore this email.'], { url });
-  assert.match(register, /确认注册/u);
-  assert.match(register, /1 个小时/u);
-  assert.match(register, /1234/u);
+  const subject = nunjucks.renderString(chinese['[{{name | safe}}] Registration Confirm Mail'], { name: 'DcElysion' });
+  assert.equal(subject, '【DcElysion】欢迎来到小站，请验证邮箱完成注册');
+  const url = 'https://comments.example.com/verification?token=1234&email=test%40example.com';
+  const register = nunjucks.renderString(chinese['Please click <a href="{{url}}">{{url}}<a/> to confirm registration, the link is valid for 1 hour. If you are not registering, please ignore this email.'], { url, name: 'DcElysion' });
+  assert.match(register, /1 小时内/u);
+  const escapedUrl = url.replace('&', '&amp;');
+  assert.ok(register.includes(`href="${escapedUrl}"`));
+  assert.match(register, /验证邮箱，完成注册/u);
+  assert.ok(register.includes(`>${escapedUrl}</p>`));
+  assert.match(register, /如果不是你本人发起的注册，直接忽略这封信就好。/u);
   const rawComment = 'My original English text 😊';
   const vars = { site: { name: 'DcElysion', url: 'https://blog.example.com', postUrl: 'https://blog.example.com/post#1' },
     self: { nick: '访客', comment: rawComment }, parent: { nick: '作者', comment: '原评论' } };

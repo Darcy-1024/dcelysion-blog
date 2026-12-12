@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 app_dir=/opt/dcelysion
-asset_dir=/srv/dcelysion/admin-assets/reset-v1
+asset_dir=/srv/dcelysion/admin-assets/reset-v2
 nginx_target=/etc/nginx/sites-available/dcelysion-comments-private
 backup_dir="$app_dir/config-backups/password-reset-$(date -u +%Y%m%dT%H%M%S)-$$"
 

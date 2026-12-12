@@ -24,6 +24,12 @@ function validPassword(value) {
     Buffer.byteLength(value, 'utf8') <= 4096;
 }
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/gu, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+}
+
 function makeMailer(env) {
   const nodemailer = require('nodemailer');
   const config = env.SMTP_SERVICE
@@ -57,14 +63,17 @@ function createHandler({ pool, mailer, env, log = console, hashPassword = (passw
           const active = await pool.query('SELECT 1 FROM dc_password_reset WHERE token_digest = $1 AND expires_at > now()', [item.tokenDigest]);
           if (active.rows.length === 0) continue;
           const link = `${origin}/ui/reset-password#token=${encodeURIComponent(item.token)}`;
+          const siteName = env.SITE_NAME || 'DcElysion';
+          const escapedSiteName = escapeHtml(siteName);
+          const escapedLink = escapeHtml(link);
           await mailer.sendMail({
             from: env.SENDER_EMAIL && env.SENDER_NAME
               ? `"${env.SENDER_NAME}" <${env.SENDER_EMAIL}>`
               : env.SMTP_USER,
             to: item.email,
-            subject: `【${env.SITE_NAME || 'DcElysion'}】重置密码`,
-            text: `请点击以下链接设置新密码：\n${link}\n\n链接在 15 分钟内有效。如果不是您本人申请，请忽略这封邮件。\n${env.SITE_NAME || 'DcElysion'}`,
-            html: `<p>请点击以下链接设置新密码：</p><p><a href="${link}">设置新密码</a></p><p>链接在 15 分钟内有效。如果不是您本人申请，请忽略这封邮件。</p><p>${env.SITE_NAME || 'DcElysion'}</p>`,
+            subject: `【${siteName}】重置密码，来设置新的登录密码吧`,
+            text: `呀，好像不小心把密码弄丢了？别担心～\n请在 15 分钟内点击下方链接，重新设置你的登录密码：\n${link}\n\n如果不是你本人申请的重置，忽略这封邮件即可，你的账号密码不会被修改。\n—— ${siteName}`,
+            html: `<div style="max-width:680px;margin:8px 0;background-color:#ffffff;border:1px solid #e4dfe9;border-radius:16px;overflow:hidden;font-family:'MiSans','PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,-apple-system,sans-serif;color:#2c2631;line-height:1.7;font-size:15px;"><div style="height:4px;background-color:#7c6293;"></div><div style="padding:24px 26px 22px;"><p style="margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:0.05em;color:#7c6293;">${escapedSiteName}</p><h2 style="margin:0 0 14px;font-size:20px;font-weight:600;color:#2c2631;line-height:1.35;">重置你的登录密码</h2><p style="margin:0 0 16px;">呀，好像不小心把密码弄丢了？别担心～ 请在 <strong>15 分钟内</strong>点击下方按钮，重新设置你的登录密码：</p><p style="margin:0 0 18px;"><a href="${escapedLink}" style="display:inline-block;padding:11px 24px;background-color:#7c6293;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:600;font-size:15px;">前往设置新密码</a></p><p style="margin:0 0 8px;font-size:13px;color:#66606c;">如果按钮无法点击，请复制下方完整网址到浏览器中打开：</p><p style="margin:0 0 16px;background-color:#f5f1f8;border:1px solid #e4dfe9;border-radius:10px;padding:10px 14px;font-size:13px;color:#66606c;word-break:break-all;">${escapedLink}</p><p style="margin:0;border-top:1px solid #ece7f0;padding-top:12px;font-size:13px;color:#66606c;">如果不是你本人申请的重置，忽略这封邮件即可，你的账号密码不会被修改。</p></div></div>`,
           });
           log.info('Password reset mail accepted by SMTP');
         } catch {

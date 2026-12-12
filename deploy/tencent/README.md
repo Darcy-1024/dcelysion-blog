@@ -173,7 +173,7 @@ systemctl list-timers dcelysion-backup.timer
 
 私有管理页的 API 地址按 Nginx 监听端口替换：8361 使用本机隧道 http://127.0.0.1:18360/api/，8443 保留正式域名。这样私有预览不会等待尚未开放的公网 API；此替换仅作用于 /ui/ 的 HTML。
 
-注册确认邮件由 Waline 服务端按 `/api/user` 注册请求的 `lang` 参数选择语言。评论区虽已设置 `lang: "zh-CN"`，管理页或直接 API 注册仍可能发送英文邮件。`nginx-comments-private.conf` 对 `POST /api/user` 固定传入 `lang=zh-CN`，使注册确认邮件使用 Waline 内置的简体中文标题和正文；同一路径的其他方法保留原查询参数，原有注册限流不变。此配置只在评论代理更新并重载 Nginx 后生效，不需要重建静态博客或 Waline 容器。部署时先备份现有 Nginx 配置，安装新文件并执行 `nginx -t`，成功后重载；失败则恢复备份。实际收信仍需用已授权的测试邮箱验收。
+当前 Waline 覆盖版使用 `waline-overlay/src/locales/zh-CN.json` 中的固定简体中文注册邮件模板，不依赖请求的 `lang` 参数。修改主题或正文后须重新构建并部署 Waline 容器，仅重载 Nginx 或重建静态博客不会更新邮件。实际收信仍需用已授权的测试邮箱验收。
 
 ## 邮箱找回密码与邮件中文化
 
