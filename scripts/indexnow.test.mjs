@@ -46,6 +46,12 @@ test("only rendered public posts are eligible, and unchanged or withdrawn URLs a
 	);
 });
 
+test("a missing inventory establishes a baseline, while an empty inventory submits new posts", () => {
+	const current = { [url]: "one" };
+	assert.deepEqual(changedPostUrls(current, undefined), []);
+	assert.deepEqual(changedPostUrls(current, {}), [url]);
+});
+
 test("waits for the exact production revision and proof before posting only canonical URLs", async () => {
 	let checks = 0;
 	let posted = 0;

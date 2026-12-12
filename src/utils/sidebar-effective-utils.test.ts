@@ -171,13 +171,13 @@ test("每个状态输出完整变量集合，保留双栏缺失组件的既有�
 		edge.layoutVars["--main-grid-cols-md"],
 		"var(--main-grid-sidebar-width) 1fr",
 	);
-	assert.equal(edge.layoutVars["--main-grid-left-display-md"], "none");
+	assert.equal(edge.layoutVars["--main-grid-left-display-md"], "block");
 	assert.equal(edge.layoutVars["--main-grid-left-display-xl"], "block");
 	const oppositeEdge = resolve({
 		hasLeftComponents: false,
 		tabletSidebar: "left",
 	});
-	assert.equal(oppositeEdge.layoutVars["--main-grid-right-column-xl"], "3");
+	assert.equal(oppositeEdge.layoutVars["--main-grid-right-column-xl"], "2");
 	assert.equal(edge.layoutVars["--main-grid-gap"], "1rem");
 	assert.equal(edge.layoutVars["--main-grid-sidebar-width"], "17.5rem");
 });

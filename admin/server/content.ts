@@ -65,8 +65,10 @@ export async function contentInventory(
 		let data: Record<string, unknown>;
 		let body: string;
 		let publishedDate: string;
+		let source: string;
 		try {
-			const parsed = matter(await readFile(full, "utf8"));
+			source = await readFile(full, "utf8");
+			const parsed = matter(source);
 			data = parsed.data;
 			body = parsed.content;
 			publishedDate =
@@ -87,7 +89,7 @@ export async function contentInventory(
 		if (data.draft != null && typeof data.draft !== "boolean")
 			throw new Error(`draft 无效：${name}`);
 		const id = name.replaceAll("\\", "/");
-		const slug = contentIdentity(id, await readFile(full, "utf8")).id;
+		const slug = contentIdentity(id, source).id;
 		const plain = body
 			.replace(/<[^>]*>|!\[[^\]]*\]\([^)]*\)|[#*_`>[\]]/gu, " ")
 			.replace(/\s+/gu, " ")

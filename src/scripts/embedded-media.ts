@@ -1,6 +1,7 @@
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { formatTime, parseLRC } from "@/utils/media-text";
+import { registerPageFeature } from "@/utils/page-lifecycle";
 
 function setButtonState(
 	button: HTMLButtonElement,
@@ -211,19 +212,17 @@ export function setupEmbeddedMedia(): void {
 		}
 	}
 
-	if (document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", scan, { once: true });
-	} else {
+	registerPageFeature("embedded-media", () => {
 		scan();
-	}
-	document.addEventListener("astro:page-load", scan);
-	document.addEventListener("password:decrypted", scan);
-	document.addEventListener("astro:before-swap", () => {
-		for (const { media, controller } of bound.values()) {
-			media.pause();
-			controller.abort();
-		}
-		bound.clear();
+		document.addEventListener("password:decrypted", scan);
+		return () => {
+			document.removeEventListener("password:decrypted", scan);
+			for (const { media, controller } of bound.values()) {
+				media.pause();
+				controller.abort();
+			}
+			bound.clear();
+		};
 	});
 	window.addEventListener("fm:play-state", (event) => {
 		if (

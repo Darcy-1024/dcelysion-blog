@@ -1,13 +1,4 @@
-import {
-	lstat,
-	mkdir,
-	readFile,
-	rename,
-	rmdir,
-	unlink,
-	writeFile,
-} from "node:fs/promises";
-import { hostname } from "node:os";
+import { lstat, mkdir, rename } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import pg from "pg";
 import { isConfiguration } from "../shared/configuration.js";
@@ -29,6 +20,7 @@ import {
 	type Queryable,
 	uuid,
 } from "./drafts.js";
+import { acquireExecutorLock, reportExecutorError } from "./executor.js";
 import type { MediaService } from "./media.js";
 import { inside } from "./paths.js";
 import { validateMedia, validateSnapshot } from "./publish-validation.js";
@@ -48,6 +40,7 @@ export class JobService {
 	private db: Queryable;
 	private pool?: pg.Pool;
 	private worker: Promise<void> | null = null;
+	lastExecutionError?: ReturnType<typeof reportExecutorError>;
 	constructor(
 		private config: JobConfiguration,
 		private drafts: DraftService,
@@ -290,49 +283,25 @@ export class JobService {
 		);
 	}
 	// One host / shared private state root. Never use expiry alone to steal a live worker's lock.
-	private async lock() {
-		await mkdir(this.config.stateRoot, { recursive: true });
-		const file = join(this.config.stateRoot, "worker.lock");
-		try {
-			await mkdir(file);
-		} catch (cause) {
-			if ((cause as NodeJS.ErrnoException).code !== "EEXIST") throw cause;
-			let owner: { pid: number; host: string };
-			try {
-				owner = JSON.parse(await readFile(join(file, "owner.json"), "utf8"));
-			} catch {
-				throw new DraftError(409, "EXECUTOR_BUSY");
-			}
-			if (owner.host !== hostname()) throw new DraftError(409, "EXECUTOR_BUSY");
-			try {
-				process.kill(owner.pid, 0);
-				throw new DraftError(409, "EXECUTOR_BUSY");
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
-			}
-			await unlink(join(file, "owner.json"));
-			await rmdir(file);
-			await mkdir(file);
-		}
-		await writeFile(
-			join(file, "owner.json"),
-			JSON.stringify({ pid: process.pid, host: hostname() }),
-		);
-		return async () => {
-			await unlink(join(file, "owner.json"));
-			await rmdir(file);
-		};
-	}
 	kick() {
 		if (!this.worker)
 			this.worker = this.drain()
-				.catch(() => {})
+				.catch((cause) => {
+					this.lastExecutionError = reportExecutorError("jobs", "drain", cause);
+				})
 				.finally(() => {
 					this.worker = null;
 				});
 	}
 	async idle() {
 		await this.worker;
+	}
+	private async lock() {
+		await mkdir(this.config.stateRoot, { recursive: true });
+		return acquireExecutorLock(
+			join(this.config.stateRoot, "worker.lock"),
+			"EXECUTOR_BUSY",
+		);
 	}
 	private async drain() {
 		const unlock = await this.lock();
@@ -356,6 +325,12 @@ export class JobService {
 						[job.id, job.attempt],
 					);
 				} catch (cause) {
+					this.lastExecutionError = reportExecutorError(
+						"jobs",
+						job.stage,
+						cause,
+						job.id,
+					);
 					const code =
 						cause instanceof DraftError ? cause.code : "EXECUTOR_FAILED";
 					await this.update(job, job.stage, `执行停止：${code}`);

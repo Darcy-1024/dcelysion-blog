@@ -1,8 +1,6 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { isExternalSource, type ExternalSource } from "../../src/config/externalSources.js";
-import { syncExternalSource, type ExternalSyncSummary } from "../../scripts/external/sync.js";
 import {
 	configurationPaths,
 	parseConfiguration,
@@ -12,25 +10,22 @@ import {
 	AnalyticsService,
 	analyticsSettings,
 } from "./analytics.js";
+import { handleDrafts } from "./api-drafts.js";
+import { handleExternalSync } from "./api-external-sync.js";
+import { body, error, send } from "./api-http.js";
+import { handleManagement } from "./api-management.js";
+import { handleMedia } from "./api-media.js";
+import { handlePublishing } from "./api-publishing.js";
 import type { AuthService } from "./auth.js";
 import type { AdminConfig } from "./config.js";
 import { type ContentQuery, listContent } from "./content.js";
-import {
-	contentKind,
-	DraftError,
-	type DraftService,
-	draftKind,
-	uuid,
-} from "./drafts.js";
+import type { DraftService } from "./drafts.js";
 import { safeFile } from "./executor.js";
 import type { JobService } from "./jobs.js";
-import { ManagementError, ManagementService, objectId } from "./management.js";
+import { ManagementService } from "./management.js";
 import type { MediaService } from "./media.js";
 import type { MemosBridge } from "./memos-bridge.js";
 import { OverviewService } from "./overview.js";
-import { servePreview } from "./preview.js";
-
-const activeExternalSyncs = new Set<ExternalSource>();
 
 export function createApi(
 	config: AdminConfig,
@@ -54,22 +49,6 @@ export function createApi(
 ) {
 	const cookieName = config.cookieSecure ? "__Host-dc_admin" : "dc_admin_local";
 	const attempts = new Map<string, { count: number; until: number }>();
-	function send(res: ServerResponse, status: number, body: unknown) {
-		res.writeHead(status, {
-			"content-type": "application/json; charset=utf-8",
-			"cache-control": "no-store",
-			"x-content-type-options": "nosniff",
-		});
-		res.end(JSON.stringify(body));
-	}
-	function error(
-		res: ServerResponse,
-		status: number,
-		code: string,
-		message: string,
-	) {
-		send(res, status, { ok: false, error: { code, message } });
-	}
 	function cookie(req: IncomingMessage) {
 		const part = (req.headers.cookie || "")
 			.split(";")
@@ -126,28 +105,6 @@ export function createApi(
 			pageSize,
 			search,
 		};
-	}
-	async function body(req: IncomingMessage, limit = 4096) {
-		if (!req.headers["content-type"]?.startsWith("application/json"))
-			throw new Error("需要 JSON 请求");
-		const chunks: Buffer[] = [];
-		let size = 0;
-		for await (const chunk of req) {
-			size += chunk.length;
-			if (size > limit) throw new Error("请求过大");
-			chunks.push(chunk);
-		}
-		const value: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-		if (!value || typeof value !== "object" || Array.isArray(value))
-			throw new Error("JSON object required");
-		return value as Record<string, unknown>;
-	}
-	async function managedBody(req: IncomingMessage, limit = 4096) {
-		try {
-			return await body(req, limit);
-		} catch {
-			throw new ManagementError(400, "MANAGEMENT_INPUT");
-		}
 	}
 	async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
 		if (url.pathname === "/api/status" && req.method === "GET") {
@@ -230,36 +187,11 @@ export function createApi(
 			return error(res, 503, "AUTH_UPSTREAM", "身份状态暂时无法验证");
 		}
 		if (!owner) return error(res, 401, "UNAUTHORIZED", "请重新登录");
-		if (req.method === "POST" && url.pathname.startsWith("/api/external-sync/")) {
-			const source = url.pathname.slice("/api/external-sync/".length);
-			if (!isExternalSource(source) || url.search || req.headers["transfer-encoding"] ||
-				Number(req.headers["content-length"] ?? 0) !== 0)
-				return error(res, 400, "INVALID_INPUT", "仅支持指定外源，不接受参数");
-			const rootDir = config.externalSyncDir;
-			if (!rootDir)
-				return error(res, 503, "EXTERNAL_SYNC_UNAVAILABLE", "当前环境不支持外源同步");
-			if (activeExternalSyncs.has(source))
-				return error(res, 409, "EXTERNAL_SYNC_RUNNING", "该外源正在同步");
-			const requestId = randomUUID();
-			activeExternalSyncs.add(source);
-			try {
-				await auth.managementAudit(owner.id, "external-sync", "started", source, requestId);
-				let summary: ExternalSyncSummary;
-				try {
-					summary = await syncExternalSource(source, { rootDir });
-				} catch {
-					await auth.managementAudit(owner.id, "external-sync", "failed", source, requestId);
-					return error(res, 502, "EXTERNAL_SYNC_FAILED", "外源同步失败，旧快照未替换");
-				}
-				await auth.managementAudit(owner.id, "external-sync", "success", source, requestId).catch(() => {
-					console.error("External sync completion audit failed", requestId);
-				});
-				return send(res, 200, { ok: true, data: summary });
-			} catch {
-				return error(res, 503, "EXTERNAL_SYNC_AUDIT", "暂时无法记录同步审计");
-			} finally {
-				activeExternalSyncs.delete(source);
-			}
+		if (
+			req.method === "POST" &&
+			url.pathname.startsWith("/api/external-sync/")
+		) {
+			return handleExternalSync(req, res, url, owner, config, auth);
 		}
 		if (url.pathname === "/api/configuration/current" && req.method === "GET") {
 			const kind = url.searchParams.get("kind");
@@ -335,256 +267,27 @@ export function createApi(
 				data: { id: owner.id, name: owner.name },
 			});
 		if (url.pathname.startsWith("/api/manage/")) {
-			if (!management)
-				return error(res, 503, "WALINE_OVERLAY_REQUIRED", "评论管理尚未配置");
-			try {
-				let data: unknown;
-				const path = url.pathname;
-				const item =
-					/^\/api\/manage\/(comments|users)\/([1-9][0-9]*)(?:\/(status|edit|reply|delete|state))?$/u.exec(
-						path,
-					);
-				if (path === "/api/manage/info" && req.method === "GET")
-					data = management.info();
-				else if (path === "/api/manage/sessions" && req.method === "GET")
-					data = await auth.sessions(cookie(req), owner);
-				else if (
-					path === "/api/manage/sessions/revoke" &&
-					req.method === "POST"
-				) {
-					const input = await managedBody(req);
-					if (
-						typeof input.id !== "string" ||
-						!/^[0-9a-f-]{36}$/iu.test(input.id) ||
-						Object.keys(input).some((key) => !["id", "requestId"].includes(key))
-					)
-						throw new ManagementError(400, "MANAGEMENT_INPUT");
-					const signedOut = await auth.revokeSession(
-						input.id,
-						cookie(req),
-						owner,
-					);
-					if (signedOut === null)
-						throw new ManagementError(404, "MANAGEMENT_NOT_FOUND");
-					await auth.managementAudit(
-						owner.id,
-						"session.revoke",
-						"success",
-						input.id,
-						typeof input.requestId === "string"
-							? uuid(input.requestId)
-							: randomUUID(),
-					);
-					if (signedOut) setCookie(res, "", 0);
-					data = { signedOut };
-				} else if (path === "/api/manage/account" && req.method === "GET")
-					data = await management.account(cookie(req), owner);
-				else if (
-					[
-						"/api/manage/account/profile",
-						"/api/manage/account/password",
-					].includes(path) &&
-					req.method === "POST"
-				) {
-					if (
-						path.endsWith("/password") &&
-						!allowLogin(rateKey(req, "account-password"))
-					)
-						throw new ManagementError(429, "RATE_LIMIT");
-					data = await management.write(
-						cookie(req),
-						owner,
-						"account",
-						String(owner.id),
-						path.endsWith("/profile") ? "profile" : "password",
-						await managedBody(req, 32000),
-					);
-					if ((data as { signedOut: boolean }).signedOut) setCookie(res, "", 0);
-				} else if (
-					["/api/manage/comments", "/api/manage/users"].includes(path) &&
-					req.method === "GET"
-				)
-					data = await management.list(
-						cookie(req),
-						owner,
-						path.endsWith("comments") ? "comment" : "user",
-						url.searchParams,
-					);
-				else if (item && req.method === "GET" && !item[3]) {
-					const page = Number(url.searchParams.get("page") || 1);
-					if (
-						!Number.isSafeInteger(page) ||
-						page < 1 ||
-						page > 100000 ||
-						[...url.searchParams.keys()].some((key) => key !== "page")
-					)
-						throw new ManagementError(400, "MANAGEMENT_INPUT");
-					data = await management.detail(
-						cookie(req),
-						owner,
-						item[1] === "comments" ? "comment" : "user",
-						objectId(item[2]),
-						page,
-					);
-				} else if (item && req.method === "POST" && item[3])
-					data = await management.write(
-						cookie(req),
-						owner,
-						item[1] === "comments" ? "comment" : "user",
-						objectId(item[2]),
-						item[3],
-						await managedBody(req, 100000),
-					);
-				else return error(res, 404, "NOT_FOUND", "管理接口不存在");
-				return send(res, 200, { ok: true, data });
-			} catch (cause) {
-				if (cause instanceof ManagementError) {
-					if (cause.code === "WALINE_REAUTH") await auth.revoke(cookie(req));
-					if (cause.status === 401) setCookie(res, "", 0);
-					if (
-						cause.code === "WRITE_UNKNOWN" &&
-						url.pathname.endsWith("/account/password")
-					)
-						setCookie(res, "", 0);
-					return error(res, cause.status, cause.code, cause.code);
-				}
-				return error(
-					res,
-					req.method === "GET" ? 503 : 409,
-					req.method === "GET" ? "WALINE_RESPONSE" : "WRITE_UNKNOWN",
-					"管理服务暂时无法确认结果",
-				);
-			}
+			return handleManagement(
+				req,
+				res,
+				url,
+				owner,
+				auth,
+				management,
+				cookie,
+				setCookie,
+				() => allowLogin(rateKey(req, "account-password")),
+			);
 		}
 		if (url.pathname.startsWith("/api/library")) {
-			if (!media)
-				return error(res, 503, "MEDIA_NOT_CONFIGURED", "媒体库尚未配置");
-			try {
-				let data: unknown;
-				const item =
-					/^\/api\/library\/([0-9a-f-]+)(?:\/(original|preview|references|retry|trash|restore))?$/iu.exec(
-						url.pathname,
-					);
-				if (url.pathname === "/api/library" && req.method === "GET")
-					data = await media.list(
-						owner.id,
-						url.searchParams.get("trash") === "1",
-						url.searchParams.get("type") || "all",
-						Number(url.searchParams.get("page") || 1),
-						url.searchParams.get("purpose") || "all",
-					);
-				else if (
-					url.pathname === "/api/library/upload" &&
-					req.method === "POST"
-				) {
-					if (req.headers["content-type"] !== "application/octet-stream")
-						throw new DraftError(400, "INPUT");
-					req.setTimeout(600_000, () => req.destroy());
-					const timer = setTimeout(() => req.destroy(), 600_000);
-					try {
-						data = await media.upload(
-							owner.id,
-							uuid(req.headers["x-media-request"]),
-							decodeURIComponent(String(req.headers["x-media-name"] || "")),
-							Number(req.headers["content-length"]),
-							req,
-							req.headers["x-media-purpose"],
-						);
-					} finally {
-						clearTimeout(timer);
-						req.setTimeout(0);
-					}
-				} else if (
-					item &&
-					req.method === "GET" &&
-					["original", "preview"].includes(item[2])
-				)
-					return await media.serve(owner.id, uuid(item[1]), item[2], req, res);
-				else if (item && req.method === "GET" && item[2] === "references")
-					data = await media.references(owner.id, uuid(item[1]));
-				else if (item && req.method === "GET" && !item[2])
-					data = await media.get(owner.id, uuid(item[1]));
-				else if (item && req.method === "POST" && item[2] === "retry")
-					data = await media.retry(owner.id, uuid(item[1]));
-				else if (
-					item &&
-					req.method === "POST" &&
-					["trash", "restore"].includes(item[2])
-				)
-					data = await media.deleted(
-						owner.id,
-						uuid(item[1]),
-						item[2] === "trash",
-					);
-				else return error(res, 404, "NOT_FOUND", "接口不存在");
-				return send(res, 200, { ok: true, data });
-			} catch (cause) {
-				if (cause instanceof DraftError)
-					return error(res, cause.status, cause.code, "媒体操作未完成");
-				if (cause instanceof URIError)
-					return error(res, 400, "INPUT", "输入格式无效");
-				return error(res, 503, "MEDIA_STORE", "媒体存储暂时不可用");
-			}
+			return handleMedia(req, res, url, owner.id, media);
 		}
 		if (
 			/^\/api\/(?:publishing|jobs|releases|previews)(?:\/|$)/u.test(
 				url.pathname,
 			)
 		) {
-			if (!jobs)
-				return error(res, 503, "TARGET_NOT_CONFIGURED", "发布执行器尚未配置");
-			try {
-				let data: unknown;
-				const preview = /^\/api\/previews\/([0-9a-f-]+)\/(.*)$/iu.exec(
-					url.pathname,
-				);
-				const task = /^\/api\/jobs\/([0-9a-f-]+)(\/retry)?$/iu.exec(
-					url.pathname,
-				);
-				if (preview && req.method === "GET")
-					return await servePreview(
-						jobs,
-						owner.id,
-						uuid(preview[1]),
-						decodeURIComponent(preview[2]),
-						res,
-						config.origin,
-						req,
-					);
-				if (url.pathname === "/api/publishing" && req.method === "GET")
-					data = await jobs.info();
-				else if (
-					url.pathname === "/api/publishing/diff" &&
-					req.method === "POST"
-				)
-					data = await jobs.diff(owner.id, await body(req));
-				else if (url.pathname === "/api/jobs" && req.method === "GET")
-					data = await jobs.list(owner.id);
-				else if (url.pathname === "/api/jobs" && req.method === "POST")
-					data = await jobs.create(owner.id, await body(req));
-				else if (task && !task[2] && req.method === "GET")
-					data = await jobs.get(owner.id, uuid(task[1]));
-				else if (task?.[2] && req.method === "POST")
-					data = await jobs.retry(owner.id, uuid(task[1]));
-				else if (url.pathname === "/api/releases" && req.method === "GET")
-					data = await jobs.releaseList(url.searchParams.get("targetId") || "");
-				else if (
-					url.pathname === "/api/releases/rollback" &&
-					req.method === "POST"
-				)
-					data = await jobs.rollback(owner.id, await body(req));
-				else return error(res, 404, "NOT_FOUND", "接口不存在");
-				return send(res, 200, { ok: true, data });
-			} catch (cause) {
-				if (cause instanceof DraftError)
-					return send(res, cause.status, {
-						ok: false,
-						error: { code: cause.code, details: cause.details },
-					});
-				if (cause instanceof SyntaxError || cause instanceof URIError)
-					return error(res, 400, "INPUT", "输入格式无效");
-				return error(res, 503, "EXECUTOR_FAILED", "执行器暂时不可用");
-			}
+			return handlePublishing(req, res, url, owner.id, jobs, config.origin);
 		}
 		if (
 			["/api/content/posts", "/api/content/dynamic"].includes(url.pathname) &&
@@ -614,48 +317,7 @@ export function createApi(
 			url.pathname.startsWith("/api/drafts") ||
 			url.pathname === "/api/media"
 		) {
-			if (!drafts) return error(res, 503, "NOT_CONFIGURED", "草稿存储尚未配置");
-			try {
-				let data: unknown;
-				if (url.pathname === "/api/media" && req.method === "GET")
-					data = await drafts.media(contentKind(url.searchParams.get("kind")));
-				else if (url.pathname === "/api/drafts" && req.method === "GET")
-					data = await drafts.list(
-						owner.id,
-						draftKind(url.searchParams.get("kind")),
-						Number(url.searchParams.get("page") || 1),
-					);
-				else if (url.pathname === "/api/drafts" && req.method === "POST")
-					data = await drafts.create(owner.id, await body(req, 4 * 524288));
-				else {
-					const match = /^\/api\/drafts\/([0-9a-f-]+)(\/save)?$/iu.exec(
-						url.pathname,
-					);
-					if (!match) return error(res, 404, "NOT_FOUND", "接口不存在");
-					const id = uuid(match[1]);
-					if (!match[2] && req.method === "GET")
-						data = await drafts.detail(await drafts.get(id, owner.id));
-					else if (match[2] && req.method === "POST")
-						data = await drafts.save(owner.id, id, await body(req, 4 * 524288));
-					else return error(res, 405, "METHOD", "请求方法不支持");
-				}
-				return send(res, 200, { ok: true, data });
-			} catch (cause) {
-				if (cause instanceof DraftError)
-					return send(res, cause.status, {
-						ok: false,
-						error: { code: cause.code, details: cause.details },
-					});
-				if (
-					cause instanceof SyntaxError ||
-					(cause instanceof Error &&
-						["请求过大", "需要 JSON 请求", "JSON object required"].includes(
-							cause.message,
-						))
-				)
-					return error(res, 400, "INPUT", "请求格式无效或过大");
-				return error(res, 503, "DRAFT_STORE", "草稿存储暂时不可用");
-			}
+			return handleDrafts(req, res, url, owner.id, drafts);
 		}
 		return error(res, 404, "NOT_FOUND", "接口不存在");
 	}

@@ -6,7 +6,7 @@
  *   - 右上角快捷操作栏（放大、缩小、重置、放大预览、一键下载图片）
  *   - 双击放大/重置
  *   - 全屏预览 overlay（带独立缩放、一键下载、Escape 关闭、自适应暗色背景）
- *   - 响应 astro:page-load / astro:before-preparation（Swup）页面切换并清理事件监听
+ *   - 响应 astro:page-load / astro:before-swap（Swup）页面切换并清理事件监听
  */
 (() => {
 	if (window._diagramPanZoomInit) return;
@@ -504,7 +504,7 @@
 		initInteraction(container);
 	};
 
-	document.addEventListener("astro:before-preparation", closeAll);
+	document.addEventListener("astro:before-swap", closeAll);
 	document.addEventListener("astro:page-load", () => {
 		closeAll();
 		initAll();

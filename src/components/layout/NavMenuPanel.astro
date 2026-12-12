@@ -17,7 +17,7 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
     <div class="mobile-menu-glass" aria-hidden="true"></div>
     <div class="mobile-menu-scrim" aria-hidden="true"></div>
     <!-- 抽屉：MD3 侧边导航，右侧滑入，占满整高，内部滚动 -->
-    <aside class="mobile-menu-drawer" role="dialog" aria-modal="true" aria-label="导航菜单">
+    <div class="mobile-menu-drawer" role="dialog" aria-modal="true" aria-label="导航菜单">
         <header class="mobile-menu-header">
             <span class="mobile-menu-title">{navTitle}</span>
             <button type="button" class="mobile-menu-close" aria-label="关闭菜单">
@@ -84,7 +84,7 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
                 </div>
             ))}
         </nav>
-    </aside>
+    </div>
     </div>
 </div>
 
@@ -378,6 +378,7 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
 </style>
 
 <script>
+    import { closeMobileMenu } from "@/utils/floating-panel-utils";
     import { onContentReplace, onPageLoad } from "@/utils/page-lifecycle";
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -403,21 +404,16 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
     onPageLoad("mobile-nav-active", markActiveNav);
     onContentReplace("mobile-nav-active", markActiveNav);
 
-    // 遮罩点击 / 关闭按钮：文档级委托监听，跨 Swup 替换也有效
+    // 抽屉跨 Swup 切页保留，点击导航链接时收起抽屉并将焦点交给导航流程。
     document.addEventListener("click", (e) => {
-        const t = e.target;
-        if (t instanceof Element && t.closest(".mobile-menu-scrim, .mobile-menu-close")) {
-            document.getElementById("nav-menu-panel")?.classList.add("float-panel-closed");
-        }
-    });
+        if (!(e.target instanceof Element)) return;
 
-    // 点击抽屉内的导航链接后关闭抽屉：内部链接走 Swup 切页、外部链接另开新标签页，
-    // 两种情况都该收起来。面板在 swup 容器外、跨页持久存在（MainGridLayout 里是 body 直系子元素），
-    // 不主动关的话切页后抽屉会一直开着。仅匹配 <a>，手风琴触发器是 <button>，触发展开时不关。
-    document.addEventListener("click", (e) => {
-        const t = e.target;
-        if (t instanceof Element && t.closest(".mobile-menu-drawer a[href]")) {
-            document.getElementById("nav-menu-panel")?.classList.add("float-panel-closed");
+        const panel = e.target.closest("#nav-menu-panel");
+        if (panel instanceof HTMLElement) {
+            const closeControl = e.target.closest(".mobile-menu-scrim, .mobile-menu-close");
+            if (closeControl || e.target.closest(".mobile-menu-drawer a[href]")) {
+                closeMobileMenu(panel, Boolean(closeControl));
+            }
         }
     });
 

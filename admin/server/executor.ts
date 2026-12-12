@@ -4,17 +4,106 @@ import { createReadStream } from "node:fs";
 import {
 	lstat,
 	mkdir,
+	mkdtemp,
 	readdir,
 	readFile,
 	realpath,
+	rename,
+	rm,
+	rmdir,
+	unlink,
 	writeFile,
 } from "node:fs/promises";
+import { hostname } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { DraftError } from "./drafts.js";
 import { inside } from "./paths.js";
 
 const runFile = promisify(execFile);
+
+export function reportExecutorError(
+	worker: "media" | "jobs",
+	operation: string,
+	cause: unknown,
+	id?: string,
+) {
+	// Command and database exceptions can include raw output or connection details.
+	const code = (cause as NodeJS.ErrnoException | null)?.code;
+	const failure = {
+		worker,
+		operation,
+		time: new Date().toISOString(),
+		error:
+			typeof code === "string"
+				? code
+				: cause instanceof Error
+					? cause.name
+					: "UNKNOWN",
+		...(id ? { id } : {}),
+	};
+	console.error(JSON.stringify(failure));
+	return failure;
+}
+
+export async function acquireExecutorLock(lock: string, busyCode: string) {
+	const ownerPath = join(lock, "owner.json");
+	const host = hostname();
+	const staged = await mkdtemp(`${lock}.pending-`);
+	const busy = () => new DraftError(409, busyCode);
+	try {
+		await writeFile(
+			join(staged, "owner.json"),
+			JSON.stringify({ host, pid: process.pid }),
+			{ mode: 0o600 },
+		);
+		try {
+			await rename(staged, lock);
+		} catch (cause) {
+			const { code } = cause as NodeJS.ErrnoException;
+			if (!["EEXIST", "ENOTEMPTY", "EPERM"].includes(code ?? "")) throw cause;
+			const directory = await lstat(lock);
+			if (!directory.isDirectory()) throw busy();
+			let owner: { pid: number; host: string } | undefined;
+			try {
+				owner = JSON.parse(
+					await readFile(await safeFile(lock, "owner.json"), "utf8"),
+				);
+			} catch (error) {
+				// Older workers created the directory before they wrote its owner.
+				if (
+					(error as NodeJS.ErrnoException).code !== "ENOENT" ||
+					Date.now() - directory.mtimeMs < 60_000
+				)
+					throw busy();
+			}
+			if (owner) {
+				if (
+					owner.host !== host ||
+					!Number.isSafeInteger(owner.pid) ||
+					owner.pid < 1
+				)
+					throw busy();
+				try {
+					process.kill(owner.pid, 0);
+					throw busy();
+				} catch (error) {
+					if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+				}
+				await unlink(ownerPath);
+			}
+			await rmdir(lock);
+			await rename(staged, lock);
+		}
+	} finally {
+		await rm(staged, { recursive: true, force: true });
+	}
+	return async () => {
+		await unlink(ownerPath);
+		await rmdir(lock);
+	};
+}
+
 // The executor owns command selection. No caller supplies a shell or raw arguments.
 export async function command(
 	program: string,

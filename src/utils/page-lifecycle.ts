@@ -25,6 +25,10 @@ const pageLoadHandlers = new Map<string, () => void>();
 const beforeSwapHandlers = new Map<string, () => void>();
 const visitStartHandlers = new Map<string, (visit?: SwupVisitLike) => void>();
 const contentReplaceHandlers = new Map<string, () => void>();
+const pageFeatures = new Map<
+	string,
+	{ mount: () => void; unmount: () => void }
+>();
 
 let lifecycleBound = false;
 let swupHooksBound = false;
@@ -76,7 +80,16 @@ function ensureLifecycleBound(): void {
 	if (lifecycleBound || typeof document === "undefined") return;
 	lifecycleBound = true;
 
+	const mountFeatures = () => {
+		for (const feature of pageFeatures.values()) feature.mount();
+	};
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", mountFeatures, {
+			once: true,
+		});
+	}
 	document.addEventListener("astro:page-load", () => {
+		mountFeatures();
 		for (const handler of pageLoadHandlers.values()) {
 			try {
 				handler();
@@ -86,7 +99,8 @@ function ensureLifecycleBound(): void {
 		}
 	});
 
-	document.addEventListener("astro:before-preparation", () => {
+	document.addEventListener("astro:before-swap", () => {
+		for (const feature of pageFeatures.values()) feature.unmount();
 		for (const handler of beforeSwapHandlers.values()) {
 			try {
 				handler();
@@ -126,6 +140,44 @@ export function onPageLoad(
 	if (options?.runImmediately) {
 		handler();
 	}
+}
+
+export function registerPageFeature(
+	key: string,
+	setup: () => (() => void) | undefined,
+): () => void {
+	ensureLifecycleBound();
+	pageFeatures.get(key)?.unmount();
+	let mounted = false;
+	let cleanup: ReturnType<typeof setup>;
+	const feature = {
+		mount() {
+			if (mounted) return;
+			try {
+				cleanup = setup();
+				mounted = true;
+			} catch (cause) {
+				console.error("[page-lifecycle] setup failed", key, cause);
+			}
+		},
+		unmount() {
+			mounted = false;
+			try {
+				cleanup?.();
+			} catch (cause) {
+				console.error("[page-lifecycle] cleanup failed", key, cause);
+			} finally {
+				cleanup = undefined;
+			}
+		},
+	};
+	pageFeatures.set(key, feature);
+	if (document.readyState !== "loading") feature.mount();
+	return () => {
+		if (pageFeatures.get(key) !== feature) return;
+		pageFeatures.delete(key);
+		feature.unmount();
+	};
 }
 
 /** 按 key 幂等注册 Swup 换页前清理回调 */

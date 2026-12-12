@@ -20,8 +20,14 @@ const { outputText } = ts.transpileModule(source, {
 });
 
 function setup() {
+	const location = new URL("https://example.test/search/");
 	const window = Object.assign(new EventTarget(), {
-		location: { search: "" },
+		location,
+		history: {
+			replaceState: (_state, _title, url) => {
+				location.href = new URL(url, location).href;
+			},
+		},
 		pagefind: undefined,
 	});
 	const document = new EventTarget();
@@ -41,6 +47,7 @@ function setup() {
 	const context = vm.createContext({
 		window,
 		document,
+		URL,
 		URLSearchParams,
 		I18nKey: {},
 		i18n: () => "",
@@ -84,7 +91,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 test("late results cannot replace newer results or undo a cleared input", async () => {
 	const search = setup();
 	search.window.pagefind = search.pagefind;
-	search.window.dispatchEvent(new Event("pagefindready"));
+	search.document.dispatchEvent(new Event("pagefindready"));
 	search.input("old");
 	search.debounce();
 	search.input("new");

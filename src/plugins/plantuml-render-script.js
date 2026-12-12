@@ -420,7 +420,7 @@
 	});
 
 	// Swup 导航清理
-	document.addEventListener("astro:before-preparation", closeAllOverlays);
+	document.addEventListener("astro:before-swap", closeAllOverlays);
 	document.addEventListener("astro:page-load", () => {
 		closeAllOverlays();
 		initAll();

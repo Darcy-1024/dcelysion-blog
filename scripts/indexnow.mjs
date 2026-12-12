@@ -41,6 +41,7 @@ export function publicPostInventory(posts, files) {
 }
 
 export function changedPostUrls(current, previous) {
+	if (previous === undefined) return [];
 	return Object.keys(current)
 		.filter((url) => current[url] !== previous[url])
 		.sort();
@@ -121,7 +122,7 @@ async function run() {
 	const current = publicPostInventory(posts, manifest.files);
 	const previous = await readJson(statePath).catch((error) => {
 		if (error.code !== "ENOENT") throw error;
-		return {};
+		return undefined;
 	});
 	const urls = changedPostUrls(current, previous);
 	const statuses = await notifyPublishedPosts({ key, revision, urls });

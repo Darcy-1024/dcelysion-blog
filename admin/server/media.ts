@@ -1,17 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import {
-	lstat,
-	mkdir,
-	open,
-	readFile,
-	rename,
-	rmdir,
-	unlink,
-	writeFile,
-} from "node:fs/promises";
+import { open, readFile, rename, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { hostname } from "node:os";
 import { join, resolve } from "node:path";
 import pg from "pg";
 import type {
@@ -28,13 +18,15 @@ import {
 	mediaSourceWithoutCode,
 } from "../shared/media.js";
 import { DraftError, hash, type Queryable, uuid } from "./drafts.js";
-import { safeFile } from "./executor.js";
 import {
-	publicDistribution,
-	verifyTencentDelivery,
-} from "./media-distribution.js";
+	acquireExecutorLock,
+	reportExecutorError,
+	safeFile,
+} from "./executor.js";
+import { deliverMedia, objectIdentity, serveMedia } from "./media-delivery.js";
+import { publicDistribution } from "./media-distribution.js";
+import { recoverInterruptedMedia, recoverUpload } from "./media-recovery.js";
 import {
-	atomicCopy,
 	digest,
 	type ObjectStore,
 	privateDirectory,
@@ -52,33 +44,12 @@ export type MediaConfiguration = {
 	repository: string;
 	publicBase: string;
 };
-const objectIdentity = (object: MediaVariant) =>
-	JSON.stringify([
-		object.key,
-		object.sha256,
-		object.size,
-		object.mime,
-		object.ext,
-	]);
-const destinationIdentity = (destination?: MediaDestination) =>
-	JSON.stringify(
-		destination
-			? [
-					destination.purpose,
-					destination.version,
-					destination.bucket,
-					destination.prefix,
-					destination.publicBase,
-					destination.tencentRoot,
-					destination.tencentBase,
-				]
-			: null,
-	);
 export class MediaService {
 	private db: Queryable;
 	private pool?: pg.Pool;
 	private worker: Promise<void> | null = null;
-	private lease: Promise<void> | null = null;
+	private lease: Promise<() => Promise<void>> | null = null;
+	lastExecutionError?: ReturnType<typeof reportExecutorError>;
 	private uploadBusy = false;
 	private mutations: Promise<unknown> = Promise.resolve();
 	readonly fingerprint: string;
@@ -174,75 +145,40 @@ export class MediaService {
 			),
 		};
 	}
-	private async start() {
-		if (!this.lease) this.lease = this.acquire();
+	private start() {
+		this.lease ??= this.initialize().catch((cause) => {
+			this.lease = null;
+			throw cause;
+		});
 		return this.lease;
 	}
-	private async acquire() {
+	private async initialize() {
 		await privateDirectory(this.config.privateRoot);
 		await privateDirectory(this.config.publicRoot);
-		const lock = join(this.config.privateRoot, "media.lock");
-		try {
-			await mkdir(lock);
-		} catch (cause) {
-			if ((cause as NodeJS.ErrnoException).code !== "EEXIST") throw cause;
-			let previous: { host: string; pid: number };
-			try {
-				previous = JSON.parse(
-					await readFile(await safeFile(lock, "owner.json"), "utf8"),
-				);
-			} catch {
-				throw new DraftError(409, "MEDIA_BUSY");
-			}
-			if (
-				previous.host !== hostname() ||
-				!Number.isSafeInteger(previous.pid) ||
-				previous.pid < 1
-			)
-				throw new DraftError(409, "MEDIA_BUSY");
-			try {
-				process.kill(previous.pid, 0);
-				throw new DraftError(409, "MEDIA_BUSY");
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
-			}
-			await unlink(join(lock, "owner.json"));
-			await rmdir(lock);
-			await mkdir(lock);
-		}
-		await writeFile(
-			join(lock, "owner.json"),
-			JSON.stringify({ host: hostname(), pid: process.pid }),
-			{ mode: 0o600 },
+		const unlock = await acquireExecutorLock(
+			join(this.config.privateRoot, "media.lock"),
+			"MEDIA_BUSY",
 		);
-		await privateDirectory(join(this.config.privateRoot, "temporary"));
-		await privateDirectory(join(this.config.privateRoot, "originals"));
-		const rows = (
-			await this.db.query(
-				"SELECT id,owner_id,document FROM dc_admin.media WHERE document->>'local'='uploading' OR document->>'privateCopy'='running'",
-			)
-		).rows;
-		for (const row of rows) {
-			const media = row.document as Media;
-			if (media.local === "uploading") {
-				try {
-					const final = await this.recoverUpload(media);
-					if (final.local !== "ready") throw new Error("manifest");
-				} catch {
-					await this.patch(media.id, {
-						local: "failed",
-						privateCopy: "failed",
-						stage: "interrupted",
-						error: "UPLOAD_INTERRUPTED",
-					});
-				}
-			} else
-				await this.patch(media.id, { privateCopy: "queued", stage: "queued" });
+		try {
+			await privateDirectory(join(this.config.privateRoot, "temporary"));
+			await privateDirectory(join(this.config.privateRoot, "originals"));
+			await recoverInterruptedMedia(
+				this.db,
+				this.config.privateRoot,
+				(id, change) => this.patch(id, change),
+			);
+			return unlock;
+		} catch (cause) {
+			await unlock();
+			throw cause;
 		}
 	}
 	private serial<T>(operation: () => Promise<T>): Promise<T> {
-		const result = this.mutations.catch(() => {}).then(operation);
-		this.mutations = result;
+		const result = this.mutations.then(operation);
+		this.mutations = result.then(
+			() => undefined,
+			() => undefined,
+		);
 		return result;
 	}
 	private objects(media: Media) {
@@ -253,36 +189,6 @@ export class MediaService {
 			"UPDATE dc_admin.media SET document=document || $1::jsonb,updated_at=now() WHERE id=$2",
 			[JSON.stringify(change), id],
 		);
-	}
-	private async recoverUpload(media: Media) {
-		if (media.local === "ready") return media;
-		let manifest: Media;
-		try {
-			manifest = JSON.parse(
-				await readFile(
-					await safeFile(
-						join(this.config.privateRoot, "originals"),
-						`${media.id}/manifest.json`,
-					),
-					"utf8",
-				),
-			);
-		} catch (cause) {
-			if ((cause as NodeJS.ErrnoException).code === "ENOENT") return media;
-			throw cause;
-		}
-		if (manifest.id !== media.id || manifest.name !== media.name)
-			throw new DraftError(422, "MEDIA_INTEGRITY");
-		for (const object of this.objects(manifest))
-			await verifyFile(await this.localFile(object), object);
-		manifest.deleted = media.deleted;
-		manifest.publicCopy = media.publicCopy;
-		manifest.publicKeys = media.publicKeys;
-		await this.db.query(
-			"UPDATE dc_admin.media SET document=$1::jsonb,upload_hash=$2,updated_at=now() WHERE id=$3",
-			[JSON.stringify(manifest), manifest.original.sha256, media.id],
-		);
-		return manifest;
 	}
 	async get(owner: number, id: string): Promise<Media> {
 		const row = (
@@ -393,6 +299,11 @@ export class MediaService {
 		this.uploadBusy = true;
 		await this.start().catch((cause) => {
 			this.uploadBusy = false;
+			this.lastExecutionError = reportExecutorError(
+				"media",
+				"initialize",
+				cause,
+			);
 			throw cause;
 		});
 		const folder = join(this.config.privateRoot, "temporary", randomUUID());
@@ -400,7 +311,11 @@ export class MediaService {
 		try {
 			let existing: Media | null = null;
 			try {
-				existing = await this.recoverUpload(await this.get(owner, id));
+				existing = await recoverUpload(
+					this.db,
+					this.config.privateRoot,
+					await this.get(owner, id),
+				);
 			} catch (cause) {
 				if (!(cause instanceof DraftError) || cause.status !== 404) throw cause;
 			}
@@ -597,7 +512,13 @@ export class MediaService {
 	kick() {
 		if (!this.worker)
 			this.worker = this.serial(() => this.drain())
-				.catch(() => {})
+				.catch((cause) => {
+					this.lastExecutionError = reportExecutorError(
+						"media",
+						"drain",
+						cause,
+					);
+				})
 				.finally(() => {
 					this.worker = null;
 				});
@@ -634,6 +555,12 @@ export class MediaService {
 					error: null,
 				});
 			} catch (cause) {
+				this.lastExecutionError = reportExecutorError(
+					"media",
+					"sync_private",
+					cause,
+					media.id,
+				);
 				await this.patch(media.id, {
 					privateCopy: "failed",
 					stage: "sync_failed",
@@ -731,122 +658,20 @@ export class MediaService {
 				plan.fingerprint !== this.fingerprint
 			)
 				throw new DraftError(409, "MEDIA_CONFIG_CHANGED");
-			for (const dependency of plan.dependencies) {
-				const media = await this.get(owner, dependency.id);
-				const object = media[dependency.variant];
-				const destination = dependency.destination;
-				if (
-					destinationIdentity(destination) !==
-						destinationIdentity(media.destination) ||
-					(destination && dependency.version !== media.version)
-				)
-					throw new DraftError(422, "MEDIA_INTEGRITY");
-				const publicRoot = destination?.tencentRoot || this.config.publicRoot;
-				const publicBase = destination?.publicBase || this.config.publicBase;
-				const tencentBase = destination
-					? destination.tencentBase
-					: this.config.tencentBase;
-				if (
-					!object ||
-					objectIdentity(object) !== objectIdentity(dependency.object) ||
-					media.local !== "ready"
-				)
-					throw new DraftError(422, "MEDIA_INTEGRITY");
-				const file = await this.localFile(object);
-				await verifyFile(file, object);
-				if (!publish) {
-					if (previewRoot) {
-						await privateDirectory(previewRoot);
-						await atomicCopy(
-							previewRoot,
-							`__admin_media/${object.key}`,
-							file,
-							object,
-						);
-					}
-					continue;
-				}
-				if (!this.store || media.privateCopy !== "ready")
-					throw new DraftError(422, "MEDIA_NOT_READY");
-				try {
-					await this.store.verify("private", object);
-				} catch (cause) {
-					await this.patch(media.id, {
-						privateCopy: "failed",
-						stage: "integrity_failed",
-						error: "MEDIA_INTEGRITY",
-					});
-					throw cause;
-				}
-				await this.patch(media.id, { publicCopy: "partial" });
-				await privateDirectory(publicRoot);
-				await atomicCopy(publicRoot, object.key, file, object);
-				await this.store.put("public", object, file, destination);
-				await this.store.verify("public", object, destination);
-				await this.store.verifyPublicDelivery(object, destination);
-				await verifyFile(await safeFile(publicRoot, object.key), object);
-				const beforeTencent = await this.get(owner, media.id);
-				await this.patch(media.id, {
-					publicKeys: [
-						...new Set([...(beforeTencent.publicKeys || []), object.key]),
-					],
-				});
-				if (tencentBase) {
-					const rows = await this.db.query(
-						"SELECT document FROM dc_admin.media WHERE owner_id=$1 AND document ? 'publicKeys'",
-						[owner],
-					);
-					const index = publicDistribution(
-						rows.rows.map((r) => r.document as Media),
-						"edge-public",
-						publicBase,
-						tencentBase,
-						undefined,
-						undefined,
-						false,
-						this.config.publicRoot,
-					);
-					const temporaryIndex = join(
-						this.config.publicRoot,
-						".distribution.json.partial",
-					);
-					await writeFile(temporaryIndex, JSON.stringify(index), {
-						mode: 0o600,
-					});
-					await rename(
-						temporaryIndex,
-						join(this.config.publicRoot, ".distribution.json"),
-					);
-					await verifyTencentDelivery(publicBase, object);
-					await verifyTencentDelivery(tencentBase, object);
-					const verified = await this.get(owner, media.id);
-					await this.patch(media.id, {
-						tencentKeys: [
-							...new Set([...(verified.tencentKeys || []), object.key]),
-						],
-						deliveryReceipts: {
-							...verified.deliveryReceipts,
-							[object.key]: {
-								sha256: object.sha256,
-								size: object.size,
-								mime: object.mime,
-							},
-						},
-					});
-				}
-				const current = await this.get(owner, media.id);
-				const publicKeys = [
-					...new Set([...(current.publicKeys || []), object.key]),
-				];
-				await this.patch(media.id, {
-					publicKeys,
-					publicCopy: this.objects(media).every((o) =>
-						publicKeys.includes(o.key),
-					)
-						? "ready"
-						: "partial",
-				});
-			}
+			await deliverMedia(
+				{
+					config: this.config,
+					store: this.store,
+					db: this.db,
+					get: (id) => this.get(owner, id),
+					patch: (id, change) => this.patch(id, change),
+					localFile: (object) => this.localFile(object),
+				},
+				owner,
+				plan,
+				publish,
+				previewRoot,
+			);
 		});
 	}
 	async distribution(owner: number, snapshot: string) {
@@ -870,59 +695,25 @@ export class MediaService {
 		req: IncomingMessage,
 		res: ServerResponse,
 	) {
-		const media = await this.get(owner, id);
-		const object =
-			variant === "original"
-				? media.original
-				: variant === "preview"
-					? media.preview
-					: undefined;
-		if (!object || media.local !== "ready")
-			throw new DraftError(404, "MEDIA_NOT_FOUND");
-		const file = await this.localFile(object);
-		if ((await lstat(file)).size !== object.size)
-			throw new DraftError(422, "MEDIA_INTEGRITY");
-		let start = 0;
-		let end = object.size - 1;
-		let status = 200;
-		if (req.headers.range) {
-			const range = /^bytes=(\d+)-(\d*)$/u.exec(req.headers.range);
-			if (!range) throw new DraftError(416, "MEDIA_RANGE");
-			start = Number(range[1]);
-			end = range[2] ? Number(range[2]) : end;
-			if (
-				!Number.isSafeInteger(start) ||
-				!Number.isSafeInteger(end) ||
-				start > end ||
-				end >= object.size
-			)
-				throw new DraftError(416, "MEDIA_RANGE");
-			status = 206;
-		}
-		res.writeHead(status, {
-			"content-type": object.mime,
-			"cache-control": "private, no-store",
-			"x-content-type-options": "nosniff",
-			"accept-ranges": "bytes",
-			"content-length": end - start + 1,
-			...(status === 206
-				? { "content-range": `bytes ${start}-${end}/${object.size}` }
-				: {}),
-			...(media.kind === "text" ? { "content-disposition": "attachment" } : {}),
-		});
-		const stream = createReadStream(file, { start, end });
-		res.on("close", () => stream.destroy());
-		stream.on("error", () => res.destroy());
-		stream.pipe(res);
+		await serveMedia(
+			this.config.privateRoot,
+			await this.get(owner, id),
+			variant,
+			req,
+			res,
+		);
 	}
 	async close() {
 		await this.worker;
-		await this.mutations.catch(() => {});
-		if (this.lease) {
-			await this.lease;
-			await unlink(join(this.config.privateRoot, "media.lock/owner.json"));
-			await rmdir(join(this.config.privateRoot, "media.lock"));
+		await this.mutations;
+		try {
+			if (this.lease) {
+				const unlock = await this.lease;
+				await unlock();
+				this.lease = null;
+			}
+		} finally {
+			await this.pool?.end();
 		}
-		await this.pool?.end();
 	}
 }

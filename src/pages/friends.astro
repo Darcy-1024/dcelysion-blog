@@ -415,7 +415,7 @@ const circleUrl = url("/circle/");
 
   <script>
     import type { FriendWeightsSnapshot } from "@/types/friendsConfig";
-    import { onBeforeSwap, onPageLoad } from "@/utils/page-lifecycle";
+    import { registerPageFeature } from "@/utils/page-lifecycle";
     import { fetchRemoteSnapshot } from "@/utils/remote-snapshot";
     import { siteKey } from "@/utils/site-key";
 
@@ -533,9 +533,9 @@ const circleUrl = url("/circle/");
       reorderCards(grid, weights);
     }
 
-    onBeforeSwap("friends-dynamic-weights", abortWeightSync);
-    onPageLoad("friends-dynamic-weights", () => void syncFriendWeights(), {
-      runImmediately: true,
+    registerPageFeature("friends-dynamic-weights", () => {
+      void syncFriendWeights();
+      return abortWeightSync;
     });
   </script>
 

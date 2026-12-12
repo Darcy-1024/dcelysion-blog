@@ -3,6 +3,12 @@ import type { CollectionEntry } from "astro:content";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import PostCard from "@/components/layout/PostCard.astro";
 import { siteConfig } from "@/config";
+import {
+	defaultLayout,
+	mobileDefaultLayout,
+	postListLayoutKey,
+	resolvePostListLayout,
+} from "@/utils/post-list-layout";
 
 const { page } = Astro.props;
 
@@ -16,9 +22,6 @@ const masonryEnabled = siteConfig.postListLayout.grid.masonry;
 const columnWidth = siteConfig.postListLayout.grid.columnWidth || 280;
 
 // 根据配置设置初始布局模式，避免闪烁
-const defaultLayout = siteConfig.postListLayout.defaultMode || "list";
-const mobileDefaultLayout =
-	siteConfig.postListLayout.mobileDefaultMode || defaultLayout;
 const initialLayoutClass =
 	defaultLayout === "grid"
 		? "post-grid-auto grid-mode"
@@ -27,6 +30,38 @@ const initialLayoutClass =
 // 列表模式封面位置，只有 left 需要额外样式，right 是默认布局
 const coverPositionClass =
 	siteConfig.postListLayout.coverPosition === "left" ? " cover-left" : "";
+const initialLayoutScript = `
+  (function() {
+    const container = document.getElementById("post-list-container");
+    const defaultLayout = container.dataset.defaultLayout;
+    const effectiveLayout = (${resolvePostListLayout.toString()})(
+      window.innerWidth,
+      localStorage.getItem(${JSON.stringify(postListLayoutKey)}),
+      defaultLayout,
+      container.dataset.mobileDefaultLayout,
+    );
+
+    if (effectiveLayout !== defaultLayout) {
+      if (container) {
+        // 禁用过渡动画
+        container.style.transition = 'none';
+
+        // 移除所有布局类
+        container.classList.remove('list-mode', 'grid-mode', 'post-grid-auto', 'flex', 'flex-col', 'gap-4', 'md:gap-4');
+
+        if (effectiveLayout === 'grid') {
+          container.classList.add('grid-mode', 'post-grid-auto');
+        } else {
+          container.classList.add('list-mode', 'flex', 'flex-col', 'gap-4', 'md:gap-4');
+        }
+
+        // 强制重排后恢复过渡动画
+        container.offsetHeight;
+        container.style.transition = '';
+      }
+    }
+  })();
+`;
 ---
 
 <div
@@ -60,273 +95,182 @@ const coverPositionClass =
 </div>
 
 <!-- 立即执行脚本：防止刷新时的布局闪烁 -->
-<script is:inline define:vars={{ defaultLayout, mobileDefaultLayout, columnWidth }}>
-  (function() {
-    const savedLayout = localStorage.getItem('postListLayout');
-    // 根据视口宽度确定有效的默认布局
-    const effectiveDefault = window.innerWidth < 780 ? mobileDefaultLayout : defaultLayout;
-    // 低于380px强制网格模式
-    const effectiveLayout = window.innerWidth < 380 ? 'grid' : (savedLayout || effectiveDefault);
-
-    if (effectiveLayout !== defaultLayout) {
-      const container = document.getElementById('post-list-container');
-
-      if (container) {
-        // 禁用过渡动画
-        container.style.transition = 'none';
-
-        // 移除所有布局类
-        container.classList.remove('list-mode', 'grid-mode', 'post-grid-auto', 'flex', 'flex-col', 'gap-4', 'md:gap-4');
-
-        if (effectiveLayout === 'grid') {
-          container.classList.add('grid-mode', 'post-grid-auto');
-        } else {
-          container.classList.add('list-mode', 'flex', 'flex-col', 'gap-4', 'md:gap-4');
-        }
-
-        // 强制重排后恢复过渡动画
-        container.offsetHeight;
-        container.style.transition = '';
-      }
-    }
-  })();
-</script>
+<script is:inline set:html={initialLayoutScript}></script>
 
 <script>
-  // 动态布局切换脚本
-  function initLayout() {
-    const postListContainer = document.getElementById("post-list-container");
-    if (!postListContainer) return;
+  import { registerPageFeature } from "@/utils/page-lifecycle";
+  import { getLayout, layoutChangeEvent, type PostListLayout } from "@/utils/post-list-layout";
 
-    // 从localStorage读取用户偏好
-    const savedLayout = localStorage.getItem("postListLayout");
-    const defaultLayout =
-      postListContainer.getAttribute("data-default-layout") || "list";
-    const mobileDefaultLayout =
-      postListContainer.getAttribute("data-mobile-default-layout") || defaultLayout;
+  registerPageFeature("post-list-layout", () => {
+    const element = document.getElementById("post-list-container");
+    if (!element) return;
+    const postListContainer = element;
 
-    // 根据视口宽度确定有效的默认布局
-    const effectiveDefault = window.innerWidth < 780 ? mobileDefaultLayout : defaultLayout;
-    let currentLayout = savedLayout || effectiveDefault;
+    let switchTimeout: number;
+    let switchFrame: number;
+    let resizeTimeout: number;
+    let visibilityTimeout: number;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
 
-    // 低于380px强制网格模式
-    if (window.innerWidth < 380) {
-      currentLayout = "grid";
-    }
+    function updatePostListLayout(layout: PostListLayout, animate = true) {
+      clearTimeout(switchTimeout);
+      cancelAnimationFrame(switchFrame);
+      postListContainer.classList.remove("layout-switching");
 
-    // 应用布局
-    updatePostListLayout(currentLayout);
-  }
+      // Check current layout state
+      const isCurrentGrid = postListContainer.classList.contains("grid-mode");
+      const isCurrentList = postListContainer.classList.contains("list-mode");
+      const currentLayout = isCurrentGrid ? "grid" : (isCurrentList ? "list" : null);
 
-  function updatePostListLayout(layout: string) {
-    const postListContainer = document.getElementById("post-list-container");
-    if (!postListContainer) return;
+      // Common logic vars
+      const masonryEnabled = postListContainer.getAttribute("data-masonry-enabled") === "true";
 
-    // Check current layout state
-    const isCurrentGrid = postListContainer.classList.contains("grid-mode");
-    const isCurrentList = postListContainer.classList.contains("list-mode");
-    const currentLayout = isCurrentGrid ? "grid" : (isCurrentList ? "list" : null);
+      // Helper to apply layout classes (Pure logic, no animation)
+      const applyClasses = () => {
+          postListContainer.classList.remove("list-mode", "grid-mode", "post-grid-auto");
+          if (layout === "grid") {
+              postListContainer.classList.add("grid-mode");
+              postListContainer.classList.remove("flex", "flex-col");
+              if (masonryEnabled) {
+                  postListContainer.classList.remove("post-grid-auto");
+                  applyMasonryLayout();
+              } else {
+                  postListContainer.classList.add("post-grid-auto");
+                  resetMasonryLayout();
+              }
+          } else {
+              postListContainer.classList.add("list-mode");
+              postListContainer.classList.add("flex", "flex-col", "gap-4", "md:gap-4");
+              postListContainer.classList.remove("post-grid-auto");
+              resetMasonryLayout();
+          }
+      };
 
-    // Common logic vars
-    const masonryEnabled = postListContainer.getAttribute("data-masonry-enabled") === "true";
-
-    // Helper to apply layout classes (Pure logic, no animation)
-    const applyClasses = () => {
-        postListContainer.classList.remove("list-mode", "grid-mode", "post-grid-auto");
-        if (layout === "grid") {
-            postListContainer.classList.add("grid-mode");
-            postListContainer.classList.remove("flex", "flex-col");
-            if (masonryEnabled) {
-                postListContainer.classList.remove("post-grid-auto");
-                applyMasonryLayout();
-            } else {
-                postListContainer.classList.add("post-grid-auto");
-                resetMasonryLayout();
-            }
-        } else {
-            postListContainer.classList.add("list-mode");
-            postListContainer.classList.add("flex", "flex-col", "gap-4", "md:gap-4");
-            postListContainer.classList.remove("post-grid-auto");
-            resetMasonryLayout();
-        }
-    };
-
-    // Case 1: First run (Initialization) - No animation
-    if (!currentLayout) {
-        applyClasses();
-        return;
-    }
-
-    // Case 2: Same layout (e.g. Resize) - No animation, just refresh masonry
-    if (currentLayout === layout) {
-        if (layout === "grid" && masonryEnabled) {
-            applyMasonryLayout();
-        }
-        return;
-    }
-
-    // Case 3: Layout Change - Smooth Animation
-    // 1. Fade OUT
-    postListContainer.classList.add("layout-switching");
-
-    // 2. Change Layout after fade out (200ms match CSS)
-    setTimeout(() => {
-        applyClasses();
-
-        // 3. Fade IN (Short delay to ensure DOM update)
-        requestAnimationFrame(() => {
-            postListContainer.classList.remove("layout-switching");
-        });
-    }, 200);
-  }
-
-  function resetMasonryLayout() {
-    const container = document.getElementById("post-list-container");
-    if (!container) return;
-
-    container.style.height = "";
-    container.style.position = "";
-    container.style.display = "";
-
-    const items = container.querySelectorAll(".post-card-item");
-    items.forEach((item) => {
-      // @ts-ignore
-      item.style.position = "";
-      // @ts-ignore
-      item.style.top = "";
-      // @ts-ignore
-      item.style.left = "";
-      // @ts-ignore
-      item.style.width = "";
-    });
-  }
-
-  function applyMasonryLayout() {
-    const container = document.getElementById("post-list-container");
-    if (!container) return;
-
-    const masonryEnabled = container.getAttribute("data-masonry-enabled") === "true";
-    if (!masonryEnabled) return;
-
-    // 仅在 grid 模式下应用
-    if (!container.classList.contains("grid-mode")) return;
-
-    const items = Array.from(container.querySelectorAll(".post-card-item"));
-    if (items.length === 0) return;
-
-    // 瀑布流配置
-    const gap = 16; // 1rem = 16px
-    const columnWidth = parseInt(container.getAttribute("data-column-width") || "280");
-
-    // 重置容器样式以允许绝对定位
-    container.style.position = "relative";
-    container.style.display = "block"; // 覆盖 grid display
-
-    // 使用 offsetWidth 避免 transform: scale 的影响
-    const containerWidth = container.offsetWidth;
-    // 根据容器宽度和最小列宽动态计算列数
-    const colCount = Math.max(1, Math.floor((containerWidth + gap) / (columnWidth + gap)));
-    const itemWidth = (containerWidth - (colCount - 1) * gap) / colCount;
-
-    const colHeights = new Array(colCount).fill(0);
-
-    items.forEach((item) => {
-      // 找到最短的列放置
-      const colIndex = colHeights.indexOf(Math.min(...colHeights));
-
-      // @ts-ignore
-      item.style.position = "absolute";
-      // @ts-ignore
-      item.style.width = `${itemWidth}px`;
-      // @ts-ignore
-      item.style.setProperty('height', 'auto', 'important');
-
-      // 获取高度，优先使用 offsetHeight 避免 transform 影响
-      // @ts-ignore
-      const height = item.offsetHeight;
-
-      const top = colHeights[colIndex];
-      const left = colIndex * (itemWidth + gap);
-
-      // @ts-ignore
-      item.style.top = `${top}px`;
-      // @ts-ignore
-      item.style.left = `${left}px`;
-
-      colHeights[colIndex] += height + gap;
-    });
-
-    container.style.height = `${Math.max(...colHeights)}px`;
-  }
-
-  // 防止 Swup 切页重跑脚本时重复注册监听器（initLayout 由下方一次性监听器在切页时触发）
-  if (!window.__postPageInit) {
-    window.__postPageInit = true;
-
-    // 页面加载时初始化布局
-    document.addEventListener("DOMContentLoaded", function () {
-      // 延迟一点确保DOM完全加载
-      setTimeout(initLayout, 50);
-
-      // 监听图片加载以重新计算布局
-      const imgs = document.querySelectorAll('#post-list-container img');
-      imgs.forEach(img => {
-          // @ts-ignore
-          if(img.complete) return;
-          img.addEventListener('load', () => {
-              applyMasonryLayout();
-          });
-      });
-    });
-
-    // 页面显示时也初始化布局（处理页面切换）
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) {
-        setTimeout(initLayout, 100);
+      // Case 1: First run (Initialization) - No animation
+      if (!currentLayout || !animate) {
+          applyClasses();
+          return;
       }
-    });
 
-    // 监听布局变化事件
-    window.addEventListener("layoutChange", function (event) {
-      // @ts-ignore
-      const newLayout = event.detail.layout;
-      const postListContainer = document.getElementById("post-list-container");
-      if (!postListContainer) return;
-
-      updatePostListLayout(newLayout);
-    });
-
-    // 监听窗口大小变化
-    let resizeTimeout: any;
-    window.addEventListener("resize", function () {
-      clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(function () {
-        initLayout();
-      }, 250);
-    });
-
-    // 监听页面导航事件（Astro的客户端路由）
-    document.addEventListener("astro:page-load", function () {
-      setTimeout(initLayout, 50);
-
-      // 监听图片加载
-      const imgs = document.querySelectorAll('#post-list-container img');
-      imgs.forEach(img => {
-          // @ts-ignore
-          if(img.complete) return;
-          img.addEventListener('load', () => {
+      // Case 2: Same layout (e.g. Resize) - No animation, just refresh masonry
+      if (currentLayout === layout) {
+          if (layout === "grid" && masonryEnabled) {
               applyMasonryLayout();
+          }
+          return;
+      }
+
+      // Case 3: Layout Change - Smooth Animation
+      // 1. Fade OUT
+      postListContainer.classList.add("layout-switching");
+
+      // 2. Change Layout after fade out (200ms match CSS)
+      switchTimeout = window.setTimeout(() => {
+          applyClasses();
+
+          // 3. Fade IN (Short delay to ensure DOM update)
+          switchFrame = requestAnimationFrame(() => {
+              postListContainer.classList.remove("layout-switching");
           });
+      }, 200);
+    }
+
+    function resetMasonryLayout() {
+      const container = postListContainer;
+
+      container.style.height = "";
+      container.style.position = "";
+      container.style.display = "";
+
+      const items = container.querySelectorAll<HTMLElement>(".post-card-item");
+      items.forEach((item) => {
+        item.style.position = "";
+        item.style.top = "";
+        item.style.left = "";
+        item.style.width = "";
       });
-    });
+    }
 
-    document.addEventListener("astro:after-swap", function () {
-      setTimeout(initLayout, 50);
-    });
+    function applyMasonryLayout() {
+      const container = postListContainer;
 
-    // 立即执行一次（处理页面刷新）
-    setTimeout(initLayout, 0);
-  }
+      const masonryEnabled = container.getAttribute("data-masonry-enabled") === "true";
+      if (!masonryEnabled) return;
+
+      // 仅在 grid 模式下应用
+      if (!container.classList.contains("grid-mode")) return;
+
+      const items = Array.from(container.querySelectorAll<HTMLElement>(".post-card-item"));
+      if (items.length === 0) return;
+
+      // 瀑布流配置
+      const gap = 16; // 1rem = 16px
+      const columnWidth = parseInt(container.getAttribute("data-column-width") || "280");
+
+      // 重置容器样式以允许绝对定位
+      container.style.position = "relative";
+      container.style.display = "block"; // 覆盖 grid display
+
+      // 使用 offsetWidth 避免 transform: scale 的影响
+      const containerWidth = container.offsetWidth;
+      // 根据容器宽度和最小列宽动态计算列数
+      const colCount = Math.max(1, Math.floor((containerWidth + gap) / (columnWidth + gap)));
+      const itemWidth = (containerWidth - (colCount - 1) * gap) / colCount;
+
+      const colHeights = new Array(colCount).fill(0);
+
+      items.forEach((item) => {
+        // 找到最短的列放置
+        const colIndex = colHeights.indexOf(Math.min(...colHeights));
+
+        item.style.position = "absolute";
+        item.style.width = `${itemWidth}px`;
+        item.style.setProperty('height', 'auto', 'important');
+
+        // 获取高度，优先使用 offsetHeight 避免 transform 影响
+        const height = item.offsetHeight;
+
+        const top = colHeights[colIndex];
+        const left = colIndex * (itemWidth + gap);
+
+        item.style.top = `${top}px`;
+        item.style.left = `${left}px`;
+
+        colHeights[colIndex] += height + gap;
+      });
+
+      container.style.height = `${Math.max(...colHeights)}px`;
+    }
+
+    updatePostListLayout(getLayout(), false);
+    for (const image of postListContainer.querySelectorAll("img")) {
+      if (!image.complete) {
+        image.addEventListener("load", applyMasonryLayout, { ...options, once: true });
+      }
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        clearTimeout(visibilityTimeout);
+        visibilityTimeout = window.setTimeout(() => updatePostListLayout(getLayout()), 100);
+      }
+    }, options);
+    window.addEventListener(layoutChangeEvent, (event) => {
+      updatePostListLayout((event as CustomEvent<{ layout: PostListLayout }>).detail.layout);
+    }, options);
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = window.setTimeout(() => updatePostListLayout(getLayout()), 250);
+    }, options);
+
+    return () => {
+      listeners.abort();
+      clearTimeout(switchTimeout);
+      clearTimeout(resizeTimeout);
+      clearTimeout(visibilityTimeout);
+      cancelAnimationFrame(switchFrame);
+    };
+  });
 </script>
 
 <style is:global>

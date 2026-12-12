@@ -67,6 +67,8 @@ pnpm new-dynamic ... # 新建动态
 | 组件逻辑、交互、Swup 生命周期 | `pnpm check` + `pnpm type-check`，并用 `pnpm dev` 或 `pnpm preview` 验证受影响组合；涉及构建期行为时再加 `pnpm build` |
 | 搜索、字体子集、RSS、OG、部署产物 | 必须完整 `pnpm build`，必要时检查 `dist/` |
 
+用局部脚本解析或转换 `.astro` 文件前，先查看 `node_modules/astro/package.json` 确认已安装的 Astro 声明了哪个编译器依赖，再从 Astro 的模块上下文解析该依赖。当前使用 `@astrojs/compiler-rs`，可在 ESM 脚本中从 `node:module` 导入 `createRequire`，并用 `createRequire(import.meta.resolve('astro')).resolve('@astrojs/compiler-rs')` 定位入口，避免误用 `@astrojs/compiler`。检查 AST 时，先查看 `parse()` 实际返回的节点类型及结构，再编写断言。
+
 若某项验证因外部 API、网络或缺少部署变量无法执行，应明确记录未验证项和原因，不要把环境失败描述为代码通过。
 
 ## 本地预览启动与故障处理

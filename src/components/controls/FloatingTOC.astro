@@ -149,6 +149,7 @@ const hideSidebarOnPostPage =
 </style>
 
 <script>
+  import { onBeforeSwap, onPageLoad } from "@/utils/page-lifecycle";
   import { TOCManager, isPostPage } from "@/utils/toc-utils";
 
   if (typeof window.FloatingTOC === "undefined") {
@@ -204,8 +205,8 @@ const hideSidebarOnPostPage =
     });
 
     // 监听 Astro 页面切换
-    document.addEventListener("astro:page-load", closeTOC);
-    document.addEventListener("astro:before-preparation", closeTOC);
+    onPageLoad("floating-toc-close", closeTOC);
+    onBeforeSwap("floating-toc-close", closeTOC);
 
     // 监听 hashchange（排除TOC内部导航）
     window.addEventListener("hashchange", () => {
@@ -343,7 +344,7 @@ const hideSidebarOnPostPage =
     window.floatingTOCListenersInitialized = true;
 
     // Astro / Swup 统一页面切换事件
-    document.addEventListener("astro:page-load", () => {
+    onPageLoad("floating-toc-init", () => {
       setTimeout(initFloatingTOC, 100);
     });
     

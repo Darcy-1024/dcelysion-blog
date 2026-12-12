@@ -78,6 +78,7 @@ const adapter = process.env.CF_WORKERS
 // https://astro.build/config
 export default defineConfig({
 	site: siteConfig.site_url,
+	prerenderConflictBehavior: "error",
 
 	base: "/",
 	trailingSlash: "always",
@@ -132,10 +133,7 @@ export default defineConfig({
 			animationClass: "transition-swup-", // see https://swup.js.org/options/#animationselector
 			// the default value `transition-` cause transition delay
 			// when the Tailwind class `transition-all` is used
-			containers: [
-				"#banner-overlay-container",
-				"#swup-container",
-			],
+			containers: ["#banner-overlay-container", "#swup-container"],
 			smoothScrolling: false,
 			cache: true,
 			preload: {

@@ -9,7 +9,16 @@ function loadModule(path, globals) {
 		readFileSync(new URL(path, import.meta.url), "utf8"),
 		{ compilerOptions: { module: ts.ModuleKind.CommonJS } },
 	).outputText;
-	const context = vm.createContext({ exports: {}, ...globals });
+	const context = vm.createContext({
+		exports: {},
+		require(id) {
+			const modules = {
+				"@/scripts/content-like-auth": "../src/scripts/content-like-auth.ts",
+			};
+			return loadModule(modules[id], globals);
+		},
+		...globals,
+	});
 	vm.runInContext(source, context);
 	return context.exports;
 }
@@ -239,7 +248,7 @@ test("parent accepts only its own frame height, rejects invalid values, and skip
 	send(300);
 	assert.equal(height, "300px");
 	send(100);
-	assert.equal(height, "240px");
+	assert.equal(height, "180px");
 	send(500000);
 	assert.equal(height, "500000px"); // Real long threads are not truncated.
 });

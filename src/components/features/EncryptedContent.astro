@@ -79,20 +79,14 @@ const labels = {
 
 <script>
   import { decryptContent } from "@utils/crypto-utils";
-  import { onBeforeSwap, onPageLoad } from "@utils/page-lifecycle";
+  import { registerPageFeature } from "@utils/page-lifecycle";
 
-  let generation = 0;
-  const boundForms = new WeakSet<HTMLFormElement>();
-
-  onBeforeSwap("encrypted-content", () => {
-    generation++;
-  });
-
-  onPageLoad("encrypted-content", () => {
+  registerPageFeature("encrypted-content", () => {
     const container = document.querySelector<HTMLElement>("#encrypted-container");
     const form = container?.querySelector<HTMLFormElement>("#password-form");
-    if (!container || !form || boundForms.has(form)) return;
-    boundForms.add(form);
+    if (!container || !form) return;
+    const controller = new AbortController();
+    const { signal } = controller;
 
     const input = form.elements.namedItem("password") as HTMLInputElement;
     const ui = container.querySelector<HTMLElement>("#password-ui")!;
@@ -104,7 +98,6 @@ const labels = {
       event.preventDefault();
       const password = input.value;
       if (!password.trim() || !location.pathname.startsWith(prefix)) return;
-      const current = generation;
       const id = prefix.endsWith("/gallery/")
         ? "gallery/" + location.pathname.slice(prefix.length)
         : location.pathname.slice(prefix.length);
@@ -113,10 +106,10 @@ const labels = {
       try {
         html = await decryptContent(container.dataset.encrypted!, password, id);
       } catch {
-        if (generation === current && container.isConnected) error.classList.remove("hidden");
+        if (!signal.aborted && container.isConnected) error.classList.remove("hidden");
         return;
       }
-      if (generation !== current || !container.isConnected) return;
+      if (signal.aborted || !container.isConnected) return;
       input.value = "";
       content.innerHTML = html;
       content.classList.remove("hidden");
@@ -144,10 +137,11 @@ const labels = {
         }
       }
       setTimeout(() => {
-        if (generation === current && container.isConnected) {
+        if (!signal.aborted && container.isConnected) {
           document.dispatchEvent(new CustomEvent("password:decrypted"));
         }
       }, 100);
-    });
-  }, { runImmediately: true });
+    }, { signal });
+    return () => controller.abort();
+  });
 </script>
