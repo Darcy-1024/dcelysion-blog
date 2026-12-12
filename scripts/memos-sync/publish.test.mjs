@@ -17,6 +17,7 @@ const memo = () => ({
 });
 
 async function fixture(t) {
+	await fs.mkdir(path.join(process.cwd(), "cache"), { recursive: true });
 	const temp = await fs.mkdtemp(
 		path.join(process.cwd(), "cache/memos-publish-test-"),
 	);
