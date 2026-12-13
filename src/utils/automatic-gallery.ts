@@ -1,0 +1,50 @@
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import path from "node:path";
+import {galleryConfig} from "@/config/galleryConfig";
+import {galleryManifestSchema,legacyWallpaperPath} from "@/config/contracts/manifests";
+import manifest from "@/config/manifests/gallery.json";
+import distribution from "@/config/manifests/media-distribution.json";
+import I18nKey from "@/i18n/i18nKey";
+import {i18n} from "@/i18n/translation";
+import type {GalleryAlbum,GalleryConfig} from "@/types/galleryConfig";
+import {articleImages,publicImage,projectAlbum,type AlbumEntry,type PhotoReference} from "./album-projection";
+import {getSortedPosts} from "./content-utils";
+import {loadLocalImage} from "./schema-image";
+import {getFileDirFromPath} from "./url-utils";
+
+const known=new Map<string,string>();
+for(const entry of distribution.entries){
+ if(!entry.mime.startsWith("image/"))continue;
+ for(const url of [entry.defaultUrl,entry.sources.r2,entry.sources.tencent])known.set(url,entry.sha256);
+}
+async function collect(){
+ const refs:PhotoReference[]=[];
+ async function add(src:string,source:string,base:string,sha256?:string){
+ if(!publicImage(src))return;
+ if(src.startsWith("/")||src.startsWith("https://")){
+ refs.push({src,source,sha256:known.get(src)||sha256});
+ return;
+ }
+ const relative=path.posix.normalize(path.posix.join(base,src));
+ if(!legacyWallpaperPath.test(relative)&&!relative.startsWith("content/posts/"))return;
+ const image=await loadLocalImage(relative,"");
+ if(!image)return;
+ refs.push({src:image.src,source,sha256:sha256||createHash("sha256").update(await readFile(path.join("src",relative))).digest("hex")});
+ }
+ const walls=galleryManifestSchema.parse(manifest).wallpapers||[];
+ for(const wall of walls)if(wall.kind==="image"&&!wall.removed)await add(wall.original,i18n(I18nKey.galleryWallpaper),"",wall.sha256);
+ for(const post of await getSortedPosts()){
+ const base=getFileDirFromPath((post.filePath||"").replaceAll("\\","/"));
+ for(const src of articleImages(post))await add(src,post.data.title,base);
+ }
+ return projectAlbum(refs);
+}
+let result:ReturnType<typeof collect>|undefined;
+export function automaticPhotos():Promise<AlbumEntry[]>{return import.meta.env.PROD?(result??=collect()):collect();}
+export async function publicGallery():Promise<GalleryConfig & {sources:Map<string,string>}>{
+ const photos=await automaticPhotos();
+ const album:GalleryAlbum={id:"automatic",name:i18n(I18nKey.galleryAutomatic),photos:photos.map(({src},i)=>({id:"auto-"+i,original:src}))};
+ if(galleryConfig.albums.some(a=>a.id===album.id))throw new Error("相册标识 automatic 已占用，请保留原相册地址并调整自动相册标识");
+ return {...galleryConfig,albums:[...galleryConfig.albums,album],sources:new Map(photos.map(p=>[p.src,p.sources.join(" · ")]))};
+}

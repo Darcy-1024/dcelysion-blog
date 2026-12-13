@@ -35,7 +35,7 @@
 	gap: 0.55rem;
 	text-decoration: none;
 	color: inherit;
-	border-radius: 0.875rem;
+	border-radius: 0.625rem;
 	transition:
 		background-color 0.14s ease,
 		transform 0.14s ease,
@@ -130,35 +130,34 @@
 	background: var(--primary);
 }
 
-/* 活动指示器基础样式：柔和胶囊底 + 左侧主题色圆角指示条 */
+/* 活动指示器基础样式：无描边柔和微底色 + 左侧主题色圆角指示条 */
 .toc-active-indicator {
 	position: absolute;
 	left: 0;
 	right: 0;
-	background: color-mix(in oklch, var(--primary) 10%, var(--toc-indicator-bg));
-	border: 1px solid color-mix(in oklch, var(--primary) 22%, transparent);
-	border-radius: 0.875rem;
+	background: color-mix(in oklch, var(--primary) 12%, transparent);
+	border: none;
+	border-radius: 0.625rem;
 	transition: top 0.18s ease, height 0.18s ease, opacity 0.14s ease;
-	box-shadow: 0 6px 18px -14px color-mix(in oklch, var(--primary) 55%, transparent);
+	box-shadow: none;
 	z-index: -1;
 }
 
 .toc-active-indicator::before {
 	content: "";
 	position: absolute;
-	left: 3px;
-	top: 6px;
-	bottom: 6px;
+	left: 4px;
+	top: 8px;
+	bottom: 8px;
 	width: 3px;
 	border-radius: 999px;
 	background: var(--primary);
-	box-shadow: 0 0 8px color-mix(in oklch, var(--primary) 45%, transparent);
+	opacity: 0.9;
 }
 
 @media (max-width: 768px) {
 	.toc-item {
 		padding: 0.44rem 0.58rem;
-		border-radius: 0.78rem;
 	}
 
 	.toc-item.toc-level-1 {

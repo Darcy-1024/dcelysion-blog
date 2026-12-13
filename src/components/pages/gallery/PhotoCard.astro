@@ -10,6 +10,7 @@ interface Props {
 	lqipSrc?: string;
 	albumId: string;
 	alt?: string;
+	sourceLabel?:string;
 	index?: number;
 }
 
@@ -19,6 +20,7 @@ const {
 	lqipSrc,
 	albumId,
 	alt = "",
+	sourceLabel,
 	index,
 } = Astro.props;
 
@@ -52,6 +54,7 @@ const ariaLabel =
     />
     {imageMediaProps["data-media-src"] && <noscript><img src={previewSrc} alt={alt} /></noscript>}
   </div>
+  {sourceLabel&&<small class="block mt-1 px-1 text-(--text-50) break-words">{sourceLabel}</small>}
 </div>
 
 <script>

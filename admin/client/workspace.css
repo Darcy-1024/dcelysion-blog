@@ -1,0 +1,27 @@
+:root,.dark {
+ --accent:var(--primary);--accent-soft:var(--soft);--focus:var(--primary);--page:var(--bg);--surface:var(--card);--surface-soft:var(--hover);--text:var(--ink);--text-muted:var(--muted);--border:var(--line);--danger:var(--red);--warning:var(--red);--warning-bg:var(--soft);--success:var(--green);--success-bg:var(--soft)
+}
+a {text-decoration:none;color:var(--primary)}
+a.plain,a.row{display:inline-flex;align-items:center;gap:7px}
+.loginbox .field {text-align:left}
+.rail .profile .user-avatar{flex:none}
+dialog.reauth{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0}
+.reauth::backdrop{background:var(--bg)}
+.isolation{position:fixed;inset:auto 8px 2px auto;pointer-events:none;font-size:10px;z-index:3;color:var(--muted)}
+.pager,.inline-actions,.compat .editor-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pager{justify-content:center;padding:16px}
+.compat .panel,.compat .publish-page,.compat .job-detail {background:var(--card);padding:22px;border:1px solid var(--line);border-radius:18px;margin:16px 0;min-width:0}
+.compat article{padding:18px}
+.compat button:not(.primary),.compat .editor-actions a{background:var(--soft);color:var(--primary);padding:9px 14px}
+.compat :is(.heading,.section-heading){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.compat p,.compat summary,.compat h2,.compat h3{margin-block:12px}
+.compat .muted,.compat .eyebrow{font-size:13px;color:var(--muted)}
+.compat label{display:grid;gap:8px;margin-block:14px}
+.compat :is(pre,code),dialog pre,.writing pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:48vh;overflow:auto}
+.compat .publish-task-list{display:grid;gap:10px}
+.compat .publish-task-list button{justify-content:space-between;text-align:left;overflow-wrap:anywhere;flex-wrap:wrap}
+.compat .publish-task-list button.active{outline:2px solid var(--primary)}
+.compat iframe,.writing iframe {width:100%;border:none;min-height:70dvh;background:white}
+.error{overflow-wrap:anywhere}
+@media(max-width:850px){.isolation{position:static;display:block;text-align:center;padding-bottom:85px}.compat .panel{padding:14px}.writing .actions>.icon{display:none}}
+@media(max-width:640px){.writing .actions .plain{font-size:0;gap:0}.compat .heading h1{font-size:19px}.writing .manuscript #title{font-size:24px}}

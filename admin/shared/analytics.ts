@@ -77,7 +77,7 @@ export type Overview = {
 	drafts: Section<Record<string, number>>;
 	comments: Section<{ total: number; waiting: number; users: number }>;
 	commentSource: string;
-	jobs: Section<{ counts: Record<string, number>; recent: TaskSummary[] }>;
+	jobs: Section<{ counts: Record<string, number>; lastFailure?:{id:string;title:string}|null; recent: TaskSummary[] }>;
 	host: Section<HostMetrics>;
 };
 

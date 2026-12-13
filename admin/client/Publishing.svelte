@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount, tick, untrack } from "svelte";
+import {jobStatus} from "./publication";
 import { isConfiguration } from "../shared/configuration.js";
 import type { Draft } from "../shared/contracts.js";
 import type {
@@ -244,9 +245,9 @@ onMount(() => {
 <section class="publishing panel">
  <div class="publish-heading"><h2>{draft?words.title:words.queue}</h2><button disabled={busy} onclick={()=>void load()}>{words.refresh}</button></div>
  {#if error}<p class="error" role="alert">{error}</p>{/if}
- {#if !draft}<p class="muted">{words.chooseDraft}</p>{/if}
+ 
  {#if info}
-  <p class="muted">保存只进私有区。候选提交、Git 推送、release 安装分别记录。{#if draft && !isConfiguration(draft.kind)}draft:true 会保留。{/if}</p>
+  <p class="muted">保存只进私有区。候选提交、Git 推送、release 安装分别记录。{#if draft && !isConfiguration(draft.kind)}仅自己可见的文章不能发布。{/if}</p>
   {#if !info.targets.length}<p>尚未配置真实目标。</p>{:else}<label>执行目标<select bind:value={targetId} disabled={busy} onchange={()=>{plan=null;pending=null;void load();}}>{#each info.targets as value}<option value={value.id}>{value.label} · {value.branch}</option>{/each}</select></label>{/if}
   {#if target}<p>{target.mode==='local-fixture'?'仅隔离验收：本地 bare remote + 临时 release 目录。':target.label}{target.pages?' '+words.pushDeploy:''}</p>{/if}
   <p>构建：{info.buildMode==='fixture'?'fixture（不代表真实 Astro 渲染）':info.buildMode==='github-actions'?words.cloudBuild:'受限容器中的真实 Astro 管线'}{!info.available?' · '+apiMessage({code:info.reason||'BUILD_UNAVAILABLE'}):''}</p>
@@ -255,8 +256,8 @@ onMount(() => {
  {/if}
  <h3>{words.queue}</h3>
  {#if !tasks.length}<p class="muted">{words.empty}</p>{/if}
- <div class="publish-task-list">{#each tasks as task}<button class:active={selected?.id===task.id} onclick={()=>void choose(task.id)}><strong>{task.snapshot.path} · r{task.revision} · {task.kind==='preview'?'预览':'发布'}</strong><span>{words.states[task.status]} / {words.stages[task.stage]||task.stage}</span></button>{/each}</div>
- {#if selected}<div class="job-detail"><h3>{selected.kind==='preview'?'预览':'发布'}任务 · {selected.id.slice(0,8)}</h3><p>{words.states[selected.status]} · {words.stages[selected.stage]||selected.stage}</p><p>候选提交：<code>{selected.effects.commit||'未形成'}</code><br/>Git 推送：{selected.effects.pushed?'已完成':'未完成'} · release 安装：{selected.effects.installed?'已完成':'未完成'}</p>{#if selected.effects.release}<p>release：<code>{selected.effects.release}</code></p>{/if}{#if selected.error}<p class="error">{apiMessage({code:selected.error})}（{selected.error}）</p>{/if}{#if selected.status==='failed'}<button disabled={busy} onclick={()=>void retry()}>{words.retry}</button>{/if}<ol class="job-logs">{#each selected.logs as log}<li>{words.stages[log.stage]||log.stage}：{log.message}</li>{/each}</ol>
+ <div class="publish-task-list">{#each tasks as task}<button class:active={selected?.id===task.id} onclick={()=>void choose(task.id)}><strong>{task.snapshot.path} · r{task.revision} · {task.kind==='preview'?'预览':'发布'}</strong><span>{jobStatus(task)} / {words.stages[task.stage]||task.stage}</span></button>{/each}</div>
+ {#if selected}<div class="job-detail"><h3>{selected.kind==='preview'?'预览':'发布'}任务 · {selected.id}</h3><p>{selected.target.label} · {selected.target.branch} · 第 {selected.revision} 版</p><details><summary>查看版本差异</summary><strong>原内容</strong><pre>{selected.snapshot.remoteBase??selected.snapshot.baseSource??"新内容"}</pre><strong>本次快照</strong><pre>{selected.mediaPlan?.source??selected.snapshot.source}</pre></details><p>{jobStatus(selected)} · {words.stages[selected.stage]||selected.stage}</p><p>候选提交：<code>{selected.effects.commit||'未形成'}</code><br/>Git 推送：{selected.effects.pushed?'已完成':'未完成'} · release 安装：{selected.effects.installed?'已完成':'未完成'}</p>{#if selected.effects.release}<p>release：<code>{selected.effects.release}</code></p>{/if}{#if selected.error}<p class="error">{apiMessage({code:selected.error})}（{selected.error}）</p>{/if}{#if selected.status==='failed'}<button disabled={busy} onclick={()=>void retry()}>{words.retry}</button>{/if}<ol class="job-logs">{#each selected.logs as log}<li>{words.stages[log.stage]||log.stage}：{log.message}</li>{/each}</ol>
  {#if selected.kind==='preview'&&selected.status==='succeeded'}<p>受保护静态排版预览。脚本、表单、后台 API、外部媒体及统计请求已阻止。{selected.effects.buildMode==='fixture'?'当前是 fixture 页面。':''}</p><iframe title="受保护预览" sandbox="" src={`/api/previews/${selected.id}/${selected.snapshot.kind==='posts'?`posts/${selected.snapshot.contentId}/index.html`:'index.html'}`}></iframe>{/if}
  </div>{/if}
  {#if target?.deploy}<h3>{words.versions}</h3><p class="muted">回退整站产物，不改变 Git 或单篇内容历史。</p>{#if !versions.length}<p>暂无可校验的 release。</p>{/if}{#each versions as version}<div class="release-row"><code>{version.id}</code><span>{version.current?'当前版本':''}</span><button disabled={busy||version.current} onclick={()=>void rollback(version.id)}>{words.rollback}</button></div>{/each}{/if}

@@ -3,7 +3,6 @@ import { WALLPAPER_NONE } from "@constants/constants";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import Icon from "@/components/common/Icon.svelte";
-import ToggleSwitch from "@/components/ui/ToggleSwitch.svelte";
 import type { DisplaySettings } from "./display-settings.svelte";
 
 let { settings }: { settings: DisplaySettings } = $props();
@@ -36,15 +35,23 @@ let { settings }: { settings: DisplaySettings } = $props();
 
 <!-- Wallpaper Auto Accent Hue Section -->
 {#if settings.showWallpaperAutoHue && settings.wallpaperMode !== WALLPAPER_NONE}
-<div class:mt-3={settings.showThemeColor} class="flex items-center justify-between gap-3 py-1.5 px-2.5 rounded-lg bg-(--surface-container) border border-(--outline-variant)">
-	<div class="flex items-center gap-2 min-w-0">
-		<Icon icon="material-symbols:auto-awesome" class="text-base text-(--primary) shrink-0"></Icon>
-		<span class="text-xs font-medium text-(--on-surface) truncate">{i18n(I18nKey.wallpaperAutoHue)}</span>
+<button
+	type="button"
+	role="switch"
+	aria-checked={settings.autoWallpaperHue}
+	class:mt-3={settings.showThemeColor}
+	class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
+	class:bg-(--btn-regular-bg-hover)={settings.autoWallpaperHue}
+	onclick={() => settings.handleAutoWallpaperHueToggle(!settings.autoWallpaperHue)}
+>
+	<Icon icon="material-symbols:auto-awesome" class="text-[1.25rem] shrink-0"></Icon>
+	<span class="text-sm flex-1 truncate">{i18n(I18nKey.wallpaperAutoHue)}</span>
+	<div class="w-10 h-5 rounded-full transition-all duration-200 relative shrink-0"
+		 class:bg-(--primary)={settings.autoWallpaperHue}
+		 class:bg-(--btn-regular-bg-active)={!settings.autoWallpaperHue}>
+		<div class="absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all duration-200"
+			 class:left-0.5={!settings.autoWallpaperHue}
+			 class:left-5={settings.autoWallpaperHue}></div>
 	</div>
-	<ToggleSwitch
-		checked={settings.autoWallpaperHue}
-		ariaLabel={i18n(I18nKey.wallpaperAutoHue)}
-		onchange={settings.handleAutoWallpaperHueToggle}
-	/>
-</div>
+</button>
 {/if}

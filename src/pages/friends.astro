@@ -171,7 +171,7 @@ const circleUrl = url("/circle/");
               data-base-weight={String(item.weight)}
               data-fixed-weight={item.fixedWeight ? "true" : undefined}
               data-initial-index={String(index)}
-              class="friend-card group flex items-center gap-3 p-2.5 rounded-xl border border-(--line-divider) hover:border-(--primary) hover:bg-(--card-bg) transition-all duration-300 hover:shadow-lg relative overflow-hidden"
+              class="friend-card group flex items-center gap-3 p-2.5 rounded-xl border border-(--line-divider) hover:border-(--primary)/40 hover:bg-(--card-bg) transition-all duration-300 hover:shadow-[0_0_0_1px_color-mix(in_oklch,var(--primary)_18%,transparent),0_6px_20px_-6px_color-mix(in_oklch,var(--primary)_28%,transparent)] relative overflow-hidden"
             >
               {/* 背景装饰 - 仅悬停显示 */}
               <div class="absolute inset-0 bg-(--primary) opacity-0 group-hover:opacity-5 transition-opacity duration-300 pointer-events-none" />

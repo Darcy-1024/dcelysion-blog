@@ -133,7 +133,11 @@ export class JobService {
 			)
 		).rows.map((row) => this.decode(row));
 	}
-	async diff(owner: number, input: Record<string, unknown>) {
+	private async withPublicationBase(draft:Draft,target:PublishTarget){
+ const previous=await this.drafts.lastPush(draft,target.fingerprint);
+ return previous===null?draft:{...draft,remoteBase:previous};
+ }
+ async diff(owner: number, input: Record<string, unknown>) {
 		const draft = await this.drafts.get(uuid(input.draftId), owner);
 		if (draft.revision !== input.revision)
 			throw new DraftError(409, "REVISION_CONFLICT");
@@ -145,7 +149,7 @@ export class JobService {
 		const mediaPlan = isConfiguration(draft.kind)
 			? await configurationMedia(owner, draft, this.media)
 			: await this.media?.plan(owner, draft.source);
-		const resolved = mediaPlan ? { ...draft, source: mediaPlan.source } : draft;
+		const resolved = await this.withPublicationBase(mediaPlan ? { ...draft, source: mediaPlan.source } : draft,target);
 		return {
 			draftId: draft.id,
 			revision: draft.revision,
@@ -193,13 +197,15 @@ export class JobService {
 				throw new DraftError(409, "REQUEST_REUSE");
 			return this.get(owner, id);
 		}
-		const draft = await this.drafts.get(draftId, owner);
+		const draft = await this.withPublicationBase(await this.drafts.get(draftId, owner),target);
 		if (draft.revision !== input.revision)
 			throw new DraftError(409, "REVISION_CONFLICT");
-		validateSnapshot(draft);
-		if ((await this.drafts.sourceState(draft)).changed)
-			throw new DraftError(409, "SOURCE_CONFLICT");
-		const executor = this.executor(target);
+		const metadata=validateSnapshot(draft);
+ if(kind==="publish"&&draft.kind==="posts"&&metadata.values.draft===true)
+ throw new DraftError(422,draft.source.includes("/__managed-media/")?"MEDIA_PRIVATE_DRAFT":"PRIVATE_ARTICLE");
+ if ((await this.drafts.sourceState(draft)).changed)
+   throw new DraftError(409,"SOURCE_CONFLICT");
+ const executor = this.executor(target);
 		if ((await executor.remoteHead()) !== input.base)
 			throw new DraftError(409, "REMOTE_CONFLICT");
 		await executor.checkSource(draft, input.base);

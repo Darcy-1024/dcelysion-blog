@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: cache/admin-assets
-          key: admin-assets-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'admin/build/assets.ts', 'admin/client/*.svelte', 'admin/client/*.ts', 'public/assets/fonts/MiSansVF.ttf', 'public/assets/brand/dcelysion-portal-v3*.png') }}
+          key: admin-assets-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'admin/build/assets.ts', 'admin/client/*.svelte', 'admin/client/*.ts', 'public/assets/fonts/MiSansVF.ttf', 'src/config/brand.ts', 'src/assets/brand/dcelysion-wordmark-*.webp', 'public/favicon/dc-favicon-badge-*.png') }}
 
       - name: Build admin
         run: pnpm admin:build

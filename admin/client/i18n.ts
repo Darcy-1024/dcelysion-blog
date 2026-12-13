@@ -39,6 +39,7 @@ const zhCN: Record<string, string> = {
 	MEDIA_STATE: "当前媒体状态不支持此操作",
 	MEDIA_CONFIG_CHANGED: "媒体存储配置已改变，固定任务停止",
 	MEDIA_CONFIRM_CHANGED: "媒体依赖或公开地址已变化，请重新检查差异",
+	PRIVATE_ARTICLE:"当前仅自己可见。如需发布，请先在文章设置中改为公开。",
 	MEDIA_PRIVATE_DRAFT:
 		"含受管附件的 draft:true 不能公开同步；请使用私有预览，正式公开时再改为 false",
 	R2_NOT_CONFIGURED: "R2 私有同步尚未配置",

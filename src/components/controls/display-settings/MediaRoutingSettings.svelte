@@ -26,9 +26,25 @@ let { settings }: { settings: DisplaySettings } = $props();
 	{#if settings.routeExpanded}
 	<div id="media-routing-panel" class="pt-2">
 		<div class="flex flex-wrap items-center gap-2">
-			<div role="group" aria-label={i18n(I18nKey.mediaManualRoute)} class="flex flex-1 gap-1 rounded-xl bg-(--btn-plain-bg-hover) p-1">
-				<button type="button" class="media-source btn-plain flex-1 rounded-lg px-2.5 py-1.5 focus-ring" disabled={settings.routePending} aria-pressed={settings.routeSource === "r2"} onclick={() => settings.chooseMediaSource("r2")}>{i18n(I18nKey.mediaSourceR2)}</button>
-				<button type="button" class="media-source btn-plain flex-1 rounded-lg px-2.5 py-1.5 focus-ring" disabled={settings.routePending} aria-pressed={settings.routeSource === "tencent"} onclick={() => settings.chooseMediaSource("tencent")}>{i18n(I18nKey.mediaSourceTencent)}</button>
+			<div role="group" aria-label={i18n(I18nKey.mediaManualRoute)} class="flex flex-1 gap-2">
+				<button
+					type="button"
+					class="media-source btn-regular flex-1 rounded-md py-2 px-3 text-xs font-medium active:scale-95 transition-all focus-ring"
+					class:opacity-60={settings.routeSource !== "r2"}
+					class:bg-(--btn-regular-bg-hover)={settings.routeSource === "r2"}
+					disabled={settings.routePending}
+					aria-pressed={settings.routeSource === "r2"}
+					onclick={() => settings.chooseMediaSource("r2")}
+				>{i18n(I18nKey.mediaSourceR2)}</button>
+				<button
+					type="button"
+					class="media-source btn-regular flex-1 rounded-md py-2 px-3 text-xs font-medium active:scale-95 transition-all focus-ring"
+					class:opacity-60={settings.routeSource !== "tencent"}
+					class:bg-(--btn-regular-bg-hover)={settings.routeSource === "tencent"}
+					disabled={settings.routePending}
+					aria-pressed={settings.routeSource === "tencent"}
+					onclick={() => settings.chooseMediaSource("tencent")}
+				>{i18n(I18nKey.mediaSourceTencent)}</button>
 			</div>
 			<button type="button" class="btn-plain gap-1.5 rounded-lg px-2 py-1.5 focus-ring" disabled={settings.routePending} onclick={settings.rerouteMedia}>
 				<span class:animate-spin={settings.routePending} class="flex motion-reduce:animate-none" aria-hidden="true"><Icon icon="fa7-solid:arrow-rotate-left" class="text-xs" /></span>
@@ -46,13 +62,6 @@ let { settings }: { settings: DisplaySettings } = $props();
 </div>
 
 <style>
-	.media-source[aria-pressed="true"] {
-		background-color: var(--card-bg);
-		color: var(--primary);
-		box-shadow: inset 0 0 0 1px var(--primary);
-		font-weight: 600;
-	}
-
 	.media-routing button:disabled {
 		cursor: wait;
 		opacity: 0.6;

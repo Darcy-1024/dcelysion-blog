@@ -559,6 +559,8 @@ export const ja: Translation = {
 
 	// ギャラリーページ
 	[Key.gallery]: "ギャラリー",
+	[Key.galleryAutomatic]: "壁紙と記事の画像",
+	[Key.galleryWallpaper]: "壁紙",
 	[Key.galleryDescription]: "人生の美しい瞬間を記録する",
 	[Key.galleryPhotos]: "枚の写真",
 	[Key.galleryAlbums]: "冊のアルバム",

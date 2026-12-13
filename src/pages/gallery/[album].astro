@@ -2,7 +2,8 @@
 import { Icon } from "astro-icon/components";
 import EncryptedContent from "@/components/features/EncryptedContent.astro";
 import PhotoCard from "@/components/pages/gallery/PhotoCard.astro";
-import { galleryConfig, siteConfig } from "@/config";
+import {publicGallery} from "@/utils/automatic-gallery";
+import { siteConfig } from "@/config";
 import { isRouteEnabled } from "@/config/pageRegistry";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -23,12 +24,13 @@ if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 	return Astro.redirect("/404/");
 }
 
-export function getStaticPaths() {
-	return galleryConfig.albums.map((album) => ({
+export async function getStaticPaths() {
+	return (await publicGallery()).albums.map((album) => ({
 		params: { album: album.id },
 	}));
 }
 
+const galleryConfig=await publicGallery();
 const { album: albumId } = Astro.params;
 const albumMeta = galleryConfig.albums.find((a) => a.id === albumId);
 
@@ -196,6 +198,7 @@ const coverLqipProps = cover
           >
             {photoItems.map((photo, index) => (
               <PhotoCard
+                sourceLabel={albumId==="automatic"?galleryConfig.sources.get(photo.src):undefined}
                 src={photo.src}
                 previewSrc={photo.previewSrc}
                 lqipSrc={photo.lqipSrc}
