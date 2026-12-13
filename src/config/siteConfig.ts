@@ -1,7 +1,7 @@
-import { brand } from "./brand";
 import type { SiteConfig } from "@/types/siteConfig";
 import { resolvePageToggles } from "../utils/page-toggle-utils";
 import { resolveSiteLang } from "../utils/site-config-utils";
+import { brand } from "./brand";
 import { mergeConfig } from "./contracts/merge";
 import { externalSources } from "./externalSources";
 import { siteSettings } from "./manifest-adapters";

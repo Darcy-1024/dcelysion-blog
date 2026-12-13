@@ -2,12 +2,12 @@
 import { Icon } from "astro-icon/components";
 import EncryptedContent from "@/components/features/EncryptedContent.astro";
 import PhotoCard from "@/components/pages/gallery/PhotoCard.astro";
-import {publicGallery} from "@/utils/automatic-gallery";
 import { siteConfig } from "@/config";
 import { isRouteEnabled } from "@/config/pageRegistry";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { publicGallery } from "@/utils/automatic-gallery";
 import "@/styles/pages/gallery-album.css";
 import {
 	getAlbumCover,
@@ -30,7 +30,7 @@ export async function getStaticPaths() {
 	}));
 }
 
-const galleryConfig=await publicGallery();
+const galleryConfig = await publicGallery();
 const { album: albumId } = Astro.params;
 const albumMeta = galleryConfig.albums.find((a) => a.id === albumId);
 

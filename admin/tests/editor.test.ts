@@ -281,7 +281,7 @@ test("隔离持久化、CAS、幂等、来源变化/删除、路径碰撞与非�
 		assert.equal(modifiedSlug.draft.contentId, "occupied");
 		assert.ok(
 			modifiedSlug.metadata.errors.some((error) =>
-				error.includes("固定内容标识"),
+				error.includes("固定文章地址"),
 			),
 		);
 		assert.equal(
