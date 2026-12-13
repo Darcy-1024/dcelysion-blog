@@ -378,8 +378,59 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
 }
 
 /* ============================================
- * 桌面导航当前路由高亮（主页 / 栏目 / 下拉触发器与子项）
+ * 桌面导航共享滑动胶囊与当前路由高亮
  * ============================================ */
+#navbar .navbar-menu {
+    position: relative;
+    z-index: 0;
+}
+
+#navbar .navbar-nav-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 0.5rem;
+    pointer-events: none;
+    z-index: -1;
+    opacity: 0;
+    scale: 0.8 0.6;
+    transform-origin: center center;
+    background-color: color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.52));
+    transition:
+        opacity 160ms cubic-bezier(0.5, 0, 0.75, 0),
+        scale 180ms cubic-bezier(0.5, 0, 0.75, 0),
+        background-color 200ms ease;
+}
+
+#navbar .navbar-nav-pill[data-gliding="true"] {
+    will-change: translate, width, opacity, scale;
+}
+
+:root.dark #navbar .navbar-nav-pill {
+    background-color: color-mix(in oklch, var(--primary) 14%, transparent);
+}
+
+#navbar .navbar-nav-pill[data-visible="true"] {
+    opacity: 1;
+    scale: 1;
+    transition:
+        opacity 200ms cubic-bezier(0.25, 1, 0.5, 1),
+        scale 480ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 200ms ease;
+}
+
+#navbar .navbar-nav-pill[data-hovered="true"] {
+    background-color: color-mix(in oklch, var(--primary) 16%, rgb(255 255 255 / 0.66));
+}
+
+:root.dark #navbar .navbar-nav-pill[data-hovered="true"] {
+    background-color: color-mix(in oklch, var(--primary) 20%, transparent);
+}
+
+#navbar .navbar-menu[data-nav-pill-active="true"] .dropdown-container > :is(a, button)::before {
+    content: none;
+}
+
 #navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"] {
     color: oklch(0.41 0.13 var(--hue));
 }
@@ -388,35 +439,75 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
     color: var(--primary);
 }
 
-#navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"]::before {
+#navbar .navbar-menu:not([data-nav-pill-active="true"]) .dropdown-container > :is(a, button)[data-active="true"]::before {
     background-color: color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.52));
     box-shadow: none;
     scale: 1;
 }
 
-:root.dark #navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"]::before {
+:root.dark #navbar .navbar-menu:not([data-nav-pill-active="true"]) .dropdown-container > :is(a, button)[data-active="true"]::before {
     background-color: color-mix(in oklch, var(--primary) 13%, transparent);
     box-shadow: none;
 }
 
-#navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"]:hover::before,
-#navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"]:focus-visible::before {
+/* ============================================
+ * 下拉菜单纵向滑动高亮
+ * ============================================ */
+#navbar .dropdown-menu .dropdown-content {
+    position: relative;
+    top: auto;
+    z-index: 0;
+}
+
+#navbar .dropdown-menu .dropdown-nav-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 0.5rem;
+    pointer-events: none;
+    z-index: -1;
+    opacity: 0;
+    scale: 0.92 0.7;
+    transform-origin: center center;
+    background-color: color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.52));
+    transition:
+        opacity 140ms cubic-bezier(0.5, 0, 0.75, 0),
+        scale 160ms cubic-bezier(0.5, 0, 0.75, 0),
+        background-color 160ms ease;
+}
+
+#navbar .dropdown-menu .dropdown-nav-pill[data-gliding="true"] {
+    will-change: translate, height, opacity, scale;
+}
+
+:root.dark #navbar .dropdown-menu .dropdown-nav-pill {
+    background-color: color-mix(in oklch, var(--primary) 15%, transparent);
+}
+
+#navbar .dropdown-menu .dropdown-nav-pill[data-visible="true"] {
+    opacity: 1;
+    scale: 1;
+    transition:
+        opacity 200ms cubic-bezier(0.25, 1, 0.5, 1),
+        scale 420ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 160ms ease;
+}
+
+#navbar .dropdown-menu .dropdown-nav-pill[data-hovered="true"] {
     background-color: color-mix(in oklch, var(--primary) 16%, rgb(255 255 255 / 0.65));
-    box-shadow: none;
 }
 
-:root.dark #navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"]:hover::before,
-:root.dark #navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"]:focus-visible::before {
-    background-color: color-mix(in oklch, var(--primary) 19%, transparent);
-    box-shadow: none;
+:root.dark #navbar .dropdown-menu .dropdown-nav-pill[data-hovered="true"] {
+    background-color: color-mix(in oklch, var(--primary) 20%, transparent);
 }
 
-#navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"]:active::before {
-    background-color: color-mix(in oklch, var(--primary) 20%, rgb(255 255 255 / 0.72));
+#navbar .dropdown-menu .dropdown-content[data-dropdown-pill-active="true"] .dropdown-item:hover,
+#navbar .dropdown-menu .dropdown-content[data-dropdown-pill-active="true"] .dropdown-item:focus-visible {
+    background-color: transparent;
 }
 
-:root.dark #navbar .navbar-menu .dropdown-container > :is(a, button)[data-active="true"]:active::before {
-    background-color: color-mix(in oklch, var(--primary) 24%, transparent);
+#navbar .dropdown-menu .dropdown-content[data-dropdown-pill-active="true"] .dropdown-item::before {
+    content: none;
 }
 
 #navbar .dropdown-menu .dropdown-item[data-active="true"] {
@@ -428,25 +519,22 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
     color: var(--primary);
 }
 
-#navbar .dropdown-menu .dropdown-item[data-active="true"]::before {
+#navbar .dropdown-menu .dropdown-content:not([data-dropdown-pill-active="true"]) .dropdown-item[data-active="true"]::before {
     background-color: color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.52));
     box-shadow: none;
     scale: 1;
 }
 
-:root.dark #navbar .dropdown-menu .dropdown-item[data-active="true"]::before {
+:root.dark #navbar .dropdown-menu .dropdown-content:not([data-dropdown-pill-active="true"]) .dropdown-item[data-active="true"]::before {
     background-color: color-mix(in oklch, var(--primary) 13%, transparent);
     box-shadow: none;
 }
 
-#navbar .dropdown-menu .dropdown-item[data-active="true"]:hover::before,
-#navbar .dropdown-menu .dropdown-item[data-active="true"]:focus-visible::before {
-    background-color: color-mix(in oklch, var(--primary) 16%, rgb(255 255 255 / 0.65));
-    box-shadow: none;
-}
-
-:root.dark #navbar .dropdown-menu .dropdown-item[data-active="true"]:hover::before,
-:root.dark #navbar .dropdown-menu .dropdown-item[data-active="true"]:focus-visible::before {
-    background-color: color-mix(in oklch, var(--primary) 19%, transparent);
-    box-shadow: none;
+@media (prefers-reduced-motion: reduce) {
+    #navbar .navbar-nav-pill,
+    #navbar .dropdown-menu .dropdown-nav-pill {
+        transition: none;
+        scale: 1;
+        will-change: auto;
+    }
 }

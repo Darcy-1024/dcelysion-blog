@@ -120,10 +120,10 @@ body.immersive-reading #post-cover[data-natural-height] img {
 	object-fit: cover;
 }
 
-/* 参考阅读尺度：18px 正文、32px 行高。 */
+/* 参考阅读尺度：18px 正文、32px 行高，同步响应阅读字号缩放。 */
 body.immersive-reading .custom-md {
-	font-size: 1.125rem;
-	line-height: 2rem;
+	font-size: calc(1.125rem * var(--reading-font-scale, 1));
+	line-height: calc(2rem * var(--reading-font-scale, 1));
 }
 
 body.immersive-reading .immersive-toc .toc-label {
@@ -215,13 +215,6 @@ body.immersive-reading .immersive-toc .toc-badge {
 
 .immersive-toc .toc-scroll-container {
 	scrollbar-width: none;
-	mask-image: linear-gradient(
-		to bottom,
-		transparent,
-		#000 1.5rem,
-		#000 calc(100% - 1.5rem),
-		transparent
-	);
 	flex: 1;
 	min-height: 0;
 	padding-inline: 0.5rem; /* 左右留白，避免标题/高亮条贴到面板边缘 */
@@ -235,6 +228,8 @@ body.immersive-reading .immersive-toc .toc-badge {
 /* 首尾留白，避免滚到边缘时标题被渐隐遮挡。 */
 .immersive-toc .toc-content {
 	padding-block: 1.5rem;
+	--toc-track-top: 1.85rem;
+	--toc-track-height: calc(100% - 3.7rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -257,7 +252,7 @@ body.immersive-reading .immersive-toc.open {
 	display: none !important;
 }
 
-/* 与左侧目录共享章节状态的右侧阅读轨。 */
+/* 与左侧目录共享章节状态的右侧阅读轨（内置同轴常显阅读进度线）。 */
 .immersive-scroll-rail {
 	--immersive-rail-thumb: color-mix(
 		in oklab,
@@ -273,9 +268,7 @@ body.immersive-reading .immersive-toc.open {
 	inset: 0 0 0 auto;
 	z-index: 1100;
 	width: 1.125rem;
-	opacity: 0;
 	pointer-events: none;
-	transition: opacity 0.18s ease;
 }
 
 .immersive-scroll-rail[hidden],
@@ -283,11 +276,39 @@ body.immersive-reading .immersive-toc.open {
 	display: none;
 }
 
-.immersive-scroll-rail.is-visible,
-.immersive-scroll-rail.is-dragging,
-.immersive-scroll-rail:focus-within,
-.immersive-scroll-rail:hover {
-	opacity: 1;
+.immersive-scroll-progress {
+	position: absolute;
+	top: 0;
+	right: 0.5rem; /* 与章节标记同轴对齐（中心位于距右缘 0.5625rem / 9px） */
+	width: 0.125rem;
+	height: 100%;
+	border-radius: 0 0 999px 999px;
+	background: linear-gradient(
+		to bottom,
+		color-mix(in oklch, var(--primary) 55%, transparent),
+		var(--primary)
+	);
+	box-shadow: 0 0 6px color-mix(in oklch, var(--primary) 24%, transparent);
+	transform-origin: top center;
+	transform: scaleY(0);
+	opacity: 0.4;
+	pointer-events: none;
+	transition: opacity 0.18s ease;
+}
+
+.immersive-scroll-rail.is-visible .immersive-scroll-progress,
+.immersive-scroll-rail.is-dragging .immersive-scroll-progress {
+	will-change: transform;
+}
+
+.immersive-scroll-rail.is-visible .immersive-scroll-progress {
+	opacity: 0.56;
+}
+
+.immersive-scroll-rail:hover .immersive-scroll-progress,
+.immersive-scroll-rail:focus-within .immersive-scroll-progress,
+.immersive-scroll-rail.is-dragging .immersive-scroll-progress {
+	opacity: 0.78;
 }
 
 .immersive-scroll-track,
@@ -302,36 +323,81 @@ body.immersive-reading .immersive-toc.open {
 	touch-action: none;
 }
 
+.immersive-scroll-track::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0.5rem;
+	width: 0.125rem;
+	height: 100%;
+	background: color-mix(in oklch, var(--primary) 12%, transparent);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.18s ease;
+}
+
+.immersive-scroll-rail:hover .immersive-scroll-track::before,
+.immersive-scroll-rail:focus-within .immersive-scroll-track::before,
+.immersive-scroll-rail.is-dragging .immersive-scroll-track::before {
+	opacity: 1;
+}
+
 .immersive-scroll-track:focus-visible {
 	outline: none;
 	box-shadow: inset -2px 0 color-mix(in oklab, var(--primary) 70%, transparent);
 }
 
+/* 桌面端可滚动页面常驻纯色主题色细滑块，与 2px 进度线及章节圆点精确同轴 */
 .immersive-scroll-thumb {
 	position: absolute;
-	top: var(--immersive-thumb-top, 0);
-	right: 0.4375rem;
+	top: 0;
+	right: 0.4375rem; /* 宽 4px，中心与 2px 进度线及章节圆点保持同轴（9px） */
 	width: 0.25rem;
-	height: var(--immersive-thumb-height, 2.5rem);
+	height: var(--immersive-thumb-height, 3rem);
 	border-radius: 999px;
-	background: var(--immersive-rail-thumb);
+	background: var(--primary);
+	box-shadow:
+		0 0 0 1px color-mix(in oklch, var(--page-bg) 52%, transparent),
+		0 1px 4px color-mix(in oklch, var(--primary) 24%, transparent);
+	transform: translate3d(0, var(--immersive-thumb-top, 0.5rem), 0);
+	opacity: 1;
 	pointer-events: none;
 	transition:
-		width 0.15s ease,
-		right 0.15s ease,
-		background-color 0.15s ease;
+		width 0.16s ease,
+		right 0.16s ease,
+		opacity 0.2s ease,
+		background-color 0.16s ease,
+		box-shadow 0.16s ease;
+}
+
+.immersive-scroll-rail.is-visible .immersive-scroll-thumb,
+.immersive-scroll-rail.is-dragging .immersive-scroll-thumb,
+.immersive-scroll-rail:hover .immersive-scroll-thumb {
+	will-change: transform;
 }
 
 .immersive-scroll-rail:hover .immersive-scroll-thumb,
 .immersive-scroll-rail:focus-within .immersive-scroll-thumb,
 .immersive-scroll-rail.is-dragging .immersive-scroll-thumb {
-	right: 0.25rem;
-	width: 0.625rem;
-	background: color-mix(in oklab, var(--content-meta) 82%, transparent);
+	right: 0.40625rem; /* 增宽 1px 至 5px，中心仍保持 9px 同轴 */
+	width: 0.3125rem;
+	background: var(--primary-hover);
+	box-shadow:
+		0 0 0 1px color-mix(in oklch, var(--page-bg) 72%, transparent),
+		0 0 10px color-mix(in oklch, var(--primary) 42%, transparent);
 }
 
 .immersive-scroll-markers {
+	opacity: 0;
 	pointer-events: none;
+	transition: opacity 0.18s ease;
+}
+
+.immersive-scroll-rail.is-visible .immersive-scroll-markers,
+.immersive-scroll-rail.is-dragging .immersive-scroll-markers,
+.immersive-scroll-rail:focus-within .immersive-scroll-markers,
+.immersive-scroll-rail:hover .immersive-scroll-markers {
+	opacity: 1;
 }
 
 .immersive-scroll-marker {
@@ -381,6 +447,11 @@ body.immersive-reading .immersive-toc.open {
 	height: 0.15625rem;
 }
 
+.immersive-scroll-marker.is-on-thumb:not(.is-active):not(:hover):not(:focus-visible)::before {
+	background: var(--page-bg);
+	opacity: 0.88;
+}
+
 .immersive-scroll-marker.is-active::before,
 .immersive-scroll-marker:hover::before,
 .immersive-scroll-marker:focus-visible::before {
@@ -388,9 +459,6 @@ body.immersive-reading .immersive-toc.open {
 	width: 0.5rem;
 	height: 0.5rem;
 	opacity: 1;
-}
-
-.immersive-scroll-marker.is-on-thumb::before {
 	box-shadow: 0 0 0 2px var(--page-bg);
 }
 
@@ -438,7 +506,9 @@ body.immersive-reading .immersive-toc.open {
 
 @media (prefers-reduced-motion: reduce) {
 	.immersive-scroll-rail,
+	.immersive-scroll-progress,
 	.immersive-scroll-thumb,
+	.immersive-scroll-markers,
 	.immersive-scroll-marker::before,
 	.immersive-scroll-marker-label {
 		transition: none;
@@ -446,6 +516,11 @@ body.immersive-reading .immersive-toc.open {
 }
 
 @media (forced-colors: active) {
+	.immersive-scroll-progress {
+		background: Highlight;
+		box-shadow: none;
+	}
+
 	.immersive-scroll-thumb,
 	.immersive-scroll-marker::before {
 		background: CanvasText;

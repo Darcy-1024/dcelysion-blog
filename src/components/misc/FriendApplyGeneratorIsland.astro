@@ -1,0 +1,48 @@
+---
+import FriendApplyGenerator, {
+	type FriendApplyGeneratorTexts,
+} from "@components/misc/FriendApplyGenerator.svelte";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+
+const generatorTexts: FriendApplyGeneratorTexts = {
+	generatorTitle: i18n(I18nKey.friendApplyGeneratorTitle),
+	generatorDesc: i18n(I18nKey.friendApplyGeneratorDesc),
+	fieldTitle: i18n(I18nKey.friendApplyFieldTitle),
+	fieldTitlePlaceholder: i18n(I18nKey.friendApplyFieldTitlePlaceholder),
+	fieldSiteUrl: i18n(I18nKey.friendApplyFieldSiteUrl),
+	fieldSiteUrlPlaceholder: i18n(I18nKey.friendApplyFieldSiteUrlPlaceholder),
+	fieldImgUrl: i18n(I18nKey.friendApplyFieldImgUrl),
+	fieldImgUrlPlaceholder: i18n(I18nKey.friendApplyFieldImgUrlPlaceholder),
+	fieldDesc: i18n(I18nKey.friendApplyFieldDesc),
+	fieldDescPlaceholder: i18n(I18nKey.friendApplyFieldDescPlaceholder),
+	fieldFeed: i18n(I18nKey.friendApplyFieldFeed),
+	fieldFeedPlaceholder: i18n(I18nKey.friendApplyFieldFeedPlaceholder),
+	fieldFeedHint: i18n(I18nKey.friendApplyFieldFeedHint),
+	fieldTags: i18n(I18nKey.friendApplyFieldTags),
+	fieldTagsPlaceholder: i18n(I18nKey.friendApplyFieldTagsPlaceholder),
+	optional: i18n(I18nKey.friendApplyOptional),
+	previewTitle: i18n(I18nKey.friendApplyPreviewTitle),
+	previewDefaultTitle: i18n(I18nKey.friendApplyPreviewDefaultTitle),
+	previewDefaultDesc: i18n(I18nKey.friendApplyPreviewDefaultDesc),
+	previewAvatarFallback: i18n(I18nKey.friendApplyPreviewAvatarFallback),
+	previewFeedActive: i18n(I18nKey.friendApplyPreviewFeedActive),
+	outputTitle: i18n(I18nKey.friendApplyOutputTitle),
+	showMessage: i18n(I18nKey.friendApplyShowMessage),
+	hideMessage: i18n(I18nKey.friendApplyHideMessage),
+	copy: i18n(I18nKey.friendApplyCopy),
+	copied: i18n(I18nKey.friendApplyCopied),
+	copySelectFallback: i18n(I18nKey.friendApplyCopySelectFallback),
+	clear: i18n(I18nKey.friendApplyClear),
+	validationRequired: i18n(I18nKey.friendApplyValidationRequired),
+	validationUrl: i18n(I18nKey.friendApplyValidationUrl),
+	commentLabelName: i18n(I18nKey.friendApplyCommentLabelName),
+	commentLabelDesc: i18n(I18nKey.friendApplyCommentLabelDesc),
+	commentLabelUrl: i18n(I18nKey.friendApplyCommentLabelUrl),
+	commentLabelAvatar: i18n(I18nKey.friendApplyCommentLabelAvatar),
+	commentLabelFeed: i18n(I18nKey.friendApplyCommentLabelFeed),
+	commentLabelTags: i18n(I18nKey.friendApplyCommentLabelTags),
+};
+---
+
+<FriendApplyGenerator client:load texts={generatorTexts} />

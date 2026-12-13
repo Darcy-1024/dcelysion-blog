@@ -123,6 +123,12 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
     display: none;
   }
 
+  @media (max-width: 1023.98px) {
+    .fab-slot[data-fab-slot="floating-toc"] {
+      display: none !important;
+    }
+  }
+
   @media (max-width: 1024px) {
     .floating-controls-container {
       right: 1rem;

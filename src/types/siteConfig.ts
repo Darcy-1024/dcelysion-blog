@@ -162,6 +162,12 @@ export type SiteConfig = {
 		generateOgImages: boolean;
 		// 沉浸阅读配置
 		immersiveReading?: ImmersiveReadingConfig;
+		// 文末创作落款印章配置
+		colophon?: {
+			enable?: boolean;
+			defaultStamp?: string;
+			defaultNote?: string;
+		};
 	};
 
 	bangumi?: ExternalSources["bangumi"];

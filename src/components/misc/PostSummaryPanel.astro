@@ -1,0 +1,206 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+
+interface Props {
+	summary: string;
+	id?: string;
+}
+
+const { summary, id = "post-summary-panel" } = Astro.props;
+const normalizedSummary = summary.trim();
+const bodyId = `${id}-body`;
+---
+
+{normalizedSummary && (
+	<aside
+		id={id}
+		class="post-summary-panel onload-animation mb-6"
+		data-post-summary
+		data-open="false"
+		data-typing="false"
+		data-summary={normalizedSummary}
+		data-pagefind-ignore
+		aria-label={i18n(I18nKey.postSummaryTitle)}
+	>
+		<button
+			type="button"
+			class="post-summary-trigger focus-ring-inset"
+			data-summary-trigger
+			aria-expanded="false"
+			aria-controls={bodyId}
+		>
+			<span class="post-summary-badge" aria-hidden="true">
+				<Icon name="material-symbols:auto-awesome" class="text-[0.95rem]" />
+			</span>
+			<span class="post-summary-heading">{i18n(I18nKey.postSummaryTitle)}</span>
+			<span class="post-summary-meta">
+				<span data-summary-action-label>{i18n(I18nKey.postSummaryExpand)}</span>
+				<Icon
+					name="material-symbols:keyboard-arrow-down-rounded"
+					class="post-summary-chevron text-[1.15rem]"
+				/>
+			</span>
+		</button>
+
+		<div id={bodyId} class="post-summary-body" role="region" aria-label={i18n(I18nKey.postSummaryTitle)}>
+			<div class="post-summary-body-inner">
+				<span class="sr-only">{normalizedSummary}</span>
+				<p class="post-summary-text" data-summary-output aria-hidden="true"></p>
+			</div>
+		</div>
+	</aside>
+)}
+
+<script>
+	import { initPostSummaryPanels } from "@/utils/post-summary-typewriter";
+
+	initPostSummaryPanels();
+</script>
+
+<style>
+	.post-summary-panel {
+		border-radius: calc(var(--radius-large) - 0.15rem);
+		border: 1px solid color-mix(in oklch, var(--primary) 18%, var(--line-color));
+		background: color-mix(in oklch, var(--primary) 4.5%, var(--card-surface-bg));
+		transition:
+			border-color 0.2s ease,
+			background-color 0.2s ease;
+		overflow: hidden;
+	}
+
+	.post-summary-panel:hover,
+	.post-summary-panel[data-open="true"] {
+		border-color: color-mix(in oklch, var(--primary) 34%, var(--line-color));
+	}
+
+	.post-summary-trigger {
+		width: 100%;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.72rem 0.95rem;
+		background: transparent;
+		border: 0;
+		text-align: left;
+		cursor: pointer;
+		color: inherit;
+		transition: background-color 0.16s ease;
+	}
+
+	.post-summary-trigger:hover {
+		background: color-mix(in oklch, var(--primary) 6%, transparent);
+	}
+
+	.post-summary-badge {
+		width: 1.65rem;
+		height: 1.65rem;
+		border-radius: 0.5rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		background: color-mix(in oklch, var(--primary) 13%, transparent);
+		color: var(--primary);
+	}
+
+	.post-summary-heading {
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--deep-text);
+		letter-spacing: 0.01em;
+	}
+
+	:global(:root.dark) .post-summary-heading {
+		color: rgba(255, 255, 255, 0.9);
+	}
+
+	.post-summary-meta {
+		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		font-size: 0.76rem;
+		font-weight: 500;
+		color: var(--on-surface-muted);
+	}
+
+	.post-summary-chevron {
+		transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+	}
+
+	.post-summary-panel[data-open="true"] .post-summary-chevron {
+		transform: rotate(180deg);
+		color: var(--primary);
+	}
+
+	.post-summary-body {
+		display: grid;
+		grid-template-rows: 0fr;
+		opacity: 0;
+		transition:
+			grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 0.24s ease;
+	}
+
+	.post-summary-panel[data-open="true"] .post-summary-body {
+		grid-template-rows: 1fr;
+		opacity: 1;
+	}
+
+	.post-summary-body-inner {
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.post-summary-text {
+		margin: 0;
+		padding: 0.15rem 1rem 0.9rem 1rem;
+		border-top: 1px dashed color-mix(in oklch, var(--primary) 15%, var(--line-divider));
+		padding-top: 0.72rem;
+		font-size: calc(0.92rem * var(--reading-font-scale, 1));
+		line-height: 1.72;
+		color: var(--content-meta);
+		white-space: pre-wrap;
+		overflow-wrap: break-word;
+	}
+
+	:global(:root.dark) .post-summary-text {
+		color: rgba(255, 255, 255, 0.76);
+	}
+
+	.post-summary-panel[data-typing="true"] .post-summary-text::after {
+		content: "";
+		display: inline-block;
+		width: 2px;
+		height: 1.02em;
+		margin-left: 0.15rem;
+		vertical-align: -0.16em;
+		border-radius: 999px;
+		background: var(--primary);
+		animation: post-summary-caret 0.85s steps(2, start) infinite;
+	}
+
+	@keyframes post-summary-caret {
+		0%, 49% {
+			opacity: 1;
+		}
+		50%, 100% {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.post-summary-panel,
+		.post-summary-trigger,
+		.post-summary-chevron,
+		.post-summary-body {
+			transition: none;
+		}
+
+		.post-summary-panel[data-typing="true"] .post-summary-text::after {
+			animation: none;
+		}
+	}
+</style>

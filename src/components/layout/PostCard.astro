@@ -256,7 +256,7 @@ const minutes = frontmatter?.minutes;
           src={processedImage}
           basePath={getFileDirFromPath(entry.filePath || "")}
           alt={title}
-          class="w-full h-full transition-transform duration-300 group-hover:scale-110 group-active:scale-115"
+          class="post-card-cover-img w-full h-full transition-transform duration-300"
           preview={true}
           loading={loading}
           apiUrls={apiUrls}
@@ -468,6 +468,31 @@ const minutes = frontmatter?.minutes;
     border-radius: var(--radius-large) var(--radius-large) 0 0 !important;
     max-height: none !important;
     aspect-ratio: 2/1 !important;
+  }
+
+  :global(.list-mode) .post-card-wrapper,
+  :global(.post-grid-auto) .post-card-wrapper {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 240px;
+  }
+
+  @media (hover: hover) {
+    .post-card-image:hover :global(.post-card-cover-img) {
+      transform: scale(1.08);
+    }
+
+    .post-card-image:active :global(.post-card-cover-img) {
+      transform: scale(1.12);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .post-card-image :global(.post-card-cover-img),
+    .post-card-image:hover :global(.post-card-cover-img),
+    .post-card-image:active :global(.post-card-cover-img) {
+      transition: none;
+      transform: none;
+    }
   }
 
   /* 非贴边：封面按卡片内容区的内边距内缩，跟随 --grid-card-padding 随屏幕变化 */

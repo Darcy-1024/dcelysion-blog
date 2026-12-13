@@ -137,6 +137,7 @@ const isTopActive = Boolean(
 						)}
 					</DropdownItem>
 				))}
+				<div class="dropdown-nav-pill" data-dropdown-pill aria-hidden="true"></div>
 			</DropdownPanel>
 		</div>
 	) : (
@@ -169,13 +170,15 @@ const isTopActive = Boolean(
 		@apply absolute top-full left-0 pt-2 pointer-events-none z-50;
 	}
 
-	.dropdown-container:hover .dropdown-menu,
-	.dropdown-container:focus-within .dropdown-menu {
+	.dropdown-container[data-open="true"] .dropdown-menu,
+	.dropdown-container:not([data-dismissed="true"]):hover .dropdown-menu,
+	.dropdown-container:not([data-dismissed="true"]):focus-within .dropdown-menu {
 		@apply pointer-events-auto;
 	}
 
-	.dropdown-container:hover .dropdown-arrow,
-	.dropdown-container:focus-within .dropdown-arrow {
+	.dropdown-container[data-open="true"] .dropdown-arrow,
+	.dropdown-container:not([data-dismissed="true"]):hover .dropdown-arrow,
+	.dropdown-container:not([data-dismissed="true"]):focus-within .dropdown-arrow {
 		@apply rotate-180;
 	}
 
@@ -189,6 +192,12 @@ const isTopActive = Boolean(
 
 <script>
 	import {
+		clearDesktopNavbarPillIntent,
+		initDesktopNavbarPills,
+		syncDesktopNavbarPills,
+	} from "@/utils/navbar-pill";
+	import {
+		onBeforeSwap,
 		onContentReplace,
 		onPageLoad,
 		onVisitStart,
@@ -291,53 +300,140 @@ const isTopActive = Boolean(
 		});
 	}
 
-	function toggleDropdown(_dropdown: Element, trigger: Element, menu: Element) {
-		const isOpen = trigger.getAttribute("aria-expanded") === "true";
-		if (isOpen) {
-			closeDropdown(_dropdown, trigger, menu);
+	function isDropdownVisuallyOpen(
+		dropdown: HTMLElement,
+		trigger: HTMLElement,
+	): boolean {
+		if (dropdown.dataset.dismissed === "true") return false;
+		if (
+			dropdown.dataset.open === "true" ||
+			trigger.getAttribute("aria-expanded") === "true"
+		) {
+			return true;
+		}
+		return dropdown.matches(":hover") || dropdown.matches(":focus-within");
+	}
+
+	function closeAllOtherDropdowns(except?: Element): void {
+		document
+			.querySelectorAll<HTMLElement>("#navbar [data-dropdown]")
+			.forEach((other) => {
+				if (other === except) return;
+				const otherTrigger = other.querySelector<HTMLElement>(
+					"[data-dropdown-trigger]",
+				);
+				if (otherTrigger) {
+					closeDropdown(other, otherTrigger);
+				}
+			});
+	}
+
+	function openDropdown(dropdown: HTMLElement, trigger: HTMLElement): void {
+		closeAllOtherDropdowns(dropdown);
+		delete dropdown.dataset.dismissed;
+		dropdown.dataset.open = "true";
+		trigger.setAttribute("aria-expanded", "true");
+		syncDesktopNavbarPills();
+	}
+
+	function closeDropdown(
+		dropdown: HTMLElement,
+		trigger: HTMLElement,
+		options?: { dismissHover?: boolean; blurTrigger?: boolean },
+	): void {
+		dropdown.dataset.open = "false";
+		trigger.setAttribute("aria-expanded", "false");
+		if (options?.dismissHover) {
+			dropdown.dataset.dismissed = "true";
 		} else {
-			openDropdown(_dropdown, trigger, menu);
+			delete dropdown.dataset.dismissed;
+		}
+		if (options?.blurTrigger && document.activeElement === trigger) {
+			trigger.blur();
+		}
+		syncDesktopNavbarPills();
+	}
+
+	function toggleDropdown(
+		dropdown: HTMLElement,
+		trigger: HTMLElement,
+		wasOpen?: boolean,
+	): void {
+		const isOpen = wasOpen ?? isDropdownVisuallyOpen(dropdown, trigger);
+		if (isOpen) {
+			closeDropdown(dropdown, trigger, {
+				dismissHover: true,
+				blurTrigger: true,
+			});
+		} else {
+			openDropdown(dropdown, trigger);
 		}
 	}
 
-	function openDropdown(_dropdown: Element, trigger: Element, _menu: Element) {
-		trigger.setAttribute("aria-expanded", "true");
-	}
-
-	function closeDropdown(_dropdown: Element, trigger: Element, _menu: Element) {
-		trigger.setAttribute("aria-expanded", "false");
-	}
-
 	function setupDesktopDropdownInteractions(): void {
-		const dropdowns = document.querySelectorAll("[data-dropdown]");
+		const dropdowns =
+			document.querySelectorAll<HTMLElement>("#navbar [data-dropdown]");
 
 		dropdowns.forEach((dropdown) => {
-			const trigger = dropdown.querySelector(
+			const trigger = dropdown.querySelector<HTMLElement>(
 				"[data-dropdown-trigger]",
-			) as HTMLElement | null;
-			const menu = dropdown.querySelector("[data-dropdown-menu]");
-			const items = dropdown.querySelectorAll(
-				".dropdown-item",
-			) as NodeListOf<HTMLElement>;
+			);
+			const menu = dropdown.querySelector<HTMLElement>("[data-dropdown-menu]");
+			const items = dropdown.querySelectorAll<HTMLElement>(".dropdown-item");
 
 			if (!trigger || !menu) return;
+
+			let openBeforePointerDown: boolean | null = null;
+
+			trigger.addEventListener("pointerdown", () => {
+				openBeforePointerDown = isDropdownVisuallyOpen(dropdown, trigger);
+			});
+
+			trigger.addEventListener("click", (e: MouseEvent) => {
+				e.preventDefault();
+				e.stopPropagation();
+				const wasOpen =
+					e.detail === 0
+						? isDropdownVisuallyOpen(dropdown, trigger)
+						: (openBeforePointerDown ??
+							isDropdownVisuallyOpen(dropdown, trigger));
+				openBeforePointerDown = null;
+				toggleDropdown(dropdown, trigger, wasOpen);
+			});
+
+			dropdown.addEventListener("pointerleave", () => {
+				delete dropdown.dataset.dismissed;
+				if (
+					dropdown.dataset.open === "true" &&
+					!dropdown.contains(document.activeElement)
+				) {
+					closeDropdown(dropdown, trigger);
+				}
+			});
 
 			trigger.addEventListener("keydown", (e: KeyboardEvent) => {
 				if (e.key === "Enter" || e.key === " ") {
 					e.preventDefault();
-					toggleDropdown(dropdown, trigger, menu);
+					toggleDropdown(dropdown, trigger);
 				} else if (e.key === "ArrowDown") {
 					e.preventDefault();
-					openDropdown(dropdown, trigger, menu);
+					openDropdown(dropdown, trigger);
 					if (items.length > 0) {
 						items[0].focus();
 					}
 				} else if (e.key === "Escape") {
-					closeDropdown(dropdown, trigger, menu);
+					closeDropdown(dropdown, trigger, {
+						dismissHover: true,
+						blurTrigger: true,
+					});
 				}
 			});
 
 			items.forEach((item, index) => {
+				item.addEventListener("click", () => {
+					closeDropdown(dropdown, trigger, { dismissHover: true });
+				});
+
 				item.addEventListener("keydown", (e: KeyboardEvent) => {
 					if (e.key === "ArrowDown") {
 						e.preventDefault();
@@ -348,7 +444,7 @@ const isTopActive = Boolean(
 						const prevIndex = (index - 1 + items.length) % items.length;
 						items[prevIndex].focus();
 					} else if (e.key === "Escape") {
-						closeDropdown(dropdown, trigger, menu);
+						closeDropdown(dropdown, trigger, { dismissHover: true });
 						trigger.focus();
 					}
 				});
@@ -358,10 +454,11 @@ const isTopActive = Boolean(
 		document.addEventListener("click", (e) => {
 			dropdowns.forEach((dropdown) => {
 				if (!dropdown.contains(e.target as Node)) {
-					const trigger = dropdown.querySelector("[data-dropdown-trigger]");
-					const menu = dropdown.querySelector("[data-dropdown-menu]");
-					if (trigger && menu) {
-						closeDropdown(dropdown, trigger, menu);
+					const trigger = dropdown.querySelector<HTMLElement>(
+						"[data-dropdown-trigger]",
+					);
+					if (trigger) {
+						closeDropdown(dropdown, trigger);
 					}
 				}
 			});
@@ -375,6 +472,7 @@ const isTopActive = Boolean(
 		const initDom = () => {
 			setupDesktopDropdownInteractions();
 			markDesktopActiveNav(window.location.pathname);
+			initDesktopNavbarPills();
 		};
 
 		if (document.readyState === "loading") {
@@ -385,12 +483,20 @@ const isTopActive = Boolean(
 
 		const syncCurrentPath = () => {
 			markDesktopActiveNav(window.location.pathname);
+			syncDesktopNavbarPills();
+		};
+		const resetDropdownsForNavigation = () => {
+			closeAllOtherDropdowns();
+			clearDesktopNavbarPillIntent();
 		};
 		onPageLoad("desktop-nav-active", syncCurrentPath);
 		onContentReplace("desktop-nav-active", syncCurrentPath);
+		onBeforeSwap("desktop-nav-reset", resetDropdownsForNavigation);
 		onVisitStart("desktop-nav-active", (visit) => {
+			resetDropdownsForNavigation();
 			if (visit?.to?.url) {
 				markDesktopActiveNav(visit.to.url);
+				syncDesktopNavbarPills();
 			}
 		});
 	}

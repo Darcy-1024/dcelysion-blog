@@ -231,7 +231,7 @@ const circleUrl = url("/circle/");
   </div>
 
   {friendsPageConfig.showCustomContent !== false && (
-    <friend-apply-card id="friends-apply" class="block mt-4 scroll-mt-24 card-base z-10 px-9 py-6 relative w-full">
+    <friend-apply-card id="friends-apply" class="block mt-4 scroll-mt-24 card-base z-10 px-6 sm:px-9 py-6 relative w-full">
       <Markdown class="">
         <Content />
       </Markdown>
@@ -249,6 +249,20 @@ const circleUrl = url("/circle/");
     if (!customElements.get("friend-apply-card")) {
       class FriendApplyCard extends HTMLElement {
         timers = new Map();
+        stepState = {
+          copiedSiteInfo: false,
+          hasAnyInput: false,
+          formReady: false,
+          copiedMessage: false,
+        };
+
+        onGeneratorState = (e) => {
+          const detail = e.detail || {};
+          this.stepState.hasAnyInput = Boolean(detail.hasAnyInput);
+          this.stepState.formReady = Boolean(detail.formReady);
+          this.stepState.copiedMessage = Boolean(detail.copiedMessage);
+          this.syncSteps();
+        };
 
         onClick = async (e) => {
           const target = e.target;
@@ -260,6 +274,11 @@ const circleUrl = url("/circle/");
 
           const copied = await this.copyText(value);
           if (!copied || !this.isConnected) return;
+
+          if (!this.stepState.copiedSiteInfo) {
+            this.stepState.copiedSiteInfo = true;
+            this.syncSteps();
+          }
 
           const prevTimer = this.timers.get(button);
           if (prevTimer) clearTimeout(prevTimer);
@@ -274,15 +293,58 @@ const circleUrl = url("/circle/");
 
         connectedCallback() {
           this.addEventListener("click", this.onClick);
+          this.addEventListener("friend-apply:state", this.onGeneratorState);
+          this.syncSteps();
         }
 
         disconnectedCallback() {
           this.removeEventListener("click", this.onClick);
+          this.removeEventListener("friend-apply:state", this.onGeneratorState);
           this.timers.forEach((timerId, button) => {
             clearTimeout(timerId);
             this.setCopiedState(button, false);
           });
           this.timers.clear();
+        }
+
+        syncSteps() {
+          const { copiedSiteInfo, hasAnyInput, formReady, copiedMessage } =
+            this.stepState;
+          const step1 =
+            copiedSiteInfo || copiedMessage
+              ? "done"
+              : hasAnyInput
+                ? "pending"
+                : "active";
+          const step2 = copiedMessage
+            ? "done"
+            : copiedSiteInfo || hasAnyInput || formReady
+              ? "active"
+              : "pending";
+          const step3 = copiedMessage ? "active" : "pending";
+
+          const states = { "1": step1, "2": step2, "3": step3 };
+          const nodes = this.querySelectorAll("[data-apply-step]");
+          nodes.forEach((node) => {
+            const key = node.getAttribute("data-apply-step");
+            const nextState = key ? states[key] : undefined;
+            if (nextState) {
+              node.setAttribute("data-step-state", nextState);
+            }
+          });
+
+          const lineStates = {
+            "1": step1 === "done" ? "done" : "pending",
+            "2": step2 === "done" ? "done" : "pending",
+          };
+          const lines = this.querySelectorAll("[data-step-line]");
+          lines.forEach((line) => {
+            const key = line.getAttribute("data-step-line");
+            const nextState = key ? lineStates[key] : undefined;
+            if (nextState) {
+              line.setAttribute("data-line-state", nextState);
+            }
+          });
         }
 
         setCopiedState(button, copied) {

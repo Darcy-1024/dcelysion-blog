@@ -843,60 +843,275 @@ a.card-wiki-link .cover-image-container[data-error="true"] img {
 }
 
 
-/* ─── 防剧透隐秘文本（:spoiler[内容]） ────────────────────────────────────── */
+/* ─── 防剧透隐秘文本（:spoiler[内容]，Telegram 风格星尘粒子遮罩） ─────────────── */
+
+@property --spoiler-reveal {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+
+@property --spoiler-spread {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+
+@property --spoiler-p1 {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 0.85;
+}
+
+@property --spoiler-p2 {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 0.55;
+}
+
+@property --spoiler-p3 {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 0.72;
+}
+
+@keyframes md-spoiler-drift {
+	from {
+		background-position:
+			0px 0px,
+			0px 0px,
+			0px 0px;
+	}
+	to {
+		background-position:
+			23px -19px,
+			-31px 29px,
+			43px 37px;
+	}
+}
+
+@keyframes md-spoiler-twinkle-1 {
+	0%,
+	100% {
+		--spoiler-p1: 1;
+	}
+	50% {
+		--spoiler-p1: 0.34;
+	}
+}
+
+@keyframes md-spoiler-twinkle-2 {
+	0%,
+	100% {
+		--spoiler-p2: 0.36;
+	}
+	45% {
+		--spoiler-p2: 1;
+	}
+}
+
+@keyframes md-spoiler-twinkle-3 {
+	0%,
+	100% {
+		--spoiler-p3: 0.85;
+	}
+	35% {
+		--spoiler-p3: 0.3;
+	}
+	70% {
+		--spoiler-p3: 1;
+	}
+}
 
 .custom-md .md-spoiler {
+	--spoiler-reveal: 1;
+	--spoiler-spread: 1;
+	--_sp-bg: color-mix(
+		in oklch,
+		var(--primary) 18%,
+		oklch(0.79 0.022 var(--hue))
+	);
+	--_sp-a: oklch(1 0 0 / calc(var(--spoiler-reveal) * var(--spoiler-p1) * 0.98));
+	--_sp-b: oklch(
+		0.45 0.16 var(--hue) /
+			calc(var(--spoiler-reveal) * var(--spoiler-p2) * 0.9)
+	);
+	--_sp-c: oklch(
+		0.22 0.04 var(--hue) /
+			calc(var(--spoiler-reveal) * var(--spoiler-p3) * 0.76)
+	);
+
 	display: inline;
-	padding: 0.08em 0.42em;
-	margin-inline: 0.08em;
-	border-radius: 0.35rem;
-	background-color: oklch(0.27 0.02 var(--hue));
+	padding: 0.08em 0.44em;
+	margin-inline: 0.1em;
+	border-radius: 0.375rem;
+	background-color: var(--_sp-bg);
+	background-image:
+		radial-gradient(1px 1px at 14% 22%, var(--_sp-a) 62%, transparent),
+		radial-gradient(0.95px 0.95px at 78% 18%, var(--_sp-b) 62%, transparent),
+		radial-gradient(1.1px 1.1px at 41% 67%, var(--_sp-c) 62%, transparent),
+		radial-gradient(0.85px 0.85px at 63% 71%, var(--_sp-a) 62%, transparent),
+		radial-gradient(1.05px 1.05px at 22% 54%, var(--_sp-b) 62%, transparent),
+		radial-gradient(0.9px 0.9px at 87% 39%, var(--_sp-c) 62%, transparent),
+		radial-gradient(1.15px 1.15px at 36% 14%, var(--_sp-a) 62%, transparent),
+		radial-gradient(0.85px 0.85px at 51% 83%, var(--_sp-b) 62%, transparent),
+		radial-gradient(1px 1px at 12% 84%, var(--_sp-c) 62%, transparent),
+		radial-gradient(0.95px 0.95px at 88% 82%, var(--_sp-a) 62%, transparent),
+		radial-gradient(1.05px 1.05px at 9% 38%, var(--_sp-b) 62%, transparent),
+		radial-gradient(0.8px 0.8px at 66% 16%, var(--_sp-c) 62%, transparent),
+		radial-gradient(0.9px 0.9px at 29% 43%, var(--_sp-a) 62%, transparent),
+		radial-gradient(1px 1px at 44% 27%, var(--_sp-b) 62%, transparent),
+		radial-gradient(1.05px 1.05px at 72% 89%, var(--_sp-c) 62%, transparent),
+		radial-gradient(1.1px 1.1px at 71% 34%, var(--_sp-a) 62%, transparent),
+		radial-gradient(0.85px 0.85px at 93% 62%, var(--_sp-b) 62%, transparent),
+		radial-gradient(0.95px 0.95px at 19% 61%, var(--_sp-c) 62%, transparent),
+		radial-gradient(0.85px 0.85px at 52% 57%, var(--_sp-a) 62%, transparent),
+		radial-gradient(1.1px 1.1px at 33% 76%, var(--_sp-b) 62%, transparent),
+		radial-gradient(0.9px 0.9px at 57% 44%, var(--_sp-c) 62%, transparent),
+		radial-gradient(1px 1px at 8% 89%, var(--_sp-a) 62%, transparent),
+		radial-gradient(0.9px 0.9px at 64% 9%, var(--_sp-b) 62%, transparent),
+		radial-gradient(1.15px 1.15px at 31% 11%, var(--_sp-c) 62%, transparent),
+		radial-gradient(1px 1px at 92% 48%, var(--_sp-a) 62%, transparent),
+		radial-gradient(1.05px 1.05px at 15% 13%, var(--_sp-b) 62%, transparent),
+		radial-gradient(0.85px 0.85px at 95% 23%, var(--_sp-c) 62%, transparent),
+		radial-gradient(0.8px 0.8px at 44% 93%, var(--_sp-a) 62%, transparent),
+		radial-gradient(1px 1px at 77% 51%, var(--_sp-b) 62%, transparent),
+		radial-gradient(1.05px 1.05px at 49% 73%, var(--_sp-c) 62%, transparent),
+		radial-gradient(0.9px 0.9px at 24% 87%, var(--_sp-a) 62%, transparent),
+		radial-gradient(0.95px 0.95px at 83% 14%, var(--_sp-b) 62%, transparent),
+		radial-gradient(0.85px 0.85px at 38% 36%, var(--_sp-c) 62%, transparent),
+		radial-gradient(1.05px 1.05px at 59% 25%, var(--_sp-a) 62%, transparent),
+		radial-gradient(0.9px 0.9px at 68% 64%, var(--_sp-b) 62%, transparent),
+		radial-gradient(0.95px 0.95px at 16% 68%, var(--_sp-c) 62%, transparent);
+	background-size:
+		calc(23px * var(--spoiler-spread)) calc(19px * var(--spoiler-spread)),
+		calc(31px * var(--spoiler-spread)) calc(29px * var(--spoiler-spread)),
+		calc(43px * var(--spoiler-spread)) calc(37px * var(--spoiler-spread));
+	background-repeat: repeat;
 	color: transparent;
 	text-shadow: none;
+	box-shadow: inset 0 0 0 1px oklch(0.45 0.03 var(--hue) / 0.14);
 	cursor: pointer;
 	user-select: none;
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
+	animation:
+		md-spoiler-drift 9s linear infinite,
+		md-spoiler-twinkle-1 2.1s ease-in-out infinite,
+		md-spoiler-twinkle-2 2.8s ease-in-out infinite,
+		md-spoiler-twinkle-3 3.4s ease-in-out infinite;
+	animation-delay: var(--spoiler-delay, 0s);
 	transition:
-		background-color 0.22s var(--ease-standard),
-		color 0.22s var(--ease-standard),
-		box-shadow 0.22s var(--ease-standard);
+		--spoiler-reveal 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+		--spoiler-spread 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+		background-color 0.28s var(--ease-standard),
+		color 0.28s var(--ease-standard),
+		box-shadow 0.28s var(--ease-standard);
 }
 
 .dark .custom-md .md-spoiler {
-	background-color: oklch(0.76 0.025 var(--hue));
+	--_sp-bg: color-mix(
+		in oklch,
+		var(--primary) 18%,
+		oklch(0.31 0.02 var(--hue))
+	);
+	--_sp-a: oklch(
+		0.99 0.005 var(--hue) /
+			calc(var(--spoiler-reveal) * var(--spoiler-p1) * 0.96)
+	);
+	--_sp-b: oklch(
+		0.82 0.14 var(--hue) /
+			calc(var(--spoiler-reveal) * var(--spoiler-p2) * 0.9)
+	);
+	--_sp-c: oklch(
+		0.72 0.05 var(--hue) /
+			calc(var(--spoiler-reveal) * var(--spoiler-p3) * 0.7)
+	);
+	box-shadow: inset 0 0 0 1px oklch(0.9 0.03 var(--hue) / 0.14);
 }
 
-.custom-md .md-spoiler > * {
-	color: inherit !important;
+.custom-md .md-spoiler[data-spoiler-phase="1"] {
+	--spoiler-delay: -0.9s;
+}
+
+.custom-md .md-spoiler[data-spoiler-phase="2"] {
+	--spoiler-delay: -1.8s;
+}
+
+.custom-md .md-spoiler[data-spoiler-phase="3"] {
+	--spoiler-delay: -2.7s;
+}
+
+.custom-md .md-spoiler:not(.is-revealed) * {
+	color: transparent !important;
 	opacity: 0;
-	transition: opacity 0.22s var(--ease-standard);
+	transition: opacity 0.24s var(--ease-standard);
 }
 
-.custom-md .md-spoiler:hover,
-.custom-md .md-spoiler:focus-visible,
+.custom-md .md-spoiler:not(.is-revealed):hover {
+	--_sp-bg: color-mix(
+		in oklch,
+		var(--primary) 24%,
+		oklch(0.75 0.026 var(--hue))
+	);
+	box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 36%, transparent);
+}
+
+.dark .custom-md .md-spoiler:not(.is-revealed):hover {
+	--_sp-bg: color-mix(
+		in oklch,
+		var(--primary) 27%,
+		oklch(0.35 0.024 var(--hue))
+	);
+	box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 42%, transparent);
+}
+
 .custom-md .md-spoiler.is-revealed {
+	--spoiler-reveal: 0;
+	--spoiler-spread: 1.42;
 	background-color: color-mix(in oklch, var(--primary) 13%, transparent);
 	color: var(--tw-prose-body, var(--on-surface));
+	box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent);
 	user-select: text;
+	animation: none;
 }
 
-.dark .custom-md .md-spoiler:hover,
-.dark .custom-md .md-spoiler:focus-visible,
 .dark .custom-md .md-spoiler.is-revealed {
 	background-color: color-mix(in oklch, var(--primary) 22%, transparent);
 	color: var(--tw-prose-body, var(--on-surface));
+	box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 26%, transparent);
 }
 
-.custom-md .md-spoiler:hover > *,
-.custom-md .md-spoiler:focus-visible > *,
-.custom-md .md-spoiler.is-revealed > * {
+.custom-md .md-spoiler.is-revealed * {
 	opacity: 1;
+	transition: opacity 0.26s var(--ease-standard) 0.04s;
 }
 
 .custom-md .md-spoiler:focus-visible {
 	outline: 2px solid var(--primary);
 	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.custom-md .md-spoiler {
+		--spoiler-p1: 0.72;
+		--spoiler-p2: 0.62;
+		--spoiler-p3: 0.56;
+		animation: none;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease,
+			box-shadow 0.15s ease;
+	}
+
+	.custom-md .md-spoiler.is-revealed {
+		--spoiler-spread: 1;
+	}
+
+	.custom-md .md-spoiler:not(.is-revealed) *,
+	.custom-md .md-spoiler.is-revealed * {
+		transition: opacity 0.15s ease;
+	}
 }
 
 /* ─── 单图宽度指令与自动图题（![说明 w-60%](url "图题")） ──────────────────── */

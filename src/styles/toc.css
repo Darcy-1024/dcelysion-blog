@@ -1,9 +1,21 @@
 /* TOC 共享样式 */
 
-/* TOC 滚动容器 */
+/* TOC 滚动容器（支持 scroll-driven 动态边缘渐隐：仅在有溢出方向淡出） */
+@property --toc-fade-top {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --toc-fade-bottom {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
 .toc-scroll-container {
 	/* 普通与沉浸目录共用中间偏上的自动跟随触发线。 */
-	--toc-follow-line: 0.4;
+	--toc-follow-line: 0.35;
 	scroll-padding-block: 4rem;
 	overflow-y: auto;
 	overflow-x: hidden;
@@ -11,6 +23,50 @@
 	scroll-behavior: smooth;
 	/* 滚到顶/底后不再把滚动传导给页面 */
 	overscroll-behavior: contain;
+	mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		#000 var(--toc-fade-top),
+		#000 calc(100% - var(--toc-fade-bottom)),
+		transparent
+	);
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		#000 var(--toc-fade-top),
+		#000 calc(100% - var(--toc-fade-bottom)),
+		transparent
+	);
+}
+
+@supports (animation-timeline: scroll()) {
+	.toc-scroll-container {
+		animation:
+			toc-fade-top linear both,
+			toc-fade-bottom linear both;
+		animation-timeline: scroll(self), scroll(self);
+		animation-range:
+			0 1.5rem,
+			calc(100% - 1.5rem) 100%;
+	}
+}
+
+@keyframes toc-fade-top {
+	from {
+		--toc-fade-top: 0px;
+	}
+	to {
+		--toc-fade-top: 1.5rem;
+	}
+}
+
+@keyframes toc-fade-bottom {
+	from {
+		--toc-fade-bottom: 1.5rem;
+	}
+	to {
+		--toc-fade-bottom: 0px;
+	}
 }
 
 /* TOC 内容容器 */
@@ -24,8 +80,65 @@
 	max-width: 100%;
 	box-sizing: border-box;
 	contain: layout;
+	isolation: isolate;
 	align-items: stretch;
 	padding: 0.125rem 0;
+	--toc-petal-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath fill='%23000' d='M10 1C10.4 7.8 13.2 11.4 18.8 12 13.2 12.6 10.4 16.2 10 23 9.6 16.2 6.8 12.6 1.2 12 6.8 11.4 9.6 7.8 10 1ZM16.8 2.2C17 3.7 17.7 4.4 19.2 4.6 17.7 4.8 17 5.5 16.8 7 16.6 5.5 15.9 4.8 14.4 4.6 15.9 4.4 16.6 3.7 16.8 2.2Z'/%3E%3C/svg%3E");
+}
+
+/* 左侧留出独立轨道区，确保花瓣游标及其柔光不被容器裁切 */
+.toc-content:has(> .toc-active-indicator) {
+	--toc-rail-x: 0.875rem;
+	--toc-rail-gutter: 1.875rem;
+	padding-left: var(--toc-rail-gutter);
+}
+
+/* 左侧纤细未读轨道（仅存在目录条目/指示器时显示） */
+.toc-content:has(> .toc-active-indicator)::before {
+	content: "";
+	position: absolute;
+	left: var(--toc-rail-x, 0.875rem);
+	top: var(--toc-track-top, 0.5rem);
+	height: var(--toc-track-height, calc(100% - 1rem));
+	width: 2px;
+	border-radius: 999px;
+	background: color-mix(in oklch, var(--line-color) 65%, transparent);
+	pointer-events: none;
+	z-index: -3;
+}
+
+/* 左侧已读进度渐变细线（从轨道起点延伸至当前花瓣游标位置） */
+.toc-content:has(> .toc-active-indicator)::after {
+	content: "";
+	position: absolute;
+	left: var(--toc-rail-x, 0.875rem);
+	top: var(--toc-track-top, 0.5rem);
+	width: 2px;
+	height: var(--toc-read-height, 0px);
+	border-radius: 999px;
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklch, var(--primary) 26%, transparent) 0%,
+		color-mix(in oklch, var(--primary) 76%, white) 48%,
+		var(--primary) 100%
+	);
+	opacity: var(--toc-read-opacity, 0);
+	pointer-events: none;
+	z-index: -2;
+	transition: opacity 0.2s ease;
+}
+
+:root.dark .toc-content:has(> .toc-active-indicator)::after {
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklch, var(--primary) 28%, transparent) 0%,
+		color-mix(in oklch, var(--primary) 82%, white) 65%,
+		var(--primary) 100%
+	);
+}
+
+.toc-content[data-toc-ready="false"]::after {
+	transition: opacity 0.16s ease;
 }
 
 /* TOC 链接样式 */
@@ -47,7 +160,7 @@
 	overflow: hidden;
 	box-sizing: border-box;
 	position: relative;
-	padding: 0.48rem 0.62rem 0.48rem 0.72rem;
+	padding: 0.48rem 0.62rem 0.48rem 0.56rem;
 	min-height: 2.2rem;
 }
 
@@ -60,12 +173,16 @@
 	background: color-mix(in oklab, var(--toc-btn-active), transparent);
 }
 
+.toc-item:focus-visible {
+	outline-offset: -2px;
+}
+
 .toc-item.toc-level-1 {
-	padding-left: 1.08rem;
+	padding-left: 0.96rem;
 }
 
 .toc-item.toc-level-2 {
-	padding-left: 1.62rem;
+	padding-left: 1.46rem;
 }
 
 .toc-label {
@@ -130,29 +247,79 @@
 	background: var(--primary);
 }
 
-/* 活动指示器基础样式：无描边柔和微底色 + 左侧主题色圆角指示条 */
+/* 活动指示器基础样式：由双弹簧物理引擎逐帧驱动位置与微拉伸，CSS 仅控制淡入淡出 */
 .toc-active-indicator {
 	position: absolute;
-	left: 0;
+	top: 0;
+	left: var(--toc-rail-gutter, 1.875rem);
 	right: 0;
-	background: color-mix(in oklch, var(--primary) 12%, transparent);
+	height: var(--toc-indicator-h, 0px);
+	background: color-mix(in oklch, var(--primary) 11%, transparent);
 	border: none;
 	border-radius: 0.625rem;
-	transition: top 0.18s ease, height 0.18s ease, opacity 0.14s ease;
+	translate: 0 var(--toc-indicator-y, 0px);
+	transition: opacity 0.2s ease;
 	box-shadow: none;
+	pointer-events: none;
 	z-index: -1;
 }
 
-.toc-active-indicator::before {
-	content: "";
+.toc-active-indicator[data-gliding="true"] {
+	will-change: translate, height, opacity;
+}
+
+/* 左侧轨道四角星芒游标：随章节阅读进度连续滑行，速度驱动微倾角 --toc-lean */
+.toc-active-indicator > .toc-petal {
 	position: absolute;
-	left: 4px;
-	top: 8px;
-	bottom: 8px;
-	width: 3px;
-	border-radius: 999px;
-	background: var(--primary);
-	opacity: 0.9;
+	left: calc(var(--toc-rail-x, 0.875rem) + 1px - var(--toc-rail-gutter, 1.875rem));
+	top: 0;
+	width: 15px;
+	height: 18px;
+	pointer-events: none;
+	translate: -50% var(--toc-star-offset-y, 9px);
+	rotate: var(--toc-lean, 0deg);
+	transform-origin: center center;
+	filter: drop-shadow(0 0 5px color-mix(in oklch, var(--primary) 54%, transparent));
+}
+
+.toc-active-indicator > .toc-petal[data-gliding="true"] {
+	will-change: translate, rotate;
+}
+
+:root.dark .toc-active-indicator > .toc-petal {
+	filter: drop-shadow(0 0 7px color-mix(in oklch, var(--primary) 72%, transparent));
+}
+
+.toc-active-indicator > .toc-petal::before {
+	content: "";
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklch, var(--primary) 34%, white) 0%,
+		var(--primary) 100%
+	);
+	-webkit-mask-image: var(--toc-petal-mask);
+	mask-image: var(--toc-petal-mask);
+	-webkit-mask-size: contain;
+	mask-size: contain;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.toc-scroll-container {
+		scroll-behavior: auto;
+	}
+
+	.toc-item,
+	.toc-content::after,
+	.toc-active-indicator {
+		transition: none;
+	}
 }
 
 @media (max-width: 768px) {

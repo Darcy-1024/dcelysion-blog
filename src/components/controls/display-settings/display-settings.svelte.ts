@@ -48,6 +48,12 @@ import {
 import { onMount } from "svelte";
 import { backgroundWallpaper, displaySettingsConfig } from "@/config";
 import type { FullscreenWallpaperLayout, WALLPAPER_MODE } from "@/types/config";
+import {
+	applyReadingFontPercent,
+	DEFAULT_READING_FONT_PERCENT,
+	getStoredReadingFontPercent,
+	STEP_READING_FONT_PERCENT,
+} from "@/utils/font-size-preference";
 import { initializeMedia, mediaRouter } from "@/utils/media-client";
 import type { MediaSource } from "@/utils/media-contract";
 import {
@@ -123,6 +129,12 @@ export class DisplaySettings {
 	defaultCardBorderEnabled: boolean = getDefaultCardBorderEnabled();
 	cardFollowThemeEnabled: boolean = $state(false);
 	defaultCardFollowThemeEnabled: boolean = getDefaultCardFollowThemeEnabled();
+	isFontSizeSwitchable: boolean =
+		displaySettingsConfig.fontSizeSwitchable !== false;
+	readingFontPercent: number = $state(DEFAULT_READING_FONT_PERCENT);
+	fontSizeIsDefault: boolean = $derived(
+		this.readingFontPercent === DEFAULT_READING_FONT_PERCENT,
+	);
 	isWallpaperSwitchable: boolean =
 		displaySettingsConfig.wallpaperModeSwitchable;
 	isFullscreenLayoutSwitchable: boolean = $derived(
@@ -207,6 +219,7 @@ export class DisplaySettings {
 			this.isWallpaperSwitchable ||
 			this.isFullscreenLayoutSwitchable ||
 			this.allowLayoutSwitch ||
+			this.isFontSizeSwitchable ||
 			this.hasBannerSettings ||
 			this.hasOverlaySettings ||
 			this.isSakuraSwitchable,
@@ -216,7 +229,8 @@ export class DisplaySettings {
 			this.showWallpaperAutoHue ||
 			this.allowLayoutSwitch ||
 			this.isCardBorderSwitchable ||
-			this.isCardFollowThemeSwitchable,
+			this.isCardFollowThemeSwitchable ||
+			this.isFontSizeSwitchable,
 	);
 	hasWallpaperTab: boolean = $derived(
 		this.isWallpaperSwitchable ||
@@ -364,6 +378,11 @@ export class DisplaySettings {
 			// 从localStorage读取卡片样式状态
 			this.cardBorderEnabled = getStoredCardBorderEnabled();
 			this.cardFollowThemeEnabled = getStoredCardFollowThemeEnabled();
+			this.readingFontPercent = applyReadingFontPercent(
+				getStoredReadingFontPercent(),
+				false,
+			);
+			requestAnimationFrame(this.refreshAllRangeProgress);
 			this.autoWallpaperHue = getAutoWallpaperHueEnabled();
 			if (this.autoWallpaperHue) {
 				const currentHue = Number.parseInt(
@@ -738,5 +757,26 @@ export class DisplaySettings {
 			setAutoWallpaperHueEnabled(false);
 		}
 		setHue(this.hue);
+	};
+
+	setReadingFontPercent: (percent: number) => void = (percent: number) => {
+		this.readingFontPercent = applyReadingFontPercent(percent, true);
+		requestAnimationFrame(this.refreshAllRangeProgress);
+	};
+
+	decreaseReadingFontPercent: () => void = () => {
+		this.setReadingFontPercent(
+			this.readingFontPercent - STEP_READING_FONT_PERCENT,
+		);
+	};
+
+	increaseReadingFontPercent: () => void = () => {
+		this.setReadingFontPercent(
+			this.readingFontPercent + STEP_READING_FONT_PERCENT,
+		);
+	};
+
+	resetReadingFontPercent: () => void = () => {
+		this.setReadingFontPercent(DEFAULT_READING_FONT_PERCENT);
 	};
 }

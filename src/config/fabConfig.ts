@@ -48,7 +48,7 @@ export const fabConfig: FabConfig = {
 			id: "floating-toc",
 			enabled: true,
 			order: 10,
-			devices: "all",
+			devices: "desktop",
 			pages: "post",
 		},
 		{

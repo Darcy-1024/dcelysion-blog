@@ -159,7 +159,109 @@ let systemThemeListener:
 	| ((e: MediaQueryListEvent | MediaQueryList) => void)
 	| null = null;
 
-export function setTheme(theme: LIGHT_DARK_MODE): void {
+export type ThemeTransitionTrigger =
+	| MouseEvent
+	| {
+			x?: number;
+			y?: number;
+			event?: MouseEvent;
+	  };
+
+let themeTransitionSeq = 0;
+let activeThemeTransition: ViewTransition | null = null;
+let activeThemeAnimation: Animation | null = null;
+
+function resolveTargetIsDark(
+	theme: LIGHT_DARK_MODE,
+	currentIsDark: boolean,
+): boolean {
+	const resolvedTheme = resolveTheme(theme);
+	switch (resolvedTheme) {
+		case LIGHT_MODE:
+			return false;
+		case DARK_MODE:
+			return true;
+		default:
+			return currentIsDark;
+	}
+}
+
+function getFallbackThemeOrigin(): { x: number; y: number } {
+	const switchBtn = document.getElementById("scheme-switch");
+	if (switchBtn) {
+		const rect = switchBtn.getBoundingClientRect();
+		if (rect.width > 0 || rect.height > 0) {
+			return {
+				x: rect.left + rect.width / 2,
+				y: rect.top + rect.height / 2,
+			};
+		}
+	}
+	return {
+		x: window.innerWidth / 2,
+		y: window.innerHeight / 2,
+	};
+}
+
+function resolveThemeOrigin(trigger?: ThemeTransitionTrigger): {
+	x: number;
+	y: number;
+} {
+	if (!trigger) {
+		return getFallbackThemeOrigin();
+	}
+
+	if (typeof MouseEvent !== "undefined" && trigger instanceof MouseEvent) {
+		if (trigger.clientX !== 0 || trigger.clientY !== 0) {
+			return { x: trigger.clientX, y: trigger.clientY };
+		}
+		return getFallbackThemeOrigin();
+	}
+
+	if (
+		typeof trigger === "object" &&
+		"event" in trigger &&
+		trigger.event &&
+		(trigger.event.clientX !== 0 || trigger.event.clientY !== 0)
+	) {
+		return { x: trigger.event.clientX, y: trigger.event.clientY };
+	}
+
+	if (
+		typeof trigger === "object" &&
+		typeof trigger.x === "number" &&
+		Number.isFinite(trigger.x) &&
+		typeof trigger.y === "number" &&
+		Number.isFinite(trigger.y)
+	) {
+		return { x: trigger.x, y: trigger.y };
+	}
+
+	return getFallbackThemeOrigin();
+}
+
+function cleanupThemeTransitionVars(): void {
+	activeThemeAnimation?.cancel();
+	activeThemeAnimation = null;
+	if (typeof document === "undefined") {
+		return;
+	}
+	document.documentElement.classList.remove("theme-transition");
+}
+
+function commitThemeAndListener(theme: LIGHT_DARK_MODE): void {
+	applyThemeToDocument(theme);
+	if (theme === SYSTEM_MODE) {
+		setupSystemThemeListener();
+	} else {
+		cleanupSystemThemeListener();
+	}
+}
+
+export function setTheme(
+	theme: LIGHT_DARK_MODE,
+	trigger?: ThemeTransitionTrigger,
+): void {
 	// 检查是否在浏览器环境中
 	if (
 		typeof localStorage === "undefined" ||
@@ -168,19 +270,85 @@ export function setTheme(theme: LIGHT_DARK_MODE): void {
 		return;
 	}
 
-	// 先应用主题
-	applyThemeToDocument(theme);
-
 	// 保存到localStorage
 	localStorage.setItem("theme", theme);
 
-	// 如果切换到 system 模式，需要监听系统主题变化
-	if (theme === SYSTEM_MODE) {
-		setupSystemThemeListener();
-	} else {
-		// 如果切换其他模式，移除系统主题监听
-		cleanupSystemThemeListener();
+	const doc = typeof document !== "undefined" ? document : undefined;
+	const root = doc?.documentElement;
+	const canStartViewTransition =
+		doc !== undefined &&
+		root !== undefined &&
+		"startViewTransition" in doc &&
+		typeof doc.startViewTransition === "function" &&
+		!prefersReducedMotion();
+
+	if (canStartViewTransition && root) {
+		const currentIsDark = root.classList.contains("dark");
+		const targetIsDark = resolveTargetIsDark(theme, currentIsDark);
+		if (currentIsDark !== targetIsDark) {
+			const { x, y } = resolveThemeOrigin(trigger);
+			const viewportW = Math.max(1, window.innerWidth);
+			const viewportH = Math.max(1, window.innerHeight);
+			const maxX = Math.max(x, viewportW - x);
+			const maxY = Math.max(y, viewportH - y);
+			const radius = Math.hypot(maxX, maxY);
+			// 使用百分比坐标与半径，规避 Chromium HiDPI (dpr != 1) 下 ::view-transition-new(root) clip-path px 单位被按 1/dpr 缩放的偏移缺陷
+			const originXPercent = ((x / viewportW) * 100).toFixed(3);
+			const originYPercent = ((y / viewportH) * 100).toFixed(3);
+			const refLength = Math.hypot(viewportW, viewportH) / Math.SQRT2;
+			const endRadiusPercent = ((radius / refLength) * 100 + 0.5).toFixed(3);
+
+			const seq = ++themeTransitionSeq;
+			activeThemeAnimation?.cancel();
+			activeThemeAnimation = null;
+			activeThemeTransition?.skipTransition?.();
+
+			root.classList.add("theme-transition");
+
+			try {
+				const transition = doc.startViewTransition(() => {
+					commitThemeAndListener(theme);
+				});
+				activeThemeTransition = transition;
+				transition.ready
+					.then(() => {
+						if (seq !== themeTransitionSeq) {
+							return;
+						}
+						activeThemeAnimation = root.animate(
+							{
+								clipPath: [
+									`circle(0% at ${originXPercent}% ${originYPercent}%)`,
+									`circle(${endRadiusPercent}% at ${originXPercent}% ${originYPercent}%)`,
+								],
+							},
+							{
+								duration: 420,
+								easing: "cubic-bezier(0.4, 0, 0.85, 0.75)",
+								pseudoElement: "::view-transition-new(root)",
+							},
+						);
+					})
+					.catch(() => {});
+				transition.finished
+					.catch(() => {})
+					.finally(() => {
+						if (seq === themeTransitionSeq) {
+							activeThemeTransition = null;
+							cleanupThemeTransitionVars();
+						}
+					});
+				return;
+			} catch {
+				if (seq === themeTransitionSeq) {
+					activeThemeTransition = null;
+					cleanupThemeTransitionVars();
+				}
+			}
+		}
 	}
+
+	commitThemeAndListener(theme);
 }
 
 // 设置系统主题监听器

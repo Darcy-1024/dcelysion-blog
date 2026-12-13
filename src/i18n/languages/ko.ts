@@ -623,4 +623,94 @@ export const ko: Translation = {
 	[Key.circleNoMore]: "You've reached the end",
 	[Key.circleLoading]: "Syncing latest friend updates...",
 	[Key.circleLoadFailed]: "Live sync failed; showing cached snapshot.",
+
+	// 글자 크기 조절
+	[Key.fontSizeSettings]: "글자 크기",
+	[Key.fontSizeSmall]: "작게",
+	[Key.fontSizeNormal]: "표준",
+	[Key.fontSizeLarge]: "크게",
+	[Key.fontSizeXLarge]: "특대",
+	[Key.fontSizeDecrease]: "글자 크기 줄이기",
+	[Key.fontSizeIncrease]: "글자 크기 키우기",
+	[Key.fontSizeReset]: "글자 크기 초기화",
+
+	// 모바일 챕터 진행률 캡슐
+	[Key.readingProgressLabel]: "읽기 진행률 {percent}%",
+	[Key.chapterDropdownExpand]: "목차 펼치기",
+	[Key.chapterDropdownCollapse]: "목차 접기",
+
+	// 글 요약 패널
+	[Key.postSummaryTitle]: "글 요약",
+	[Key.postSummaryExpand]: "펼치기",
+	[Key.postSummaryCollapse]: "접기",
+
+	// 판권기/인장
+	[Key.colophonLabel]: "작성 인장",
+	[Key.colophonTypeOriginal]: "오리지널",
+	[Key.colophonTypeRepost]: "정리 인용",
+	[Key.colophonTypeTranslation]: "번역",
+	[Key.colophonTypeCollab]: "공동 작업",
+	[Key.colophonTypeNotes]: "노트",
+	[Key.colophonStampOriginal]: "ORIG",
+	[Key.colophonStampRepost]: "CITE",
+	[Key.colophonStampTranslation]: "TRAN",
+	[Key.colophonStampCollab]: "COOP",
+	[Key.colophonStampNotes]: "NOTE",
+	[Key.colophonDefaultNote]: "정성을 담아 기록했습니다.",
+	[Key.colophonWrittenOn]: "{date} 작성",
+	[Key.colophonWrittenAt]: "{location} · {date}",
+
+	// 아카이브 작성 히트맵
+	[Key.archiveHeatmapTitle]: "작성 히트맵",
+	[Key.archiveHeatmapSummary]: "{years}년 · {posts}편 · 활동 {months}개월",
+	[Key.archiveHeatmapLess]: "적음",
+	[Key.archiveHeatmapMore]: "많음",
+	[Key.archiveHeatmapTooltip]: "{year}년 {monthNum}월 · {count}편",
+	[Key.archiveHeatmapJumpHint]:
+		"글이 있는 달을 클릭하면 해당 위치로 이동합니다",
+
+	// 이웃 링크 신청 생성기
+	[Key.friendApplyGeneratorTitle]: "이웃 링크 신청 생성기",
+	[Key.friendApplyGeneratorDesc]:
+		"사이트 정보를 입력하면 실제와 동일한 카드 미리보기를 확인하고 댓글에 바로 붙여넣을 신청 문구를 생성할 수 있습니다.",
+	[Key.friendApplyFieldTitle]: "사이트 이름",
+	[Key.friendApplyFieldTitlePlaceholder]: "예: 별빛 노트",
+	[Key.friendApplyFieldSiteUrl]: "사이트 주소",
+	[Key.friendApplyFieldSiteUrlPlaceholder]: "https://example.com/",
+	[Key.friendApplyFieldImgUrl]: "아바타 주소",
+	[Key.friendApplyFieldImgUrlPlaceholder]: "https://example.com/avatar.png",
+	[Key.friendApplyFieldDesc]: "사이트 소개",
+	[Key.friendApplyFieldDescPlaceholder]: "사이트를 한 줄로 소개해 주세요...",
+	[Key.friendApplyFieldFeed]: "RSS / Atom 피드 주소",
+	[Key.friendApplyFieldFeedPlaceholder]: "https://example.com/rss.xml",
+	[Key.friendApplyFieldFeedHint]:
+		"서클 페이지에서 최신 글을 가져오는 데 사용됩니다",
+	[Key.friendApplyFieldTags]: "태그",
+	[Key.friendApplyFieldTagsPlaceholder]: "Blog, Tech (쉼표로 구분)",
+	[Key.friendApplyOptional]: "선택",
+	[Key.friendApplyPreviewTitle]: "실시간 카드 미리보기",
+	[Key.friendApplyPreviewDefaultTitle]: "사이트 이름",
+	[Key.friendApplyPreviewDefaultDesc]:
+		"사이트 한 줄 소개가 이 영역에 표시됩니다.",
+	[Key.friendApplyPreviewAvatarFallback]:
+		"아바타가 없거나 불러오지 못해 이니셜을 표시합니다",
+	[Key.friendApplyPreviewFeedActive]: "피드 주소가 설정되었습니다",
+	[Key.friendApplyOutputTitle]: "신청 댓글",
+	[Key.friendApplyShowMessage]: "댓글 원문 보기",
+	[Key.friendApplyHideMessage]: "댓글 원문 접기",
+	[Key.friendApplyCopy]: "신청 댓글 복사",
+	[Key.friendApplyCopied]: "복사됨",
+	[Key.friendApplyCopySelectFallback]:
+		"클립보드 제한으로 텍스트를 선택했습니다 (Ctrl+C)",
+	[Key.friendApplyClear]: "초기화",
+	[Key.friendApplyValidationRequired]:
+		"* 표시된 필수 항목을 모두 입력해 주세요",
+	[Key.friendApplyValidationUrl]:
+		"http:// 또는 https://로 시작하는 올바른 URL을 입력해 주세요",
+	[Key.friendApplyCommentLabelName]: "사이트 이름",
+	[Key.friendApplyCommentLabelDesc]: "사이트 소개",
+	[Key.friendApplyCommentLabelUrl]: "사이트 주소",
+	[Key.friendApplyCommentLabelAvatar]: "아바타 주소",
+	[Key.friendApplyCommentLabelFeed]: "피드 주소",
+	[Key.friendApplyCommentLabelTags]: "태그",
 };

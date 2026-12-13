@@ -4,6 +4,12 @@ draft: true
 published: 1970-01-01
 updated: 1970-01-01
 description: "了解 Firefly 中的 Markdown 功能"
+summary: "本文集中演示博客扩展 Markdown 语法与阅读增强组件，涵盖 GitHub 仓库卡片、四种风格的 Callout 提示框、Bilibili 视频卡片、行内防剧透遮罩，以及可折叠导读与文末落款印章。"
+colophon:
+  type: notes
+  location: 本地演练室
+  note: "用于本地预览与交互回归的功能示例草稿，不会进入生产站点构建。"
+  stamp: "示例印记"
 image: ""
 tags: [演示, 示例, Markdown, Firefly]
 category: "文章示例"

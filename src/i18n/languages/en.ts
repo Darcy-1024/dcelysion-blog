@@ -628,4 +628,95 @@ export const en: Translation = {
 	[Key.circleNoMore]: "You've reached the end",
 	[Key.circleLoading]: "Syncing latest friend updates...",
 	[Key.circleLoadFailed]: "Live sync failed; showing cached snapshot.",
+
+	// Reading Font Size
+	[Key.fontSizeSettings]: "Font Size",
+	[Key.fontSizeSmall]: "Small",
+	[Key.fontSizeNormal]: "Normal",
+	[Key.fontSizeLarge]: "Large",
+	[Key.fontSizeXLarge]: "XL",
+	[Key.fontSizeDecrease]: "Decrease font size",
+	[Key.fontSizeIncrease]: "Increase font size",
+	[Key.fontSizeReset]: "Reset font size",
+
+	// Mobile Chapter Progress Capsule
+	[Key.readingProgressLabel]: "Reading progress {percent}%",
+	[Key.chapterDropdownExpand]: "Expand chapters",
+	[Key.chapterDropdownCollapse]: "Collapse chapters",
+
+	// Post Summary Panel
+	[Key.postSummaryTitle]: "Summary",
+	[Key.postSummaryExpand]: "Expand",
+	[Key.postSummaryCollapse]: "Collapse",
+
+	// Post Colophon Stamp
+	[Key.colophonLabel]: "Colophon",
+	[Key.colophonTypeOriginal]: "Original",
+	[Key.colophonTypeRepost]: "Curated",
+	[Key.colophonTypeTranslation]: "Translation",
+	[Key.colophonTypeCollab]: "Collaborative",
+	[Key.colophonTypeNotes]: "Notes",
+	[Key.colophonStampOriginal]: "ORIG",
+	[Key.colophonStampRepost]: "CITE",
+	[Key.colophonStampTranslation]: "TRAN",
+	[Key.colophonStampCollab]: "COOP",
+	[Key.colophonStampNotes]: "NOTE",
+	[Key.colophonDefaultNote]: "Written and archived with care.",
+	[Key.colophonWrittenOn]: "Written {date}",
+	[Key.colophonWrittenAt]: "{location} · {date}",
+
+	// Archive Writing Heatmap
+	[Key.archiveHeatmapTitle]: "Writing Heatmap",
+	[Key.archiveHeatmapSummary]:
+		"{years} yrs · {posts} posts · {months} active mos",
+	[Key.archiveHeatmapLess]: "Less",
+	[Key.archiveHeatmapMore]: "More",
+	[Key.archiveHeatmapTooltip]: "{monthName} {year} · {count} {unit}",
+	[Key.archiveHeatmapJumpHint]: "Click an active month to jump to its posts",
+
+	// Friend Link Application Generator
+	[Key.friendApplyGeneratorTitle]: "Friend Link Generator",
+	[Key.friendApplyGeneratorDesc]:
+		"Fill in your site details to preview your card live and generate a ready-to-paste application comment.",
+	[Key.friendApplyFieldTitle]: "Site Name",
+	[Key.friendApplyFieldTitlePlaceholder]: "e.g. Stellar Notes",
+	[Key.friendApplyFieldSiteUrl]: "Site URL",
+	[Key.friendApplyFieldSiteUrlPlaceholder]: "https://example.com/",
+	[Key.friendApplyFieldImgUrl]: "Avatar URL",
+	[Key.friendApplyFieldImgUrlPlaceholder]: "https://example.com/avatar.png",
+	[Key.friendApplyFieldDesc]: "Description",
+	[Key.friendApplyFieldDescPlaceholder]: "A short introduction to your site...",
+	[Key.friendApplyFieldFeed]: "RSS / Atom Feed",
+	[Key.friendApplyFieldFeedPlaceholder]: "https://example.com/rss.xml",
+	[Key.friendApplyFieldFeedHint]:
+		"Used to showcase recent updates in Friends Circle",
+	[Key.friendApplyFieldTags]: "Tags",
+	[Key.friendApplyFieldTagsPlaceholder]: "Blog, Tech (comma separated)",
+	[Key.friendApplyOptional]: "Optional",
+	[Key.friendApplyPreviewTitle]: "Live Card Preview",
+	[Key.friendApplyPreviewDefaultTitle]: "Your Site Name",
+	[Key.friendApplyPreviewDefaultDesc]:
+		"A short introduction shown on your friend card.",
+	[Key.friendApplyPreviewAvatarFallback]:
+		"No avatar URL or failed to load — showing initial placeholder",
+	[Key.friendApplyPreviewFeedActive]:
+		"Feed URL configured for Friends Circle updates",
+	[Key.friendApplyOutputTitle]: "Application Comment",
+	[Key.friendApplyShowMessage]: "Preview message",
+	[Key.friendApplyHideMessage]: "Hide message",
+	[Key.friendApplyCopy]: "Copy Message",
+	[Key.friendApplyCopied]: "Copied",
+	[Key.friendApplyCopySelectFallback]:
+		"Clipboard restricted — selected text for Ctrl+C copy",
+	[Key.friendApplyClear]: "Clear",
+	[Key.friendApplyValidationRequired]:
+		"Please fill in all required fields marked with *",
+	[Key.friendApplyValidationUrl]:
+		"Please enter a valid URL starting with http:// or https://",
+	[Key.friendApplyCommentLabelName]: "Site Name",
+	[Key.friendApplyCommentLabelDesc]: "Description",
+	[Key.friendApplyCommentLabelUrl]: "Site URL",
+	[Key.friendApplyCommentLabelAvatar]: "Avatar URL",
+	[Key.friendApplyCommentLabelFeed]: "Feed URL",
+	[Key.friendApplyCommentLabelTags]: "Tags",
 };

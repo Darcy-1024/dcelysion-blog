@@ -38,12 +38,15 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 - `BackToHome.astro` - 返回主页按钮
 - `BackToTop.astro` - 返回顶部按钮
 - `FloatingControls.astro` - 右下角悬浮控件容器，包含沉浸阅读及目录开关
-- `FloatingTOC.astro` - 浮动目录组件
+- `FloatingTOC.astro` - 浮动目录组件（桌面端侧栏目录不可见时启用）
 - `ImmersiveReading.astro` - 文章页沉浸阅读开关
-- `ImmersiveScrollRail.astro` - 文章页右侧滚动轨，普通与沉浸阅读共用，并与目录同步章节标记
+- `ImmersiveScrollRail.astro` - 桌面端全站右侧融合阅读轨（内置同轴常显进度线与可拖拽滑块，文章页同步章节标记）
 - `ImmersiveTOC.astro` - 沉浸阅读模式版心内的左右目录面板；宽屏透明无框、靠上定位，隐藏滚动条并保留滚轮操作，上下渐隐，自动跟随当前章节避开渐隐区，由右下角控件展开/收起
+- `MobileReadingCapsule.astro` - 移动端（`< 1024px`）文章详情页吸顶章节进度胶囊与下拉目录
+- `ScrollProgressBar.astro` - 右侧边缘极细滚动进度条（移动端或桌面阅读轨未启用时显示，桌面端由融合阅读轨同轴承接）
 - `ScrollDownIndicator.astro` - 向下滚动指示器
-- `ArchivePanel.astro` - 归档面板组件（服务端渲染 + 客户端筛选/折叠）
+- `ArchiveHeatmap.astro` - 归档页「年 × 月」写作热力图矩阵（纯展示 + 悬停提示与点击跳转联动）
+- `ArchivePanel.astro` - 归档面板组件（服务端渲染 + 热力图联动 + 客户端筛选/折叠）
 
 **交互组件**
 - `DisplaySettings.svelte` - 显示设置组件
@@ -119,6 +122,8 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 - `SakuraEffect.astro` - 樱花飘落特效
 - `SpineModel.astro` - Spine 看板娘组件
 - `TypewriterText.astro` - 打字机动画效果
+- `PostColophon.astro` - 文章末尾创作落款条与印章徽记
+- `PostSummaryPanel.astro` - 文章顶部可折叠导读面板（rAF 打字机渐现效果，加密文章 fail-closed 不渲染）
 
 ### 📃 pages/ - 页面特定组件
 
@@ -159,6 +164,7 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 
 其他辅助和工具类组件。
 
+- `FriendApplyGenerator.svelte` - 友链页交互式申请生成器（实时同款卡片预览 + 评论留言生成与一键复制）
 - `License.astro` - 许可证信息显示
 - `RecommendedPost.astro` - 推荐文章组件
 - `SeriesNav.astro` - 文章系列的顺序导航组件

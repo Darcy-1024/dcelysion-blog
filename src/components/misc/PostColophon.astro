@@ -1,0 +1,268 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { profileConfig, siteConfig } from "@/config";
+import type { PostColophonConfig, PostColophonType } from "@/content.config";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+
+interface Props {
+	entry: CollectionEntry<"posts">;
+}
+
+const { entry } = Astro.props;
+
+const siteColophon = siteConfig.post.colophon;
+const rawColophon = entry.data.colophon;
+const colophonObj: PostColophonConfig | undefined =
+	typeof rawColophon === "object" && rawColophon !== null
+		? rawColophon
+		: undefined;
+
+const shouldRender =
+	siteColophon?.enable !== false &&
+	rawColophon !== false &&
+	colophonObj?.show !== false;
+
+const typeLabelMap: Record<PostColophonType, I18nKey> = {
+	original: I18nKey.colophonTypeOriginal,
+	repost: I18nKey.colophonTypeRepost,
+	translation: I18nKey.colophonTypeTranslation,
+	collab: I18nKey.colophonTypeCollab,
+	notes: I18nKey.colophonTypeNotes,
+};
+
+const stampTextMap: Record<PostColophonType, I18nKey> = {
+	original: I18nKey.colophonStampOriginal,
+	repost: I18nKey.colophonStampRepost,
+	translation: I18nKey.colophonStampTranslation,
+	collab: I18nKey.colophonStampCollab,
+	notes: I18nKey.colophonStampNotes,
+};
+
+const colophonType: PostColophonType = colophonObj?.type ?? "original";
+const typeLabel =
+	colophonObj?.label?.trim() || i18n(typeLabelMap[colophonType]);
+const stampText =
+	colophonObj?.stamp?.trim() ||
+	siteColophon?.defaultStamp?.trim() ||
+	i18n(stampTextMap[colophonType]);
+
+const location = colophonObj?.location?.trim() || "";
+const note =
+	colophonObj?.note?.trim() ||
+	siteColophon?.defaultNote?.trim() ||
+	i18n(I18nKey.colophonDefaultNote);
+const dateStr = formatDateToYYYYMMDD(entry.data.published);
+const authorName = (entry.data.author || profileConfig.name || "").trim();
+
+const writtenLine = location
+	? i18n(I18nKey.colophonWrittenAt)
+			.replace("{location}", location)
+			.replace("{date}", dateStr)
+	: i18n(I18nKey.colophonWrittenOn).replace("{date}", dateStr);
+
+const stampChars = Array.from(stampText);
+const isFourCjkSeal =
+	stampChars.length === 4 &&
+	stampChars.every((ch) =>
+		/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(ch),
+	);
+---
+
+{shouldRender && (
+	<aside
+		class="post-colophon onload-animation my-6"
+		aria-label={i18n(I18nKey.colophonLabel)}
+		data-pagefind-ignore
+	>
+		<div class="post-colophon-main">
+			<div class="post-colophon-meta-row">
+				<span class="post-colophon-tag">
+					<span class="post-colophon-dot" aria-hidden="true"></span>
+					{typeLabel}
+				</span>
+				<span class="post-colophon-sep" aria-hidden="true">·</span>
+				<span class="post-colophon-date">
+					{authorName ? `${authorName} · ${writtenLine}` : writtenLine}
+				</span>
+			</div>
+			<p class="post-colophon-note">{note}</p>
+		</div>
+
+		<div class="post-colophon-seal" aria-hidden="true" title={stampText}>
+			<svg
+				class="post-colophon-seal-frame"
+				viewBox="0 0 56 56"
+				fill="none"
+			>
+				<rect
+					x="2"
+					y="2"
+					width="52"
+					height="52"
+					rx="8"
+					stroke="currentColor"
+					stroke-width="2"
+				/>
+				<rect
+					x="5.5"
+					y="5.5"
+					width="45"
+					height="45"
+					rx="5.5"
+					stroke="currentColor"
+					stroke-width="0.9"
+					stroke-opacity="0.55"
+				/>
+			</svg>
+			{isFourCjkSeal ? (
+				<span class="post-colophon-seal-grid">
+					<span>{stampChars[2]}</span>
+					<span>{stampChars[0]}</span>
+					<span>{stampChars[3]}</span>
+					<span>{stampChars[1]}</span>
+				</span>
+			) : (
+				<span class="post-colophon-seal-text">{stampText}</span>
+			)}
+		</div>
+	</aside>
+)}
+
+<style>
+	.post-colophon {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.95rem 0.25rem;
+		border-top: 1px dashed var(--line-divider);
+		border-bottom: 1px dashed var(--line-divider);
+	}
+
+	.post-colophon-main {
+		min-width: 0;
+		flex: 1 1 auto;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+
+	.post-colophon-meta-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: 0.8rem;
+		line-height: 1.4;
+		color: var(--on-surface-muted);
+	}
+
+	.post-colophon-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-weight: 600;
+		color: var(--deep-text);
+	}
+
+	:global(:root.dark) .post-colophon-tag {
+		color: rgba(255, 255, 255, 0.88);
+	}
+
+	.post-colophon-dot {
+		width: 0.36rem;
+		height: 0.36rem;
+		border-radius: 999px;
+		background: color-mix(in oklch, var(--primary) 65%, #c53b3b);
+	}
+
+	.post-colophon-sep {
+		opacity: 0.45;
+	}
+
+	.post-colophon-date {
+		font-size: 0.78rem;
+		color: var(--on-surface-muted);
+	}
+
+	.post-colophon-note {
+		margin: 0;
+		font-size: 0.84rem;
+		line-height: 1.6;
+		color: var(--on-surface-muted);
+	}
+
+	:global(:root.dark) .post-colophon-note {
+		color: rgba(255, 255, 255, 0.72);
+	}
+
+	.post-colophon-seal {
+		position: relative;
+		flex-shrink: 0;
+		width: 3.35rem;
+		height: 3.35rem;
+		display: grid;
+		place-items: center;
+		color: color-mix(in oklch, var(--primary) 42%, #be3838);
+		opacity: 0.86;
+		transform: rotate(-4deg);
+		user-select: none;
+		transition:
+			transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 0.2s ease;
+	}
+
+	:global(:root.dark) .post-colophon-seal {
+		color: color-mix(in oklch, var(--primary) 44%, #e96c6c);
+		opacity: 0.84;
+	}
+
+	@media (hover: hover) {
+		.post-colophon:hover .post-colophon-seal {
+			transform: rotate(0deg) scale(1.03);
+			opacity: 1;
+		}
+	}
+
+	.post-colophon-seal-frame {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.post-colophon-seal-grid {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 0.08rem 0.14rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		line-height: 1.1;
+		letter-spacing: 0.02em;
+	}
+
+	.post-colophon-seal-text {
+		position: relative;
+		z-index: 1;
+		padding-inline: 0.35rem;
+		text-align: center;
+		font-size: 0.66rem;
+		font-weight: 700;
+		line-height: 1.15;
+		letter-spacing: 0.06em;
+		word-break: break-word;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.post-colophon-seal,
+		.post-colophon:hover .post-colophon-seal {
+			transition: none;
+			transform: rotate(-4deg);
+		}
+	}
+</style>

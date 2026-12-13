@@ -62,8 +62,12 @@ const isDisplaySettingsEnabled = displaySettingsConfig.enable;
 const showThemeColor = displaySettingsConfig.themeColorSwitchable;
 const isWallpaperSwitchable = displaySettingsConfig.wallpaperModeSwitchable;
 const allowLayoutSwitch = displaySettingsConfig.layoutSwitchable;
+const isFontSizeSwitchable = displaySettingsConfig.fontSizeSwitchable !== false;
 const hasDisplaySettings =
-	showThemeColor || isWallpaperSwitchable || allowLayoutSwitch;
+	showThemeColor ||
+	isWallpaperSwitchable ||
+	allowLayoutSwitch ||
+	isFontSizeSwitchable;
 
 // 解析导航栏链接（按 siteConfig.pages 过滤 + i18n 名称），桌面下拉与移动抽屉共用
 const links: NavBarLink[] = resolveNavMenuLinks();
@@ -159,8 +163,15 @@ const logoVariants = await Promise.all(
         transition: transform 180ms ease;
     }
 
-    .navbar-brand:hover {
-        transform: translateY(-0.5px);
+    .navbar-brand :global(.navbar-logo) {
+        transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+        transform-origin: center center;
+    }
+
+    @media (hover: hover) {
+        .navbar-brand:hover :global(.navbar-logo) {
+            transform: scale(1.05) rotate(-2.5deg);
+        }
     }
 
     .navbar-brand-logo {
@@ -176,7 +187,9 @@ const logoVariants = await Promise.all(
         width: auto;
         max-width: clamp(8rem, 34vw, 11rem);
         object-fit: contain;
-        transition: filter 180ms ease;
+        transition:
+            transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+            filter 180ms ease;
         /* 亮色：与暗色版同源的水晶高光字标，仅用柔和冷紫投影承托轮廓 */
         filter: drop-shadow(0 1.5px 2.5px rgba(64, 22, 96, 0.2));
     }
@@ -219,11 +232,13 @@ const logoVariants = await Promise.all(
 
     @media (prefers-reduced-motion: reduce) {
         .navbar-brand,
+        .navbar-brand :global(.navbar-logo),
         .navbar-brand :global(.navbar-wordmark) {
             transition: none;
         }
 
         .navbar-brand:hover,
+        .navbar-brand:hover :global(.navbar-logo),
         .navbar-brand:active {
             transform: none;
         }
@@ -366,12 +381,13 @@ const logoVariants = await Promise.all(
                 </div>
             </a>
             <div class:list={[
-                "navbar-menu hidden lg:flex items-center space-x-1 col-start-2",
+                "navbar-menu hidden lg:flex items-center gap-1 col-start-2 relative z-0",
                 { "navbar-wordmark-menu": logoIsWordmark },
                 isNavbarMenuCentered
                     ? "justify-center"
                     : "justify-start pl-2"
             ]}>
+                <div id="navbar-nav-pill" class="navbar-nav-pill" aria-hidden="true"></div>
                 {links.map((l) => {
                     return <DropdownMenu link={l} />;
                 })}

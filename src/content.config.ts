@@ -3,12 +3,30 @@ import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
 import { type ZodType, z } from "astro/zod";
 
+export type PostColophonType =
+	| "original"
+	| "repost"
+	| "translation"
+	| "collab"
+	| "notes";
+
+export type PostColophonConfig = {
+	show?: boolean;
+	type?: PostColophonType;
+	label?: string;
+	location?: string;
+	note?: string;
+	stamp?: string;
+};
+
 type PostData = {
 	title: string;
 	published: Date;
 	updated?: Date;
 	draft: boolean;
 	description: string;
+	summary?: string;
+	colophon?: boolean | PostColophonConfig;
 	image: string;
 	tags: string[];
 	category: string | null;
@@ -74,6 +92,22 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 			updated: z.date().optional(),
 			draft: z.boolean().optional().default(false),
 			description: z.string().optional().default(""),
+			summary: z.string().optional(),
+			colophon: z
+				.union([
+					z.boolean(),
+					z.object({
+						show: z.boolean().optional(),
+						type: z
+							.enum(["original", "repost", "translation", "collab", "notes"])
+							.optional(),
+						label: z.string().optional(),
+						location: z.string().optional(),
+						note: z.string().optional(),
+						stamp: z.string().optional(),
+					}),
+				])
+				.optional(),
 			image: z.string().optional().default(""),
 			tags: z.array(z.string()).optional().default([]),
 			category: z.string().optional().nullable().default(""),

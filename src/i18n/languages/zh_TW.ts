@@ -610,4 +610,91 @@ export const zh_TW: Translation = {
 	[Key.circleNoMore]: "已經到底啦",
 	[Key.circleLoading]: "正在同步最新友鏈動態...",
 	[Key.circleLoadFailed]: "即時同步失敗，目前顯示本機快取快照。",
+
+	// 字號調整
+	[Key.fontSizeSettings]: "閱讀字號",
+	[Key.fontSizeSmall]: "較小",
+	[Key.fontSizeNormal]: "標準",
+	[Key.fontSizeLarge]: "較大",
+	[Key.fontSizeXLarge]: "超大",
+	[Key.fontSizeDecrease]: "縮小字號",
+	[Key.fontSizeIncrease]: "放大字號",
+	[Key.fontSizeReset]: "恢復預設字號",
+
+	// 行動端章節進度膠囊
+	[Key.readingProgressLabel]: "閱讀進度 {percent}%",
+	[Key.chapterDropdownExpand]: "展開章節目錄",
+	[Key.chapterDropdownCollapse]: "收起章節目錄",
+
+	// 文章導讀摘要
+	[Key.postSummaryTitle]: "文章導讀",
+	[Key.postSummaryExpand]: "展開",
+	[Key.postSummaryCollapse]: "收起",
+
+	// 創作落款印章
+	[Key.colophonLabel]: "創作落款",
+	[Key.colophonTypeOriginal]: "原創手記",
+	[Key.colophonTypeRepost]: "轉載整理",
+	[Key.colophonTypeTranslation]: "譯文編譯",
+	[Key.colophonTypeCollab]: "協同共創",
+	[Key.colophonTypeNotes]: "隨筆札記",
+	[Key.colophonStampOriginal]: "原創印記",
+	[Key.colophonStampRepost]: "選摘印記",
+	[Key.colophonStampTranslation]: "譯筆印記",
+	[Key.colophonStampCollab]: "共創印記",
+	[Key.colophonStampNotes]: "手記印記",
+	[Key.colophonDefaultNote]: "文字落筆，留檔紀念。",
+	[Key.colophonWrittenOn]: "記於 {date}",
+	[Key.colophonWrittenAt]: "記於 {location} · {date}",
+
+	// 歸檔寫作熱力圖
+	[Key.archiveHeatmapTitle]: "寫作熱力圖",
+	[Key.archiveHeatmapSummary]: "{years} 年 · {posts} 篇 · 活躍 {months} 個月",
+	[Key.archiveHeatmapLess]: "少",
+	[Key.archiveHeatmapMore]: "多",
+	[Key.archiveHeatmapTooltip]: "{year} 年 {monthNum} 月 · {count} 篇",
+	[Key.archiveHeatmapJumpHint]: "點擊有文章的月份可定位對應歸檔",
+
+	// 友鏈申請生成器
+	[Key.friendApplyGeneratorTitle]: "友鏈申請生成器",
+	[Key.friendApplyGeneratorDesc]:
+		"填寫站點資訊即可即時預覽同款友鏈卡片，並一鍵生成可直接貼到評論區的申請留言。",
+	[Key.friendApplyFieldTitle]: "站點名稱",
+	[Key.friendApplyFieldTitlePlaceholder]: "例如：星辰手記",
+	[Key.friendApplyFieldSiteUrl]: "站點連結",
+	[Key.friendApplyFieldSiteUrlPlaceholder]: "https://example.com/",
+	[Key.friendApplyFieldImgUrl]: "頭像連結",
+	[Key.friendApplyFieldImgUrlPlaceholder]: "https://example.com/avatar.png",
+	[Key.friendApplyFieldDesc]: "站點描述",
+	[Key.friendApplyFieldDescPlaceholder]: "一句話介紹您的站點...",
+	[Key.friendApplyFieldFeed]: "RSS / Atom 訂閱位址",
+	[Key.friendApplyFieldFeedPlaceholder]: "https://example.com/rss.xml",
+	[Key.friendApplyFieldFeedHint]: "用於朋友圈展示您的近期更新",
+	[Key.friendApplyFieldTags]: "站點標籤",
+	[Key.friendApplyFieldTagsPlaceholder]: "Blog, Tech（支援逗號或頓號分隔）",
+	[Key.friendApplyOptional]: "選填",
+	[Key.friendApplyPreviewTitle]: "即時同款預覽",
+	[Key.friendApplyPreviewDefaultTitle]: "您的站點名稱",
+	[Key.friendApplyPreviewDefaultDesc]:
+		"一句話介紹您的站點，上線後將以此卡片樣式展示。",
+	[Key.friendApplyPreviewAvatarFallback]:
+		"頭像連結未填寫或暫無法載入，目前顯示首字佔位",
+	[Key.friendApplyPreviewFeedActive]:
+		"已填寫訂閱位址，通過後可在朋友圈同步展示更新",
+	[Key.friendApplyOutputTitle]: "申請留言",
+	[Key.friendApplyShowMessage]: "查看留言原文",
+	[Key.friendApplyHideMessage]: "收起留言原文",
+	[Key.friendApplyCopy]: "複製申請留言",
+	[Key.friendApplyCopied]: "已複製",
+	[Key.friendApplyCopySelectFallback]:
+		"剪貼簿權限受限，已選取內容請按 Ctrl+C 複製",
+	[Key.friendApplyClear]: "一鍵清空",
+	[Key.friendApplyValidationRequired]: "請先填寫完整帶 * 的必填欄位",
+	[Key.friendApplyValidationUrl]: "請輸入以 http:// 或 https:// 開頭的有效連結",
+	[Key.friendApplyCommentLabelName]: "站點名稱",
+	[Key.friendApplyCommentLabelDesc]: "站點描述",
+	[Key.friendApplyCommentLabelUrl]: "站點連結",
+	[Key.friendApplyCommentLabelAvatar]: "頭像連結",
+	[Key.friendApplyCommentLabelFeed]: "訂閱位址",
+	[Key.friendApplyCommentLabelTags]: "站點標籤",
 };

@@ -1,7 +1,9 @@
+import { lockHeadingTo } from "@/utils/heading-scroll-lock";
 import { computeTocItems, type TocInput } from "@/utils/toc-shared";
-import { getVisibleHeadingIds } from "@/utils/toc-utils";
+import { getVisibleHeadingIds, isPostPage } from "@/utils/toc-utils";
 
 const TRACK_MARGIN = 4;
+const ORB_MARGIN = 6;
 const MIN_THUMB_HEIGHT = 40;
 const SCROLL_OFFSET = 80;
 const AUTO_HIDE_DELAY = 3000;
@@ -45,9 +47,13 @@ function getHeadingText(heading: HTMLElement): string {
 export class ImmersiveScrollRailManager {
 	private root: HTMLElement | null = null;
 	private track: HTMLElement | null = null;
+	private progressBar: HTMLElement | null = null;
 	private thumb: HTMLElement | null = null;
 	private markerContainer: HTMLElement | null = null;
 	private markerButtons: HTMLButtonElement[] = [];
+	private markerYCache = new WeakMap<HTMLButtonElement, number>();
+	private cachedLayoutKey = "";
+	private markersDirty = true;
 	private headings = new Map<string, HTMLElement>();
 	private contentHeadings: HTMLElement[] = [];
 	private activeHeadingIds = new Set<string>();
@@ -58,7 +64,6 @@ export class ImmersiveScrollRailManager {
 	private pointerInside = false;
 	private dragging = false;
 	private dragPointerId: number | null = null;
-	private dragOffset = 0;
 	private geometry: RailGeometry = {
 		maxScroll: 0,
 		thumbHeight: MIN_THUMB_HEIGHT,
@@ -69,6 +74,7 @@ export class ImmersiveScrollRailManager {
 	private bindElements(): boolean {
 		this.root = document.getElementById("immersive-scroll-rail");
 		this.track = document.getElementById("immersive-scroll-track");
+		this.progressBar = document.getElementById("immersive-scroll-progress");
 		this.thumb = document.getElementById("immersive-scroll-thumb");
 		this.markerContainer = document.getElementById("immersive-scroll-markers");
 		return Boolean(
@@ -104,6 +110,7 @@ export class ImmersiveScrollRailManager {
 	}
 
 	private getRailItems(): RailItem[] {
+		if (!isPostPage()) return [];
 		const tocItems = Array.from(
 			document.querySelectorAll<HTMLElement>(
 				"#immersive-toc-content a[data-heading-id]",
@@ -182,6 +189,16 @@ export class ImmersiveScrollRailManager {
 
 		this.geometry = { maxScroll, thumbHeight, thumbTop, thumbTravel };
 		this.root.classList.toggle("is-scrollable", maxScroll > 0);
+		this.root.classList.toggle("has-progress", progress > 0.001);
+		if (this.progressBar) {
+			this.progressBar.style.transform = `scaleY(${progress.toFixed(4)})`;
+		}
+		const orbY = clamp(
+			progress * viewportHeight,
+			ORB_MARGIN,
+			Math.max(ORB_MARGIN, viewportHeight - ORB_MARGIN),
+		);
+		this.thumb.style.setProperty("--immersive-orb-y", `${orbY}px`);
 		this.thumb.style.setProperty("--immersive-thumb-top", `${thumbTop}px`);
 		this.thumb.style.setProperty(
 			"--immersive-thumb-height",
@@ -193,24 +210,35 @@ export class ImmersiveScrollRailManager {
 		this.track.setAttribute("aria-valuetext", `${percent}%`);
 		this.setActiveHeadingIds(getVisibleHeadingIds(this.contentHeadings));
 
-		this.markerButtons.forEach((marker) => {
-			const headingId = marker.dataset.headingId;
-			const heading = headingId ? this.headings.get(headingId) : null;
-			if (!heading) return;
+		const layoutKey = `${viewportHeight}:${scrollHeight}`;
+		if (this.markersDirty || this.cachedLayoutKey !== layoutKey) {
+			this.cachedLayoutKey = layoutKey;
+			this.markersDirty = false;
+			this.markerButtons.forEach((marker) => {
+				const headingId = marker.dataset.headingId;
+				const heading = headingId ? this.headings.get(headingId) : null;
+				if (!heading) return;
 
-			const headingTop = heading.getBoundingClientRect().top + window.scrollY;
-			const rawMarkerY =
-				maxScroll > 0
-					? ((headingTop - viewportHeight / 2) / maxScroll) * thumbTravel +
-						TRACK_MARGIN +
-						thumbHeight / 2
-					: viewportHeight / 2;
-			const markerY = clamp(
-				rawMarkerY,
-				TRACK_MARGIN,
-				Math.max(TRACK_MARGIN, viewportHeight - TRACK_MARGIN),
-			);
-			marker.style.setProperty("--immersive-marker-y", `${markerY}px`);
+				const headingTop = heading.getBoundingClientRect().top + window.scrollY;
+				const rawMarkerY =
+					maxScroll > 0
+						? ((headingTop - viewportHeight / 2) / maxScroll) * thumbTravel +
+							TRACK_MARGIN +
+							thumbHeight / 2
+						: viewportHeight / 2;
+				const markerY = clamp(
+					rawMarkerY,
+					TRACK_MARGIN,
+					Math.max(TRACK_MARGIN, viewportHeight - TRACK_MARGIN),
+				);
+				this.markerYCache.set(marker, markerY);
+				marker.style.setProperty("--immersive-marker-y", `${markerY}px`);
+			});
+		}
+
+		this.markerButtons.forEach((marker) => {
+			const markerY = this.markerYCache.get(marker);
+			if (markerY === undefined) return;
 			marker.classList.toggle(
 				"is-on-thumb",
 				markerY >= thumbTop && markerY <= thumbTop + thumbHeight,
@@ -277,37 +305,25 @@ export class ImmersiveScrollRailManager {
 		event.preventDefault();
 		this.showTemporarily();
 
-		const { thumbTop, thumbHeight, thumbTravel, maxScroll } = this.geometry;
-		if (event.clientY >= thumbTop && event.clientY <= thumbTop + thumbHeight) {
-			this.dragging = true;
-			this.dragPointerId = event.pointerId;
-			this.dragOffset = event.clientY - thumbTop;
-			this.root?.classList.add("is-dragging");
-			this.track.setPointerCapture(event.pointerId);
-			return;
-		}
-
-		const targetProgress =
-			thumbTravel > 0
-				? clamp(
-						(event.clientY - TRACK_MARGIN - thumbHeight / 2) / thumbTravel,
-						0,
-						1,
-					)
-				: 0;
-		this.scrollTo(targetProgress * maxScroll, true);
+		const { maxScroll } = this.geometry;
+		const trackHeight = Math.max(1, window.innerHeight - TRACK_MARGIN * 2);
+		const targetProgress = clamp(
+			(event.clientY - TRACK_MARGIN) / trackHeight,
+			0,
+			1,
+		);
+		this.dragging = true;
+		this.dragPointerId = event.pointerId;
+		this.root?.classList.add("is-dragging");
+		this.track.setPointerCapture(event.pointerId);
+		this.scrollTo(targetProgress * maxScroll);
 	};
 
 	private handleTrackPointerMove = (event: PointerEvent): void => {
 		if (!this.dragging || event.pointerId !== this.dragPointerId) return;
-		const { thumbTravel, maxScroll } = this.geometry;
-		const nextThumbTop = clamp(
-			event.clientY - this.dragOffset,
-			TRACK_MARGIN,
-			TRACK_MARGIN + thumbTravel,
-		);
-		const progress =
-			thumbTravel > 0 ? (nextThumbTop - TRACK_MARGIN) / thumbTravel : 0;
+		const { maxScroll } = this.geometry;
+		const trackHeight = Math.max(1, window.innerHeight - TRACK_MARGIN * 2);
+		const progress = clamp((event.clientY - TRACK_MARGIN) / trackHeight, 0, 1);
 		this.scrollTo(progress * maxScroll);
 	};
 
@@ -359,10 +375,15 @@ export class ImmersiveScrollRailManager {
 		if (!marker) return;
 		const headingId = marker.dataset.headingId;
 		const heading = headingId ? this.headings.get(headingId) : null;
-		if (!heading) return;
+		if (!heading || !headingId) return;
 
-		const targetTop =
-			heading.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET;
+		const targetTop = Math.max(
+			0,
+			heading.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET,
+		);
+		if (!prefersReducedMotion() && Math.abs(targetTop - window.scrollY) >= 2) {
+			lockHeadingTo(headingId);
+		}
 		this.scrollTo(targetTop, true);
 	};
 
@@ -392,7 +413,10 @@ export class ImmersiveScrollRailManager {
 		}
 
 		this.resizeObserver?.disconnect();
-		this.resizeObserver = new ResizeObserver(() => this.scheduleGeometry());
+		this.resizeObserver = new ResizeObserver(() => {
+			this.markersDirty = true;
+			this.scheduleGeometry();
+		});
 		const content = document.querySelector<HTMLElement>(".custom-md");
 		if (content) this.resizeObserver.observe(content);
 		this.resizeObserver.observe(document.body);
@@ -403,7 +427,9 @@ export class ImmersiveScrollRailManager {
 	public refresh(): void {
 		if (!this.active || !this.markerContainer) return;
 		this.headings.clear();
-		this.contentHeadings = this.getContentHeadings();
+		this.markersDirty = true;
+		this.cachedLayoutKey = "";
+		this.contentHeadings = isPostPage() ? this.getContentHeadings() : [];
 		const fragment = document.createDocumentFragment();
 		const markers: HTMLButtonElement[] = [];
 
@@ -466,7 +492,15 @@ export class ImmersiveScrollRailManager {
 		this.dragPointerId = null;
 		this.activeHeadingIds.clear();
 		this.contentHeadings = [];
-		this.root?.classList.remove("is-visible", "is-dragging", "is-scrollable");
+		this.root?.classList.remove(
+			"is-visible",
+			"is-dragging",
+			"is-scrollable",
+			"has-progress",
+		);
+		if (this.progressBar) this.progressBar.style.transform = "scaleY(0)";
+		if (this.thumb)
+			this.thumb.style.setProperty("--immersive-orb-y", `${ORB_MARGIN}px`);
 		if (this.root) this.root.hidden = true;
 	}
 }

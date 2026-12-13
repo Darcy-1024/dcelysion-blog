@@ -631,4 +631,96 @@ export const es: Translation = {
 	[Key.circleNoMore]: "You've reached the end",
 	[Key.circleLoading]: "Syncing latest friend updates...",
 	[Key.circleLoadFailed]: "Live sync failed; showing cached snapshot.",
+
+	// Tamaño de fuente
+	[Key.fontSizeSettings]: "Tamaño de texto",
+	[Key.fontSizeSmall]: "Pequeño",
+	[Key.fontSizeNormal]: "Normal",
+	[Key.fontSizeLarge]: "Grande",
+	[Key.fontSizeXLarge]: "XL",
+	[Key.fontSizeDecrease]: "Reducir tamaño",
+	[Key.fontSizeIncrease]: "Aumentar tamaño",
+	[Key.fontSizeReset]: "Restablecer tamaño",
+
+	// Cápsula móvil de capítulos
+	[Key.readingProgressLabel]: "Progreso de lectura {percent}%",
+	[Key.chapterDropdownExpand]: "Desplegar capítulos",
+	[Key.chapterDropdownCollapse]: "Contraer capítulos",
+
+	// Resumen del artículo
+	[Key.postSummaryTitle]: "Resumen",
+	[Key.postSummaryExpand]: "Desplegar",
+	[Key.postSummaryCollapse]: "Contraer",
+
+	// Colofón y sello
+	[Key.colophonLabel]: "Colofón",
+	[Key.colophonTypeOriginal]: "Original",
+	[Key.colophonTypeRepost]: "Recopilación",
+	[Key.colophonTypeTranslation]: "Traducción",
+	[Key.colophonTypeCollab]: "Colaboración",
+	[Key.colophonTypeNotes]: "Notas",
+	[Key.colophonStampOriginal]: "ORIG",
+	[Key.colophonStampRepost]: "CITE",
+	[Key.colophonStampTranslation]: "TRAN",
+	[Key.colophonStampCollab]: "COOP",
+	[Key.colophonStampNotes]: "NOTE",
+	[Key.colophonDefaultNote]: "Escrito y archivado con cuidado.",
+	[Key.colophonWrittenOn]: "Escrito el {date}",
+	[Key.colophonWrittenAt]: "{location} · {date}",
+
+	// Mapa de calor de archivo
+	[Key.archiveHeatmapTitle]: "Mapa de actividad",
+	[Key.archiveHeatmapSummary]:
+		"{years} años · {posts} entradas · {months} meses activos",
+	[Key.archiveHeatmapLess]: "Menos",
+	[Key.archiveHeatmapMore]: "Más",
+	[Key.archiveHeatmapTooltip]: "{monthName} {year} · {count} {unit}",
+	[Key.archiveHeatmapJumpHint]:
+		"Haz clic en un mes activo para ir a sus entradas",
+
+	// Generador de solicitud de enlace amigo
+	[Key.friendApplyGeneratorTitle]: "Generador de solicitud",
+	[Key.friendApplyGeneratorDesc]:
+		"Completa los datos de tu sitio para previsualizar la tarjeta en vivo y generar el comentario de solicitud listo para pegar.",
+	[Key.friendApplyFieldTitle]: "Nombre del sitio",
+	[Key.friendApplyFieldTitlePlaceholder]: "ej. Notas Estelares",
+	[Key.friendApplyFieldSiteUrl]: "URL del sitio",
+	[Key.friendApplyFieldSiteUrlPlaceholder]: "https://example.com/",
+	[Key.friendApplyFieldImgUrl]: "URL del avatar",
+	[Key.friendApplyFieldImgUrlPlaceholder]: "https://example.com/avatar.png",
+	[Key.friendApplyFieldDesc]: "Descripción",
+	[Key.friendApplyFieldDescPlaceholder]: "Breve descripción de tu sitio...",
+	[Key.friendApplyFieldFeed]: "Feed RSS / Atom",
+	[Key.friendApplyFieldFeedPlaceholder]: "https://example.com/rss.xml",
+	[Key.friendApplyFieldFeedHint]:
+		"Para mostrar actualizaciones recientes en el Círculo",
+	[Key.friendApplyFieldTags]: "Etiquetas",
+	[Key.friendApplyFieldTagsPlaceholder]: "Blog, Tech (separadas por comas)",
+	[Key.friendApplyOptional]: "Opcional",
+	[Key.friendApplyPreviewTitle]: "Vista previa en vivo",
+	[Key.friendApplyPreviewDefaultTitle]: "Nombre de tu sitio",
+	[Key.friendApplyPreviewDefaultDesc]:
+		"Breve descripción mostrada en tu tarjeta.",
+	[Key.friendApplyPreviewAvatarFallback]:
+		"Sin avatar válido; se muestra la inicial",
+	[Key.friendApplyPreviewFeedActive]:
+		"Feed configurado para actualizaciones del Círculo",
+	[Key.friendApplyOutputTitle]: "Comentario de solicitud",
+	[Key.friendApplyShowMessage]: "Ver texto",
+	[Key.friendApplyHideMessage]: "Ocultar texto",
+	[Key.friendApplyCopy]: "Copiar comentario",
+	[Key.friendApplyCopied]: "Copiado",
+	[Key.friendApplyCopySelectFallback]:
+		"Portapapeles restringido; texto seleccionado para Ctrl+C",
+	[Key.friendApplyClear]: "Limpiar",
+	[Key.friendApplyValidationRequired]:
+		"Completa todos los campos obligatorios marcados con *",
+	[Key.friendApplyValidationUrl]:
+		"Introduce una URL válida que comience con http:// o https://",
+	[Key.friendApplyCommentLabelName]: "Nombre del sitio",
+	[Key.friendApplyCommentLabelDesc]: "Descripción",
+	[Key.friendApplyCommentLabelUrl]: "URL del sitio",
+	[Key.friendApplyCommentLabelAvatar]: "URL del avatar",
+	[Key.friendApplyCommentLabelFeed]: "Feed RSS",
+	[Key.friendApplyCommentLabelTags]: "Etiquetas",
 };

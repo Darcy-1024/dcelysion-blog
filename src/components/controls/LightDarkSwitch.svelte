@@ -6,29 +6,38 @@ import DropdownItem from "@/components/common/DropdownItem.svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { DARK_MODE, LIGHT_MODE, SYSTEM_MODE } from "@/constants/constants";
 import type { LIGHT_DARK_MODE } from "@/types/config.ts";
+import { onContentReplace } from "@/utils/page-lifecycle";
 import {
 	applyThemeToDocument,
 	getStoredTheme,
 	setTheme,
 } from "@/utils/setting-utils";
 
-// Define Swup type for window object
-interface SwupHooks {
-	on(event: string, callback: () => void): void;
-}
-
-interface SwupInstance {
-	hooks?: SwupHooks;
-}
-
-type WindowWithSwup = Window & { swup?: SwupInstance };
-
 let mode: LIGHT_DARK_MODE = $state(LIGHT_MODE);
 let displayedMode: LIGHT_DARK_MODE = $state(LIGHT_MODE); // 显示的实际主题（在system模式下会随系统变化）
 
-function switchScheme(newMode: LIGHT_DARK_MODE) {
+function resolveSwitchOrigin(
+	event?: MouseEvent,
+): { x: number; y: number } | undefined {
+	const switchBtn = document.getElementById("scheme-switch");
+	if (switchBtn) {
+		const rect = switchBtn.getBoundingClientRect();
+		if (rect.width > 0 && rect.height > 0) {
+			return {
+				x: rect.left + rect.width / 2,
+				y: rect.top + rect.height / 2,
+			};
+		}
+	}
+	if (event && (event.clientX !== 0 || event.clientY !== 0)) {
+		return { x: event.clientX, y: event.clientY };
+	}
+	return undefined;
+}
+
+function switchScheme(newMode: LIGHT_DARK_MODE, event?: MouseEvent) {
 	mode = newMode;
-	setTheme(newMode);
+	setTheme(newMode, resolveSwitchOrigin(event));
 	updateDisplayedMode();
 }
 
@@ -62,34 +71,20 @@ onMount(() => {
 		}
 	}
 
-	// 如果是system模式，监听系统主题变化
-	if (storedTheme === SYSTEM_MODE) {
-		const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-		const handleSystemChange = () => {
+	const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+	const handleSystemChange = () => {
+		if (mode === SYSTEM_MODE) {
 			updateDisplayedMode();
-		};
-		mediaQuery.addEventListener("change", handleSystemChange);
-	}
+		}
+	};
+	mediaQuery.addEventListener("change", handleSystemChange);
 
-	// 添加Swup监听
-	const handleContentReplace = () => {
+	// 添加Swup监听（通过 page-lifecycle 幂等去重）
+	onContentReplace("light-dark-switch", () => {
 		const newTheme = getStoredTheme();
 		mode = newTheme;
 		updateDisplayedMode();
-	};
-
-	// 检查Swup是否已经加载
-	const win = window as WindowWithSwup;
-	if (win.swup?.hooks) {
-		win.swup.hooks.on("content:replace", handleContentReplace);
-	} else {
-		document.addEventListener("swup:enable", () => {
-			const w = window as WindowWithSwup;
-			if (w.swup?.hooks) {
-				w.swup.hooks.on("content:replace", handleContentReplace);
-			}
-		});
-	}
+	});
 
 	// 监听主题变化事件
 	const handleThemeChange = () => {
@@ -109,6 +104,7 @@ onMount(() => {
 
 	// 清理函数
 	return () => {
+		mediaQuery.removeEventListener("change", handleSystemChange);
 		window.removeEventListener("theme-change", handleThemeChange);
 	};
 });
@@ -116,10 +112,10 @@ onMount(() => {
 
 <div class="z-50">
 	<button aria-label="Light/Dark Mode" aria-haspopup="menu" aria-controls="theme-mode-panel" aria-expanded="false" class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="scheme-switch">
-        <div class="absolute inset-0 flex items-center justify-center" class:opacity-0={displayedMode !== LIGHT_MODE}>
+        <div class="absolute inset-0 flex items-center justify-center transition-opacity duration-200 motion-reduce:transition-none" class:opacity-0={displayedMode !== LIGHT_MODE}>
             <Icon icon="material-symbols:wb-sunny-outline-rounded" class="text-[1.25rem]"></Icon>
         </div>
-        <div class="absolute inset-0 flex items-center justify-center" class:opacity-0={displayedMode !== DARK_MODE}>
+        <div class="absolute inset-0 flex items-center justify-center transition-opacity duration-200 motion-reduce:transition-none" class:opacity-0={displayedMode !== DARK_MODE}>
             <Icon icon="material-symbols:dark-mode-outline-rounded" class="text-[1.25rem]"></Icon>
         </div>
     </button>
@@ -128,7 +124,7 @@ onMount(() => {
             role="menuitem"
             isActive={mode === LIGHT_MODE}
             isLast={false}
-            onclick={() => switchScheme(LIGHT_MODE)}
+            onclick={(event) => switchScheme(LIGHT_MODE, event)}
         >
             <Icon icon="material-symbols:wb-sunny-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
             {i18n(I18nKey.lightMode)}
@@ -137,7 +133,7 @@ onMount(() => {
             role="menuitem"
             isActive={mode === DARK_MODE}
             isLast={false}
-            onclick={() => switchScheme(DARK_MODE)}
+            onclick={(event) => switchScheme(DARK_MODE, event)}
         >
             <Icon icon="material-symbols:dark-mode-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
             {i18n(I18nKey.darkMode)}
@@ -146,7 +142,7 @@ onMount(() => {
             role="menuitem"
             isActive={mode === SYSTEM_MODE}
             isLast={true}
-            onclick={() => switchScheme(SYSTEM_MODE)}
+            onclick={(event) => switchScheme(SYSTEM_MODE, event)}
         >
             <Icon icon="material-symbols:brightness-auto-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
             {i18n(I18nKey.systemMode)}

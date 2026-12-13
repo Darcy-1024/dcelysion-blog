@@ -158,7 +158,9 @@
 			const animate = () => {
 				if (!this.renderer || !this.canvas) return;
 				try {
-					this.renderer.draw(performance.now(), this.startTime);
+					if (!document.documentElement.classList.contains("theme-transition")) {
+						this.renderer.draw(performance.now(), this.startTime);
+					}
 					this.animationId = requestAnimationFrame(animate);
 				} catch (err) {
 					console.warn("[Waves] animate error:", err);
@@ -208,7 +210,10 @@
 			if (color === this.lastFillColor) return;
 			this.lastFillColor = color;
 			this.renderer?.setFillColor(color);
-			if (this.reducedMotion) {
+			if (
+				this.reducedMotion ||
+				document.documentElement.classList.contains("theme-transition")
+			) {
 				this.renderer?.draw(performance.now(), this.startTime);
 			}
 		}

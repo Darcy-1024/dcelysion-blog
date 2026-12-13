@@ -1,4 +1,8 @@
 ---
+import ArchiveHeatmap, {
+	type ArchiveHeatmapCell,
+	type ArchiveHeatmapRow,
+} from "@/components/controls/ArchiveHeatmap.astro";
 import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -21,28 +25,109 @@ const yearFormatter = new Intl.DateTimeFormat("en-CA", {
 	year: "numeric",
 	timeZone: timezone,
 });
+const monthFormatter = new Intl.DateTimeFormat("en-CA", {
+	month: "2-digit",
+	timeZone: timezone,
+});
 const monthDayFormatter = new Intl.DateTimeFormat("en-CA", {
 	month: "2-digit",
 	day: "2-digit",
 	timeZone: timezone,
 });
 
-function getPostYear(date: Date): number {
-	if (isDateOnly(date)) {
-		return date.getUTCFullYear();
-	}
-	return Number(yearFormatter.format(date));
+function getPostYearMonth(date: Date): {
+	year: number;
+	month: number;
+	monthKey: string;
+} {
+	const year = isDateOnly(date)
+		? date.getUTCFullYear()
+		: Number(yearFormatter.format(date));
+	const rawMonth = isDateOnly(date)
+		? date.getUTCMonth() + 1
+		: Number(monthFormatter.format(date));
+	const month = Math.min(12, Math.max(1, rawMonth));
+	return {
+		year,
+		month,
+		monthKey: `${year}-${String(month).padStart(2, "0")}`,
+	};
 }
 
 const grouped = new Map<number, typeof posts>();
+const monthCounts = new Map<string, number>();
+
 for (const post of posts) {
-	const year = getPostYear(post.data.published);
+	const { year, monthKey } = getPostYearMonth(post.data.published);
 	if (!grouped.has(year)) grouped.set(year, []);
 	grouped.get(year)?.push(post);
+	monthCounts.set(monthKey, (monthCounts.get(monthKey) ?? 0) + 1);
 }
+
 const groups = Array.from(grouped.entries())
 	.map(([year, yearPosts]) => ({ year, posts: yearPosts }))
 	.sort((a, b) => b.year - a.year);
+
+let maxMonthCount = 0;
+let activeMonths = 0;
+for (const count of monthCounts.values()) {
+	if (count > 0) {
+		activeMonths++;
+		if (count > maxMonthCount) maxMonthCount = count;
+	}
+}
+
+const monthNames = [
+	i18n(I18nKey.calendarJanuary),
+	i18n(I18nKey.calendarFebruary),
+	i18n(I18nKey.calendarMarch),
+	i18n(I18nKey.calendarApril),
+	i18n(I18nKey.calendarMay),
+	i18n(I18nKey.calendarJune),
+	i18n(I18nKey.calendarJuly),
+	i18n(I18nKey.calendarAugust),
+	i18n(I18nKey.calendarSeptember),
+	i18n(I18nKey.calendarOctober),
+	i18n(I18nKey.calendarNovember),
+	i18n(I18nKey.calendarDecember),
+];
+const tooltipTemplate = i18n(I18nKey.archiveHeatmapTooltip);
+const singularUnit = i18n(I18nKey.postCount);
+const pluralUnit = i18n(I18nKey.postsCount);
+
+function getHeatmapLevel(count: number): 0 | 1 | 2 | 3 | 4 {
+	if (count <= 0 || maxMonthCount <= 0) return 0;
+	const scaled = Math.ceil((count / maxMonthCount) * 4);
+	return Math.min(4, Math.max(1, scaled)) as 1 | 2 | 3 | 4;
+}
+
+const heatmapRows: ArchiveHeatmapRow[] = groups.map((group) => {
+	const cells: ArchiveHeatmapCell[] = [];
+	for (let month = 1; month <= 12; month++) {
+		const monthKey = `${group.year}-${String(month).padStart(2, "0")}`;
+		const count = monthCounts.get(monthKey) ?? 0;
+		const tooltip = tooltipTemplate
+			.replace("{year}", String(group.year))
+			.replace("{monthNum}", String(month))
+			.replace("{monthName}", monthNames[month - 1] || String(month))
+			.replace("{count}", String(count))
+			.replace("{unit}", count === 1 ? singularUnit : pluralUnit);
+		cells.push({
+			month,
+			monthKey,
+			count,
+			level: getHeatmapLevel(count),
+			tooltip,
+		});
+	}
+	return {
+		year: group.year,
+		total: group.posts.length,
+		cells,
+	};
+});
+
+const seenArchiveMonths = new Set<string>();
 
 // 初始折叠规则：foldArticle 非 false 且多于一年时，除首年外全部折叠
 const foldArticle = siteConfig.foldArticle !== false;
@@ -75,7 +160,7 @@ const foldOnFilter = collapseAllButFirst;
 ---
 
 <archive-panel
-  class="card-base px-8 py-6"
+  class="card-base px-5 sm:px-8 py-6"
   data-fold={foldOnFilter ? "true" : "false"}
 >
   {/* 筛选头部：默认隐藏，客户端在有筛选时填充并显示 */}
@@ -92,6 +177,13 @@ const foldOnFilter = collapseAllButFirst;
       </div>
     </div>
   </div>
+
+  {/* 年 × 月写作热力图（无筛选时展示，筛选态下自动隐藏避免跳转冲突） */}
+  <ArchiveHeatmap
+    rows={heatmapRows}
+    totalPosts={posts.length}
+    activeMonths={activeMonths}
+  />
 
   {groups.map((group, groupIndex) => {
     const collapsed = collapseAllButFirst && groupIndex > 0;
@@ -124,52 +216,58 @@ const foldOnFilter = collapseAllButFirst;
         </button>
 
         <div class="archive-year-content" hidden={collapsed}>
-          {group.posts.map((post) => (
-            <a
-              href={getPostUrlBySlug(post.id)}
-              aria-label={post.data.title}
-              class="archive-post group btn-plain block! h-10 w-full rounded-lg hover:text-[initial]"
-              data-tags={JSON.stringify(post.data.tags || [])}
-              data-category={post.data.category || ""}
-            >
-              <div class="flex flex-row justify-start items-center h-full">
-                {/* date */}
-                <div class="w-[15%] md:w-[10%] transition text-sm text-right text-50">
-                  {formatDate(post.data.published)}
-                </div>
+          {group.posts.map((post) => {
+            const { monthKey } = getPostYearMonth(post.data.published);
+            const isMonthAnchor = !seenArchiveMonths.has(monthKey);
+            if (isMonthAnchor) seenArchiveMonths.add(monthKey);
+            return (
+              <a
+                href={getPostUrlBySlug(post.id)}
+                aria-label={post.data.title}
+                class="archive-post group btn-plain block! h-10 w-full rounded-lg hover:text-[initial]"
+                data-tags={JSON.stringify(post.data.tags || [])}
+                data-category={post.data.category || ""}
+                data-archive-month={isMonthAnchor ? monthKey : undefined}
+              >
+                <div class="flex flex-row justify-start items-center h-full">
+                  {/* date */}
+                  <div class="w-[15%] md:w-[10%] transition text-sm text-right text-50">
+                    {formatDate(post.data.published)}
+                  </div>
 
-                {/* dot and line */}
-                <div class="w-[15%] md:w-[10%] relative dash-line h-full flex items-center">
-                  <div class="transition-all mx-auto w-1 h-1 rounded-sm group-hover:h-5
-                              bg-[oklch(0.5_0.05_var(--hue))] group-hover:bg-(--primary)
-                              outline-4 z-50 outline-(--card-bg)
-                              group-hover:outline-(--btn-plain-bg-hover)
-                              group-active:outline-(--btn-plain-bg-active)"></div>
-                </div>
+                  {/* dot and line */}
+                  <div class="w-[15%] md:w-[10%] relative dash-line h-full flex items-center">
+                    <div class="transition-all mx-auto w-1 h-1 rounded-sm group-hover:h-5
+                                bg-[oklch(0.5_0.05_var(--hue))] group-hover:bg-(--primary)
+                                outline-4 z-50 outline-(--card-bg)
+                                group-hover:outline-(--btn-plain-bg-hover)
+                                group-active:outline-(--btn-plain-bg-active)"></div>
+                  </div>
 
-                {/* post title */}
-                <div class="w-[70%] md:max-w-[65%] md:w-[65%] text-left font-bold
-                            group-hover:translate-x-1 transition-all group-hover:text-(--primary)
-                            text-75 pr-8 whitespace-nowrap text-ellipsis overflow-hidden flex items-center gap-2">
-                  {post.data.category && (
-                    <span class="shrink-0 inline-block text-xs font-medium px-1.5 py-0.5 rounded-sm
-                                 bg-[oklch(0.95_0.025_var(--hue))] dark:bg-[oklch(0.25_0.025_var(--hue))]
-                                 text-(--primary) group-hover:bg-(--primary) group-hover:text-white!
-                                 transition-colors">
-                      {post.data.category}
-                    </span>
-                  )}
-                  <span class="truncate">{post.data.title}</span>
-                </div>
+                  {/* post title */}
+                  <div class="w-[70%] md:max-w-[65%] md:w-[65%] text-left font-bold
+                              group-hover:translate-x-1 transition-all group-hover:text-(--primary)
+                              text-75 pr-8 whitespace-nowrap text-ellipsis overflow-hidden flex items-center gap-2">
+                    {post.data.category && (
+                      <span class="shrink-0 inline-block text-xs font-medium px-1.5 py-0.5 rounded-sm
+                                   bg-[oklch(0.95_0.025_var(--hue))] dark:bg-[oklch(0.25_0.025_var(--hue))]
+                                   text-(--primary) group-hover:bg-(--primary) group-hover:text-white!
+                                   transition-colors">
+                        {post.data.category}
+                      </span>
+                    )}
+                    <span class="truncate">{post.data.title}</span>
+                  </div>
 
-                {/* tag list */}
-                <div class="hidden md:block md:w-[15%] text-left text-sm transition
-                            whitespace-nowrap text-ellipsis overflow-hidden text-30">
-                  {formatTag(post.data.tags || [])}
+                  {/* tag list */}
+                  <div class="hidden md:block md:w-[15%] text-left text-sm transition
+                              whitespace-nowrap text-ellipsis overflow-hidden text-30">
+                    {formatTag(post.data.tags || [])}
+                  </div>
                 </div>
-              </div>
-            </a>
-          ))}
+              </a>
+            );
+          })}
         </div>
       </div>
     );
@@ -183,6 +281,42 @@ const foldOnFilter = collapseAllButFirst;
   .archive-arrow {
     display: inline-flex;
   }
+  .archive-post {
+    scroll-margin-top: 6rem;
+  }
+
+  @keyframes archivePostPulse {
+    0% {
+      background-color: color-mix(in oklch, var(--primary) 22%, transparent);
+      box-shadow:
+        inset 3px 0 0 var(--primary),
+        0 0 0 1px color-mix(in oklch, var(--primary) 34%, transparent);
+    }
+    55% {
+      background-color: color-mix(in oklch, var(--primary) 13%, transparent);
+      box-shadow:
+        inset 3px 0 0 var(--primary),
+        0 0 0 1px color-mix(in oklch, var(--primary) 20%, transparent);
+    }
+    100% {
+      background-color: transparent;
+      box-shadow:
+        inset 0 0 0 transparent,
+        0 0 0 1px transparent;
+    }
+  }
+
+  :global(.archive-post.archive-post-target) {
+    animation: archivePostPulse 1.5s var(--ease-standard) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.archive-post.archive-post-target) {
+      animation: none;
+      background-color: color-mix(in oklch, var(--primary) 15%, transparent);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+  }
 </style>
 
 <script is:inline define:vars={{ i18nStrings, tagsBaseUrl, categoriesBaseUrl }}>
@@ -192,7 +326,46 @@ const foldOnFilter = collapseAllButFirst;
       // 避免 swup 重复初始化
       if (this.dataset.initialized === "true") return;
       this.dataset.initialized = "true";
+      this._highlightTimer = 0;
+      this._scrollAbort = null;
       this.init();
+    }
+
+    connectedCallback() {
+      this._scrollAbort?.abort();
+      this._scrollAbort = new AbortController();
+      const { signal } = this._scrollAbort;
+      const hideTooltip = () => this.hideHeatmapTooltip();
+      window.addEventListener("scroll", hideTooltip, {
+        passive: true,
+        signal,
+      });
+      window.addEventListener("resize", hideTooltip, {
+        passive: true,
+        signal,
+      });
+      window.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.key === "Escape") hideTooltip();
+        },
+        { signal },
+      );
+      const scrollBox = this.querySelector(".archive-heatmap-scroll");
+      scrollBox?.addEventListener("scroll", hideTooltip, {
+        passive: true,
+        signal,
+      });
+    }
+
+    disconnectedCallback() {
+      this._scrollAbort?.abort();
+      this._scrollAbort = null;
+      if (this._highlightTimer) {
+        clearTimeout(this._highlightTimer);
+        this._highlightTimer = 0;
+      }
+      this.hideHeatmapTooltip();
     }
 
     init() {
@@ -204,11 +377,146 @@ const foldOnFilter = collapseAllButFirst;
       const hasFilter = tags.length > 0 || categories.length > 0 || !!uncategorized;
 
       if (hasFilter) {
+        this.hideHeatmap();
         this.applyFilter(tags, categories, !!uncategorized);
         this.updateBannerTitle(tags, categories, !!uncategorized);
+      } else {
+        this.bindHeatmap();
       }
 
       this.bindYearToggles();
+    }
+
+    hideHeatmap() {
+      const heatmap = this.querySelector("#archive-heatmap");
+      if (heatmap) heatmap.hidden = true;
+    }
+
+    bindHeatmap() {
+      const heatmap = this.querySelector("#archive-heatmap");
+      if (!heatmap || heatmap.dataset.bound === "true") return;
+      heatmap.dataset.bound = "true";
+
+      heatmap.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const button = target.closest("button[data-heatmap-month]");
+        if (!button) return;
+        const monthKey = button.getAttribute("data-heatmap-month");
+        if (monthKey) this.jumpToMonth(monthKey, event.detail === 0);
+      });
+
+      heatmap.addEventListener("mouseover", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const cell = target.closest("[data-heatmap-tooltip]");
+        if (cell) this.showHeatmapTooltip(cell);
+      });
+
+      heatmap.addEventListener("mouseout", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const cell = target.closest("[data-heatmap-tooltip]");
+        if (!cell) return;
+        const related = event.relatedTarget;
+        if (related instanceof Element && cell.contains(related)) return;
+        this.hideHeatmapTooltip();
+      });
+
+      heatmap.addEventListener("focusin", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const cell = target.closest("[data-heatmap-tooltip]");
+        if (cell) this.showHeatmapTooltip(cell);
+      });
+
+      heatmap.addEventListener("focusout", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest("[data-heatmap-tooltip]")) {
+          this.hideHeatmapTooltip();
+        }
+      });
+    }
+
+    showHeatmapTooltip(cell) {
+      const heatmap = this.querySelector("#archive-heatmap");
+      const tooltipEl = this.querySelector("#archive-heatmap-tooltip");
+      const text = cell.getAttribute("data-heatmap-tooltip");
+      if (!heatmap || !tooltipEl || !text) return;
+
+      tooltipEl.textContent = text;
+      tooltipEl.hidden = false;
+
+      const hmRect = heatmap.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      const tipRect = tooltipEl.getBoundingClientRect();
+      const margin = 8;
+
+      let left = cellRect.left - hmRect.left + cellRect.width / 2 - tipRect.width / 2;
+      left = Math.max(margin, Math.min(hmRect.width - tipRect.width - margin, left));
+
+      let top = cellRect.top - hmRect.top - tipRect.height - 8;
+      if (top < 4) {
+        top = cellRect.bottom - hmRect.top + 8;
+      }
+
+      tooltipEl.style.left = `${Math.round(left)}px`;
+      tooltipEl.style.top = `${Math.round(top)}px`;
+    }
+
+    hideHeatmapTooltip() {
+      const tooltipEl = this.querySelector("#archive-heatmap-tooltip");
+      if (tooltipEl) tooltipEl.hidden = true;
+    }
+
+    jumpToMonth(monthKey, focusTarget = false) {
+      this.hideHeatmapTooltip();
+      const targetPost = this.querySelector(
+        `.archive-post[data-archive-month="${CSS.escape(monthKey)}"]`,
+      );
+      if (!targetPost || targetPost.hidden) return;
+
+      const yearBlock = targetPost.closest(".archive-year-block");
+      const content = yearBlock ? yearBlock.querySelector(".archive-year-content") : null;
+      const wasCollapsed = Boolean(content && content.hidden);
+
+      if (yearBlock && wasCollapsed) {
+        this.setBlockCollapsed(yearBlock, false, true);
+      }
+
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      const scrollAndPulse = () => {
+        if (!targetPost.isConnected) return;
+        targetPost.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "center",
+        });
+        if (focusTarget) {
+          targetPost.focus({ preventScroll: true });
+        }
+
+        for (const prev of this.querySelectorAll(".archive-post-target")) {
+          prev.classList.remove("archive-post-target");
+        }
+        void targetPost.offsetWidth;
+        targetPost.classList.add("archive-post-target");
+
+        if (this._highlightTimer) clearTimeout(this._highlightTimer);
+        this._highlightTimer = window.setTimeout(() => {
+          targetPost.classList.remove("archive-post-target");
+          this._highlightTimer = 0;
+        }, 1600);
+      };
+
+      if (wasCollapsed) {
+        requestAnimationFrame(scrollAndPulse);
+      } else {
+        scrollAndPulse();
+      }
     }
 
     // 按筛选条件隐藏不匹配的文章行，重算每年计数，隐藏空年份，重新折叠
@@ -273,14 +581,32 @@ const foldOnFilter = collapseAllButFirst;
       this.renderFilterHeader(tags, categories, uncategorized, totalVisible);
     }
 
-    setBlockCollapsed(block, collapsed) {
+    setBlockCollapsed(block, collapsed, animate = false) {
       const content = block.querySelector(".archive-year-content");
       const toggle = block.querySelector(".archive-year-toggle");
       const arrow = block.querySelector(".archive-arrow");
       if (content) content.hidden = collapsed;
       if (toggle) toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
       if (arrow) {
-        arrow.style.transform = collapsed ? "rotate(-90deg)" : "";
+        for (const anim of arrow.getAnimations()) {
+          anim.cancel();
+        }
+        const prefersReducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        if (animate && !prefersReducedMotion) {
+          requestAnimationFrame(() => {
+            arrow.animate(
+              [
+                { transform: collapsed ? "rotate(0deg)" : "rotate(-90deg)" },
+                { transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)" },
+              ],
+              { duration: 200, easing: "ease", fill: "forwards" },
+            );
+          });
+        } else {
+          arrow.style.transform = collapsed ? "rotate(-90deg)" : "";
+        }
       }
     }
 
@@ -361,26 +687,11 @@ const foldOnFilter = collapseAllButFirst;
       for (const block of blocks) {
         const toggle = block.querySelector(".archive-year-toggle");
         const content = block.querySelector(".archive-year-content");
-        const arrow = block.querySelector(".archive-arrow");
         if (!toggle || !content) continue;
 
         toggle.addEventListener("click", () => {
           const willCollapse = !content.hidden;
-          content.hidden = willCollapse;
-          toggle.setAttribute("aria-expanded", willCollapse ? "false" : "true");
-
-          // 用 Web Animations API 做旋转动画，绕开 Swup 对 CSS transition 的干扰
-          if (arrow) {
-            requestAnimationFrame(() => {
-              arrow.animate(
-                [
-                  { transform: willCollapse ? "rotate(0deg)" : "rotate(-90deg)" },
-                  { transform: willCollapse ? "rotate(-90deg)" : "rotate(0deg)" },
-                ],
-                { duration: 200, easing: "ease", fill: "forwards" },
-              );
-            });
-          }
+          this.setBlockCollapsed(block, willCollapse, true);
         });
       }
     }

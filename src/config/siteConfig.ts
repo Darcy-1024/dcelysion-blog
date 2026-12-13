@@ -226,6 +226,11 @@ const defaults: SiteConfig = {
 			// 目录栏位置："left" | "right"
 			tocPosition: "left",
 		},
+
+		// 文末创作落款印章（默认开启，单篇文章可通过 colophon: false 关闭或自定义）
+		colophon: {
+			enable: true,
+		},
 	},
 
 	...externalSources,

@@ -627,4 +627,94 @@ export const ru: Translation = {
 	[Key.circleNoMore]: "You've reached the end",
 	[Key.circleLoading]: "Syncing latest friend updates...",
 	[Key.circleLoadFailed]: "Live sync failed; showing cached snapshot.",
+
+	// Размер шрифта
+	[Key.fontSizeSettings]: "Размер шрифта",
+	[Key.fontSizeSmall]: "Мелкий",
+	[Key.fontSizeNormal]: "Обычный",
+	[Key.fontSizeLarge]: "Крупный",
+	[Key.fontSizeXLarge]: "Очень крупный",
+	[Key.fontSizeDecrease]: "Уменьшить шрифт",
+	[Key.fontSizeIncrease]: "Увеличить шрифт",
+	[Key.fontSizeReset]: "Сбросить размер шрифта",
+
+	// Мобильная капсула прогресса
+	[Key.readingProgressLabel]: "Прогресс чтения {percent}%",
+	[Key.chapterDropdownExpand]: "Развернуть главы",
+	[Key.chapterDropdownCollapse]: "Свернуть главы",
+
+	// Краткое содержание
+	[Key.postSummaryTitle]: "Краткий обзор",
+	[Key.postSummaryExpand]: "Развернуть",
+	[Key.postSummaryCollapse]: "Свернуть",
+
+	// Колофон / печать
+	[Key.colophonLabel]: "Колофон",
+	[Key.colophonTypeOriginal]: "Оригинал",
+	[Key.colophonTypeRepost]: "Подборка",
+	[Key.colophonTypeTranslation]: "Перевод",
+	[Key.colophonTypeCollab]: "Соавторство",
+	[Key.colophonTypeNotes]: "Заметки",
+	[Key.colophonStampOriginal]: "ORIG",
+	[Key.colophonStampRepost]: "CITE",
+	[Key.colophonStampTranslation]: "TRAN",
+	[Key.colophonStampCollab]: "COOP",
+	[Key.colophonStampNotes]: "NOTE",
+	[Key.colophonDefaultNote]: "Записано и сохранено в архив.",
+	[Key.colophonWrittenOn]: "Записано {date}",
+	[Key.colophonWrittenAt]: "{location} · {date}",
+
+	// Тепловая карта архива
+	[Key.archiveHeatmapTitle]: "Активность публикаций",
+	[Key.archiveHeatmapSummary]: "{years} г. · {posts} зап. · {months} акт. мес.",
+	[Key.archiveHeatmapLess]: "Меньше",
+	[Key.archiveHeatmapMore]: "Больше",
+	[Key.archiveHeatmapTooltip]: "{monthName} {year} · {count} {unit}",
+	[Key.archiveHeatmapJumpHint]:
+		"Нажмите на активный месяц, чтобы перейти к записям",
+
+	// Генератор заявки в друзья
+	[Key.friendApplyGeneratorTitle]: "Генератор заявки",
+	[Key.friendApplyGeneratorDesc]:
+		"Заполните данные сайта для предпросмотра карточки и генерации готового комментария для заявки.",
+	[Key.friendApplyFieldTitle]: "Название сайта",
+	[Key.friendApplyFieldTitlePlaceholder]: "например, Звёздные заметки",
+	[Key.friendApplyFieldSiteUrl]: "URL сайта",
+	[Key.friendApplyFieldSiteUrlPlaceholder]: "https://example.com/",
+	[Key.friendApplyFieldImgUrl]: "URL аватара",
+	[Key.friendApplyFieldImgUrlPlaceholder]: "https://example.com/avatar.png",
+	[Key.friendApplyFieldDesc]: "Описание",
+	[Key.friendApplyFieldDescPlaceholder]: "Краткое описание вашего сайта...",
+	[Key.friendApplyFieldFeed]: "RSS / Atom лента",
+	[Key.friendApplyFieldFeedPlaceholder]: "https://example.com/rss.xml",
+	[Key.friendApplyFieldFeedHint]: "Для отображения обновлений в ленте друзей",
+	[Key.friendApplyFieldTags]: "Теги",
+	[Key.friendApplyFieldTagsPlaceholder]: "Blog, Tech (через запятую)",
+	[Key.friendApplyOptional]: "Необязательно",
+	[Key.friendApplyPreviewTitle]: "Предпросмотр карточки",
+	[Key.friendApplyPreviewDefaultTitle]: "Название вашего сайта",
+	[Key.friendApplyPreviewDefaultDesc]:
+		"Краткое описание, отображаемое в карточке.",
+	[Key.friendApplyPreviewAvatarFallback]:
+		"Аватар не указан или не загрузился — показан инициал",
+	[Key.friendApplyPreviewFeedActive]:
+		"Лента указана для обновлений в разделе друзей",
+	[Key.friendApplyOutputTitle]: "Текст комментария",
+	[Key.friendApplyShowMessage]: "Показать текст",
+	[Key.friendApplyHideMessage]: "Скрыть текст",
+	[Key.friendApplyCopy]: "Скопировать заявку",
+	[Key.friendApplyCopied]: "Скопировано",
+	[Key.friendApplyCopySelectFallback]:
+		"Буфер ограничен — текст выделен для Ctrl+C",
+	[Key.friendApplyClear]: "Очистить",
+	[Key.friendApplyValidationRequired]:
+		"Заполните все обязательные поля со звёздочкой *",
+	[Key.friendApplyValidationUrl]:
+		"Введите корректный URL, начинающийся с http:// или https://",
+	[Key.friendApplyCommentLabelName]: "Название сайта",
+	[Key.friendApplyCommentLabelDesc]: "Описание",
+	[Key.friendApplyCommentLabelUrl]: "URL сайта",
+	[Key.friendApplyCommentLabelAvatar]: "URL аватара",
+	[Key.friendApplyCommentLabelFeed]: "RSS лента",
+	[Key.friendApplyCommentLabelTags]: "Теги",
 };

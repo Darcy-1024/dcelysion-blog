@@ -1,0 +1,358 @@
+---
+import { Icon } from "astro-icon/components";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import "@/styles/toc.css";
+---
+
+<div
+	id="mobile-reading-capsule"
+	class="mobile-reading-capsule"
+	data-visible="false"
+	data-open="false"
+	data-navbar-hidden="false"
+	aria-hidden="true"
+	inert
+>
+	<button
+		id="mobile-reading-capsule-trigger"
+		type="button"
+		class="mobile-reading-capsule-trigger"
+		aria-expanded="false"
+		aria-controls="mobile-reading-capsule-dropdown"
+		aria-label={i18n(I18nKey.chapterDropdownExpand)}
+	>
+		<span
+			id="mobile-capsule-ring"
+			class="mobile-capsule-ring"
+			role="progressbar"
+			aria-label={i18n(I18nKey.readingProgressLabel).replace("{percent}", "0")}
+			aria-valuemin="0"
+			aria-valuemax="100"
+			aria-valuenow="0"
+			aria-valuetext="0%"
+		>
+			<svg class="mobile-capsule-ring-svg" viewBox="0 0 28 28" aria-hidden="true">
+				<circle class="mobile-capsule-ring-track" cx="14" cy="14" r="11" />
+				<circle
+					id="mobile-capsule-ring-arc"
+					class="mobile-capsule-ring-arc"
+					cx="14"
+					cy="14"
+					r="11"
+				/>
+			</svg>
+			<span id="mobile-capsule-chapter" class="mobile-capsule-chapter tabular-nums" aria-hidden="true"></span>
+		</span>
+
+		<span class="mobile-capsule-title-stage">
+			<span id="mobile-capsule-title-current" class="mobile-capsule-title-text"></span>
+		</span>
+
+		<span class="mobile-capsule-chevron" aria-hidden="true">
+			<Icon
+				name="material-symbols:keyboard-arrow-down-rounded"
+				class="text-[1.2rem]"
+			/>
+		</span>
+	</button>
+
+	<div
+		id="mobile-reading-capsule-dropdown"
+		class="mobile-reading-capsule-dropdown"
+		role="region"
+		aria-label={i18n(I18nKey.tableOfContents)}
+		aria-hidden="true"
+		inert
+	>
+		<div class="mobile-capsule-dropdown-head">
+			<span class="mobile-capsule-dropdown-title">{i18n(I18nKey.tableOfContents)}</span>
+			<span id="mobile-capsule-chapter-ratio" class="mobile-capsule-dropdown-ratio tabular-nums"></span>
+		</div>
+		<div
+			id="mobile-capsule-toc-scroll"
+			class="toc-scroll-container custom-scrollbar px-2.5 pb-2 pt-1"
+		>
+			<div id="mobile-capsule-toc-content" class="toc-content"></div>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { initMobileReadingCapsule } from "@/utils/mobile-reading-capsule";
+
+	initMobileReadingCapsule();
+</script>
+
+<style>
+	.mobile-reading-capsule {
+		position: fixed;
+		top: calc(4.5rem + 0.55rem + env(safe-area-inset-top, 0px));
+		left: 0.75rem;
+		right: 0.75rem;
+		max-width: 26rem;
+		margin-inline: auto;
+		z-index: 75;
+		pointer-events: none;
+		opacity: 0;
+		transform: translate3d(0, -0.55rem, 0) scale(0.97);
+		transition:
+			top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+			transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.mobile-reading-capsule[data-visible="true"] {
+		opacity: 1;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+
+	:global(body.dynamic-navbar.dynamic-navbar-hidden) .mobile-reading-capsule,
+	.mobile-reading-capsule[data-navbar-hidden="true"] {
+		top: calc(0.75rem + env(safe-area-inset-top, 0px));
+	}
+
+	:global(body.menu-open) .mobile-reading-capsule {
+		opacity: 0 !important;
+		pointer-events: none !important;
+	}
+
+	.mobile-reading-capsule-trigger {
+		position: relative;
+		top: auto;
+		width: 100%;
+		min-height: 2.55rem;
+		padding: 0.34rem 0.75rem 0.34rem 0.45rem;
+		border-radius: 9999px;
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		pointer-events: auto;
+		cursor: pointer;
+		text-align: left;
+		color: var(--deep-text);
+		background: rgba(255, 255, 255, 0.58);
+		backdrop-filter: blur(18px) saturate(1.7);
+		-webkit-backdrop-filter: blur(18px) saturate(1.7);
+		border: 1px solid rgba(255, 255, 255, 0.65);
+		box-shadow:
+			0 8px 24px -6px rgba(15, 23, 42, 0.14),
+			0 0 0 1px rgba(15, 23, 42, 0.06),
+			inset 0 1px 0 rgba(255, 255, 255, 0.8);
+		transition:
+			transform 0.16s ease,
+			border-color 0.18s ease,
+			box-shadow 0.2s ease,
+			background-color 0.2s ease;
+	}
+
+	:global(:root.dark) .mobile-reading-capsule-trigger {
+		color: rgba(255, 255, 255, 0.92);
+		background: rgba(22, 22, 28, 0.56);
+		border-color: rgba(255, 255, 255, 0.14);
+		box-shadow:
+			0 10px 28px -6px rgba(0, 0, 0, 0.5),
+			inset 0 1px 0 rgba(255, 255, 255, 0.14);
+	}
+
+	:global(.is-theme-transitioning) .mobile-reading-capsule-trigger,
+	:global(.is-theme-transitioning) .mobile-reading-capsule-dropdown {
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+	}
+
+	@supports not (backdrop-filter: blur(1px)) {
+		.mobile-reading-capsule-trigger,
+		.mobile-reading-capsule-dropdown {
+			background: rgba(255, 255, 255, 0.92);
+		}
+
+		:global(:root.dark) .mobile-reading-capsule-trigger,
+		:global(:root.dark) .mobile-reading-capsule-dropdown {
+			background: rgba(24, 24, 28, 0.9);
+		}
+	}
+
+	.mobile-reading-capsule[data-visible="false"] .mobile-reading-capsule-trigger {
+		pointer-events: none;
+	}
+
+	.mobile-reading-capsule-trigger:active {
+		transform: scale(0.985);
+	}
+
+	.mobile-capsule-ring {
+		position: relative;
+		flex-shrink: 0;
+		width: 1.75rem;
+		height: 1.75rem;
+		display: grid;
+		place-items: center;
+	}
+
+	.mobile-capsule-ring-svg {
+		grid-area: 1 / 1;
+		width: 1.75rem;
+		height: 1.75rem;
+		transform: rotate(-90deg);
+	}
+
+	.mobile-capsule-chapter {
+		grid-area: 1 / 1;
+		font-size: 0.625rem;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--primary);
+		letter-spacing: -0.02em;
+		pointer-events: none;
+	}
+
+	.mobile-capsule-ring-track {
+		fill: none;
+		stroke: color-mix(in oklch, var(--primary) 18%, var(--line-color));
+		stroke-width: 2.25;
+	}
+
+	.mobile-capsule-ring-arc {
+		fill: none;
+		stroke: var(--primary);
+		stroke-width: 2.35;
+		stroke-linecap: round;
+		transition: stroke-dashoffset 0.12s linear;
+	}
+
+	.mobile-capsule-title-stage {
+		position: relative;
+		flex: 1 1 auto;
+		min-width: 0;
+		height: 1.35rem;
+		overflow: hidden;
+		display: flex;
+		align-items: center;
+	}
+
+	.mobile-capsule-title-text {
+		display: block;
+		width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.84rem;
+		font-weight: 600;
+		line-height: 1.35rem;
+		letter-spacing: 0.01em;
+	}
+
+	:global(.mobile-capsule-title-ghost) {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	.mobile-capsule-chevron {
+		flex-shrink: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--on-surface-muted);
+		transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease;
+	}
+
+	.mobile-reading-capsule[data-open="true"] .mobile-capsule-chevron {
+		transform: rotate(180deg);
+		color: var(--primary);
+	}
+
+	.mobile-reading-capsule-dropdown {
+		position: absolute;
+		top: calc(100% + 0.5rem);
+		left: 0;
+		right: 0;
+		overflow: hidden;
+		border-radius: var(--radius-large);
+		background: rgba(255, 255, 255, 0.68);
+		backdrop-filter: blur(20px) saturate(1.7);
+		-webkit-backdrop-filter: blur(20px) saturate(1.7);
+		border: 1px solid rgba(255, 255, 255, 0.62);
+		box-shadow:
+			0 14px 36px -8px rgba(15, 23, 42, 0.18),
+			0 0 0 1px rgba(15, 23, 42, 0.06),
+			inset 0 1px 0 rgba(255, 255, 255, 0.78);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transform: translate3d(0, -0.4rem, 0) scale(0.985);
+		transform-origin: top center;
+		transition:
+			opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+			transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+			visibility 0.2s ease;
+	}
+
+	:global(:root.dark) .mobile-reading-capsule-dropdown {
+		background: rgba(22, 22, 28, 0.66);
+		border-color: rgba(255, 255, 255, 0.13);
+		box-shadow:
+			0 16px 38px -8px rgba(0, 0, 0, 0.56),
+			inset 0 1px 0 rgba(255, 255, 255, 0.12);
+	}
+
+	.mobile-reading-capsule[data-open="true"] .mobile-reading-capsule-dropdown {
+		opacity: 1;
+		visibility: visible;
+		pointer-events: auto;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+
+	.mobile-capsule-dropdown-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding: 0.65rem 0.9rem 0.3rem;
+		font-size: 0.75rem;
+		line-height: 1.2;
+	}
+
+	.mobile-capsule-dropdown-title {
+		font-weight: 600;
+		color: var(--deep-text);
+	}
+
+	:global(:root.dark) .mobile-capsule-dropdown-title {
+		color: rgba(255, 255, 255, 0.88);
+	}
+
+	.mobile-capsule-dropdown-ratio {
+		font-size: 0.72rem;
+		color: var(--on-surface-muted);
+	}
+
+	.mobile-reading-capsule-dropdown .toc-scroll-container {
+		max-height: min(55vh, 22rem);
+	}
+
+	.mobile-reading-capsule-dropdown :global(.toc-item.visible) {
+		background: color-mix(in oklch, var(--primary) 12%, transparent);
+	}
+
+	.mobile-reading-capsule-dropdown :global(.toc-item:focus-visible) {
+		outline-offset: -2px;
+	}
+
+	@media (min-width: 1024px) {
+		.mobile-reading-capsule {
+			display: none !important;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.mobile-reading-capsule,
+		.mobile-reading-capsule-trigger,
+		.mobile-capsule-ring-arc,
+		.mobile-capsule-chevron,
+		.mobile-reading-capsule-dropdown {
+			transition: none;
+		}
+	}
+</style>

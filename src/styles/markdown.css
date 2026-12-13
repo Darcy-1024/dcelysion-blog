@@ -29,11 +29,11 @@ tiqian-prose {
 
 
 
-/* 关于页与普通文章共用正文尺度；沉浸模式保持独立的 18px / 32px。 */
+/* 关于页与普通文章共用正文尺度；沉浸模式保持独立的 18px / 32px，均响应阅读字号缩放。 */
 body:not(.immersive-reading) #post-container .custom-md,
 .custom-md.about-content {
-  font-size: 1.0625rem;
-  line-height: 1.875rem;
+  font-size: calc(1.0625rem * var(--reading-font-scale, 1));
+  line-height: calc(1.875rem * var(--reading-font-scale, 1));
 }
 
 .custom-md {

@@ -4,6 +4,7 @@ import { i18n } from "@/i18n/translation";
 import type { ImmersiveReadingConfig } from "@/types/immersiveReadingConfig";
 import { refreshSidebarStickyState } from "@/utils/grid-layout-utils";
 import { ImmersiveScrollRailManager } from "@/utils/immersive-scroll-rail";
+import { onBeforeSwap, onPageLoad } from "@/utils/page-lifecycle";
 import { isPostPage, TOCManager } from "@/utils/toc-utils";
 
 if (typeof window.ImmersiveReading === "undefined") {
@@ -103,7 +104,7 @@ function createImmersiveTOCManager(): TOCManager {
 }
 
 function updateArticleScrollRail(): void {
-	if (isPostPage() && isDesktop()) {
+	if (isDesktop()) {
 		IR.rail ??= new ImmersiveScrollRailManager();
 		IR.rail.activate();
 		return;
@@ -138,6 +139,9 @@ function setupImmersiveTOC(): void {
 		IR.tocBtn?.classList.add("toggled"); // 目录打开时按钮切到「关闭」图标
 		setFloatingButtonLabel(IR.tocBtn, i18n(I18nKey.tocCollapse));
 		document.body.classList.add("immersive-toc-open");
+		requestAnimationFrame(() => {
+			IR.manager?.updateActiveState();
+		});
 	} else {
 		IR.tocBtn?.classList.add("hide");
 		IR.toc?.classList.remove("open");
@@ -230,6 +234,11 @@ function toggleImmersiveTOC(): void {
 	toc.classList.toggle("open", !isOpen);
 	document.body.classList.toggle("immersive-toc-open", !isOpen);
 	IR.tocBtn?.classList.toggle("toggled", !isOpen);
+	if (!isOpen) {
+		requestAnimationFrame(() => {
+			IR.manager?.updateActiveState();
+		});
+	}
 	// 悬停提示跟随目录开关状态
 	setFloatingButtonLabel(
 		IR.tocBtn,
@@ -237,10 +246,11 @@ function toggleImmersiveTOC(): void {
 	);
 }
 
-// 目录项点击标记为内部导航，避免误触其它「外部链接自动关闭」逻辑
+// 目录项点击标记为内部导航，避免误触其它「外部链接自动关闭」逻辑（幂等绑定）
 function bindImmersiveTOCNav(): void {
 	const tocContent = document.getElementById("immersive-toc-content");
-	if (!tocContent) return;
+	if (!tocContent || tocContent.dataset.tocNavBound === "true") return;
+	tocContent.dataset.tocNavBound = "true";
 	tocContent.addEventListener(
 		"click",
 		(e) => {
@@ -265,8 +275,27 @@ function updateImmersiveReadingVisibility(): void {
 	IR.btn.classList.remove("hide");
 }
 
+let immersiveInitTimer: ReturnType<typeof setTimeout> | null = null;
+let immersiveResizeFrame = 0;
+
+function cancelImmersiveInitTimer(): void {
+	if (immersiveInitTimer !== null) {
+		clearTimeout(immersiveInitTimer);
+		immersiveInitTimer = null;
+	}
+}
+
+function scheduleImmersiveInit(delayMs: number): void {
+	cancelImmersiveInitTimer();
+	immersiveInitTimer = setTimeout(() => {
+		immersiveInitTimer = null;
+		initImmersiveReading();
+	}, delayMs);
+}
+
 /** 初始化沉浸阅读：绑定 DOM、更新按钮可见性、注册 Swup/resize/Esc/解密监听（幂等） */
 export function initImmersiveReading(): void {
+	cancelImmersiveInitTimer();
 	IR.btn = document.getElementById("immersive-reading-btn");
 	IR.tocBtn = document.getElementById("immersive-toc-toggle-btn");
 	IR.toc = document.getElementById("immersive-toc");
@@ -289,27 +318,44 @@ export function initImmersiveReading(): void {
 	if (!window.__immersiveReadingInit) {
 		window.__immersiveReadingInit = true;
 
-		document.addEventListener("astro:page-load", () => {
-			setTimeout(initImmersiveReading, 100);
+		onBeforeSwap("immersive-reading-cleanup", () => {
+			cancelImmersiveInitTimer();
+			if (immersiveResizeFrame) {
+				cancelAnimationFrame(immersiveResizeFrame);
+				immersiveResizeFrame = 0;
+			}
+			IR.manager?.cleanup();
+			IR.manager = null;
+		});
+		onPageLoad("immersive-reading-init", () => {
+			scheduleImmersiveInit(50);
 		});
 		window.addEventListener("popstate", () => {
-			setTimeout(initImmersiveReading, 200);
+			scheduleImmersiveInit(150);
 		});
 
-		// 视口变化：移动端自动退出但不改偏好；回到桌面端时按偏好恢复
-		window.addEventListener("resize", () => {
-			updateImmersiveReadingVisibility();
-			updateArticleScrollRail();
-			const cfg = immersiveConfig();
-			if (
-				cfg.enable !== false &&
-				isPostPage() &&
-				isDesktop() &&
-				shouldEnterImmersiveReading()
-			) {
-				enterImmersiveReading();
-			}
-		});
+		// 视口变化：移动端自动退出但不改偏好；回到桌面端时按偏好恢复（rAF 节流）
+		window.addEventListener(
+			"resize",
+			() => {
+				if (immersiveResizeFrame) return;
+				immersiveResizeFrame = requestAnimationFrame(() => {
+					immersiveResizeFrame = 0;
+					updateImmersiveReadingVisibility();
+					updateArticleScrollRail();
+					const nextCfg = immersiveConfig();
+					if (
+						nextCfg.enable !== false &&
+						isPostPage() &&
+						isDesktop() &&
+						shouldEnterImmersiveReading()
+					) {
+						enterImmersiveReading();
+					}
+				});
+			},
+			{ passive: true },
+		);
 
 		// Esc 退出沉浸阅读
 		window.addEventListener("keydown", (e) => {

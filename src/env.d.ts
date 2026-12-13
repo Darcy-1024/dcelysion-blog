@@ -13,6 +13,7 @@ declare global {
 		render: () => void;
 		attach: () => void;
 		hasItems: () => boolean;
+		updateActiveState: () => void;
 		cleanup: () => void;
 	}
 

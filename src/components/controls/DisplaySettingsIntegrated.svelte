@@ -3,6 +3,7 @@ import Icon from "@/components/common/Icon.svelte";
 import CardSettings from "./display-settings/CardSettings.svelte";
 import { DisplaySettings } from "./display-settings/display-settings.svelte";
 import EffectsSettings from "./display-settings/EffectsSettings.svelte";
+import FontSizeSettings from "./display-settings/FontSizeSettings.svelte";
 import LayoutSettings from "./display-settings/LayoutSettings.svelte";
 import MediaRoutingSettings from "./display-settings/MediaRoutingSettings.svelte";
 import ThemeSettings from "./display-settings/ThemeSettings.svelte";
@@ -35,6 +36,7 @@ const settings = new DisplaySettings();
 		<ThemeSettings {settings} />
 		<LayoutSettings {settings} />
 		<CardSettings {settings} />
+		<FontSizeSettings {settings} />
 	{/if}
 
 	{#if settings.activeTab === "wallpaper"}

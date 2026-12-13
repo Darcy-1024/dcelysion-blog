@@ -37,6 +37,13 @@ import {
 } from "@/constants/constants";
 import { defaultFavicons } from "@/constants/icon";
 import type { Favicon } from "@/types/config";
+import {
+	DEFAULT_READING_FONT_PERCENT,
+	MAX_READING_FONT_PERCENT,
+	MIN_READING_FONT_PERCENT,
+	READING_FONT_SCALE_KEY,
+	STEP_READING_FONT_PERCENT,
+} from "@/utils/font-size-preference";
 import { isHomePage } from "@/utils/layout-utils";
 import { getAuthorAvatarUrl, getSiteLogo } from "@/utils/schema-image";
 import { buildSiteGraph, toAbsoluteUrl } from "@/utils/schema-utils";
@@ -342,6 +349,11 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
         baseUrl: import.meta.env.BASE_URL,
         cardTransparentOpacity: backgroundWallpaper.overlay?.cardOpacity ?? 0.6,
         fullscreenLayout,
+        readingFontScaleKey: READING_FONT_SCALE_KEY,
+        defaultReadingFontPercent: DEFAULT_READING_FONT_PERCENT,
+        minReadingFontPercent: MIN_READING_FONT_PERCENT,
+        maxReadingFontPercent: MAX_READING_FONT_PERCENT,
+        stepReadingFontPercent: STEP_READING_FONT_PERCENT,
       }}
     >
       // 主题初始化 - 与setting-utils.ts保持一致
@@ -476,6 +488,34 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
         if (bannerTitleEnabled !== null) {
           document.documentElement.setAttribute("data-banner-title-enabled", bannerTitleEnabled);
         }
+      })();
+
+      // 首屏内联恢复阅读字号缩放偏好，避免 FOUC
+      (function applyStoredReadingFontScale() {
+        try {
+          const raw = localStorage.getItem(readingFontScaleKey);
+          if (raw === null) return;
+          const parsed = Number.parseFloat(raw);
+          if (!Number.isFinite(parsed)) return;
+          const asPercent = parsed > 0 && parsed <= 3 ? parsed * 100 : parsed;
+          const clamped = Math.min(
+            maxReadingFontPercent,
+            Math.max(minReadingFontPercent, asPercent),
+          );
+          const snapped = Math.min(
+            maxReadingFontPercent,
+            Math.max(
+              minReadingFontPercent,
+              Math.round((clamped - minReadingFontPercent) / stepReadingFontPercent) *
+                stepReadingFontPercent +
+                minReadingFontPercent,
+            ),
+          );
+          if (snapped === defaultReadingFontPercent) return;
+          const root = document.documentElement;
+          root.style.setProperty("--reading-font-scale", (snapped / 100).toFixed(2));
+          root.setAttribute("data-reading-font-scale", String(snapped));
+        } catch (e) {}
       })();
     </script>
     <style

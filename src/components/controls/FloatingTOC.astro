@@ -67,7 +67,7 @@ const hideSidebarOnPostPage =
                 </div>
               </a>
             ))}
-            <div id="floating-active-indicator" class="toc-active-indicator" style="opacity: 0;"></div>
+            <div id="floating-active-indicator" class="toc-active-indicator" style="opacity: 0;"><span class="toc-petal" aria-hidden="true"></span></div>
           </>
         )}
         {/* 无目录或加密未解密时留空，由客户端按是否有条目控制按钮显隐 */}
@@ -259,6 +259,11 @@ const hideSidebarOnPostPage =
 
   // 检查是否应该显示悬浮目录
   function shouldShowFloatingTOC() {
+    // 移动端/窄屏由顶部吸顶章节胶囊承接目录入口，避免出现重复目录按钮
+    if (window.innerWidth < 1024) {
+      return false;
+    }
+
     // 只在文章页面且存在目录条目时显示
     if (!window.FloatingTOC.isPostPage()) {
       return false;
@@ -286,8 +291,33 @@ const hideSidebarOnPostPage =
     }
   }
 
+  let floatingInitTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function cancelFloatingInitTimer() {
+    if (floatingInitTimer !== null) {
+      clearTimeout(floatingInitTimer);
+      floatingInitTimer = null;
+    }
+  }
+
+  function cleanupFloatingTOC() {
+    cancelFloatingInitTimer();
+    if (window.FloatingTOC.manager) {
+      window.FloatingTOC.manager.cleanup();
+      window.FloatingTOC.manager = null;
+    }
+  }
+
+  function scheduleFloatingTOC(delayMs: number) {
+    cancelFloatingInitTimer();
+    floatingInitTimer = setTimeout(() => {
+      void initFloatingTOC();
+    }, delayMs);
+  }
+
   // 初始化 FloatingTOC
   async function initFloatingTOC() {
+    cancelFloatingInitTimer();
     window.FloatingTOC.btn = document.getElementById("floating-toc-btn");
     window.FloatingTOC.panel = document.getElementById("floating-toc-panel");
 
@@ -297,9 +327,7 @@ const hideSidebarOnPostPage =
 
     try {
       // 清理旧实例
-      if (window.FloatingTOC.manager) {
-        window.FloatingTOC.manager.cleanup();
-      }
+      cleanupFloatingTOC();
 
       // 创建新实例
       window.FloatingTOC.manager = new TOCManager({
@@ -344,13 +372,14 @@ const hideSidebarOnPostPage =
     window.floatingTOCListenersInitialized = true;
 
     // Astro / Swup 统一页面切换事件
+    onBeforeSwap("floating-toc-cleanup", cleanupFloatingTOC);
     onPageLoad("floating-toc-init", () => {
-      setTimeout(initFloatingTOC, 100);
+      scheduleFloatingTOC(50);
     });
     
     // 浏览器导航事件
     window.addEventListener("popstate", () => {
-      setTimeout(initFloatingTOC, 200);
+      scheduleFloatingTOC(150);
     });
 
     // 监听布局模式切换（通过自定义事件）
@@ -360,7 +389,7 @@ const hideSidebarOnPostPage =
 
     // 密码解密后重新初始化 TOC
     document.addEventListener("password:decrypted", () => {
-      setTimeout(initFloatingTOC, 200);
+      scheduleFloatingTOC(150);
     });
 
     // 监听窗口大小变化

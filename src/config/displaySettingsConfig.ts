@@ -42,6 +42,9 @@ const defaults: DisplaySettingsConfig = {
 	// 卡片风格跟随主题色开关
 	cardFollowThemeSwitchable: true,
 
+	// 阅读字号调节开关
+	fontSizeSwitchable: true,
+
 	// ── 壁纸 (Wallpaper) ──────────────────────────────────
 
 	// 壁纸模式切换开关

@@ -115,3 +115,53 @@ html.is-animating .transition-swup-fade {
     /* 提升到合成层：切页期间主线程忙碌时进度条仍由合成线程平滑推进 */
     will-change: transform;
 }
+
+/* --------------------------------------------------------------------------
+   5. Theme View Transition (Circular Clip-Path Reveal via WAAPI)
+   -------------------------------------------------------------------------- */
+
+/* 整个圆形扩散期间冻结子节点过渡与背景动画，避免 live ::view-transition-new(root) 反复重绘导致后半段卡顿 */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+	transition: none !important;
+	animation-play-state: paused !important;
+}
+
+html.theme-transition::view-transition-group(root) {
+	height: 100dvh;
+	overflow: clip;
+	animation: none;
+}
+
+html.theme-transition::view-transition-image-pair(root) {
+	isolation: isolate;
+	height: 100dvh;
+	overflow: clip;
+	animation: none;
+}
+
+html.theme-transition::view-transition-old(root),
+html.theme-transition::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+	height: 100%;
+	object-fit: cover;
+	object-position: left top;
+}
+
+html.theme-transition::view-transition-old(root) {
+	z-index: 1;
+}
+
+html.theme-transition::view-transition-new(root) {
+	z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.theme-transition::view-transition-old(root),
+	html.theme-transition::view-transition-new(root) {
+		animation: none;
+	}
+}

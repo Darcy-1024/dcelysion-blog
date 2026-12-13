@@ -41,3 +41,101 @@
 	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 	gap: 0.75rem;
 }
+
+/* 友链申请区：左右镜像名片与步骤进度条 */
+.friend-apply-mirror-card {
+	background: color-mix(in oklch, var(--on-surface) 2.2%, var(--card-bg));
+	box-shadow: 0 1px 2px color-mix(in srgb, black 4%, transparent);
+}
+
+:root.dark .friend-apply-mirror-card {
+	background: color-mix(in oklch, white 3.2%, var(--card-bg));
+	box-shadow: 0 1px 3px color-mix(in srgb, black 22%, transparent);
+}
+
+.friend-apply-card-badge {
+	position: absolute;
+	top: 0.55rem;
+	right: 0.6rem;
+	z-index: 1;
+	padding: 0.1rem 0.42rem;
+	border-radius: 999px;
+	border: 1px solid var(--line-divider);
+	background: color-mix(in oklch, var(--card-bg) 82%, transparent);
+	color: var(--on-surface-muted);
+	font-size: 0.625rem;
+	font-weight: 500;
+	line-height: 1.35;
+	letter-spacing: 0.01em;
+	pointer-events: none;
+}
+
+.friend-apply-step[data-step-state="active"] .friend-apply-step-badge {
+	background: var(--primary);
+	color: white;
+	box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 18%, transparent);
+}
+
+.friend-apply-step[data-step-state="active"] .friend-apply-step-title {
+	color: var(--deep-text);
+}
+
+:root.dark .friend-apply-step[data-step-state="active"] .friend-apply-step-title {
+	color: rgba(255, 255, 255, 0.94);
+}
+
+.friend-apply-step[data-step-state="pending"] .friend-apply-step-badge {
+	border: 1px solid color-mix(in oklch, var(--primary) 28%, var(--line-divider));
+	background: color-mix(in oklch, var(--primary) 8%, transparent);
+	color: color-mix(in oklch, var(--primary) 78%, var(--on-surface-muted));
+}
+
+.friend-apply-step[data-step-state="pending"] .friend-apply-step-title {
+	color: color-mix(in oklch, var(--deep-text) 72%, var(--on-surface-muted));
+}
+
+:root.dark .friend-apply-step[data-step-state="pending"] .friend-apply-step-title {
+	color: rgba(255, 255, 255, 0.72);
+}
+
+.friend-apply-step[data-step-state="done"] .friend-apply-step-badge {
+	border: 1px solid color-mix(in oklch, var(--primary) 35%, transparent);
+	background: color-mix(in oklch, var(--primary) 16%, transparent);
+	color: var(--primary);
+}
+
+.friend-apply-step[data-step-state="done"] .step-num {
+	display: none;
+}
+
+.friend-apply-step[data-step-state="done"] .step-check {
+	display: block;
+}
+
+.friend-apply-step[data-step-state="done"] .friend-apply-step-title {
+	color: var(--deep-text);
+}
+
+:root.dark .friend-apply-step[data-step-state="done"] .friend-apply-step-title {
+	color: rgba(255, 255, 255, 0.88);
+}
+
+.friend-apply-step-line {
+	background: var(--line-divider);
+}
+
+.friend-apply-step-line[data-line-state="done"] {
+	background: color-mix(in oklch, var(--primary) 48%, var(--line-divider));
+}
+
+.friend-apply-copy-row {
+	background: transparent;
+}
+
+.friend-apply-copy-row:hover {
+	background: color-mix(in oklch, var(--on-surface) 4%, transparent);
+}
+
+:root.dark .friend-apply-copy-row:hover {
+	background: rgba(255, 255, 255, 0.04);
+}

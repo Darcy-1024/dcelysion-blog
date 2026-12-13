@@ -69,7 +69,7 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
                   id="immersive-toc-indicator"
                   class="toc-active-indicator"
                   style="opacity: 0;"
-                ></div>
+                ><span class="toc-petal" aria-hidden="true"></span></div>
               </>
             )}
             {/* 无目录或加密未解密时留空，由 immersive-reading-utils 控制显隐 */}

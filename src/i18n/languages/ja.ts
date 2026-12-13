@@ -624,4 +624,90 @@ export const ja: Translation = {
 	[Key.circleNoMore]: "You've reached the end",
 	[Key.circleLoading]: "Syncing latest friend updates...",
 	[Key.circleLoadFailed]: "Live sync failed; showing cached snapshot.",
+
+	// 文字サイズ調整
+	[Key.fontSizeSettings]: "文字サイズ",
+	[Key.fontSizeSmall]: "小",
+	[Key.fontSizeNormal]: "標準",
+	[Key.fontSizeLarge]: "大",
+	[Key.fontSizeXLarge]: "特大",
+	[Key.fontSizeDecrease]: "文字を小さくする",
+	[Key.fontSizeIncrease]: "文字を大きくする",
+	[Key.fontSizeReset]: "文字サイズをリセット",
+
+	// モバイル章進捗カプセル
+	[Key.readingProgressLabel]: "読書進捗 {percent}%",
+	[Key.chapterDropdownExpand]: "目次を開く",
+	[Key.chapterDropdownCollapse]: "目次を閉じる",
+
+	// 記事要約パネル
+	[Key.postSummaryTitle]: "記事ダイジェスト",
+	[Key.postSummaryExpand]: "開く",
+	[Key.postSummaryCollapse]: "閉じる",
+
+	// 奥付・印章
+	[Key.colophonLabel]: "奥付",
+	[Key.colophonTypeOriginal]: "オリジナル",
+	[Key.colophonTypeRepost]: "転載・整理",
+	[Key.colophonTypeTranslation]: "翻訳",
+	[Key.colophonTypeCollab]: "共同執筆",
+	[Key.colophonTypeNotes]: "雑記",
+	[Key.colophonStampOriginal]: "原作印記",
+	[Key.colophonStampRepost]: "抜粋印記",
+	[Key.colophonStampTranslation]: "訳文印記",
+	[Key.colophonStampCollab]: "共創印記",
+	[Key.colophonStampNotes]: "手記印記",
+	[Key.colophonDefaultNote]: "記して留める。",
+	[Key.colophonWrittenOn]: "{date} 記",
+	[Key.colophonWrittenAt]: "{location} · {date}",
+
+	// アーカイブ執筆ヒートマップ
+	[Key.archiveHeatmapTitle]: "執筆ヒートマップ",
+	[Key.archiveHeatmapSummary]: "{years}年 · {posts}記事 · 稼働{months}ヶ月",
+	[Key.archiveHeatmapLess]: "少",
+	[Key.archiveHeatmapMore]: "多",
+	[Key.archiveHeatmapTooltip]: "{year}年{monthNum}月 · {count}件",
+	[Key.archiveHeatmapJumpHint]: "記事のある月をクリックして該当箇所へ移動",
+
+	// 相互リンク申請ジェネレーター
+	[Key.friendApplyGeneratorTitle]: "相互リンク申請ジェネレーター",
+	[Key.friendApplyGeneratorDesc]:
+		"サイト情報を入力するとカードのライブプレビューを確認でき、コメント欄に貼り付けられる申請文をワンクリックで生成できます。",
+	[Key.friendApplyFieldTitle]: "サイト名",
+	[Key.friendApplyFieldTitlePlaceholder]: "例：星屑ノート",
+	[Key.friendApplyFieldSiteUrl]: "サイトURL",
+	[Key.friendApplyFieldSiteUrlPlaceholder]: "https://example.com/",
+	[Key.friendApplyFieldImgUrl]: "アバターURL",
+	[Key.friendApplyFieldImgUrlPlaceholder]: "https://example.com/avatar.png",
+	[Key.friendApplyFieldDesc]: "サイト紹介",
+	[Key.friendApplyFieldDescPlaceholder]: "サイトの一言紹介...",
+	[Key.friendApplyFieldFeed]: "RSS / Atom フィード",
+	[Key.friendApplyFieldFeedPlaceholder]: "https://example.com/rss.xml",
+	[Key.friendApplyFieldFeedHint]: "サークル機能での最新記事取得に使用します",
+	[Key.friendApplyFieldTags]: "タグ",
+	[Key.friendApplyFieldTagsPlaceholder]: "Blog, Tech（カンマ区切り）",
+	[Key.friendApplyOptional]: "任意",
+	[Key.friendApplyPreviewTitle]: "ライブプレビュー",
+	[Key.friendApplyPreviewDefaultTitle]: "あなたのサイト名",
+	[Key.friendApplyPreviewDefaultDesc]: "サイトの一言紹介がここに表示されます。",
+	[Key.friendApplyPreviewAvatarFallback]:
+		"アバター未設定または読み込み失敗のため頭文字を表示中",
+	[Key.friendApplyPreviewFeedActive]: "フィードURL設定済み（サークル連携対象）",
+	[Key.friendApplyOutputTitle]: "申請コメント",
+	[Key.friendApplyShowMessage]: "文章をプレビュー",
+	[Key.friendApplyHideMessage]: "プレビューを閉じる",
+	[Key.friendApplyCopy]: "申請文をコピー",
+	[Key.friendApplyCopied]: "コピー済み",
+	[Key.friendApplyCopySelectFallback]:
+		"クリップボード制限のためテキストを選択しました（Ctrl+C）",
+	[Key.friendApplyClear]: "クリア",
+	[Key.friendApplyValidationRequired]: "* の必須項目をすべて入力してください",
+	[Key.friendApplyValidationUrl]:
+		"http:// または https:// で始まる有効なURLを入力してください",
+	[Key.friendApplyCommentLabelName]: "サイト名",
+	[Key.friendApplyCommentLabelDesc]: "サイト紹介",
+	[Key.friendApplyCommentLabelUrl]: "サイトURL",
+	[Key.friendApplyCommentLabelAvatar]: "アバターURL",
+	[Key.friendApplyCommentLabelFeed]: "フィードURL",
+	[Key.friendApplyCommentLabelTags]: "タグ",
 };
