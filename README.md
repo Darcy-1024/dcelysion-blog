@@ -48,10 +48,10 @@
 <td width="50%"><img src="docs/images/dcelysion/reading.webp" alt="开启沉浸阅读后：收起横幅与侧栏，专注正文" /></td>
 </tr></table>
 
-如果想翻看旧文，除了在 [归档](https://blog.dcelysion.cn/archive/) 里顺着时间线梳理，也可以直接用站内的 [全文搜索](https://blog.dcelysion.cn/search/)。哪怕只记得正文里的半句话，搜索结果也会直接高亮展示命中的上下文片段，省去逐篇点开确认的麻烦。
+如果想翻看旧文，可以在 [归档](https://blog.dcelysion.cn/archive/) 页通过写作热力图按年月快速定位、顺着时间线梳理，也可以直接用站内的 [全文搜索](https://blog.dcelysion.cn/search/)。哪怕只记得正文里的半句话，搜索结果也会直接高亮展示命中的上下文片段，省去逐篇点开确认的麻烦。
 
 <table><tr>
-<td width="50%"><img src="docs/images/dcelysion/archive.webp" alt="按年份排列的归档时间线" /></td>
+<td width="50%"><img src="docs/images/dcelysion/archive.webp" alt="归档写作热力图与按年份排列的时间线" /></td>
 <td width="50%"><img src="docs/images/dcelysion/search.webp" alt="全文搜索与命中片段预览" /></td>
 </tr></table>
 
@@ -86,11 +86,11 @@
 
 ![音乐播放器与展开的歌单](docs/images/dcelysion/music.webp)
 
-如果你对阅读界面有自己的偏好，可以在显示设置里把首页文章从单列切换为网格、调整深浅色主题，或是拉动卡片透明度，让底下的背景壁纸多透出来一点。到了小屏手机上，首页也会自动换用竖幅壁纸与单列卡片。
+如果你对阅读界面有自己的偏好，可以在显示设置里把首页文章从单列切换为网格、调整阅读字号与深浅色主题，或是拉动卡片透明度，让底下的背景壁纸多透出来一点。到了小屏手机上，首页也会自动换用竖幅壁纸与单列卡片。
 
 <table><tr>
 <td width="50%"><img src="docs/images/dcelysion/home-light.webp" alt="浅色模式下的博客首页" /></td>
-<td width="50%"><img src="docs/images/dcelysion/settings.webp" alt="显示设置面板中的外观与透明度选项" /></td>
+<td width="50%"><img src="docs/images/dcelysion/settings.webp" alt="显示设置面板中的外观、布局与阅读字号选项" /></td>
 </tr></table>
 
 <p align="center"><img src="docs/images/dcelysion/mobile.webp" alt="手机端博客首页" width="320" /></p>
@@ -101,12 +101,12 @@
 
 ![博客关于页](docs/images/dcelysion/about.webp)
 
-**[友链](https://blog.dcelysion.cn/friends/)** 里收集了许多朋友的独立小站，挑一张卡片就能去串门；如果你也维护着自己的博客，页面下方附有本站资料与交换链接的说明。
+**[友链](https://blog.dcelysion.cn/friends/)** 里收集了许多朋友的独立小站，挑一张卡片就能去串门；如果你也维护着自己的博客，页面下方附有本站资料，并支持通过交互式申请生成器实时预览卡片效果、一键复制留言。
 
 和某篇文章有关的想法可以直接写在文末；如果只是路过想打声招呼，或者有不知道该发在哪里的话，就来 **[留言板](https://blog.dcelysion.cn/guestbook/)** 坐坐——评论区支持注册登录与点赞互动，同时也完整保留了最低门槛的匿名留言。习惯用阅读器追更的朋友，则可以在 **[订阅页](https://blog.dcelysion.cn/rss/)** 直接复制 RSS 或 Atom 地址。
 
 <table><tr>
-<td width="50%"><img src="docs/images/dcelysion/friends.webp" alt="友链卡片与交换说明" /></td>
+<td width="50%"><img src="docs/images/dcelysion/friends.webp" alt="友链交换资料与交互式申请生成器" /></td>
 <td width="50%"><img src="docs/images/dcelysion/guestbook.webp" alt="留言板与评论互动区" /></td>
 </tr></table>
 

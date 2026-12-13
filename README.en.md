@@ -49,7 +49,7 @@ For a blog, nothing matters more than the reading experience itself. I spent a l
 <td width="50%"><img src="docs/images/dcelysion/reading.webp" alt="Article page in immersive reading mode" /></td>
 </tr></table>
 
-Older posts are organized chronologically in the [Archive](https://blog.dcelysion.cn/archive/) and indexed with full-text [Search](https://blog.dcelysion.cn/search/), which previews matching excerpts right in the results so you can find a post even from half a remembered sentence.
+Older posts are visualized by a year-by-month writing heatmap and chronological timeline in the [Archive](https://blog.dcelysion.cn/archive/), and indexed with full-text [Search](https://blog.dcelysion.cn/search/), which previews matching excerpts right in the results so you can find a post even from half a remembered sentence.
 
 ## Timeline, gallery, and collections
 
@@ -66,16 +66,16 @@ My anime and visual novel logs live on the **[Bangumi](https://blog.dcelysion.cn
 
 I have a soft spot for audiovisual presentation. The navbar and sidebar players hold the tracks I usually listen to while writing or daydreaming, balancing high-quality audio and live video wallpapers with fast loading. Thanks to seamless in-site navigation, the music keeps playing uninterrupted as you move from page to page.
 
-In Display Settings, you can switch the homepage between list and grid layouts, toggle light or dark themes, or adjust card transparency to let more of the background wallpaper shine through. On mobile screens, the homepage automatically adapts to a portrait wallpaper and a single-column feed.
+In Display Settings, you can switch the homepage between list and grid layouts, adjust reading font size, toggle light or dark themes, or tune card transparency to let more of the background wallpaper shine through. On mobile screens, the homepage automatically adapts to a portrait wallpaper and a single-column feed.
 
 <table><tr>
 <td width="50%"><img src="docs/images/dcelysion/home-light.webp" alt="Homepage in light mode" /></td>
-<td width="50%"><img src="docs/images/dcelysion/settings.webp" alt="Appearance options in display settings" /></td>
+<td width="50%"><img src="docs/images/dcelysion/settings.webp" alt="Appearance, layout, and reading font-size options in display settings" /></td>
 </tr></table>
 
 ## About & community
 
-You can learn more about the person behind the screen on the **[About](https://blog.dcelysion.cn/about/)** page, or visit my standalone **[Homepage](https://dcelysion.cn/)** that shares the same visual identity and playlist. Drop by **[Friends](https://blog.dcelysion.cn/friends/)** to explore other indie blogs, leave a note in the **[Guestbook](https://blog.dcelysion.cn/guestbook/)** (supporting both logged-in accounts and zero-friction anonymous comments), or grab the RSS / Atom feed from the **[Subscribe](https://blog.dcelysion.cn/rss/)** page.
+You can learn more about the person behind the screen on the **[About](https://blog.dcelysion.cn/about/)** page, or visit my standalone **[Homepage](https://dcelysion.cn/)** that shares the same visual identity and playlist. Drop by **[Friends](https://blog.dcelysion.cn/friends/)** to explore other indie blogs (with an interactive application generator and live card preview), leave a note in the **[Guestbook](https://blog.dcelysion.cn/guestbook/)** (supporting both logged-in accounts and zero-friction anonymous comments), or grab the RSS / Atom feed from the **[Subscribe](https://blog.dcelysion.cn/rss/)** page.
 
 ---
 
