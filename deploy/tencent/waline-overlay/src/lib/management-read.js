@@ -34,7 +34,7 @@ async function read(models, query, avatar = async () => '') {
     // Mail and other storage fields are inputs only, never part of the response.
     return { ...pick(row, commentFields), avatar: source };
   };
-  const { resource, id, page = 1, pageSize = 15, search = '', status = '', path = '', userId = '', userStatus = '', directory } = query;
+  const { resource, id, page = 1, pageSize = 15, search = '', status = '', path = '', userId = '' } = query;
   if (resource === 'comment' && id) {
     // Read existing storage fields rather than assuming an optional avatar column exists.
     const [item] = await comments.select({ objectId: id }, {});
@@ -56,30 +56,12 @@ async function read(models, query, avatar = async () => '') {
     if (userId) where.user_id = userId;
     if (status) where.status = status === 'approved' ? ['NOT IN', ['waiting', 'spam']] : status;
     if (search) where.comment = ['LIKE', `%${search}%`];
-  } else {
-    if (['guest', 'banned', 'administrator'].includes(userStatus)) where.type = userStatus;
-    else if (userStatus === 'unverified') where.type = ['LIKE', 'verify:%'];
-    if (search) {
-      where._complex = { _logic: 'or', email: ['LIKE', `%${search}%`], display_name: ['LIKE', `%${search}%`] };
-      const memberId = /^#?([1-9][0-9]{0,9})$/u.exec(search.trim());
-      if (memberId && Number(memberId[1]) <= 2147483647) where._complex.objectId = Number(memberId[1]);
-    }
+  } else if (search) {
+    where._complex = { _logic: 'or', email: ['LIKE', `%${search}%`], display_name: ['LIKE', `%${search}%`] };
   }
   const model = resource === 'comment' ? comments : users;
   const total = await model.count(where);
   const rows = await model.select(where, { ...(resource === 'comment' ? {} : { field: [...userFields] }), order: [{ field: resource === 'comment' ? 'insertedAt' : 'createdAt', direction: 'desc' }, { field: 'objectId', direction: 'desc' }], limit: pageSize, offset: (page - 1) * pageSize });
-  const directoryView = async row => {
-    const user = await userView(row, avatar);
-    if (Number(directory) !== 1) return user;
-    const byUser = { user_id: row.objectId };
-    const [commentCount, waitingCount, latest] = await Promise.all([
-      comments.count(byUser),
-      comments.count({ ...byUser, status: 'waiting' }),
-      comments.select(byUser, { field: ['insertedAt'], limit: 1, order: [{ field: 'insertedAt', direction: 'desc' }] }),
-    ]);
-    return { ...user, commentCount, waitingCount, lastCommentAt: latest[0]?.insertedAt };
-  };
-  const items = await Promise.all(rows.map(row => resource === 'comment' ? commentView(row) : directoryView(row)));
-  return { items, total, page, pageSize, pages: Math.ceil(total / pageSize), ...(resource === 'user' && userStatus ? { userStatus } : {}) };
+  return { items: await Promise.all(rows.map(row => resource === 'comment' ? commentView(row) : userView(row, avatar))), total, page, pageSize, pages: Math.ceil(total / pageSize) };
 }
 module.exports = { read };

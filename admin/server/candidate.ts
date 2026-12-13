@@ -31,7 +31,6 @@ const git = (root: string, args: string[]) =>
 		[
 			"-c",
 			"core.hooksPath=/dev/null",
-			"-c", "core.quotePath=false",
 			"-c",
 			"protocol.file.allow=always",
 			...args,
@@ -119,8 +118,8 @@ export class CandidateExecutor {
 			}
 		const source = await this.read(root, base, contentPath(draft));
 		if (
-			draft.sourceId || draft.remoteBase!==undefined
-				? source === null || hash(source) !== (draft.remoteBase!==undefined?hash(draft.remoteBase):draft.baseHash)
+			draft.sourceId
+				? source === null || hash(source) !== draft.baseHash
 				: source !== null
 		)
 			throw new DraftError(409, "SOURCE_CONFLICT");

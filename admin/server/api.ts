@@ -10,13 +10,10 @@ import {
 	AnalyticsService,
 	analyticsSettings,
 } from "./analytics.js";
-import {articles} from "./articles.js";
-import {releaseReader} from "./verified.js";
 import { handleDrafts } from "./api-drafts.js";
 import { handleExternalSync } from "./api-external-sync.js";
 import { body, error, send } from "./api-http.js";
 import { handleManagement } from "./api-management.js";
-import {handleMemosDesk} from "./api-memos.js";
 import { handleMedia } from "./api-media.js";
 import { handlePublishing } from "./api-publishing.js";
 import type { AuthService } from "./auth.js";
@@ -50,7 +47,6 @@ export function createApi(
 	),
 	memosBridge: MemosBridge | null = null,
 ) {
-	const verified=releaseReader(config.contentRoot,config.verifiedMount);
 	const cookieName = config.cookieSecure ? "__Host-dc_admin" : "dc_admin_local";
 	const attempts = new Map<string, { count: number; until: number }>();
 	function cookie(req: IncomingMessage) {
@@ -116,7 +112,6 @@ export function createApi(
 				ok: true,
 				data: {
 					configured: config.ready,
-					requireTotp:!!config.requireTotp,
 					missing: config.missing,
 					blogOrigin: config.blogOrigin,
 				},
@@ -198,14 +193,7 @@ export function createApi(
 		) {
 			return handleExternalSync(req, res, url, owner, config, auth);
 		}
-		if(req.method==="GET"&&url.pathname==="/api/album"){
- const index=await verified();return send(res,200,{ok:true,data:{verified:!!index,photos:index?.photos??[]}});
- }
- if(req.method==="GET"&&url.pathname==="/api/articles"){
- if(!drafts)return error(res,503,"NOT_CONFIGURED","草稿存储尚未配置");
- try{return send(res,200,{ok:true,data:await articles(drafts,owner.id,url.searchParams,await verified())});}catch{return error(res,503,"CONTENT_READ","文章暂时无法读取");}
- }
- if (url.pathname === "/api/configuration/current" && req.method === "GET") {
+		if (url.pathname === "/api/configuration/current" && req.method === "GET") {
 			const kind = url.searchParams.get("kind");
 			if (kind !== "music" && kind !== "gallery")
 				return error(res, 400, "INVALID_INPUT", "不支持的配置类型");
@@ -227,7 +215,6 @@ export function createApi(
 				);
 			}
 		}
-		if (url.pathname === "/api/memos/desk") return handleMemosDesk(req,res,url,cookie(req),owner,memosBridge);
 		if (url.pathname === "/api/memos" && req.method === "GET")
 			return send(res, 200, {
 				ok: true,
@@ -293,14 +280,14 @@ export function createApi(
 			);
 		}
 		if (url.pathname.startsWith("/api/library")) {
-			return handleMedia(req, res, url, owner.id, media,config.contentRoot);
+			return handleMedia(req, res, url, owner.id, media);
 		}
 		if (
 			/^\/api\/(?:publishing|jobs|releases|previews)(?:\/|$)/u.test(
 				url.pathname,
 			)
 		) {
-			return handlePublishing(req,res,url,owner.id,jobs,config.origin,verified);
+			return handlePublishing(req, res, url, owner.id, jobs, config.origin);
 		}
 		if (
 			["/api/content/posts", "/api/content/dynamic"].includes(url.pathname) &&

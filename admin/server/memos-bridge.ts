@@ -4,7 +4,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import type { Owner } from "./auth.js";
 import { memosUpstream } from "./memos.js";
-import { type DeskUpstream, MemosDeskError } from "./memos-desk.js";
 import type { MemosFrontend } from "./memos-frontend.js";
 
 export type MemosCredentials = {
@@ -345,10 +344,6 @@ export class MemosBridge {
 	readonly enabled = true;
 	private tickets = new Map<string, Identity>();
 	private sessions = new Map<string, BridgeSession>();
-	private deskSessions = new Map<
-		string,
-		{ expires: number; pending: Promise<BridgeSession> }
-	>();
 	private fetcher: typeof fetch;
 	private now: () => number;
 	private upstream: string;
@@ -570,99 +565,6 @@ export class MemosBridge {
 		} catch {
 			/* Access is already denied at the gateway, even if upstream cleanup fails. */
 		}
-	}
-	/** The desk never forwards a browser request wholesale or returns auth metadata. */
-	async desk<Result>(
-		adminToken: string,
-		owner: Owner,
-		use: (
-			upstream: DeskUpstream,
-			creator: string,
-			origin: string,
-		) => Promise<Result>,
-	): Promise<Result> {
-		const unauthorized = () => new MemosDeskError(401, "UNAUTHORIZED");
-		const invalidIdentity = () => new MemosDeskError(503, "MEMOS_UNAVAILABLE");
-		const identity = {
-			adminToken,
-			owner: { ...owner },
-			expires: this.now() + 30000,
-		};
-		if (!(await this.valid(identity))) throw unauthorized();
-		for (const [token, entry] of this.deskSessions) {
-			if (entry.expires > this.now()) continue;
-			this.deskSessions.delete(token);
-			void entry.pending.then(
-				(session) => this.signout(session),
-				() => {},
-			);
-		}
-		let entry = this.deskSessions.get(adminToken);
-		if (!entry) {
-			if (this.deskSessions.size >= 25) throw invalidIdentity();
-			entry = {
-				expires: this.now() + 8 * 60 * 60 * 1000,
-				pending: this.login(identity),
-			};
-			this.deskSessions.set(adminToken, entry);
-		}
-		const discard = () => {
-			if (this.deskSessions.get(adminToken) !== entry) return;
-			this.deskSessions.delete(adminToken);
-			void entry.pending.then(
-				(session) => this.signout(session),
-				() => {},
-			);
-		};
-		let session: BridgeSession;
-		try {
-			session = await entry.pending;
-			if (!session.expires) throw invalidIdentity();
-			if (session.refreshing || session.accessExpires <= this.now() + 60000)
-				await this.refresh(session);
-		} catch {
-			discard();
-			if (!(await this.valid(identity))) throw unauthorized();
-			throw invalidIdentity();
-		}
-		const proveAdmin = async () => {
-			if (await this.valid(session)) return;
-			discard();
-			throw unauthorized();
-		};
-		const upstream: DeskUpstream = async (route, options) => {
-			await proveAdmin();
-			const response = await this.upstreamResponse(route, {
-				method: options?.method ?? "GET",
-				headers: {
-					authorization: `Bearer ${session.accessToken}`,
-					...(options?.body ? { "content-type": "application/json" } : {}),
-				},
-				body: options?.body ? JSON.stringify(options.body) : undefined,
-			});
-			const bytes = await responseBytes(
-				response,
-				options?.limit ?? 2 * 1024 * 1024,
-			);
-			await proveAdmin();
-			return {
-				status: response.status,
-				bytes,
-				type: response.headers.get("content-type") ?? "",
-			};
-		};
-		const current = await upstream("/api/v1/auth/me");
-		const { user } = JSON.parse(current.bytes.toString("utf8")) ?? {};
-		if (
-			current.status !== 200 ||
-			user?.name !== session.expectedUser ||
-			user?.username !== session.username ||
-			user?.role !== "USER"
-		) {
-			discard();
-			throw invalidIdentity();
-		}
-		return use(upstream, session.expectedUser, this.options.memosOrigin);
 	}
 	private headers(res: ServerResponse, policy?: string) {
 		res.setHeader("cache-control", "private, no-store");
@@ -938,13 +840,6 @@ export class MemosBridge {
 	}
 	async close(): Promise<void> {
 		this.closed = true;
-		const deskSessions = [...this.deskSessions.values()];
-		this.deskSessions.clear();
-		await Promise.allSettled(
-			deskSessions.map(({ pending }) =>
-				pending.then((session) => this.signout(session)),
-			),
-		);
 		this.tickets.clear();
 		const sessions = [...this.sessions.values()];
 		this.sessions.clear();

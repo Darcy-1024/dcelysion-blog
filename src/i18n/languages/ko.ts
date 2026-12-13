@@ -558,8 +558,6 @@ export const ko: Translation = {
 
 	// Gallery Page
 	[Key.gallery]: "갤러리",
-	[Key.galleryAutomatic]: "배경화면 및 게시글 이미지",
-	[Key.galleryWallpaper]: "배경화면",
 	[Key.galleryDescription]: "삶의 아름다운 순간을 담다",
 	[Key.galleryPhotos]: "장",
 	[Key.galleryAlbums]: "앨범",

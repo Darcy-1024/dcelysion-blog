@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {brand} from "../../src/config/brand.js";
+import sharp from "sharp";
 import subsetFont from "subset-font";
 import type { Plugin } from "vite";
 
@@ -80,7 +80,7 @@ async function prepare() {
 	const files = (await readdir(client)).filter((name) => /\.(svelte|ts)$/.test(name)).sort();
 	const text = (await Promise.all(files.map((name) => readFile(join(client, name), "utf8")))).join("\n");
 	const font = await readFile(join(root, "public/assets/fonts/MiSansVF.ttf"));
-	const logos = await Promise.all([brand.light,brand.dark,brand.badge32,brand.badge64].map((name) => readFile(join(root,name.startsWith("/")?"public":"src",name))));
+	const logos = await Promise.all(["dcelysion-portal-v3.png", "dcelysion-portal-v3-dark.png"].map((name) => readFile(join(root, "public/assets/brand", name))));
 	const signature = createHash("sha256").update(font).update(text).update(await readFile(fileURLToPath(import.meta.url))).update(await readFile(join(root, "pnpm-lock.yaml")));
 	for (const logo of logos) signature.update(logo);
 	const key = signature.digest("hex");
@@ -105,12 +105,12 @@ async function prepare() {
 	await writeFile(join(output, "misans.css"), `${css.join("\n")}\n`);
 	generated.push("misans.css");
 	for (let i = 0; i < logos.length; i++) {
-		const name = ["logo-light.webp","logo-dark.webp","badge32.png","badge64.png"][i];
-		await writeFile(join(output,name),logos[i]);
+		const name = i === 0 ? "logo-light.webp" : "logo-dark.webp";
+		await sharp(logos[i]).resize({ width: 660, withoutEnlargement: true }).webp({ lossless: true }).toFile(join(output, name));
 		generated.push(name);
 	}
 	await writeFile(join(output, "manifest.json"), JSON.stringify({ key, files: generated, codepoints: groups.flat().length, shards: groups.length }));
-	console.log(`Admin assets: MiSans preserved in ${groups.length} WOFF2 shards; shared brand assets copied.`);
+	console.log(`Admin assets: MiSans preserved in ${groups.length} WOFF2 shards; logos resized for 3x displays.`);
 }
 
 export function adminAssets(): Plugin {

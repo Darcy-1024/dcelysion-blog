@@ -1,36 +1,138 @@
 import type { BackgroundWallpaperConfig } from "@/types/backgroundWallpaper";
-import { galleryManifestSchema } from "./contracts/manifests";
-import galleryManifest from "./manifests/gallery.json";
-
-const wallpapers =
-	galleryManifestSchema.parse(galleryManifest).wallpapers ?? [];
-const sources = (device: "desktop" | "mobile", kind: "image" | "video") =>
-	wallpapers
-		.filter(
-			(wallpaper) =>
-				!wallpaper.removed &&
-				wallpaper.device === device &&
-				wallpaper.kind === kind,
-		)
-		.map((wallpaper) => wallpaper.original);
-const wallpaperSources = {
-	desktop: sources("desktop", "image"),
-	mobile: sources("mobile", "image"),
-	playerUrl: {
-		desktop: sources("desktop", "video"),
-		mobile: sources("mobile", "video"),
-	},
-};
 
 export const backgroundWallpaper: BackgroundWallpaperConfig = {
 	// 壁纸模式："banner" 横幅壁纸，"fullscreen" 全屏壁纸，"overlay" 覆盖透明，"none" 纯色背景无壁纸
 	mode: "banner",
 	// 是否启用背景视频播放，配置后将在导航栏显示视频播放按钮
-	playerEnable:
-		wallpaperSources.playerUrl.desktop.length > 0 ||
-		wallpaperSources.playerUrl.mobile.length > 0,
+	playerEnable: true,
+	/**
+	 * 背景图片配置
+	 * 图片路径支持三种格式：
+	 * 1. public 目录（以 "/" 开头，不优化）："/assets/images/banner.avif"
+	 * 2. src 目录（不以 "/" 开头，自动优化但会增加构建时间，推荐）："assets/images/banner.avif"
+	 * 3. 远程 URL："https://example.com/banner.jpg"
+	 * 注意：远程URL和public目录的图片不会被优化，请确保图片体积足够小以免影响加载速度
+	 *
+	 * 建议不要替换d1-d6，m1-m6这些默认示例图片，但你可以删除掉节省空间
+	 * 因为以后可能会更换示例图片，导致你自定义的图片被覆盖
+	 * 所以建议使用自己的图片的时候命名为其他名称，不要使用d1-d6，m1-m6这些名称
+	 *
+	 * 如果只使用一张图片或者使用随机图API，推荐直接使用字符串格式：
+	 * desktop: "https://t.alcy.cc/pc",   // 随机图API
+	 * desktop: "assets/images/DesktopWallpaper/d1.avif", // 单张图片
+	 *
+	 * mobile: "https://t.alcy.cc/mp", // 随机图API
+	 * mobile: "assets/images/MobileWallpaper/m1.avif", // 单张图片
+	 *
+	 * 支持配置多张图片（数组），每次刷新页面随机显示一张：
+	 * desktop: [
+	 * "assets/images/DesktopWallpaper/d1.avif",
+	 * "assets/images/DesktopWallpaper/d2.avif",
+	 * ],
+	 *
+	 * mobile:[
+	 *   "assets/images/MobileWallpaper/m1.avif",
+	 *   "assets/images/MobileWallpaper/m2.avif",
+	 * ],
+	 */
 	src: {
-		...wallpaperSources,
+		// 桌面背景图片（支持单张或多张随机）
+		// desktop: "assets/images/DesktopWallpaper/d1.avif",
+		desktop: [
+			"assets/images/DesktopWallpaper/d8.avif",
+			"assets/images/DesktopWallpaper/d9.avif",
+			"assets/images/DesktopWallpaper/d10.avif",
+			"assets/images/DesktopWallpaper/d11.avif",
+			"assets/images/DesktopWallpaper/d12.avif",
+			"assets/images/DesktopWallpaper/d13.avif",
+			"assets/images/DesktopWallpaper/d14.avif",
+			"assets/images/DesktopWallpaper/d15.avif",
+			"assets/images/DesktopWallpaper/d16.avif",
+			"assets/images/DesktopWallpaper/d17.avif",
+			"assets/images/DesktopWallpaper/d18.avif",
+			"assets/images/DesktopWallpaper/d19.avif",
+			"assets/images/DesktopWallpaper/d20.avif",
+			"assets/images/DesktopWallpaper/d21.avif",
+			"assets/images/DesktopWallpaper/d22.avif",
+			"assets/images/DesktopWallpaper/d23.avif",
+			"assets/images/DesktopWallpaper/d24.avif",
+			"assets/images/DesktopWallpaper/d25.avif",
+			"assets/images/DesktopWallpaper/d26.avif",
+			"assets/images/DesktopWallpaper/d27.avif",
+			"assets/images/DesktopWallpaper/d28.avif",
+			"assets/images/DesktopWallpaper/d29.avif",
+			"assets/images/DesktopWallpaper/d30.avif",
+			"assets/images/DesktopWallpaper/d31.avif",
+			"assets/images/DesktopWallpaper/d32.avif",
+			"assets/images/DesktopWallpaper/d33.avif",
+			"assets/images/DesktopWallpaper/d34.avif",
+			"assets/images/DesktopWallpaper/d35.avif",
+			"assets/images/DesktopWallpaper/d36.avif",
+			"assets/images/DesktopWallpaper/d37.avif",
+			"assets/images/DesktopWallpaper/d38.avif",
+			"assets/images/DesktopWallpaper/d39.avif",
+			"assets/images/DesktopWallpaper/d40.avif",
+			"assets/images/DesktopWallpaper/d41.avif",
+			"assets/images/DesktopWallpaper/d42.avif",
+			"assets/images/DesktopWallpaper/d43.avif",
+			"assets/images/DesktopWallpaper/d44.avif",
+			"assets/images/DesktopWallpaper/d45.avif",
+			"assets/images/DesktopWallpaper/d46.avif",
+			"assets/images/DesktopWallpaper/d47.avif",
+			"assets/images/DesktopWallpaper/d48.avif",
+			"assets/images/DesktopWallpaper/d49.avif",
+			"assets/images/DesktopWallpaper/d50.avif",
+		],
+		// 移动背景图片（支持单张或多张随机）
+		// mobile: "assets/images/MobileWallpaper/m1.avif",
+		mobile: [
+			"assets/images/MobileWallpaper/m7.avif",
+			"assets/images/MobileWallpaper/m8.avif",
+			"assets/images/MobileWallpaper/m9.avif",
+			"assets/images/MobileWallpaper/m10.avif",
+			"assets/images/MobileWallpaper/m11.avif",
+			"assets/images/MobileWallpaper/m12.avif",
+			"assets/images/MobileWallpaper/m13.avif",
+			"assets/images/MobileWallpaper/m14.avif",
+			"assets/images/MobileWallpaper/m15.avif",
+			"assets/images/MobileWallpaper/m16.avif",
+			"assets/images/MobileWallpaper/m17.avif",
+			"assets/images/MobileWallpaper/m18.avif",
+			"assets/images/MobileWallpaper/m19.avif",
+			"assets/images/MobileWallpaper/m20.avif",
+			"assets/images/MobileWallpaper/m21.avif",
+			"assets/images/MobileWallpaper/m22.avif",
+			"assets/images/MobileWallpaper/m23.avif",
+			"assets/images/MobileWallpaper/m24.avif",
+			"assets/images/MobileWallpaper/m25.avif",
+			"assets/images/MobileWallpaper/m26.avif",
+			"assets/images/MobileWallpaper/m27.avif",
+			"assets/images/MobileWallpaper/m29.avif",
+			"assets/images/MobileWallpaper/m30.avif",
+			"assets/images/MobileWallpaper/m31.avif",
+			"assets/images/MobileWallpaper/m32.avif",
+			"assets/images/MobileWallpaper/m33.avif",
+			"assets/images/MobileWallpaper/m34.avif",
+			"assets/images/MobileWallpaper/m35.avif",
+			"assets/images/MobileWallpaper/m36.avif",
+			"assets/images/MobileWallpaper/m37.avif",
+			"assets/images/MobileWallpaper/m38.avif",
+			"assets/images/MobileWallpaper/m39.avif",
+			"assets/images/MobileWallpaper/m40.avif",
+		],
+		// 背景视频播放地址
+		// 支持单个路径、多个视频循环，或按 desktop/mobile 配置不同裁剪版本
+		// 远程 URL 可直接使用；本地视频请放在 public/assets/videos/ 目录下
+		playerUrl: {
+			desktop: [
+				"https://wallpapers.dcelysion.cn/desktop/hu-tao-journey-flowers-3840x1280.mp4",
+				"https://wallpapers.dcelysion.cn/desktop/elysia-gate-2560x1344.mp4",
+			],
+			mobile: [
+				"https://wallpapers.dcelysion.cn/mobile/hu-tao-journey-flowers-1224x1728.mp4",
+				"https://wallpapers.dcelysion.cn/mobile/elysia-gate-952x1344.mp4",
+			],
+		},
 		// 移动端顶部对齐，避免 Safari 较矮视口的居中裁剪把人物面部推入导航栏
 		playerPosition: {
 			desktop: "center",

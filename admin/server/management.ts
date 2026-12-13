@@ -108,12 +108,6 @@ function user(value: unknown): User {
 	return {
 		...result,
 		avatar: avatarUrl(row.avatar),
-		createdAt: string(row.createdAt) || undefined,
-		lastCommentAt: string(row.lastCommentAt) || undefined,
-		commentCount:
-			typeof row.commentCount === "number" ? row.commentCount : undefined,
-		waitingCount:
-			typeof row.waitingCount === "number" ? row.waitingCount : undefined,
 		fingerprint: fingerprint({
 			...result,
 			version: row.auth_version,
@@ -266,16 +260,7 @@ export class ManagementService {
 		return { bearer, identity };
 	}
 	private query(params: URLSearchParams, resource: string) {
-		const allowed = [
-			"page",
-			"pageSize",
-			"search",
-			"status",
-			"path",
-			"userId",
-			"userStatus",
-			"directory",
-		];
+		const allowed = ["page", "pageSize", "search", "status", "path", "userId"];
 		for (const key of params.keys())
 			if (!allowed.includes(key) || params.getAll(key).length !== 1) invalid();
 		const p = Number(params.get("page") || 1);
@@ -308,20 +293,6 @@ export class ManagementService {
 		}
 		if (params.get("userId"))
 			query.set("userId", objectId(params.get("userId")));
-		const directory = params.get("directory");
-		if (directory !== null) {
-			if (resource !== "user" || directory !== "1") invalid();
-			query.set("directory", "1");
-		}
-		const userStatus = params.get("userStatus");
-		if (userStatus !== null) {
-			if (
-				resource !== "user" ||
-				!["guest", "banned", "unverified", "administrator"].includes(userStatus)
-			)
-				invalid();
-			query.set("userStatus", userStatus);
-		}
 		return query;
 	}
 	private read(bearer: string, query: URLSearchParams) {
@@ -352,14 +323,8 @@ export class ManagementService {
 	) {
 		const query = this.query(params, resource);
 		const { bearer } = await this.context(token, owner);
-		const response = await this.read(bearer, query);
-		if (
-			query.has("userStatus") &&
-			raw(response).userStatus !== query.get("userStatus")
-		)
-			throw new ManagementError(503, "WALINE_OVERLAY_REQUIRED");
 		const result = page(
-			response,
+			await this.read(bearer, query),
 			resource === "comment"
 				? (value: unknown) => comment(value) as Comment | User
 				: (value: unknown) => user(value),

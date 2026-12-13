@@ -576,8 +576,6 @@ export const es: Translation = {
 
 	// Gallery Page
 	[Key.gallery]: "Galería",
-	[Key.galleryAutomatic]: "Fondos e imágenes de artículos",
-	[Key.galleryWallpaper]: "Fondo",
 	[Key.galleryDescription]: "Capturando los momentos bonitos de la vida",
 	[Key.galleryPhotos]: "fotos",
 	[Key.galleryAlbums]: "álbumes",

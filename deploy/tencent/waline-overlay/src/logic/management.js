@@ -13,8 +13,6 @@ module.exports = class extends Base {
       search: { string: true, length: { max: 150 } },
       path: { string: true, length: { max: 500 } },
       status: { in: ['approved', 'waiting', 'spam'] },
-      userStatus: { in: ['guest', 'banned', 'unverified', 'administrator'] },
-      directory: { int: { min: 1, max: 1 } },
     };
   }
   postAction() { return this.ctx.throw(405); }

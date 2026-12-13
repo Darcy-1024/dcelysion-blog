@@ -188,10 +188,6 @@ export async function managementFixture(
 			return Response.json({ errno: 0, data: users[0] });
 		if (url.pathname === "/api/management") {
 			const query: Row = Object.fromEntries(url.searchParams);
-			if (fault === "legacy-directory") {
-				delete query.userStatus;
-				delete query.directory;
-			}
 			for (const key of ["id", "page", "pageSize", "userId"])
 				if (query[key]) query[key] = Number(query[key]);
 			return Response.json({ errno: 0, data: await read(model, query) });

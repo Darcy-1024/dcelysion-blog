@@ -543,8 +543,6 @@ export const zh_CN: Translation = {
 
 	// 相册页面
 	[Key.gallery]: "相册",
-	[Key.galleryAutomatic]: "壁纸与文章插图",
-	[Key.galleryWallpaper]: "壁纸",
 	[Key.galleryDescription]: "记录生活中的美好瞬间",
 	[Key.galleryPhotos]: "张照片",
 	[Key.galleryAlbums]: "本相册",

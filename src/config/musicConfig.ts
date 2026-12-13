@@ -58,10 +58,5 @@ const defaults: MusicPlayerConfig = {
 
 export const musicPlayerConfig: MusicPlayerConfig = mergeConfig(
 	defaults,
-	musicFromManifest({
-		...musicManifest,
-		tracks: musicManifest.tracks.filter(
-			(track) => !("removed" in track && track.removed === true),
-		),
-	}),
+	musicFromManifest(musicManifest),
 );

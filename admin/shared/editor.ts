@@ -7,7 +7,7 @@ export type Metadata = {
 	errors: string[];
 };
 export const fields = {
-	posts: ["title", "published", "category", "tags", "image", "description", "draft"],
+	posts: ["title", "published", "category", "tags", "image", "draft"],
 	dynamic: ["published", "location", "pinned", "draft"],
 };
 function validPublished(value: unknown): value is string {

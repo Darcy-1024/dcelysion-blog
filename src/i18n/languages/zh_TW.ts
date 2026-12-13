@@ -546,8 +546,6 @@ export const zh_TW: Translation = {
 
 	// 相簿頁面
 	[Key.gallery]: "相簿",
-	[Key.galleryAutomatic]: "桌布與文章插圖",
-	[Key.galleryWallpaper]: "桌布",
 	[Key.galleryDescription]: "記錄生活中的美好瞬間",
 	[Key.galleryPhotos]: "張照片",
 	[Key.galleryAlbums]: "本相簿",

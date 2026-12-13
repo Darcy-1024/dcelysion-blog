@@ -10,7 +10,6 @@ export type Draft = {
 	baseCommit: string | null;
 	baseBlob: string | null;
 	baseHash: string | null;
-	remoteBase?:string;
 	baseSource: string | null;
 	source: string;
 	revision: number;

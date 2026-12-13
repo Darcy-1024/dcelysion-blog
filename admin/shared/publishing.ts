@@ -18,7 +18,6 @@ export type JobEffects = {
 	release?: string;
 	previous?: string | null;
 	pushed?: boolean;
-	verifiedCommit?:string;
 	installed?: boolean;
 	buildMode?: string;
 	distributionHash?: string;
