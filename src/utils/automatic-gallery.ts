@@ -1,3 +1,4 @@
+import { getImage } from "astro:assets";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -23,10 +24,18 @@ import { loadLocalImage } from "./schema-image";
 import { getFileDirFromPath } from "./url-utils";
 
 const known = new Map<string, string>();
+const publicOriginals = new Map<string, string>();
 for (const entry of distribution.entries) {
 	if (!entry.mime.startsWith("image/")) continue;
 	for (const url of [entry.defaultUrl, entry.sources.r2, entry.sources.tencent])
 		known.set(url, entry.sha256);
+}
+for (const album of galleryConfig.albums) {
+	if (album.password) continue;
+	for (const photo of album.photos ?? []) {
+		if (photo.sha256 && photo.original.startsWith("https://"))
+			publicOriginals.set(photo.sha256, photo.original);
+	}
 }
 async function collect() {
 	const refs: PhotoReference[] = [];
@@ -48,18 +57,28 @@ async function collect() {
 			!relative.startsWith("content/posts/")
 		)
 			return;
+		const digest = await readFile(path.join("src", relative))
+			.then((bytes) => createHash("sha256").update(bytes).digest("hex"))
+			.catch((error: NodeJS.ErrnoException) => {
+				if (error.code === "ENOENT") return undefined;
+				throw error;
+			});
+		if (!digest) return;
+		const existing = publicOriginals.get(digest);
+		if (existing) {
+			refs.push({ src: existing, source, sha256: digest });
+			return existing;
+		}
 		const image = await loadLocalImage(relative, "");
 		if (!image) return;
-		refs.push({
-			src: image.src,
-			source,
-			sha256:
-				sha256 ||
-				createHash("sha256")
-					.update(await readFile(path.join("src", relative)))
-					.digest("hex"),
+		const display = await getImage({
+			src: image,
+			width: Math.min(1200, image.width),
+			format: "webp",
+			quality: 55,
 		});
-		return image.src;
+		refs.push({ src: display.src, source, sha256: digest });
+		return display.src;
 	}
 	const walls = galleryManifestSchema.parse(manifest).wallpapers || [];
 	for (const wall of walls) {

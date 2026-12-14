@@ -105,7 +105,10 @@ export function classifyPublicFile(relative) {
 	)
 		return "exclude";
 	if (parts[0] === "gallery")
-		return relative.endsWith("/index.html") ? "include" : "exclude";
+		return relative.endsWith("/index.html") ||
+			relative === "gallery/automatic.json"
+			? "include"
+			: "exclude";
 	if (parts[0] === "api")
 		return publicApi.has(relative) ? "include" : "exclude";
 	if (rootFiles.has(relative)) return "include";

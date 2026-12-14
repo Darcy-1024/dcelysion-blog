@@ -90,6 +90,7 @@ test("fixed probe and platform header whitelist", async () => {
 test("public boundary retains routes/search and rejects private inputs", () => {
 	for (const file of [
 		"gallery/album/index.html",
+		"gallery/automatic.json",
 		"posts/example/index.html",
 		"pagefind/index.pf_index",
 		"_astro/fonts/a.woff2",
@@ -100,6 +101,7 @@ test("public boundary retains routes/search and rejects private inputs", () => {
 	}
 	for (const file of [
 		"gallery/album/photo.webp",
+		"gallery/album/private.json",
 		"assets/music/song.mp3",
 		"assets/videos/movie.mp4",
 		"server/index.js",

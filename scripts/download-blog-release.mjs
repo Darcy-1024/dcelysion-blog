@@ -18,11 +18,10 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createGunzip } from "node:zlib";
-import { sha256 } from "./blog-route-contract.mjs";
+import { maximumReleaseArchiveBytes, sha256 } from "./blog-route-contract.mjs";
 import { classifyPublicFile } from "./package-public-blog.mjs";
 
 const execute = promisify(execFile);
-const maximumBytes = 256 * 1024 * 1024;
 const tarOptions = {
 	timeout: 120_000,
 	maxBuffer: 12 * 1024 * 1024,
@@ -265,7 +264,7 @@ export async function downloadBlogRelease(platform = "cloudflare") {
 	const downloaded = await boundedDownload(
 		url,
 		archive,
-		maximumBytes,
+		maximumReleaseArchiveBytes,
 		deadline,
 	);
 	await boundedDownload(`${url}.sha256`, checksum, 1024, deadline);
