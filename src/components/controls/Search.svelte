@@ -5,6 +5,7 @@ import { navigateToPage } from "@utils/navigation-utils";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
+import { trackDeskSearch } from "@/utils/desk-events";
 import { FLOATING_PANEL_CLOSE_EVENT } from "@/utils/floating-panel-utils";
 import { url as formatUrl, getSearchUrl } from "@/utils/url-utils";
 
@@ -187,6 +188,7 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 
 			if (requestId !== searchRequestId) return;
 
+			trackDeskSearch(keyword, searchResults.length === 0);
 			result = searchResults;
 			activeIndex = -1;
 			setPanelVisibility(true, isDesktop);

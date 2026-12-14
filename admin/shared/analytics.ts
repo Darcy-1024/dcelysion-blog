@@ -12,7 +12,7 @@ export type Section<T> = {
 	interval?: { startAt: number; endAt: number };
 };
 export type AnalyticsRange = {
-	preset: "today" | "7d" | "30d" | "custom";
+	preset: "today" | "yesterday" | "7d" | "30d" | "custom";
 	startAt: number;
 	endAt: number;
 	previousStart: number;
@@ -77,7 +77,11 @@ export type Overview = {
 	drafts: Section<Record<string, number>>;
 	comments: Section<{ total: number; waiting: number; users: number }>;
 	commentSource: string;
-	jobs: Section<{ counts: Record<string, number>; recent: TaskSummary[] }>;
+	jobs: Section<{
+		counts: Record<string, number>;
+		lastFailure?: { id: string; title: string } | null;
+		recent: TaskSummary[];
+	}>;
 	host: Section<HostMetrics>;
 };
 

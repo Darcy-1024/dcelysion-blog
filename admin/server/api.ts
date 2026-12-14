@@ -15,17 +15,21 @@ import { handleExternalSync } from "./api-external-sync.js";
 import { body, error, send } from "./api-http.js";
 import { handleManagement } from "./api-management.js";
 import { handleMedia } from "./api-media.js";
+import { handleMemosDesk } from "./api-memos.js";
 import { handlePublishing } from "./api-publishing.js";
+import { articles } from "./articles.js";
 import type { AuthService } from "./auth.js";
 import type { AdminConfig } from "./config.js";
 import { type ContentQuery, listContent } from "./content.js";
-import type { DraftService } from "./drafts.js";
+import { DraftError, type DraftService } from "./drafts.js";
 import { safeFile } from "./executor.js";
 import type { JobService } from "./jobs.js";
 import { ManagementService } from "./management.js";
 import type { MediaService } from "./media.js";
 import type { MemosBridge } from "./memos-bridge.js";
 import { OverviewService } from "./overview.js";
+import { inspectFriend, siteDefaults } from "./site-settings.js";
+import { releaseReader } from "./verified.js";
 
 export function createApi(
 	config: AdminConfig,
@@ -47,6 +51,7 @@ export function createApi(
 	),
 	memosBridge: MemosBridge | null = null,
 ) {
+	const verified = releaseReader(config.contentRoot, config.verifiedMount);
 	const cookieName = config.cookieSecure ? "__Host-dc_admin" : "dc_admin_local";
 	const attempts = new Map<string, { count: number; until: number }>();
 	function cookie(req: IncomingMessage) {
@@ -112,6 +117,7 @@ export function createApi(
 				ok: true,
 				data: {
 					configured: config.ready,
+					requireTotp: !!config.requireTotp,
 					missing: config.missing,
 					blogOrigin: config.blogOrigin,
 				},
@@ -193,6 +199,53 @@ export function createApi(
 		) {
 			return handleExternalSync(req, res, url, owner, config, auth);
 		}
+		if (req.method === "GET" && url.pathname === "/api/settings/defaults")
+			return send(res, 200, { ok: true, data: await siteDefaults(config) });
+		if (req.method === "POST" && url.pathname === "/api/settings/inspect") {
+			if (!config.friendProbe)
+				return error(res, 503, "NOT_CONFIGURED", "未启用站点检查");
+			try {
+				return send(res, 200, {
+					ok: true,
+					data: await inspectFriend((await body(req)).url),
+				});
+			} catch {
+				return error(
+					res,
+					422,
+					"FRIEND_CHECK",
+					"无法访问，请核对公开 HTTPS 网址或稍后重试",
+				);
+			}
+		}
+		if (req.method === "GET" && url.pathname === "/api/album") {
+			const index = await verified();
+			return send(res, 200, {
+				ok: true,
+				data: {
+					verified: index?.albumAvailable === true,
+					photos: index?.photos ?? [],
+				},
+			});
+		}
+		if (req.method === "GET" && url.pathname === "/api/articles") {
+			if (!drafts) return error(res, 503, "NOT_CONFIGURED", "草稿存储尚未配置");
+			try {
+				return send(res, 200, {
+					ok: true,
+					data: await articles(
+						drafts,
+						owner.id,
+						url.searchParams,
+						await verified(),
+					),
+				});
+			} catch (cause) {
+				if (cause instanceof DraftError)
+					return error(res, cause.status, cause.code, "无法读取文章");
+				return error(res, 503, "CONTENT_READ", "文章暂时无法读取");
+			}
+		}
 		if (url.pathname === "/api/configuration/current" && req.method === "GET") {
 			const kind = url.searchParams.get("kind");
 			if (kind !== "music" && kind !== "gallery")
@@ -215,6 +268,8 @@ export function createApi(
 				);
 			}
 		}
+		if (url.pathname === "/api/memos/desk")
+			return handleMemosDesk(req, res, url, cookie(req), owner, memosBridge);
 		if (url.pathname === "/api/memos" && req.method === "GET")
 			return send(res, 200, {
 				ok: true,
@@ -236,19 +291,28 @@ export function createApi(
 		}
 		if (
 			req.method === "GET" &&
-			["/api/analytics", "/api/overview", "/api/overview/host"].includes(
-				url.pathname,
-			)
+			[
+				"/api/insights",
+				"/api/analytics",
+				"/api/overview",
+				"/api/overview/host",
+			].includes(url.pathname)
 		) {
 			try {
-				if (url.pathname !== "/api/analytics" && url.search)
+				if (
+					url.pathname !== "/api/analytics" &&
+					url.pathname !== "/api/insights" &&
+					url.search
+				)
 					throw new AnalyticsInputError();
 				const data =
-					url.pathname === "/api/analytics"
-						? await analytics.report(url.searchParams)
-						: url.pathname === "/api/overview/host"
-							? await overview.host()
-							: await overview.report(owner, cookie(req));
+					url.pathname === "/api/insights"
+						? await analytics.insights(url.searchParams, await verified())
+						: url.pathname === "/api/analytics"
+							? await analytics.report(url.searchParams)
+							: url.pathname === "/api/overview/host"
+								? await overview.host()
+								: await overview.report(owner, cookie(req));
 				return send(res, 200, { ok: true, data });
 			} catch (cause) {
 				return error(
@@ -280,14 +344,22 @@ export function createApi(
 			);
 		}
 		if (url.pathname.startsWith("/api/library")) {
-			return handleMedia(req, res, url, owner.id, media);
+			return handleMedia(req, res, url, owner.id, media, config.contentRoot);
 		}
 		if (
 			/^\/api\/(?:publishing|jobs|releases|previews)(?:\/|$)/u.test(
 				url.pathname,
 			)
 		) {
-			return handlePublishing(req, res, url, owner.id, jobs, config.origin);
+			return handlePublishing(
+				req,
+				res,
+				url,
+				owner.id,
+				jobs,
+				config.origin,
+				verified,
+			);
 		}
 		if (
 			["/api/content/posts", "/api/content/dynamic"].includes(url.pathname) &&

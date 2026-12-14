@@ -1,4 +1,7 @@
 ---
+import { getSortedPosts } from "@/utils/content-utils";
+import { publicSearchTerms } from "@/utils/desk-events-contract";
+
 interface Props {
 	websiteId: string;
 	scriptUrl?: string;
@@ -18,74 +21,49 @@ interface Props {
 const {
 	websiteId,
 	scriptUrl,
-	domains,
+	domains = Astro.site ? [Astro.site.hostname] : [],
 	replaysScriptUrl,
 	trackOutboundLinks = true,
 	collectWebVitals = false,
 	replays,
 } = Astro.props;
 
-const replaysEnabled = replays?.enabled ?? false;
-const replaysSampleRate = replays?.sampleRate ?? 0.15;
-const replaysMaskLevel = replays?.maskLevel ?? "moderate";
-const replaysMaxDuration = replays?.maxDuration ?? 300000;
-const replaysBlockSelector = replays?.blockSelector?.trim();
+const production = import.meta.env.MODE === "production";
+const terms = production
+	? Array.from(
+			publicSearchTerms(
+				(await getSortedPosts())
+					.filter(
+						({ data }) => !data.draft && !data.encrypted && !data.password,
+					)
+					.flatMap(({ data }) => [
+						...(data.category ? [data.category] : []),
+						...(data.tags ?? []),
+					]),
+			).values(),
+		)
+	: [];
 ---
 
-<script
-	is:inline
-	data-swup-ignore-script
-	async
-	src={scriptUrl}
-	data-website-id={websiteId}
-	data-domains={domains?.join(",")}
-	data-performance={collectWebVitals ? "true" : undefined}
-></script>
+{production && scriptUrl && (
+	<meta
+		name="dc-umami"
+		content={websiteId}
+		data-script-url={scriptUrl}
+		data-domains={domains.join(",")}
+		data-outbound={String(trackOutboundLinks)}
+		data-performance={collectWebVitals ? "true" : undefined}
+		data-terms={JSON.stringify(terms)}
+		data-replay-url={replays?.enabled ? replaysScriptUrl : undefined}
+		data-sample-rate={String(replays?.sampleRate ?? 0.15)}
+		data-mask-level={replays?.maskLevel ?? "moderate"}
+		data-max-duration={String(replays?.maxDuration ?? 300000)}
+		data-block-selector={replays?.blockSelector?.trim() || undefined}
+	/>
+)}
 
-{
-	replaysEnabled && (
-		<script
-			is:inline
-			data-swup-ignore-script
-			defer
-			src={replaysScriptUrl}
-			data-website-id={websiteId}
-			data-sample-rate={String(replaysSampleRate)}
-			data-mask-level={replaysMaskLevel}
-			data-max-duration={String(replaysMaxDuration)}
-			data-block-selector={replaysBlockSelector || undefined}
-		/>
-	)
-}
+<script>
+	import { initDeskEvents } from "@/utils/desk-events";
 
-{
-	trackOutboundLinks && (
-		<script is:inline data-swup-ignore-script>
-			;(() => {
-				const name = 'outbound-link-click'
-
-				const applyOutboundTracking = () => {
-					document.querySelectorAll('a').forEach((a) => {
-						if (
-							a.host !== window.location.host &&
-							!a.getAttribute('data-umami-event')
-						) {
-							a.setAttribute('data-umami-event', name)
-							a.setAttribute('data-umami-event-url', a.href)
-						}
-					})
-				}
-
-				if (document.readyState === 'loading') {
-					document.addEventListener('DOMContentLoaded', applyOutboundTracking, {
-						once: true,
-					})
-				} else {
-					applyOutboundTracking()
-				}
-
-				document.addEventListener('astro:page-load', applyOutboundTracking)
-			})()
-		</script>
-	)
-}
+	initDeskEvents();
+</script>

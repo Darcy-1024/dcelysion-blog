@@ -1,4 +1,5 @@
 export type CommentStatus = "approved" | "waiting" | "spam";
+export type UserStatus = "guest" | "unverified" | "banned" | "administrator";
 export type Comment = {
 	objectId: string;
 	comment: string;
@@ -23,6 +24,10 @@ export type User = {
 	type: string;
 	label: string;
 	fingerprint: string;
+	createdAt?: string;
+	lastCommentAt?: string;
+	commentCount?: number;
+	waitingCount?: number;
 };
 export type Page<T> = {
 	items: T[];

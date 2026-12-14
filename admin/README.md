@@ -1,4 +1,30 @@
-# 独立管理后台：第九阶段本地验收
+# DcElysion 管理后台
+
+默认入口是独立 Svelte 5 工作台。使用现有 Waline 管理账号和配置要求的二步验证。写文章时自动把输入保存到个人私有稿；“公开”仅是发布时的可见性，保存和预览不会推送。发布面板固定当前版本、目标、基准和附件；提交后可继续写下一版。任务详情、重试及**整站**回退在“更多 → 发布记录”。
+
+- 本地开发：按 [环境示例](.env.example) 配置独立服务，用 `corepack pnpm admin:dev`；构建客户端用 `corepack pnpm admin:build`，类型检查用 `corepack pnpm admin:check`。
+- 隔离体验：先构建，再运行 `corepack pnpm admin:desk-fixture`，打开终端打印的回环地址。仅该进程使用临时库、测试账号、隔离通知与本地发布目标；测试用户名和密码均为 `preview`，验证码 `123456`（不是正式服务凭据）。重启不保证保留内容，不在此撰写真实稿件。预览样页只验证受保护访问，不代替正式排版。
+- 兼容入口：在原后台根地址使用 `?legacy=1#overview`，旧动态编辑为 `?legacy=1#dynamic`；移除参数即可返回新版。两套客户端使用相同的权限和数据边界。回退客户端不撤销已发出的写入，切换前请先保存。旧入口仅保留原有能力。站点设置的 13 个分区和四个访问分析视图请使用默认入口。
+- 生产依赖：正式预览依赖可用的隔离构建器，发布需配置可写目标和对应媒体交付。用户状态筛选需配套 Waline overlay；动态需要 Memos 作者桥，原内嵌和新窗口仍可用。详见 [第二阶段实现和验证记录](PHASE2.md)。
+
+### 站点设置与访问分析
+
+“更多 → 站点设置”自动保存本人私稿。预览可切换桌面与手机；发布前核对变更分区、目标和附件，再确认一次。“恢复本页默认”不改其他分区；设置历史只恢复为新私稿，整站回退仍在发布记录。评论系统策略由服务端管理。友链外站检查默认关闭，报表不参与调序。
+
+“更多 → 访问分析”默认查看北京时间近七天，可从文章列表浏览量进入单篇。Umami 汇总沿用只读 API；细分与事件需要自建只读数据源，未配置的能力显示缺口。见[字段、指标、运行条件与本地验收](PHASE3.md)。以下历史阶段记录保留当时行为，冲突处以本节为准。
+
+要复现第三阶段隔离体验，见[隔离命令与证据](PHASE3-QA.md#本机复现)。本工作树通过目录联接复用依赖，请先在 PowerShell 设 `$env:pnpm_config_verify_deps_before_run='false'`，避免 pnpm 尝试重装共享依赖。构建后台后执行 `$env:ADMIN_DESK_PHASE3="1"; corepack pnpm admin:desk-fixture`。测试账号同上；合成事件仅在本地 PGlite。站点设置预览会离线构建临时博客，首次发布到临时目标后，终端打印的前台地址才有页面。不要用隔离账号或合成统计判断线上状态。
+
+### 可选的上线核验
+
+`ADMIN_VERIFIED_MOUNT` 是操作方控制的**只读**目录，不能由客户端上传。目录下应同时具备：
+
+1. `verification.json`：按仓库正式发布流程运行 `node scripts/verify-blog-route.mjs --expected-sha <完整提交 SHA>` 成功后的原始 JSON 报告。不要在本地隔离验收中访问线上来生成它。
+2. `dist/`：与该报告同一 SHA 的、已在发布流程中校验完整性的 GitHub Actions 共享产物，含 `__route/version.json`、实际文章页和可选的 `gallery/automatic.json`。另需 `ADMIN_CONTENT_ROOT` 中的 Git 对象库可读取该提交。
+
+发布方应原子替换整个目录；切换、撤回或报告不再代表当前版本时应更新或撤下。后台复核两条线路、两种主页来源、探针和版本契约，并核对文章标识与输出页面。它依赖挂载目录可信，不在请求中重新下载或哈希整棵公开树，也不是持续在线监测。没有有效证据时，最多显示“已推送，等待上线”或“已部署，待核验”；缺失或不合规的相册清单不会冒充空相册。
+
+## 历史记录：第九阶段本地验收
 
 2026-10-21：“动态 · Memos”内嵌页、独立作者凭据桥与真实 Memos v0.31.0 已部署，复用原后台身份/会话撤销规则，2FA 按后台配置生效，保留新窗口入口。Memos 为 PRIVATE、注册关闭，桥使用普通作者 `users/dcelysion`（USER）；公网全路径经 tunnel 到回环18446网关。真实 REST 登录的 `Grpc-Metadata-Set-Cookie` 差异已补解析与协议测试，生产升级和浏览器内嵌/新窗口可用已确认；浏览器上传未测，退出人工验收按用户要求跳过。配置样例默认关闭；生产发布器已 `enabled:true`，timer 已启用。首次测试发布已核对双站版本/公开树、正文与两图；最新回执及未完成项见 [生产验收报告](../docs/plans/2026-10-21-memos-production-acceptance.md)，安全边界见 [Memos统一登录说明](../deploy/memos/SSO.md)。未恢复暂停的后台 MDX 执行器。
 
@@ -334,7 +360,7 @@ Linux 入口沿用 `site.tar.gz`、UTC `YYYYMMDD-摘要前12位`、完整 `.rele
 
 ### 受保护预览与本地验收
 
-`GET /api/previews/:jobId/<path>` 每个 HTML、样式、图片和字体请求均验证身份及任务归属；禁止公共缓存和索引，拒绝穿越/符号链接。实际 Astro HTML 的根资产路径映射到任务前缀，页面以响应 CSP `sandbox` 与无授权的 iframe sandbox 隔离，禁用 script/connect/form/object/base；仅放行任务内样式和图片，外部媒体及统计请求阻止。直接打开 HTML 同样受 CSP sandbox 限制。此模式是**静态排版预览**，不验证 Swup、评论、模块脚本或其它交互；opaque origin 下的自定义字体可能回退。完整交互预览以后需要独立 origin 和专用授权，不能给后台 API 放开 null-origin credential CORS。
+`GET /api/previews/:jobId/<path>` 每个 HTML、样式、图片和字体请求均验证身份及任务归属；禁止公共缓存和索引，拒绝穿越/符号链接。为避免不透明沙箱中的子请求无法携带 Strict 会话，服务端仅在校验任务归属后将当前候选内的本地样式和光栅图片内联到本次 HTML 响应。优先样式，最多检查 128 项、单项 4 MiB、合计 12 MiB（内联前）；超限、外站、缺失和未支持的资源不内联。未内联的根资产路径仍映射到任务前缀，页面以响应 CSP `sandbox` 与无授权的 iframe sandbox 隔离，禁用 script/connect/form/object/base；仅放行任务内样式和图片，外部媒体及统计请求阻止。直接打开 HTML 同样受 CSP sandbox 限制。此模式是**静态排版预览**，不验证 Swup、评论、模块脚本或其它交互；opaque origin 下的自定义字体可能回退。完整交互预览以后需要独立 origin 和专用授权，不能给后台 API 放开 null-origin credential CORS。
 
 运行 `corepack pnpm admin:publishing-fixture`，访问 [第三阶段隔离后台](http://127.0.0.1:4325/)，账号 `preview / preview`。生产入口不导入 fixture。该入口使用模拟 Waline、磁盘 PGlite、真实业务 API、临时内容 Git 仓库、本地 bare remote、临时 release 目录和**明确标识的 fixture 构建**；不声称使用了真实 Astro。默认预先创建一个隔离基准 release，方便一次浏览器流程完成发布后回退；每次启动新建临时环境，任务数据库在该临时环境内持久化。
 

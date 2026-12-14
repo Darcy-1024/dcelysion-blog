@@ -562,6 +562,8 @@ export const ru: Translation = {
 
 	// Страница галереи
 	[Key.gallery]: "Галерея",
+	[Key.galleryAutomatic]: "Обои и иллюстрации статей",
+	[Key.galleryWallpaper]: "Обои",
 	[Key.galleryDescription]: "Запечатлеть прекрасные моменты жизни",
 	[Key.galleryPhotos]: "фото",
 	[Key.galleryAlbums]: "альбомов",

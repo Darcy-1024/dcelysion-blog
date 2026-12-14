@@ -8,7 +8,13 @@ export function resolveNavMenuLinks(): NavBarLink[] {
 	const pages = siteConfig.pages;
 
 	function isPageEnabled(link: NavBarLink): boolean {
-		if (!link.pageKey) return true;
+		if (!link.pageKey) {
+			const url = new URL(link.url, siteConfig.site_url);
+			return (
+				url.origin !== new URL(siteConfig.site_url).origin ||
+				isRouteEnabled(url.pathname, pages)
+			);
+		}
 		return isRouteEnabled(pageRegistry[link.pageKey].path, pages);
 	}
 

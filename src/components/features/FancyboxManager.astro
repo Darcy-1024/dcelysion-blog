@@ -3,6 +3,7 @@
 ---
 
 <script>
+  import { trackDeskEvent } from "@/utils/desk-events";
   import { mediaCarousel, mediaLazyload } from "@/utils/media-lightbox";
   import { createLightboxSvgCache, isSvgSrc } from "@/utils/lightbox-svg";
   import { fetchMedia } from "@/utils/media-client";
@@ -20,6 +21,10 @@
   };
   const svgCleanups = new WeakMap<CarouselInstance, () => void>();
   const activeSvgCleanups = new Set<() => void>();
+  const viewedSlides = new WeakMap<FancyboxInstance, CarouselSlide>();
+  const downloadButton = "[data-carousel-download]";
+  const isWallpaper = (slide: CarouselSlide | undefined) =>
+    slide?.triggerEl?.hasAttribute("data-dc-wallpaper") === true;
   let pageGeneration = 0;
   let setupVersion = 0;
   let navigating = false;
@@ -33,12 +38,31 @@
         }
       }
     },
+    ready: (instance) => {
+      syncWallpaperSlide(instance);
+      instance.getContainer()?.querySelector(downloadButton)?.addEventListener("click", (event) => {
+        if (event.isTrusted && isWallpaper(instance.getSlide())) {
+          trackDeskEvent("dc-wallpaper-download");
+        }
+      });
+    },
+    "Carousel.change": (instance) => syncWallpaperSlide(instance),
     close: (instance) => cleanupInstance(instance),
     destroy: (instance) => cleanupInstance(instance),
     "Carousel.panzoom:render": (instance, _carousel, slide) => {
       updateToggle1to1Title(instance, slide);
     },
   };
+
+  function syncWallpaperSlide(instance: FancyboxInstance) {
+    const slide = instance.getSlide();
+    const wallpaper = isWallpaper(slide);
+    const download = instance.getContainer()?.querySelector<HTMLButtonElement>(downloadButton);
+    if (download) download.style.display = wallpaper ? "" : "none";
+    if (!slide || viewedSlides.get(instance) === slide) return;
+    viewedSlides.set(instance, slide);
+    if (wallpaper) trackDeskEvent("dc-wallpaper-view");
+  }
 
   function cleanupInstance(instance: FancyboxInstance) {
     const carousel = instance.getCarousel();
@@ -115,9 +139,19 @@
     }
   }
 
-  function getCommonOptions() {
+  function getCommonOptions(wallpaperDownload = false) {
     return {
-      Carousel: svgMediaCarousel(),
+      Carousel: {
+        ...svgMediaCarousel(),
+        ...(wallpaperDownload && {
+          Toolbar: {
+            display: {
+              left: ["counter"],
+              right: ["toggleFull", "autoplay", "fullscreen", "thumbs", "download", "close"],
+            },
+          },
+        }),
+      },
       l10n: fancyboxL10n,
       on: fancyboxEvents,
       Thumbs: {
@@ -195,7 +229,7 @@
     });
 
     Fancybox.bind(BOUND_LINK_SELECTOR, {
-      ...commonOptions,
+      ...getCommonOptions(Boolean(document.querySelector("[data-dc-wallpaper]"))),
     });
 
   }

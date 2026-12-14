@@ -1,9 +1,13 @@
+import type { Desk } from "../../src/config/contracts/desk.js";
 import {
 	galleryManifestSchema,
+	legacyWallpaperPath,
 	musicManifestSchema,
 	settingsManifestSchema,
+	type Wallpaper,
 } from "../../src/config/contracts/manifests.js";
 
+export type { Wallpaper } from "../../src/config/contracts/manifests.js";
 export { validAsset } from "../../src/config/contracts/manifests.js";
 export type ConfigurationKind = "music" | "gallery" | "settings";
 export type DraftKind = "posts" | "dynamic" | ConfigurationKind;
@@ -28,6 +32,7 @@ export type Track = {
 	url: string;
 	cover?: string;
 	lrc?: string;
+	removed?: boolean;
 	[key: string]: unknown;
 };
 export type Photo = {
@@ -57,18 +62,21 @@ export type Configuration = {
 	version: number;
 	tracks?: Track[];
 	albums?: Album[];
+	wallpapers?: Wallpaper[];
 	title?: string;
 	subtitle?: string;
 	description?: string;
 	keywords?: string[];
 	navbarTitle?: string;
+	desk?: Desk;
 	[key: string]: unknown;
 };
 export type ConfigurationReference = {
 	record: Record<string, unknown>;
 	field: string;
 	value: string;
-	role: "image" | "audio" | "text";
+	role: "image" | "audio" | "text" | "video";
+	purpose: "music" | "gallery" | "wallpaper" | "article";
 };
 function fail(message: string): never {
 	throw new Error(message);
@@ -80,31 +88,57 @@ function object(value: unknown): asserts value is Record<string, unknown> {
 export function configurationReferences(
 	kind: ConfigurationKind,
 	data: Configuration,
+	includeRemoved = false,
 ): ConfigurationReference[] {
 	const refs: ConfigurationReference[] = [];
 	const add = (
 		record: Record<string, unknown>,
 		field: string,
 		role: ConfigurationReference["role"],
+		purpose: ConfigurationReference["purpose"],
 	) => {
 		const value = record[field];
 		if (typeof value === "string" && value)
-			refs.push({ record, field, value, role });
+			refs.push({ record, field, value, role, purpose });
 	};
 	if (kind === "music")
 		for (const track of data.tracks || []) {
-			add(track, "url", "audio");
-			add(track, "cover", "image");
-			if (track.lrc && !track.lrc.startsWith("[")) add(track, "lrc", "text");
+			if (track.removed && !includeRemoved) continue;
+			add(track, "url", "audio", "music");
+			add(track, "cover", "image", "music");
+			if (track.lrc && !track.lrc.startsWith("["))
+				add(track, "lrc", "text", "music");
 		}
 	if (kind === "gallery")
 		for (const album of data.albums || []) {
-			add(album, "cover", "image");
+			add(album, "cover", "image", "gallery");
 			for (const photo of album.photos || []) {
-				add(photo, "original", "image");
-				add(photo, "preview", "image");
+				add(photo, "original", "image", "gallery");
+				add(photo, "preview", "image", "gallery");
 			}
 		}
+	if (kind === "gallery")
+		for (const row of data.wallpapers || []) {
+			if (row.removed && !includeRemoved) continue;
+			add(row, "original", row.kind, "wallpaper");
+			add(row, "preview", "image", "wallpaper");
+		}
+	if (kind === "settings" && data.desk) {
+		const d = data.desk;
+		for (const [record, key] of [
+			[d, "icon"],
+			[d.profile, "avatar"],
+			[d.sharing, "cover"],
+		] as const) {
+			if (
+				record &&
+				String((record as Record<string, unknown>)[key]).startsWith(
+					"/__managed-media/",
+				)
+			)
+				add(record, key, "image", "article");
+		}
+	}
 	return refs;
 }
 // Unknown values are retained, but are immutable. The schema only authorizes these fields.
@@ -129,6 +163,12 @@ export function parseConfiguration(
 	baseline?: string,
 ): Configuration {
 	const raw = JSON.parse(source);
+	if (
+		kind === "settings" &&
+		baseline !== undefined &&
+		JSON.stringify(raw).includes("/__admin_media/")
+	)
+		fail("不能保存临时预览地址");
 	object(raw);
 	const schema = {
 		music: musicManifestSchema,
@@ -152,20 +192,45 @@ export function parseConfiguration(
 		kind === "music"
 			? ["version", "tracks"]
 			: kind === "gallery"
-				? ["version", "albums"]
-				: ["version", ...settingsFields, "mediaRouting"];
+				? ["version", "albums", "wallpapers"]
+				: ["version", ...settingsFields, "mediaRouting", "desk"];
 	retained(data, base || data, fields);
 	if (kind === "music")
-		for (const row of data.tracks!) {
+		for (const row of data.tracks ?? []) {
 			retained(
 				row,
 				base?.tracks?.find((v: Track) => v.id === row.id) ||
 					(!baseline ? row : undefined),
-				["id", "name", "artist", "url", "cover", "lrc"],
+				["id", "name", "artist", "url", "cover", "lrc", "removed"],
 			);
 		}
 	if (kind === "gallery")
-		for (const row of data.albums!) {
+		for (const row of data.wallpapers || []) {
+			const old = base?.wallpapers?.find(
+				(value: Wallpaper) => value.id === row.id,
+			);
+			retained(row, old || (!baseline ? row : undefined), [
+				"id",
+				"name",
+				"device",
+				"kind",
+				"original",
+				"preview",
+				"removed",
+				"width",
+				"height",
+				"sha256",
+				"objectKey",
+			]);
+			if (
+				baseline &&
+				legacyWallpaperPath.test(row.original) &&
+				old?.original !== row.original
+			)
+				fail("只能保留既有源码壁纸");
+		}
+	if (kind === "gallery")
+		for (const row of data.albums ?? []) {
 			const old = base?.albums?.find((v: Album) => v.id === row.id);
 			retained(row, old || (!baseline ? row : undefined), [
 				"id",
@@ -202,3 +267,7 @@ export const protectedAsset = (value: string) =>
 		/^\/__managed-media\/([a-f0-9-]{36})\/(original|preview)$/u,
 		"/api/library/$1/$2",
 	);
+export const protectedWallpaper = (value: string) =>
+	legacyWallpaperPath.test(value)
+		? value.replace("assets/images/", "/api/library/wallpaper-assets/")
+		: protectedAsset(value);

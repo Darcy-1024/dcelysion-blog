@@ -1,4 +1,5 @@
 import type { CommentConfig } from "../types/commentConfig";
+import { desk } from "./manifest-adapters";
 
 const buildEnv = import.meta.env ?? process.env;
 // 正式站默认使用 Waline；需要回退时显式设置为 twikoo 并重新构建。
@@ -6,7 +7,7 @@ const useWaline = buildEnv.PUBLIC_COMMENT_PROVIDER !== "twikoo";
 
 export const commentConfig: CommentConfig = {
 	// 评论系统类型: none, twikoo, waline, giscus, disqus, artalk，当前默认 Waline
-	type: useWaline ? "waline" : "twikoo",
+	type: !desk.comments ? "none" : useWaline ? "waline" : "twikoo",
 
 	//twikoo评论系统配置
 	twikoo: {

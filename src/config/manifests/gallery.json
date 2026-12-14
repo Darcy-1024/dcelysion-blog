@@ -704,5 +704,795 @@
 				}
 			]
 		}
+	],
+	"wallpapers": [
+		{
+			"id": "wall-desktop-d8",
+			"name": "d8",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d8.avif",
+			"width": 3500,
+			"height": 1900,
+			"sha256": "0e1694f3ccb9b7a442f2b4b40b8f49b1b912fa735bd9e2b03b92116a254bc63b"
+		},
+		{
+			"id": "wall-desktop-d9",
+			"name": "d9",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d9.avif",
+			"width": 1920,
+			"height": 1080,
+			"sha256": "5d033ec08890b8282e7380f46676bd100336b31f43617273f7518ab8de7145ec"
+		},
+		{
+			"id": "wall-desktop-d10",
+			"name": "d10",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d10.avif",
+			"width": 1920,
+			"height": 1080,
+			"sha256": "5ade2316861752d74be01b4feb87764bce2f2580f252a931ca0835669098baae"
+		},
+		{
+			"id": "wall-desktop-d11",
+			"name": "d11",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d11.avif",
+			"width": 8000,
+			"height": 4501,
+			"sha256": "2cb3d08ad6d7f2774ea6e3140a8694654123a630b2eb139d2998dd00047ce3df"
+		},
+		{
+			"id": "wall-desktop-d12",
+			"name": "d12",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d12.avif",
+			"width": 4500,
+			"height": 2637,
+			"sha256": "608036f6da494444b5663591a4bcd00faf27fd12c219febb118bec6dff2eb9ee"
+		},
+		{
+			"id": "wall-desktop-d13",
+			"name": "d13",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d13.avif",
+			"width": 4800,
+			"height": 2723,
+			"sha256": "55fad7003750329d783f4593f48bd5f38584427797e0e3bb91139e576f14149c"
+		},
+		{
+			"id": "wall-desktop-d14",
+			"name": "d14",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d14.avif",
+			"width": 2688,
+			"height": 1512,
+			"sha256": "43169df08339021e40f31aed4aed3a550a51e6d221f97643aebc0ae2f06fe6a8"
+		},
+		{
+			"id": "wall-desktop-d15",
+			"name": "d15",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d15.avif",
+			"width": 1920,
+			"height": 1080,
+			"sha256": "b23f6203cfea5d99ece685068bf13ecaaf26cd0b60eb488287d5d7f138ef6062"
+		},
+		{
+			"id": "wall-desktop-d16",
+			"name": "d16",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d16.avif",
+			"width": 9957,
+			"height": 5600,
+			"sha256": "763914357c9530ce15b2c2e3ce212a59abeab02c4d5825f591faf8333eb0c436"
+		},
+		{
+			"id": "wall-desktop-d17",
+			"name": "d17",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d17.avif",
+			"width": 3276,
+			"height": 2068,
+			"sha256": "b3f5fda9867f26d861348780d89a3b393c71dfd0fdc2d9c92c1311eb328ac520"
+		},
+		{
+			"id": "wall-desktop-d18",
+			"name": "d18",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d18.avif",
+			"width": 4141,
+			"height": 1787,
+			"sha256": "391053db1c57d8ae543a2ab25c6b72cf4793530cd8c61e4ea55af18d70d4c520"
+		},
+		{
+			"id": "wall-desktop-d19",
+			"name": "d19",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d19.avif",
+			"width": 4800,
+			"height": 2700,
+			"sha256": "e1b42c4333eaaacf55fa93dbe34c6dc604d43186cca287f267ec8105ce099754"
+		},
+		{
+			"id": "wall-desktop-d20",
+			"name": "d20",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d20.avif",
+			"width": 2920,
+			"height": 1400,
+			"sha256": "d30ec649d1c1914097c1bcc5c3ed7202d5849a0b826a7e3d57573e49c57ac1f4"
+		},
+		{
+			"id": "wall-desktop-d21",
+			"name": "d21",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d21.avif",
+			"width": 3000,
+			"height": 1794,
+			"sha256": "57aa4b4ff8c847c75d05558b08c489e490fa1a84a1f48a63d0495b7c75f9df7e"
+		},
+		{
+			"id": "wall-desktop-d22",
+			"name": "d22",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d22.avif",
+			"width": 5000,
+			"height": 2750,
+			"sha256": "d2519bf037b369498aa1f0505ec452ec098ebee586c6327df27c4f21250f3066"
+		},
+		{
+			"id": "wall-desktop-d23",
+			"name": "d23",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d23.avif",
+			"width": 3721,
+			"height": 2093,
+			"sha256": "a520a3b58e1fc7d16d5cd4846fb7bb42c4c1384db2acfda23cd6f1701895880a"
+		},
+		{
+			"id": "wall-desktop-d24",
+			"name": "d24",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d24.avif",
+			"width": 2421,
+			"height": 1362,
+			"sha256": "3410c685ebb5ff663fb2f23c5cbca159ca13a6768739c0ecaf4d405897e5d76d"
+		},
+		{
+			"id": "wall-desktop-d25",
+			"name": "d25",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d25.avif",
+			"width": 3160,
+			"height": 1781,
+			"sha256": "52d82d969cbc64d7ff81b417ffc9073bd6c8ff157b9f839580a5f4191c88cc48"
+		},
+		{
+			"id": "wall-desktop-d26",
+			"name": "d26",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d26.avif",
+			"width": 3840,
+			"height": 2160,
+			"sha256": "ae2ae63a723b6527a7ff40e87ed8fbc04bfb5b7ec4a907566bc5f294abddf597"
+		},
+		{
+			"id": "wall-desktop-d27",
+			"name": "d27",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d27.avif",
+			"width": 4800,
+			"height": 2700,
+			"sha256": "8ce034ace3223fe960bb80dda60043b4445b5870b908f9f6531232d91409a0ab"
+		},
+		{
+			"id": "wall-desktop-d28",
+			"name": "d28",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d28.avif",
+			"width": 3000,
+			"height": 1679,
+			"sha256": "d1c49e999066b846033864c6c8097fc671e963d47c553b74b35701ec9c77cd67"
+		},
+		{
+			"id": "wall-desktop-d29",
+			"name": "d29",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d29.avif",
+			"width": 3840,
+			"height": 2160,
+			"sha256": "4f0c1e4ad96c1baec8e6ff3fb0dcd15adce1ad8497cb0562368e4eb7a2bde20b"
+		},
+		{
+			"id": "wall-desktop-d30",
+			"name": "d30",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d30.avif",
+			"width": 4096,
+			"height": 2377,
+			"sha256": "8c766f47800a7b1c04a2d62099214c4cd2c930d31cf4ee58e2aa8bfc1fb74725"
+		},
+		{
+			"id": "wall-desktop-d31",
+			"name": "d31",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d31.avif",
+			"width": 1000,
+			"height": 562,
+			"sha256": "a6d1d93eb0b585336983e3ce08613ea3e18e1d2bca89cc453ea6a27c90baa1e7"
+		},
+		{
+			"id": "wall-desktop-d32",
+			"name": "d32",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d32.avif",
+			"width": 1600,
+			"height": 1100,
+			"sha256": "e89da72819bd1ad2bfc815b065d336ed20daf224bff14d0cbc4ae0820171ad53"
+		},
+		{
+			"id": "wall-desktop-d33",
+			"name": "d33",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d33.avif",
+			"width": 2036,
+			"height": 1080,
+			"sha256": "43c09992e0ee79caadc53d8bd59cc765af4a5106ef538c9ece01fee4a8c4cf94"
+		},
+		{
+			"id": "wall-desktop-d34",
+			"name": "d34",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d34.avif",
+			"width": 4093,
+			"height": 2150,
+			"sha256": "cb9ba5eae240787746fcb060428ebb8c46911e8cfd3d9dddc3f60c67928eff1d"
+		},
+		{
+			"id": "wall-desktop-d35",
+			"name": "d35",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d35.avif",
+			"width": 3840,
+			"height": 2160,
+			"sha256": "4f4fedac849c48d342de8c218c15c627e4e9f0f0733bc6a27daae78ab803f344"
+		},
+		{
+			"id": "wall-desktop-d36",
+			"name": "d36",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d36.avif",
+			"width": 4608,
+			"height": 2547,
+			"sha256": "8e2a07d9353ddc4f9c7de6a4033b4178f9c47d157aeea5429c592a3f66db6175"
+		},
+		{
+			"id": "wall-desktop-d37",
+			"name": "d37",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d37.avif",
+			"width": 1500,
+			"height": 888,
+			"sha256": "1fd90c23c2acb20b46ce52d7d7666a2a5eb6cc29c172c0d587fe3c721781ab88"
+		},
+		{
+			"id": "wall-desktop-d38",
+			"name": "d38",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d38.avif",
+			"width": 1800,
+			"height": 1152,
+			"sha256": "8d3a4e5ef9a25ed96a5d026343c198c437e4f07f131c6e599f94d36795128243"
+		},
+		{
+			"id": "wall-desktop-d39",
+			"name": "d39",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d39.avif",
+			"width": 4096,
+			"height": 2260,
+			"sha256": "c4aa1ce929ff68c6384d3ecdbbc361eea3d5a8e47c41640d8a71dabe57b5f406"
+		},
+		{
+			"id": "wall-desktop-d40",
+			"name": "d40",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d40.avif",
+			"width": 2688,
+			"height": 1512,
+			"sha256": "43169df08339021e40f31aed4aed3a550a51e6d221f97643aebc0ae2f06fe6a8"
+		},
+		{
+			"id": "wall-desktop-d41",
+			"name": "d41",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d41.avif",
+			"width": 2688,
+			"height": 1512,
+			"sha256": "5208c544b6be11f666e66aaa1bdf6501fa9fb6d874459acbd503b057651b47ed"
+		},
+		{
+			"id": "wall-desktop-d42",
+			"name": "d42",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d42.avif",
+			"width": 5760,
+			"height": 3240,
+			"sha256": "a87842dfd260336ce23fe7514765c20bd9e3adeb1e328b5c3e55ea3ad032c28d"
+		},
+		{
+			"id": "wall-desktop-d43",
+			"name": "d43",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d43.avif",
+			"width": 2000,
+			"height": 1158,
+			"sha256": "8c0646e3f80c8c404f2c70d9cdb11aab72fddf394a777ad3de89cc0f2e2aae49"
+		},
+		{
+			"id": "wall-desktop-d44",
+			"name": "d44",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d44.avif",
+			"width": 2995,
+			"height": 1685,
+			"sha256": "06b0378caa487f51a594953acb4b92fec7c71003b49160885a719a9e4c32ef5f"
+		},
+		{
+			"id": "wall-desktop-d45",
+			"name": "d45",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d45.avif",
+			"width": 3600,
+			"height": 1800,
+			"sha256": "7a519d91713e80e46c40ecf44abe7745b2b50f53f51e08ca1b732142b6670f9f"
+		},
+		{
+			"id": "wall-desktop-d46",
+			"name": "d46",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d46.avif",
+			"width": 6000,
+			"height": 3000,
+			"sha256": "7919568f8e894560ef3a6b7940da78a2f75b51347b181664fa5acb5e5337a073"
+		},
+		{
+			"id": "wall-desktop-d47",
+			"name": "d47",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d47.avif",
+			"width": 6000,
+			"height": 3000,
+			"sha256": "a39f4dee17dd9bb09f4b2c9b18d568ad7beaad2a51d30b61c4cc951cf3ed2ee9"
+		},
+		{
+			"id": "wall-desktop-d48",
+			"name": "d48",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d48.avif",
+			"width": 6964,
+			"height": 3500,
+			"sha256": "b6de031c104a8027ec8cbd14ce48bde2fe441c4e1d4a4085964df392c695569d"
+		},
+		{
+			"id": "wall-desktop-d49",
+			"name": "d49",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d49.avif",
+			"width": 1920,
+			"height": 1080,
+			"sha256": "27053247225d47733e377a0dcf7f2201e44ecfcb17602c0729d931f436205e8d"
+		},
+		{
+			"id": "wall-desktop-d50",
+			"name": "d50",
+			"kind": "image",
+			"device": "desktop",
+			"original": "assets/images/DesktopWallpaper/d50.avif",
+			"width": 4096,
+			"height": 2314,
+			"sha256": "58c824db8bed40801a9b688f20271fe60d12ae8fefe61102fd411123e02e1477"
+		},
+		{
+			"id": "wall-mobile-m7",
+			"name": "m7",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m7.avif",
+			"width": 1200,
+			"height": 1563,
+			"sha256": "62490994578a84f0b8f376a20556c1a852898344c022ff71eeb097a4c6368088"
+		},
+		{
+			"id": "wall-mobile-m8",
+			"name": "m8",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m8.avif",
+			"width": 3000,
+			"height": 4000,
+			"sha256": "98aaaf3d80998338a0ecea8dac56bd5f6fc0ea57d852ef574de7d4910deeca16"
+		},
+		{
+			"id": "wall-mobile-m9",
+			"name": "m9",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m9.avif",
+			"width": 863,
+			"height": 1920,
+			"sha256": "b6bb3ec8d9e794dfbfbc99a24a1bdb7a61fdc9a57ce7ae2101031c243dede237"
+		},
+		{
+			"id": "wall-mobile-m10",
+			"name": "m10",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m10.avif",
+			"width": 4000,
+			"height": 6000,
+			"sha256": "ea79b8edbd35e02c46f8b93e3c9636cd7e80cc456b26fa01ac134f21f56d0718"
+		},
+		{
+			"id": "wall-mobile-m11",
+			"name": "m11",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m11.avif",
+			"width": 1216,
+			"height": 1853,
+			"sha256": "91625d3b782d3ab9922b8177257c6f9c0989d0a0d5c66d8f6f76088dee93e517"
+		},
+		{
+			"id": "wall-mobile-m12",
+			"name": "m12",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m12.avif",
+			"width": 3583,
+			"height": 5402,
+			"sha256": "6661d484e6e8fc2e4aec6b4af5e5ff5a800b4a89ba0c6f9cd4d3414cf0702488"
+		},
+		{
+			"id": "wall-mobile-m13",
+			"name": "m13",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m13.avif",
+			"width": 2480,
+			"height": 3508,
+			"sha256": "ab23962717585f9cab6bec5aa75747c88c8ffcdc7361d3229f059a811bf6147c"
+		},
+		{
+			"id": "wall-mobile-m14",
+			"name": "m14",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m14.avif",
+			"width": 2500,
+			"height": 5000,
+			"sha256": "ed693f77de7d8afc1948af7ba5fd837093d1286c5f005dc50c7929c835cacee6"
+		},
+		{
+			"id": "wall-mobile-m15",
+			"name": "m15",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m15.avif",
+			"width": 4375,
+			"height": 6589,
+			"sha256": "35d9af8d7c2fcf5f199baecfba8fa89f7c0fee69e09a22e9f532c3a1c4baff6d"
+		},
+		{
+			"id": "wall-mobile-m16",
+			"name": "m16",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m16.avif",
+			"width": 2293,
+			"height": 3831,
+			"sha256": "23f94c4010c1c465d3791472bab72150d1f335ce21af1e40e322a4f27b25fdae"
+		},
+		{
+			"id": "wall-mobile-m17",
+			"name": "m17",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m17.avif",
+			"width": 1310,
+			"height": 1821,
+			"sha256": "28cce0c2518cd1c95e057a4d50e6e4a32daeb6c8913a412890fb520d5f9ca54b"
+		},
+		{
+			"id": "wall-mobile-m18",
+			"name": "m18",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m18.avif",
+			"width": 1800,
+			"height": 3600,
+			"sha256": "6c6dfbf8014bc79f6cf9e44907ea06e2f25751d2d6abac02fc75bb5a70543829"
+		},
+		{
+			"id": "wall-mobile-m19",
+			"name": "m19",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m19.avif",
+			"width": 1307,
+			"height": 2386,
+			"sha256": "77e04744e9d05575ec46d2eb705183e97e3dc6855c6acf2f9ed235cbfaea8a90"
+		},
+		{
+			"id": "wall-mobile-m20",
+			"name": "m20",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m20.avif",
+			"width": 1500,
+			"height": 2400,
+			"sha256": "5d4adaed9990083e68249ca84b2ec6625381df67196f85637fedea406a389e20"
+		},
+		{
+			"id": "wall-mobile-m21",
+			"name": "m21",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m21.avif",
+			"width": 2560,
+			"height": 4551,
+			"sha256": "7dff455682aa078119bbaccb68b2729be8101ae73d1ffcd29a575c443d27021a"
+		},
+		{
+			"id": "wall-mobile-m22",
+			"name": "m22",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m22.avif",
+			"width": 1394,
+			"height": 2043,
+			"sha256": "7564107a63b09f77ab1eb40dac908a4586815a0702be71035a6392bee2e5b558"
+		},
+		{
+			"id": "wall-mobile-m23",
+			"name": "m23",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m23.avif",
+			"width": 1600,
+			"height": 2445,
+			"sha256": "3e9d8c37cf5329d192570daf90fb21dea3da4b9370a5f39ef6ce85595e98fde5"
+		},
+		{
+			"id": "wall-mobile-m24",
+			"name": "m24",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m24.avif",
+			"width": 1000,
+			"height": 1778,
+			"sha256": "a062bb21f7863620b844fb5d12c753773d30f2fb3d7787dc4628c51264622009"
+		},
+		{
+			"id": "wall-mobile-m25",
+			"name": "m25",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m25.avif",
+			"width": 1000,
+			"height": 1750,
+			"sha256": "e49a60cb4cea98eaa43f986fd1a8360964be7597c6705f2aa70bb962e30d40f0"
+		},
+		{
+			"id": "wall-mobile-m26",
+			"name": "m26",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m26.avif",
+			"width": 1831,
+			"height": 2406,
+			"sha256": "41e392410999a254b869c02e13a0272b522ab39cd221e553bafa717893857f17"
+		},
+		{
+			"id": "wall-mobile-m27",
+			"name": "m27",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m27.avif",
+			"width": 1800,
+			"height": 2500,
+			"sha256": "a67faab96866d13e1b60d8e1f05793c3f2a73927ac6d7304be617dc5366d424b"
+		},
+		{
+			"id": "wall-mobile-m29",
+			"name": "m29",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m29.avif",
+			"width": 1800,
+			"height": 2500,
+			"sha256": "c12a1fcce0cbf386bc8dd2d9f365e0abdbdff82fe1c7bd34dec7905e4dafaa3b"
+		},
+		{
+			"id": "wall-mobile-m30",
+			"name": "m30",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m30.avif",
+			"width": 1800,
+			"height": 3192,
+			"sha256": "89b639e52d681f957bec5ce192245345369b5143ff9f42835ab7ec7cc69cfa61"
+		},
+		{
+			"id": "wall-mobile-m31",
+			"name": "m31",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m31.avif",
+			"width": 2480,
+			"height": 4150,
+			"sha256": "b7cd3c02eaf7ac4cbc38ec112d2b9aaecef9e0784d5a2e1f1e792b13663ca275"
+		},
+		{
+			"id": "wall-mobile-m32",
+			"name": "m32",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m32.avif",
+			"width": 2700,
+			"height": 5316,
+			"sha256": "9e4d94ea2b3aabbeafe9f7cae35c14aa0fc481ebfb7194ae067a7c9b265d62b9"
+		},
+		{
+			"id": "wall-mobile-m33",
+			"name": "m33",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m33.avif",
+			"width": 1600,
+			"height": 2274,
+			"sha256": "2357d3c69f4319f5a0bfb381f33c3ff7b67782abc438f2acdaf180a70c19286e"
+		},
+		{
+			"id": "wall-mobile-m34",
+			"name": "m34",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m34.avif",
+			"width": 2700,
+			"height": 5638,
+			"sha256": "3762b6a0eb5dfea3f3b3374b3e97547b27d8cd86d33c50bae253e6e4a126fd75"
+		},
+		{
+			"id": "wall-mobile-m35",
+			"name": "m35",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m35.avif",
+			"width": 3008,
+			"height": 3767,
+			"sha256": "4c1106197fc40d3eee7626328a27e6150f9d5f9cefb85050e1d502dd28d77c20"
+		},
+		{
+			"id": "wall-mobile-m36",
+			"name": "m36",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m36.avif",
+			"width": 3507,
+			"height": 6230,
+			"sha256": "c7379ed06488fb578c1b72b60cf56c5dfa449bf370fd3e681ce637880d8aca99"
+		},
+		{
+			"id": "wall-mobile-m37",
+			"name": "m37",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m37.avif",
+			"width": 1296,
+			"height": 2304,
+			"sha256": "10c52d8069e9206a4d37c0338fd74a6c2233eefb6405119ec5a94453bb1d483b"
+		},
+		{
+			"id": "wall-mobile-m38",
+			"name": "m38",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m38.avif",
+			"width": 555,
+			"height": 980,
+			"sha256": "f55f1b7a9495053e535260e17a3cf42be8f88392c33c9ed3df95df8ed6415dbc"
+		},
+		{
+			"id": "wall-mobile-m39",
+			"name": "m39",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m39.avif",
+			"width": 2823,
+			"height": 4093,
+			"sha256": "b86bd0eeefa371fc7e5002ddffcc7cfeb7a439713b8ab1c404d26ad144255568"
+		},
+		{
+			"id": "wall-mobile-m40",
+			"name": "m40",
+			"kind": "image",
+			"device": "mobile",
+			"original": "assets/images/MobileWallpaper/m40.avif",
+			"width": 1600,
+			"height": 2333,
+			"sha256": "85c99e2db4560f18244f6fc2389939b3c51c97ee98b31ef2b990bfa408dbfcb5"
+		},
+		{
+			"id": "wall-desktop-hu-tao-journey-flowers-3840x1280",
+			"name": "hu-tao-journey-flowers-3840x1280",
+			"kind": "video",
+			"device": "desktop",
+			"original": "https://wallpapers.dcelysion.cn/desktop/hu-tao-journey-flowers-3840x1280.mp4"
+		},
+		{
+			"id": "wall-desktop-elysia-gate-2560x1344",
+			"name": "elysia-gate-2560x1344",
+			"kind": "video",
+			"device": "desktop",
+			"original": "https://wallpapers.dcelysion.cn/desktop/elysia-gate-2560x1344.mp4"
+		},
+		{
+			"id": "wall-mobile-hu-tao-journey-flowers-1224x1728",
+			"name": "hu-tao-journey-flowers-1224x1728",
+			"kind": "video",
+			"device": "mobile",
+			"original": "https://wallpapers.dcelysion.cn/mobile/hu-tao-journey-flowers-1224x1728.mp4"
+		},
+		{
+			"id": "wall-mobile-elysia-gate-952x1344",
+			"name": "elysia-gate-952x1344",
+			"kind": "video",
+			"device": "mobile",
+			"original": "https://wallpapers.dcelysion.cn/mobile/elysia-gate-952x1344.mp4"
+		}
 	]
 }

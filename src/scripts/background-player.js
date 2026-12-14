@@ -1,3 +1,4 @@
+import { trackDeskEvent } from "@/utils/desk-events";
 import {
 	assignMedia,
 	backupMedia,
@@ -205,6 +206,7 @@ export function ensureBackgroundPlayer() {
 		return true;
 	}
 
+	let viewedSource;
 	function playIndex(index) {
 		if (destroyed || index < 0 || index >= urlList.length) return;
 		clearPreloadScheduling();
@@ -227,6 +229,10 @@ export function ensureBackgroundPlayer() {
 				randomAdvanceOnNextPlay = false;
 				errorCount = 0;
 				showOverlay();
+				if (viewedSource !== urlList[index]) {
+					viewedSource = urlList[index];
+					trackDeskEvent("dc-wallpaper-view");
+				}
 				syncAttr();
 				schedulePreloadCheck();
 				if (unmuteTimer) clearTimeout(unmuteTimer);
@@ -299,6 +305,7 @@ export function ensureBackgroundPlayer() {
 	function toggle() {
 		var target;
 		if (isPlaying) {
+			viewedSource = undefined;
 			isPlaying = false;
 			playRequestId++;
 			if (unmuteTimer) {

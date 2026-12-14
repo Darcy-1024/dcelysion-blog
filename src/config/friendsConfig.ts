@@ -28,7 +28,8 @@ export const friendsPageConfig: FriendsPageConfig = {
 };
 
 // 友链配置
-export const friendsConfig: FriendLink[] = [
+import { desk } from "./manifest-adapters";
+export const baseFriends: FriendLink[] = [
 	{
 		title: "户目怀南",
 		imgurl: "https://blog.lernuo.tech/favicon/len-72.png",
@@ -133,6 +134,19 @@ export const friendsConfig: FriendLink[] = [
 ];
 
 // 获取启用的友链并进行排序
+export function projectFriends(
+	rows: typeof desk.friends | null = desk.friends,
+): FriendLink[] {
+	if (!rows) return baseFriends;
+	return rows.map(({ automaticWeight: _original, ...row }) => {
+		const original = baseFriends.find((f) => f.siteurl === row.siteurl);
+		return {
+			...row,
+			...(original?.weightProbe ? { weightProbe: original.weightProbe } : {}),
+		};
+	});
+}
+export const friendsConfig: FriendLink[] = projectFriends();
 export const getEnabledFriends = (): FriendLink[] => {
 	const friends = friendsConfig.filter((friend) => friend.enabled);
 

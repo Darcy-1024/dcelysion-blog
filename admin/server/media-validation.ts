@@ -2,7 +2,7 @@ import { open, readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { parseFile } from "music-metadata";
 import sharp from "sharp";
-import type { Media } from "../shared/media.js";
+import type { Media, MediaPurpose } from "../shared/media.js";
 import { DraftError } from "./drafts.js";
 
 export const mediaLimits = {
@@ -14,12 +14,22 @@ export const mediaLimits = {
 };
 sharp.cache({ memory: 32, files: 8, items: 16 });
 sharp.concurrency(1);
+type UploadInspection = {
+	kind: Media["kind"];
+	ext: string;
+	mime: string;
+	width?: number;
+	height?: number;
+	previewPath?: string;
+	previewExt?: "avif" | "webp";
+};
 export async function inspectUpload(
 	file: string,
 	name: string,
 	size: number,
 	previewPath: string,
-) {
+	purpose?: MediaPurpose,
+): Promise<UploadInspection> {
 	const handle = await open(file, "r");
 	const head = Buffer.alloc(64);
 	await handle.read(head, 0, head.length, 0);
@@ -100,6 +110,12 @@ export async function inspectUpload(
 	const suffix = extname(name).slice(1).toLowerCase();
 	if (suffix !== ext && !(ext === "jpg" && suffix === "jpeg"))
 		throw new DraftError(422, "MEDIA_TYPE");
+	if (
+		(purpose === "gallery" && kind !== "image") ||
+		(purpose === "wallpaper" && kind !== "image" && kind !== "video") ||
+		(purpose === "music" && kind === "video")
+	)
+		throw new DraftError(422, "MEDIA_PURPOSE_TYPE");
 	if (kind === "image") {
 		const image = sharp(file, {
 			limitInputPixels: mediaLimits.pixels,
@@ -114,6 +130,36 @@ export async function inspectUpload(
 			(metadata.pages || 1) > 1
 		)
 			throw new DraftError(422, "MEDIA_PIXELS");
+		const dimensions = metadata.autoOrient ?? metadata;
+		const info = {
+			kind,
+			ext,
+			mime,
+			width: dimensions.width,
+			height: dimensions.height,
+		};
+		if (purpose === "wallpaper" || purpose === "music") {
+			if (mime === "image/avif") {
+				if (metadata.format !== "heif" || metadata.compression !== "av1")
+					throw new DraftError(422, "MEDIA_TYPE");
+				await image.timeout({ seconds: 45 }).stats();
+				return info;
+			}
+			await image
+				.rotate()
+				.avif({ lossless: true, chromaSubsampling: "4:4:4", effort: 4 })
+				.timeout({ seconds: 90 })
+				.toFile(previewPath);
+			const encoded = await sharp(previewPath).metadata();
+			if (
+				encoded.format !== "heif" ||
+				encoded.compression !== "av1" ||
+				encoded.width !== dimensions.width ||
+				encoded.height !== dimensions.height
+			)
+				throw new DraftError(422, "MEDIA_FORMAT");
+			return { ...info, previewPath, previewExt: "avif" };
+		}
 		await image
 			.rotate()
 			.resize({
@@ -126,12 +172,9 @@ export async function inspectUpload(
 			.timeout({ seconds: 15 })
 			.toFile(previewPath);
 		return {
-			kind,
-			ext,
-			mime,
-			width: metadata.width,
-			height: metadata.height,
+			...info,
 			previewPath,
+			previewExt: "webp",
 		};
 	}
 	if (kind === "audio") {

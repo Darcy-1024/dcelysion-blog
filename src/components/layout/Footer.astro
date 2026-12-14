@@ -2,8 +2,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { profileConfig } from "@/config";
+import { desk, hasFooterOverride } from "@/config/manifest-adapters";
 import { url } from "@/utils/url-utils";
 
+const f = desk.footer;
 const currentYear = new Date().getFullYear();
 
 // 读取FooterConfig.html文件内容
@@ -37,17 +39,19 @@ try {
 	<div class="transition flex flex-col items-center justify-center px-6">
 		<div class="transition text-50 text-sm text-center wrap">
 			<div class="mb-2">
-				{customFooterHtml && <div set:html={customFooterHtml} />}
+				{hasFooterOverride ? (f.url?<a class="link" href={f.url} rel="noreferrer">{f.registration}</a>:f.registration) : customFooterHtml && <div set:html={customFooterHtml} />}
 			</div>
 			<div class="mx-0.5 my-2.5 flex gap-x-2 gap-y-2.5 justify-center flex-wrap">
 				&copy; <span id="copyright-year">{currentYear}</span>
-				{profileConfig.name}. All Rights Reserved.
+				{f.copyright||profileConfig.name+". All Rights Reserved."}
+        {f.links.map(link=><a class="link" href={link.url} rel="noreferrer">{link.name}</a>)}
+        {desk.sharing.rss&&<>
 				<span aria-hidden="true">/</span>
 				<a
 					class="transition link text-(--primary) font-medium"
 					target="_blank"
-					href={url("rss.xml")}>RSS</a
-				>
+					href={url("rss.xml")}>RSS</a>
+        </>}
 				<span aria-hidden="true">/</span>
 				<a
 					class="transition link text-(--primary) font-medium"

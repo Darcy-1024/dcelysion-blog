@@ -1,6 +1,7 @@
 import type { GalleryConfig } from "../types/galleryConfig";
 import type { MusicPlayerConfig } from "../types/musicConfig";
 import type { SiteConfig } from "../types/siteConfig";
+import { type ResolvedDesk, resolveDesk } from "./contracts/desk";
 import {
 	galleryManifestSchema,
 	musicManifestSchema,
@@ -22,8 +23,12 @@ export function galleryFromManifest(
 	return { albums: galleryManifestSchema.parse(data).albums };
 }
 
+const parsed = settingsManifestSchema.parse(settings);
+export const hasSidebarOverride: boolean = !!parsed.desk?.sidebar;
+export const hasFooterOverride: boolean = !!parsed.desk?.footer;
+export const desk: ResolvedDesk = resolveDesk(parsed.desk);
 const { title, subtitle, description, keywords, navbarTitle, mediaRouting } =
-	settingsManifestSchema.parse(settings);
+	parsed;
 
 export const siteSettings: Pick<
 	SiteConfig,

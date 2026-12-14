@@ -1,6 +1,10 @@
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { pipeline } from "node:stream/promises";
 import { error, send } from "./api-http.js";
 import { DraftError, uuid } from "./drafts.js";
+import { safeFile } from "./executor.js";
 import type { MediaService } from "./media.js";
 
 export async function handleMedia(
@@ -9,7 +13,32 @@ export async function handleMedia(
 	url: URL,
 	ownerId: number,
 	media: MediaService | null,
+	contentRoot?: string,
 ) {
+	const bundled =
+		/^\/api\/library\/wallpaper-assets\/(DesktopWallpaper\/d\d+|MobileWallpaper\/m\d+)\.avif$/u.exec(
+			url.pathname,
+		);
+	if (bundled && req.method === "GET" && contentRoot) {
+		try {
+			const file = await safeFile(
+				contentRoot,
+				`src/assets/images/${bundled[1]}.avif`,
+			);
+			const { size } = await stat(file);
+			res.writeHead(200, {
+				"content-type": "image/avif",
+				"content-length": String(size),
+				"cache-control": "private, max-age=300",
+				"x-content-type-options": "nosniff",
+			});
+			return await pipeline(createReadStream(file), res);
+		} catch {
+			if (!res.headersSent) return error(res, 404, "NOT_FOUND", "图片不存在");
+			res.destroy();
+			return;
+		}
+	}
 	if (!media) return error(res, 503, "MEDIA_NOT_CONFIGURED", "媒体库尚未配置");
 	try {
 		let data: unknown;

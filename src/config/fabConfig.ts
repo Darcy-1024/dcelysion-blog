@@ -46,7 +46,7 @@ export const fabConfig: FabConfig = {
 	items: [
 		{
 			id: "floating-toc",
-			enabled: true,
+			enabled: siteConfig.post.immersiveReading?.tocEnabled !== false,
 			order: 10,
 			devices: "desktop",
 			pages: "post",

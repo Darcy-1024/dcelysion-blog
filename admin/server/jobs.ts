@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import pg from "pg";
 import { isConfiguration } from "../shared/configuration.js";
 import type { Draft } from "../shared/contracts.js";
-import { inspect } from "../shared/editor.js";
+import { needsPrivateMedia } from "../shared/editor.js";
 import type {
 	Job,
 	JobEffects,
@@ -133,6 +133,10 @@ export class JobService {
 			)
 		).rows.map((row) => this.decode(row));
 	}
+	private async withPublicationBase(draft: Draft, target: PublishTarget) {
+		const previous = await this.drafts.lastPush(draft, target.fingerprint);
+		return previous === null ? draft : { ...draft, remoteBase: previous };
+	}
 	async diff(owner: number, input: Record<string, unknown>) {
 		const draft = await this.drafts.get(uuid(input.draftId), owner);
 		if (draft.revision !== input.revision)
@@ -145,7 +149,10 @@ export class JobService {
 		const mediaPlan = isConfiguration(draft.kind)
 			? await configurationMedia(owner, draft, this.media)
 			: await this.media?.plan(owner, draft.source);
-		const resolved = mediaPlan ? { ...draft, source: mediaPlan.source } : draft;
+		const resolved = await this.withPublicationBase(
+			mediaPlan ? { ...draft, source: mediaPlan.source } : draft,
+			target,
+		);
 		return {
 			draftId: draft.id,
 			revision: draft.revision,
@@ -193,10 +200,24 @@ export class JobService {
 				throw new DraftError(409, "REQUEST_REUSE");
 			return this.get(owner, id);
 		}
-		const draft = await this.drafts.get(draftId, owner);
+		const draft = await this.withPublicationBase(
+			await this.drafts.get(draftId, owner),
+			target,
+		);
 		if (draft.revision !== input.revision)
 			throw new DraftError(409, "REVISION_CONFLICT");
-		validateSnapshot(draft);
+		const metadata = validateSnapshot(draft);
+		if (
+			kind === "publish" &&
+			draft.kind === "posts" &&
+			metadata.values.draft === true
+		)
+			throw new DraftError(
+				422,
+				draft.source.includes("/__managed-media/")
+					? "MEDIA_PRIVATE_DRAFT"
+					: "PRIVATE_ARTICLE",
+			);
 		if ((await this.drafts.sourceState(draft)).changed)
 			throw new DraftError(409, "SOURCE_CONFLICT");
 		const executor = this.executor(target);
@@ -212,7 +233,8 @@ export class JobService {
 			if (
 				kind === "publish" &&
 				!isConfiguration(draft.kind) &&
-				inspect(draft.source, draft.kind).values.draft === true
+				(metadata.values.draft === true ||
+					(draft.kind === "posts" && needsPrivateMedia(draft.source)))
 			)
 				throw new DraftError(422, "MEDIA_PRIVATE_DRAFT");
 		} else if (draft.source.includes("/__managed-media/") && !this.media)
@@ -353,7 +375,16 @@ export class JobService {
 		const executor = this.executor(job.target);
 		const effects = job.effects;
 		const base = effects.base as string;
-		validateSnapshot(job.snapshot);
+		const metadata = validateSnapshot(job.snapshot);
+		// Recheck immutable snapshots queued before the private media policy changed.
+		if (
+			job.kind === "publish" &&
+			job.snapshot.kind === "posts" &&
+			(metadata.values.draft === true ||
+				(job.mediaPlan?.dependencies.length &&
+					needsPrivateMedia(job.snapshot.source)))
+		)
+			throw new DraftError(422, "MEDIA_PRIVATE_DRAFT");
 		const draft = job.mediaPlan
 			? { ...job.snapshot, source: job.mediaPlan.source }
 			: job.snapshot;

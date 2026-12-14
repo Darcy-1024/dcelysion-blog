@@ -168,6 +168,7 @@ const circleUrl = url("/circle/");
               rel="noopener noreferrer"
               data-tags={item.tags?.join(",")}
               data-site-url={item.siteurl}
+              data-dc-friend
               data-base-weight={String(item.weight)}
               data-fixed-weight={item.fixedWeight ? "true" : undefined}
               data-initial-index={String(index)}
@@ -184,11 +185,11 @@ const circleUrl = url("/circle/");
 
               {/* 头像 */}
               <div class="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-black/5 dark:border-white/5 group-hover:scale-105 transition-transform duration-300">
-                <img
+                {item.imgurl ? <img
                   src={item.imgurl}
                   alt={item.title}
                   class="w-full h-full object-cover"
-                />
+                /> : <span class="grid place-items-center h-full text-xl text-(--primary)">{item.title.slice(0,1)}</span>}
               </div>
 
               {/* 内容 */}

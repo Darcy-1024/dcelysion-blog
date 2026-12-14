@@ -670,10 +670,12 @@ if (document.readyState === 'loading') {
                         excerptLength: 20
                     });
                     window.pagefind = pagefind;
+                    document.documentElement.setAttribute('data-dc-pagefind-ready', '');
                     document.dispatchEvent(new CustomEvent('pagefindready'));
                     window.dispatchEvent(new CustomEvent('pagefindready'));
                 } catch (error) {
                     console.error('Failed to load Pagefind:', error);
+                    document.documentElement.removeAttribute('data-dc-pagefind-ready');
                     window.pagefind = {
                         search: () => Promise.resolve({ results: [] }),
                         options: () => Promise.resolve(),

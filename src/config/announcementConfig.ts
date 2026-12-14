@@ -1,23 +1,15 @@
 import type { AnnouncementConfig } from "../types/announcementConfig";
+import { desk } from "./manifest-adapters";
 
+const a = desk.announcement;
 export const announcementConfig: AnnouncementConfig = {
-	// 公告标题，留空则走i18n默认标题
-	title: "",
-
-	// 公告内容
-	content: "God’s in his heaven，All’s right with the world.",
-
-	// 是否允许用户关闭公告
+	title: a.title,
+	content: a.content,
 	closable: true,
-
 	link: {
-		// 启用链接
-		enable: true,
-		// 链接文本
-		text: "了解更多",
-		// 链接 URL
-		url: "/about/",
-		// 内部链接
-		external: false,
+		enable: !!a.url,
+		text: a.label || a.url,
+		url: a.url,
+		external: a.url.startsWith("https://"),
 	},
 };

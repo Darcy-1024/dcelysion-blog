@@ -4,6 +4,7 @@ import {
 	type NavBarSearchConfig,
 	NavBarSearchMethod,
 } from "../types/navBarConfig";
+import { desk } from "./manifest-adapters";
 import { pageRegistry } from "./pageRegistry";
 
 // ============================================================================
@@ -262,4 +263,27 @@ export const LinkPresets: Record<string, NavBarLink> = {
 	},
 };
 
-export const navBarConfig: NavBarConfig = getDynamicNavBarConfig();
+export const baseNavigation: NavBarConfig["links"] =
+	getDynamicNavBarConfig().links;
+const presets = Object.values(LinkPresets);
+function toLink(row: { name: string; url: string }): NavBarLink {
+	const preset = presets.find((p) => p.url === row.url);
+	return {
+		...preset,
+		name: row.name,
+		url: row.url,
+		external: row.url.startsWith("https://"),
+		icon: preset?.icon ?? "material-symbols:link",
+	};
+}
+export const navBarConfig: NavBarConfig = {
+	links:
+		desk.navigation
+			?.filter((r) => r.enabled)
+			.map((r) => ({
+				...toLink(r),
+				...(r.children
+					? { children: r.children.filter((c) => c.enabled).map(toLink) }
+					: {}),
+			})) ?? baseNavigation,
+};

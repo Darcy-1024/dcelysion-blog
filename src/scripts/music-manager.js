@@ -1,4 +1,6 @@
 // biome-ignore-all lint/correctness/noInnerDeclarations: Preserve var scoping in the existing player state machine during extraction.
+
+import { trackDeskEvent } from "../utils/desk-events";
 import {
 	assignMedia,
 	backupMedia,
@@ -445,7 +447,9 @@ export function ensureMusicManager() {
 		}
 	});
 
+	let measuredTrackVersion;
 	audio.addEventListener("ended", () => {
+		measuredTrackVersion = undefined;
 		setBuffering(false);
 		setPlaying(false);
 		playNext(true);
@@ -454,6 +458,15 @@ export function ensureMusicManager() {
 	audio.addEventListener("playing", () => {
 		setBuffering(false);
 		markMediaPlayed(audio);
+		const song = state.playlist[state.currentIndex]?.name?.trim();
+		if (
+			config.mode === "local" &&
+			song &&
+			measuredTrackVersion !== loadVersion
+		) {
+			measuredTrackVersion = loadVersion;
+			trackDeskEvent("dc-music", { song: song.slice(0, 128) });
+		}
 	});
 	audio.addEventListener("error", () => {
 		if (managedMedia(audio)) {

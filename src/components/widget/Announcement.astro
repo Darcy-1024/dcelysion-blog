@@ -2,10 +2,13 @@
 import { Icon } from "astro-icon/components";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
 import { announcementConfig } from "@/config/announcementConfig";
+import { announcementActive as activeAtBuild } from "@/config/contracts/desk";
+import { desk } from "@/config/manifest-adapters";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { WidgetComponentConfig } from "@/types/config";
 
+const { start, end } = desk.announcement;
 const config = announcementConfig;
 
 interface Props {
@@ -24,9 +27,9 @@ const showTitle = widgetConfig?.showTitle !== false;
   showTitle={showTitle}
   id="announcement"
   class={className}
-  style={style}
+  style={(style??"")+(!activeAtBuild(start,end)?";display:none":"")}
 >
-  <div>
+  <div data-announcement-start={start} data-announcement-end={end}>
     <!-- 公告栏内容 -->
     <div class="text-neutral-600 dark:text-neutral-300 leading-relaxed mb-3">
       {config.content}
@@ -53,7 +56,7 @@ const showTitle = widgetConfig?.showTitle !== false;
         config.closable && (
           <button
             class="btn-regular rounded-lg h-8 w-8 text-sm hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-            onclick="this.closest('widget-layout').style.display='none'"
+            onclick="this.closest('widget-layout').dataset.dismissed='1';this.closest('widget-layout').style.display='none'"
             aria-label={i18n(I18nKey.announcementClose)}
           >
             <Icon name="fa7-solid:xmark" class="text-sm" />
@@ -63,3 +66,29 @@ const showTitle = widgetConfig?.showTitle !== false;
     </div>
   </div>
 </WidgetLayout>
+
+<script>
+import {registerPageFeature} from "@/utils/page-lifecycle";
+import {announcementActive} from "@/config/contracts/desk";
+registerPageFeature("scheduled-announcement",()=>{
+ const cleanups:Array<()=>void>=[];
+ for(const node of document.querySelectorAll<HTMLElement>("[data-announcement-start]")){
+ const card=node.closest("widget-layout") as HTMLElement|null;
+ const {announcementStart:start="",announcementEnd:end=""}=node.dataset;
+ if(!card||(!start&&!end)) continue;
+ let timer:number;
+ function update(){
+ clearTimeout(timer);
+ const now=Date.now();
+ if(!card||card.dataset.dismissed)return;
+ card.style.display=announcementActive(start,end,now)?"":"none";
+ const next=[start,end].filter(Boolean).map(t=>Date.parse(t+"+08:00")).find(t=>t>now);
+ if(next) timer=window.setTimeout(update,Math.min(next-now,2147483647));
+ }
+ update();
+ document.addEventListener("visibilitychange",update);
+ cleanups.push(()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",update)});
+ }
+ return ()=>cleanups.forEach(clean=>clean());
+});
+</script>

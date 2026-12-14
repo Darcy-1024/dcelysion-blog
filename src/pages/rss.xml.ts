@@ -4,6 +4,7 @@ import { formatDateI18nWithTime } from "@utils/date-utils";
 import { renderFeedEntries } from "@utils/feed-utils";
 import type { APIContext } from "astro";
 import { siteConfig } from "@/config";
+import { desk } from "@/config/manifest-adapters";
 import pkg from "../../package.json";
 
 export const prerender = true;
@@ -11,7 +12,7 @@ export const prerender = true;
 export async function GET(context: APIContext): Promise<Response> {
 	const includeContent = (siteConfig.feed?.contentMode ?? "full") === "full";
 	const site = context.site ?? new URL(siteConfig.site_url);
-	const blog = await getSortedPosts();
+	const blog = desk.sharing.rss ? await getSortedPosts() : [];
 	const entries = await renderFeedEntries(blog, { site, includeContent });
 	const feedItems: RSSFeedItem[] = entries.map((entry) => ({
 		title: entry.title,

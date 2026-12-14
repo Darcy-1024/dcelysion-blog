@@ -3,7 +3,9 @@ import type { SidebarLayoutConfig } from "../types/sidebarConfig";
 /**
  * 侧边栏布局配置
  */
-export const sidebarLayoutConfig: SidebarLayoutConfig = {
+import { desk, hasSidebarOverride } from "./manifest-adapters";
+
+const baseLayout: SidebarLayoutConfig = {
 	// 是否启用侧边栏功能
 	enable: true,
 
@@ -334,3 +336,39 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 		},
 	],
 };
+
+function resolveWidgets(): SidebarLayoutConfig {
+	const {
+		leftComponents: left,
+		rightComponents: right,
+		mobileBottomComponents: mobile,
+	} = baseLayout;
+	const available = [...left, ...right];
+	const active = desk.sidebar.filter(
+		(row) =>
+			row.enabled && (row.type !== "announcement" || desk.announcement.enabled),
+	);
+	const ordered = active.flatMap((row) => {
+		const widget = available.find((w) => w.type === row.type);
+		return widget
+			? [{ ...widget, enable: true, position: "top" as const }]
+			: [];
+	});
+	return {
+		...baseLayout,
+		leftComponents: hasSidebarOverride
+			? ordered
+			: left.filter(
+					(w) => w.type !== "announcement" || desk.announcement.enabled,
+				),
+		rightComponents: right.filter((w) =>
+			w.type !== "sidebarToc" ? !hasSidebarOverride : desk.reading.toc,
+		),
+		mobileBottomComponents: hasSidebarOverride
+			? ordered.filter((w) => w.type !== "music")
+			: mobile.filter(
+					(w) => w.type !== "announcement" || desk.announcement.enabled,
+				),
+	};
+}
+export const sidebarLayoutConfig: SidebarLayoutConfig = resolveWidgets();

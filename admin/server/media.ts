@@ -411,18 +411,12 @@ export class MediaService {
 					name,
 					size,
 					join(folder, "preview.partial"),
+					existing?.purpose ?? (purpose as MediaPurpose),
 				);
 			} catch (cause) {
 				if (cause instanceof DraftError) throw cause;
 				throw new DraftError(422, "MEDIA_TYPE");
 			}
-			if (
-				(purpose === "gallery" || purpose === "wallpaper") &&
-				metadata.kind !== "image"
-			)
-				throw new DraftError(422, "MEDIA_PURPOSE_TYPE");
-			if (purpose === "music" && metadata.kind === "video")
-				throw new DraftError(422, "MEDIA_PURPOSE_TYPE");
 			const original: MediaVariant = {
 				key: `${id}/original-${sha256}.${metadata.ext}`,
 				sha256,
@@ -432,16 +426,16 @@ export class MediaService {
 			};
 			await rename(temporary, join(folder, original.key.split("/")[1]));
 			let preview: MediaVariant | undefined;
-			if (metadata.previewPath) {
+			if (metadata.previewPath && metadata.previewExt) {
 				const checked = await digest(
 					createReadStream(metadata.previewPath),
 					mediaLimits.image,
 				);
 				preview = {
 					...checked,
-					key: `${id}/preview-${checked.sha256}.webp`,
-					mime: "image/webp",
-					ext: "webp",
+					key: `${id}/preview-${checked.sha256}.${metadata.previewExt}`,
+					mime: `image/${metadata.previewExt}`,
+					ext: metadata.previewExt,
 				};
 				await rename(
 					metadata.previewPath,

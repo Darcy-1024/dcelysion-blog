@@ -2,6 +2,12 @@
 
 仅在修改音乐、视频、相册资源或站点域名时使用。路径以仓库根目录为基准；执行线上操作仍遵循根目录 AGENTS.md 的授权边界。
 
+### 日常创作与管理（后台重构第二阶段）
+
+- 壁纸、音乐分别编辑现有清单。新增壁纸图片与音乐封面采用 AVIF，MP4 与音轨按各自格式核对；移除只标记清单项，回收站恢复原标识，不直接清理对象。私存不等于对访客生效。
+- 主站构建通过 `src/utils/automatic-gallery.ts` 从未移除的壁纸图片和公开文章正文提取插图。已知内容哈希优先合并，否则按原地址合并；不下载外链对比。每次构建重算，最后一处公开引用消失才退出。既有相册和地址仍保留。
+- `/gallery/automatic/` 与 `/gallery/automatic.json` 均为公开输出。文章草稿、加密正文、受保护地址、视频和音乐封面不能成为收录来源。后台只读已核验发行版本，见 [核验挂载](../../admin/README.md#可选的上线核验)。私有稿和加密文章不能借发布提升受管附件为公开对象。
+
 ### 后台受管媒体（第四阶段）
 
 - 独立媒体库位于 `admin/`，支持受保护原件、图片预览、私有R2同步与固定发布依赖；配置/API/迁移/恢复详见 [后台说明](../../admin/README.md)。私有桶与公共桶必须分离，上传完成不意味着附件公开。
@@ -11,7 +17,7 @@
 
 ### 受管新媒体的用途分桶（2026-10-04）
 
-- 新上传要求选择 `article/gallery/wallpaper/music`；文章默认article，相册入口固定gallery，BGM音频/封面/歌词固定music，壁纸可在媒体库选择wallpaper。用途与文件类型由服务端校验。未配置的用途不能上传，不接受客户端桶名或endpoint。
+- 新上传要求选择 `article/gallery/wallpaper/music`。文章默认 article，壁纸管理固定 wallpaper，音乐管理固定 music。服务端校验用途与实际文件类型。壁纸图片和歌曲封面可用经校验的原始 AVIF 或全尺寸 AVIF 派生文件，原件留在私有存储。壁纸管理允许 MP4，音乐管理支持 MP3、FLAC 和 WAV。未配置的用途不能上传，不接受客户端指定桶名或端点。
 - 共用 `dcelysion-admin-private` 私有暂存桶，上传/保存均不公开。明确发布后才复制到用途目标：article→`dcelysion-admin-public`/`admin-media.dcelysion.cn`；gallery→`dcelysion-gallery`/`gallery.dcelysion.cn`；wallpaper→`dcelysion-wallpapers`/`wallpapers.dcelysion.cn`；music→`dcelysion-music`/`music.dcelysion.cn`。本轮已实际核对这四桶和域名，保留历史媒体与URL。
 - 用途白名单配置为 `ADMIN_MEDIA_DESTINATIONS`，每项固定bucket、prefix、publicBase与统一publicRoot内的腾讯子目录；原图/预览继承用途。记录与发布计划保存版本和完整目的地，重试沿用记录，不随之后配置变化换桶。更改用途须新媒体ID/新版本和新的明确发布动作，没有静默搬迁接口。
 - 无用途的旧记录和已固定旧计划保留原全局桶/URL兼容路径，不根据扩展名推断用途，也不批量迁移。新记录没有目的地时明确报错。
@@ -19,7 +25,7 @@
 
 ### 后台配置清单（第五阶段）
 
-- 高频歌单、相册元信息/图片与五项站点显示设置位于 `src/config/manifests/`，原 TS 模块保留播放器选项、资源域名和动态表达式并提供兼容导出。管理后台只保存私有 JSON 修订，固定发布才解析选用媒体并生成对应单文件候选，具体字段/schema/基准门禁见 [后台说明](../../admin/README.md)。
+- 曲目、壁纸、相册元信息和五项站点显示设置位于 `src/config/manifests/`。壁纸使用 `gallery.json` 的 `wallpapers`，保留桌面、手机及各自的图片和视频地址。管理后台先保存私有 JSON 修订，经发布后前台才读取更新。回收站保留原文件与历史引用，未公开的移除项只留在私有草稿里。具体字段、清单契约和发布门禁见 [后台说明](../../admin/README.md)。
 - 相册有显式 `photos`（包括空数组）时由数组决定内容及顺序，不重新扫描目录补回图片；没有该属性时保留旧扫描/urls.txt。既有哈希对象键和预览 URL 保持；受管新图用真实媒体库预览，Fancybox 仍读 original，移除引用不删除历史对象。
 
 ### 音乐、壁纸与相册媒体的 Cloudflare R2

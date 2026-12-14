@@ -12,6 +12,7 @@ import SiteInfo from "@/components/widget/SiteInfo.astro";
 import SiteStats from "@/components/widget/SiteStats.astro";
 import Tags from "@/components/widget/Tags.astro";
 import { sidebarLayoutConfig } from "@/config";
+import { hasSidebarOverride } from "@/config/manifest-adapters";
 import type {
 	MobileBottomComponentConfig,
 	WidgetComponentConfig,
@@ -112,6 +113,8 @@ const useFullProfile = shouldUseFullProfile(Astro.url.pathname);
 const showOnStandardLayout = (
 	config: WidgetComponentConfig | MobileBottomComponentConfig,
 ) =>
+	(hasSidebarOverride && side !== SIDEBAR_SIDE.RIGHT) ||
+	config.type === "announcement" ||
 	(side === SIDEBAR_SIDE.LEFT && ["profile", "music"].includes(config.type)) ||
 	(side === SIDEBAR_SIDE.BOTTOM &&
 		["profile", "dynamic"].includes(config.type));
@@ -235,7 +238,7 @@ const hasInitiallyVisibleTopComponents = topComponents.some(
 								const props = getComponentProps(comp, index) as any;
 								return <>
 									<Component {...props} />
-									{side === SIDEBAR_SIDE.LEFT && comp.type === "profile" && (
+									{!hasSidebarOverride && side === SIDEBAR_SIDE.LEFT && comp.type === "profile" && (
 										<Dynamic id="home-latest-dynamics" widgetConfig={homeDynamicConfig}
 											class:list={["onload-animation widget-non-post-only widget-hide-on-dynamic", (!useStandardLayout || isDynamicListPage) && "hidden"]} />
 									)}

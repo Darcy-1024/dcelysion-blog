@@ -19,7 +19,10 @@ type CommentState = { showComment?: boolean; type?: string };
 
 const keys = Object.keys(pageRegistry) as PageKey[];
 
-export function resolvePageFlags(env: Record<string, unknown>): PageFlags {
+export function resolvePageFlags(
+	env: Record<string, unknown>,
+	overrides?: Partial<PageFlags>,
+): PageFlags {
 	const flags = {} as PageFlags;
 	for (const key of keys) {
 		const raw = env[`PUBLIC_PAGES_${key.toUpperCase()}`];
@@ -28,7 +31,7 @@ export function resolvePageFlags(env: Record<string, unknown>): PageFlags {
 			? true
 			: ["false", "0", "off", "no", "disable", "disabled"].includes(value)
 				? false
-				: pageRegistry[key].defaultEnabled;
+				: (overrides?.[key] ?? pageRegistry[key].defaultEnabled);
 	}
 	return flags;
 }

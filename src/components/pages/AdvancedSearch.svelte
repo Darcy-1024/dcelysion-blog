@@ -4,6 +4,7 @@ import { i18n } from "@i18n/translation";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
+import { trackDeskSearch } from "@/utils/desk-events";
 import { url as formatUrl } from "@/utils/url-utils";
 
 // --- Props ---
@@ -61,7 +62,8 @@ const fakeResult: SearchResult[] = [
 // --- Core Search Logic ---
 const search = async () => {
 	const id = ++requestId;
-	if (!initialized || !keyword.trim()) {
+	const term = keyword.trim();
+	if (!initialized || !term) {
 		results = [];
 		isSearching = false;
 		return;
@@ -70,11 +72,14 @@ const search = async () => {
 
 	try {
 		if (import.meta.env.PROD && window.pagefind) {
-			const response = await window.pagefind.search(keyword);
+			const response = await window.pagefind.search(term);
 			const rawResults = await Promise.all(
 				response.results.map((item) => item.data()),
 			);
-			if (id === requestId) results = rawResults;
+			if (id === requestId) {
+				results = rawResults;
+				trackDeskSearch(term, rawResults.length === 0);
+			}
 		} else if (import.meta.env.DEV) {
 			// 开发模式下的模拟结果
 			results = fakeResult.filter(
@@ -95,6 +100,7 @@ const search = async () => {
 // --- Initialization onMount ---
 onMount(() => {
 	const initialize = () => {
+		if (initialized) return;
 		initialized = true;
 		clearTimeout(debounceTimer);
 		void search();

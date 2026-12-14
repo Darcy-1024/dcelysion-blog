@@ -11,6 +11,7 @@ export async function handlePublishing(
 	ownerId: number,
 	jobs: JobService | null,
 	origin: string,
+	verified?: () => Promise<{ commit: string } | null>,
 ) {
 	if (!jobs)
 		return error(res, 503, "TARGET_NOT_CONFIGURED", "发布执行器尚未配置");
@@ -47,6 +48,17 @@ export async function handlePublishing(
 		else if (url.pathname === "/api/releases/rollback" && req.method === "POST")
 			data = await jobs.rollback(ownerId, await body(req));
 		else return error(res, 404, "NOT_FOUND", "接口不存在");
+		if (req.method === "GET" && url.pathname.startsWith("/api/jobs")) {
+			const live = await verified?.();
+			if (live)
+				for (const job of Array.isArray(data) ? data : [data])
+					if (
+						job.kind === "publish" &&
+						job.effects.pushed &&
+						job.effects.commit === live.commit
+					)
+						job.effects.verifiedCommit = live.commit;
+		}
 		return send(res, 200, { ok: true, data });
 	} catch (cause) {
 		if (cause instanceof DraftError)

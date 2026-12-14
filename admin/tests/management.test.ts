@@ -211,6 +211,33 @@ test("management adapter/API: filters, exact threads, edits/status/replies/casca
 		const users = (await f.call("/api/manage/users?search=普通")).json.data;
 		assert.equal(users.total, 1);
 		const target = users.items[0] as User;
+		const directory = await f.call(
+			"/api/manage/users?search=%238&userStatus=guest&directory=1&pageSize=1",
+		);
+		assert.equal(directory.json.data.total, 1);
+		assert.equal(directory.json.data.items[0].objectId, "8");
+		assert.equal(directory.json.data.items[0].commentCount, 2);
+		assert.equal(directory.json.data.items[0].waitingCount, 1);
+		assert.equal(
+			directory.json.data.items[0].lastCommentAt,
+			"2026-10-01T00:01:00Z",
+		);
+		assert.equal(
+			(await f.call("/api/manage/users?search=%238&userStatus=administrator"))
+				.json.data.total,
+			0,
+		);
+		f.setFault("legacy-directory");
+		assert.equal(
+			(await f.call("/api/manage/users?directory=1")).json.data.total,
+			2,
+		);
+		assert.equal(
+			(await f.call("/api/manage/users?directory=1&userStatus=guest")).json
+				.error.code,
+			"WALINE_OVERLAY_REQUIRED",
+		);
+		f.setFault("");
 		assert.equal(target.avatar, `/waline-api/avatar?id=${"a".repeat(64)}`);
 		assert.equal(
 			(await f.call("/api/manage/users/8")).json.data.avatar,

@@ -561,6 +561,8 @@ export const en: Translation = {
 
 	// Gallery Page
 	[Key.gallery]: "Gallery",
+	[Key.galleryAutomatic]: "Wallpapers and article images",
+	[Key.galleryWallpaper]: "Wallpaper",
 	[Key.galleryDescription]: "Capturing beautiful moments in life",
 	[Key.galleryPhotos]: "photos",
 	[Key.galleryAlbums]: "albums",

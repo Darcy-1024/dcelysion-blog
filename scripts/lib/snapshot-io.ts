@@ -60,6 +60,7 @@ type PublicText = {
 
 type PublicTextOptions = {
 	maxBytes?: number;
+	httpsOnly?: boolean;
 	allowRateLimit?: boolean;
 	httpAgent?: HttpAgent;
 	httpsAgent?: HttpsAgent;
@@ -90,6 +91,8 @@ async function requestText(
 ): Promise<PublicText> {
 	const maxBytes = options.maxBytes ?? 5 * 1024 * 1024;
 	signal.throwIfAborted();
+	if (options.httpsOnly && (url.protocol !== "https:" || url.port))
+		throw new Error("HTTPS only");
 	if (url.protocol !== "http:" && url.protocol !== "https:") {
 		throw new Error("Expected an HTTP(S) URL");
 	}

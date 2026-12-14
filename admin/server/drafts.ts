@@ -233,10 +233,17 @@ export class DraftService {
 				draft.path,
 				draft.contentId,
 			);
+			if (changed && draft.kind === "posts") {
+				const current = await this.readSource(draft.kind, draft.path);
+				if (current !== null && current === (await this.lastPush(draft)))
+					return { changed: false, reason: null, current };
+			}
 			return { changed, reason: changed ? "collision" : null, current: null };
 		}
 		const current = await this.readSource(draft.kind, draft.sourceId);
 		let changed = current === null || hash(current) !== draft.baseHash;
+		if (changed && current !== null && current === (await this.lastPush(draft)))
+			changed = false;
 		if (isConfiguration(draft.kind)) {
 			try {
 				const currentDependencies = await dependencyState(
@@ -285,10 +292,29 @@ export class DraftService {
 		const metadata = inspect(draft.source, draft.kind);
 		const identity = contentIdentity(draft.path, draft.source);
 		if (identity.reliable && identity.id !== draft.contentId)
-			metadata.errors.push(
-				"源码 slug 与固定内容标识不同；本阶段保留输入，未来发布必须恢复原标识",
-			);
+			metadata.errors.push("源码 slug 与固定文章地址不同，发布前请恢复原标识");
 		return { draft, metadata, sourceState: await this.sourceState(draft) };
+	}
+	async articleDrafts(owner: number) {
+		const rows = await this.db.query(
+			`SELECT to_jsonb(d) AS document,
+ (SELECT j.media_plan->>'source' FROM dc_admin.jobs j WHERE j.owner_id=d.owner_id AND j.draft_id=d.id AND j.revision=d.revision AND j.kind='publish' AND j.effects->>'pushed'='true' ORDER BY j.created_at DESC LIMIT 1) AS published
+ FROM dc_admin.drafts d WHERE owner_id=$1 AND kind='posts'`,
+			[owner],
+		);
+		return rows.rows.map((row) => ({
+			draft: fromRow(row.document as Record<string, unknown>),
+			pushedHash:
+				typeof row.published === "string" ? hash(row.published) : undefined,
+		}));
+	}
+	async lastPush(draft: Draft, target?: string) {
+		const result = await this.db.query(
+			`SELECT coalesce(media_plan->>'source',snapshot->>'source') AS source FROM dc_admin.jobs WHERE draft_id=$1 AND kind='publish' AND effects->>'pushed'='true' AND ($2::text IS NULL OR target->>'fingerprint'=$2) ORDER BY created_at DESC LIMIT 1`,
+			[draft.id, target ?? null],
+		);
+		const value = result.rows[0]?.source;
+		return typeof value === "string" ? value : null;
 	}
 	async summary(owner: number): Promise<Record<string, number>> {
 		const rows = await this.db.query(
@@ -304,11 +330,27 @@ export class DraftService {
 			"SELECT status, count(*)::int AS total FROM dc_admin.jobs WHERE owner_id=$1 GROUP BY status",
 			[owner],
 		);
+		const failure = (
+			await this.db.query(
+				`SELECT j.id,j.snapshot FROM dc_admin.jobs j WHERE j.owner_id=$1 AND j.status='failed' AND j.kind='publish' AND NOT EXISTS (SELECT 1 FROM dc_admin.jobs newer WHERE newer.owner_id=j.owner_id AND newer.kind='publish' AND newer.draft_id=j.draft_id AND newer.created_at>j.created_at) ORDER BY j.created_at DESC LIMIT 1`,
+				[owner],
+			)
+		).rows[0];
+		const failedDraft = failure?.snapshot as Draft | undefined;
 		const recent = await this.db.query(
 			"SELECT id,kind,status,stage,effects,error,created_at FROM dc_admin.jobs WHERE owner_id=$1 ORDER BY created_at DESC,id LIMIT 6",
 			[owner],
 		);
 		return {
+			lastFailure: failedDraft
+				? {
+						id: String(failure.id),
+						title: String(
+							inspect(failedDraft.source, failedDraft.kind).values.title ||
+								failedDraft.path,
+						),
+					}
+				: null,
 			counts: Object.fromEntries(
 				counts.rows.map((row) => [String(row.status), Number(row.total)]),
 			),
@@ -327,6 +369,18 @@ export class DraftService {
 				createdAt: new Date(row.created_at as string).toISOString(),
 			})),
 		};
+	}
+	async settingsHistory(owner: number, id: string) {
+		const draft = await this.get(id, owner);
+		if (draft.kind !== "settings") throw new DraftError(404, "NOT_FOUND");
+		const result = await this.db.query(
+			`select (result->>'revision')::int as revision,result->>'updated_at' as "updatedAt",result->>'source' as source from dc_admin.draft_saves where draft_id=$1 order by revision desc limit 30`,
+			[id],
+		);
+		return [
+			...result.rows,
+			{ revision: 1, updatedAt: null, source: draft.baseSource },
+		];
 	}
 	async list(owner: number, kind: DraftKind, page: number) {
 		if (!Number.isSafeInteger(page) || page < 1)

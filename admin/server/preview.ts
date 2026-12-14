@@ -5,6 +5,7 @@ import { extname, join } from "node:path";
 import { DraftError } from "./drafts.js";
 import { safeFile } from "./executor.js";
 import type { JobService } from "./jobs.js";
+import { inlinePreviewAssets } from "./preview-assets.js";
 
 export async function servePreview(
 	jobs: JobService,
@@ -29,14 +30,19 @@ export async function servePreview(
 	);
 	let contents: Buffer | undefined;
 	const extension = extname(asset);
-	// Serving path changes only; the page itself is the actual Astro output.
+	// Work on the response only. Never modify the on-disk release candidate.
 	if (extension === ".html" || extension === ".css") {
 		let text = (await readFile(asset)).toString("utf8");
-		if (extension === ".html")
+		if (extension === ".html") {
+			text = await inlinePreviewAssets(
+				text,
+				join(jobs.directory(id), "artifact"),
+			);
 			text = text.replace(
 				/\b(href|src|poster|action)\s*=\s*(["'])\/(?!\/)([^"']*)\2/giu,
 				(_match, key, quote, path) => `${key}=${quote}${prefix}${path}${quote}`,
 			);
+		}
 		text = text.replace(
 			/url\(\s*(["']?)\/(?!\/)([^)'"\s]+)\1\s*\)/giu,
 			(_match, quote, path) => `url(${quote}${prefix}${path}${quote})`,

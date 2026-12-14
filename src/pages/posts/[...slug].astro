@@ -7,6 +7,7 @@ import KatexManager from "@components/features/KatexManager.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { desk } from "@/config/manifest-adapters";
 import "@/styles/banner-post.css";
 import {
 	getPostNeighbors,
@@ -95,7 +96,8 @@ const usePostCoverOverlay =
 const showOutdatedCard =
 	Boolean(siteConfig.post.showLastModified) &&
 	(entry.data.outdated === true ||
-		typeof entry.data.outdatedThreshold === "number");
+		typeof entry.data.outdatedThreshold === "number" ||
+		(entry.data.outdated !== false && desk.reading.outdated > 0));
 
 dayjs.extend(utc);
 
@@ -230,7 +232,7 @@ const seriesData = await getSeriesPosts(entry);
     is:inline
     slot="head"
     type="application/ld+json"
-    set:html={JSON.stringify(jsonLd)}
+    set:html={JSON.stringify(jsonLd).replaceAll("<","\\u003c")}
   />
   <div
     class="flex w-full rounded-(--radius-large) overflow-hidden relative mb-4"
@@ -294,13 +296,13 @@ const seriesData = await getSeriesPosts(entry);
                       {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
                     </span>
                   </div>
-                  <div class="flex items-center gap-1 whitespace-nowrap">
+                  {desk.reading.minutes && <div class="flex items-center gap-1 whitespace-nowrap">
                     <Icon name="material-symbols:schedule-outline-rounded" class="text-base" />
                     <span>
                       {remarkPluginFrontmatter.minutes}
                       {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
                     </span>
-                  </div>
+                  </div>}
                 </>
               )}
               {encrypted && (
@@ -386,7 +388,7 @@ const seriesData = await getSeriesPosts(entry);
                     {" " + i18n(I18nKey.wordsCount)}
                   </div>
                 </div>
-                <div class="flex flex-row items-center">
+                {desk.reading.minutes && <div class="flex flex-row items-center">
                   <div
                     class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
                   >
@@ -403,7 +405,7 @@ const seriesData = await getSeriesPosts(entry);
                         )
                     }
                   </div>
-                </div>
+                </div>}
               </>
             )}
             {encrypted && (
@@ -513,6 +515,7 @@ const seriesData = await getSeriesPosts(entry);
           <Markdown typography={entry.data.typography} class="mb-6 markdown-content onload-animation">
             <Content />
           </Markdown>
+          {publicStatsPath && !entry.data.password && <span data-dc-read-end class="block h-px" aria-hidden="true"></span>}
           <PostColophon entry={entry} />
           <PostActionFooter
             entry={entry}
@@ -533,7 +536,7 @@ const seriesData = await getSeriesPosts(entry);
       const outdatedThreshold =
         entry.data.outdated === true
           ? 0
-          : (entry.data.outdatedThreshold ?? 0);
+          : (entry.data.outdatedThreshold ?? desk.reading.outdated);
 
       return (
         <post-outdated-card

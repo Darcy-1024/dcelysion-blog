@@ -16,7 +16,6 @@ import SakuraEffect from "@components/features/SakuraEffect.astro";
 import WavesEffect from "@components/features/WavesEffect.astro";
 import ConfigCarrier from "@components/layout/ConfigCarrier.astro";
 import BrowserChrome from "@/components/layout/BrowserChrome.astro";
-
 import {
 	analyticsConfig,
 	backgroundWallpaper,
@@ -28,6 +27,7 @@ import {
 	sakuraConfig,
 	siteConfig,
 } from "@/config";
+import { desk } from "@/config/manifest-adapters";
 import {
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_HOME,
@@ -161,9 +161,11 @@ if (isGeneratedOg) {
 	ogImageWidth = propsOgImageWidth;
 	ogImageHeight = propsOgImageHeight;
 } else if (siteLogo?.url) {
-	ogImageUrl = siteLogo.url;
-	ogImageWidth = siteLogo.width;
-	ogImageHeight = siteLogo.height;
+	ogImageUrl = desk.sharing.cover
+		? new URL(desk.sharing.cover, Astro.site).href
+		: siteLogo.url;
+	ogImageWidth = desk.sharing.cover ? undefined : siteLogo.width;
+	ogImageHeight = desk.sharing.cover ? undefined : siteLogo.height;
 }
 const ogImageAlt = propsOgImageAlt ?? pageTitle;
 
@@ -171,7 +173,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
 ---
 
 <!doctype html>
-<html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]" data-wallpaper-mode={backgroundWallpaper.mode} data-fullscreen-layout={fullscreenLayout} data-has-wallpaper={hasWallpaper ? "" : undefined} data-tag-style={siteConfig.tagStyle ?? "pill"} data-category-style={siteConfig.categoryStyle ?? "rectangle"}>
+<html lang={siteLang} style={"--hue:"+configHue} class:list={["bg-(--page-bg) text-[14px] md:text-[16px]",{dark:siteConfig.themeColor.defaultMode==="dark"}]} data-wallpaper-mode={backgroundWallpaper.mode} data-fullscreen-layout={fullscreenLayout} data-has-wallpaper={hasWallpaper ? "" : undefined} data-tag-style={siteConfig.tagStyle ?? "pill"} data-category-style={siteConfig.categoryStyle ?? "rectangle"}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -239,7 +241,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
               avatarUrl,
               logo: siteLogo,
             }),
-          )}
+          ).replaceAll("<","\\u003c")}
         />
       )
     }
@@ -532,12 +534,12 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
 
     <slot name="head" />
 
-    <link
+    {desk.sharing.rss && <link
       rel="alternate"
       type="application/rss+xml"
       title={profileConfig.name}
       href={`${Astro.site}rss.xml`}
-    />
+    />}
 
     <link
       rel="alternate"

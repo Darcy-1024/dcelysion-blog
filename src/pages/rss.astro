@@ -4,6 +4,7 @@ import { getSortedPostsList } from "@utils/content-utils";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
+import { desk } from "@/config/manifest-adapters";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 
@@ -23,7 +24,7 @@ const feeds = [
 		hint: I18nKey.atomCopyToReader,
 		copied: I18nKey.atomCopied,
 	},
-];
+].filter((feed) => desk.sharing.rss || feed.format !== "rss");
 ---
 
 <MainGridLayout title={title} description={i18n(I18nKey.rssDescription)}>

@@ -7,7 +7,15 @@ export type Metadata = {
 	errors: string[];
 };
 export const fields = {
-	posts: ["title", "published", "category", "tags", "image", "draft"],
+	posts: [
+		"title",
+		"published",
+		"category",
+		"tags",
+		"image",
+		"description",
+		"draft",
+	],
 	dynamic: ["published", "location", "pinned", "draft"],
 };
 function validPublished(value: unknown): value is string {
@@ -74,6 +82,17 @@ function parse(source: string) {
 	)
 		throw new Error("YAML 引用或复杂键仅支持源码编辑");
 	return { fm, map: doc.contents };
+}
+// Do not copy passwords into metadata or list responses.
+export function needsPrivateMedia(source: string): boolean {
+	const { map } = parse(source);
+	const encrypted: unknown = map.get("encrypted", true);
+	const password: unknown = map.get("password", true);
+	return (
+		(map.has("encrypted") &&
+			(!isScalar(encrypted) || encrypted.value !== false)) ||
+		(map.has("password") && (!isScalar(password) || password.value !== ""))
+	);
 }
 function simple(node: unknown): boolean {
 	if (isScalar(node))

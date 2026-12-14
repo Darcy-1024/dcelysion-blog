@@ -29,14 +29,16 @@ export async function handleDrafts(
 		else if (url.pathname === "/api/drafts" && req.method === "POST")
 			data = await drafts.create(ownerId, await body(req, 4 * 524288));
 		else {
-			const match = /^\/api\/drafts\/([0-9a-f-]+)(\/save)?$/iu.exec(
+			const match = /^\/api\/drafts\/([0-9a-f-]+)(\/save|\/history)?$/iu.exec(
 				url.pathname,
 			);
 			if (!match) return error(res, 404, "NOT_FOUND", "接口不存在");
 			const id = uuid(match[1]);
-			if (!match[2] && req.method === "GET")
+			if (match[2] === "/history" && req.method === "GET")
+				data = await drafts.settingsHistory(ownerId, id);
+			else if (!match[2] && req.method === "GET")
 				data = await drafts.detail(await drafts.get(id, ownerId));
-			else if (match[2] && req.method === "POST")
+			else if (match[2] === "/save" && req.method === "POST")
 				data = await drafts.save(ownerId, id, await body(req, 4 * 524288));
 			else return error(res, 405, "METHOD", "请求方法不支持");
 		}

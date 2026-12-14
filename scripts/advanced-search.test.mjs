@@ -33,6 +33,7 @@ function setup() {
 	const document = new EventTarget();
 	const timers = new Set();
 	const requests = [];
+	const trackedSearches = [];
 	let unmount;
 	const pagefind = {
 		async search(query) {
@@ -52,6 +53,7 @@ function setup() {
 		I18nKey: {},
 		i18n: () => "",
 		formatUrl: (url) => url,
+		trackDeskSearch: (query, empty) => trackedSearches.push({ query, empty }),
 		setTimeout: (callback) => {
 			timers.add(callback);
 			return callback;
@@ -67,6 +69,7 @@ function setup() {
 		document,
 		pagefind,
 		requests,
+		trackedSearches,
 		unmount,
 		input(value) {
 			context.event = { currentTarget: { value } };
@@ -108,6 +111,7 @@ test("late results cannot replace newer results or undo a cleared input", async 
 	assert.equal(search.state(), "[[],false]");
 	search.requests[2].finish();
 	await settle();
+	assert.deepEqual(search.trackedSearches, [{ query: "new", empty: false }]);
 	assert.equal(search.state(), "[[],false]");
 	search.unmount();
 });

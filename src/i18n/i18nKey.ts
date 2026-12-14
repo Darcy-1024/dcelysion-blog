@@ -534,6 +534,8 @@ enum I18nKey {
 
 	// 相册页面
 	gallery = "gallery",
+	galleryAutomatic = "galleryAutomatic",
+	galleryWallpaper = "galleryWallpaper",
 	galleryDescription = "galleryDescription",
 	galleryPhotos = "galleryPhotos",
 	galleryAlbums = "galleryAlbums",

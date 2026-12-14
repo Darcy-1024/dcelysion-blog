@@ -13,6 +13,9 @@ export type AdminConfig = {
 	ownerId: number;
 	requireTotp?: boolean;
 	contentRoot: string;
+	verifiedMount?: string;
+	friendSnapshot?: string;
+	friendProbe?: boolean;
 	externalSyncDir?: string;
 	commentSourceRoot?: string;
 	blogOrigin: string;
@@ -160,6 +163,11 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AdminConfig {
 		walineSecurityUrl: securityUrl,
 		ownerId,
 		requireTotp: env.ADMIN_REQUIRE_TOTP === "1",
+		friendSnapshot: env.ADMIN_FRIEND_WEIGHTS_FILE,
+		friendProbe: env.ADMIN_FRIEND_PROBE === "1",
+		verifiedMount: env.ADMIN_VERIFIED_MOUNT
+			? resolve(env.ADMIN_VERIFIED_MOUNT)
+			: undefined,
 		contentRoot: resolve(env.ADMIN_CONTENT_ROOT || process.cwd()),
 		commentSourceRoot: env.ADMIN_COMMENT_SOURCE_ROOT
 			? resolve(env.ADMIN_COMMENT_SOURCE_ROOT)

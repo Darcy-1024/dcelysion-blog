@@ -1,9 +1,10 @@
 import type { SiteConfig } from "@/types/siteConfig";
 import { resolvePageToggles } from "../utils/page-toggle-utils";
 import { resolveSiteLang } from "../utils/site-config-utils";
+import { brand } from "./brand";
 import { mergeConfig } from "./contracts/merge";
 import { externalSources } from "./externalSources";
-import { siteSettings } from "./manifest-adapters";
+import { desk, siteSettings } from "./manifest-adapters";
 import { resolvePageFlags } from "./pageRegistry";
 
 const defaults: SiteConfig = {
@@ -47,12 +48,12 @@ const defaults: SiteConfig = {
 	// 如果启用了OpenGraph图片功能，数组中需要包含png格式的favicon图标
 	favicon: [
 		{
-			src: "/favicon/dc-favicon-badge-32.png",
+			src: brand.badge32,
 			sizes: "32x32",
 		},
 		{
 			// 图标文件路径
-			src: "/favicon/dc-favicon-badge-64.png",
+			src: brand.badge64,
 			sizes: "64x64",
 			// 可选，指定主题 'light' | 'dark'
 			// theme: "light",
@@ -79,8 +80,8 @@ const defaults: SiteConfig = {
 		// wordmark: true 用完整字标替代图标和标题，保留图片原色
 		logo: {
 			type: "image",
-			value: "assets/brand/dcelysion-wordmark-light-v4.webp",
-			valueDark: "assets/brand/dcelysion-wordmark-dark-v3.webp",
+			value: brand.light,
+			valueDark: brand.dark,
 			alt: "DcElysion",
 			wordmark: true,
 		},
@@ -274,9 +275,27 @@ const defaults: SiteConfig = {
 	pages: resolvePageFlags({}),
 };
 
-const configured = mergeConfig(defaults, siteSettings);
+const { appearance: a, reading: r, sharing: s } = desk;
+const configured = mergeConfig(mergeConfig(defaults, siteSettings), {
+	siteStartDate: desk.startDate,
+	...(desk.icon ? { favicon: [{ src: desk.icon, sizes: "any" }] } : {}),
+	themeColor: { hue: a.hue, defaultMode: a.mode },
+	card: { border: a.border, followTheme: a.followTheme },
+	postListLayout: {
+		defaultMode: a.layout,
+		mobileDefaultMode: a.mobileLayout,
+		meta: { showReadingTime: r.minutes },
+		stats: { showReadingTime: r.minutes },
+	},
+	post: {
+		share: s.share,
+		relatedPosts: r.related,
+		immersiveReading: { enable: r.immersive, tocEnabled: r.toc },
+	},
+	feed: { contentMode: s.mode },
+});
 export const siteConfig: SiteConfig = {
 	...configured,
 	lang: resolveSiteLang(configured.lang),
-	pages: resolvePageToggles(),
+	pages: resolvePageToggles(desk.pages),
 };

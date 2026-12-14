@@ -10,6 +10,8 @@ interface Props {
 	lqipSrc?: string;
 	albumId: string;
 	alt?: string;
+	sourceLabel?: string;
+	wallpaper?: boolean;
 	index?: number;
 }
 
@@ -19,6 +21,8 @@ const {
 	lqipSrc,
 	albumId,
 	alt = "",
+	sourceLabel,
+	wallpaper,
 	index,
 } = Astro.props;
 
@@ -35,6 +39,7 @@ const ariaLabel =
 <div class="gallery-photo-card break-inside-avoid mb-3">
   <div
     data-fancybox={`gallery-${albumId}`}
+    data-dc-wallpaper={wallpaper ? "" : undefined}
     data-src={src}
     data-type="image"
     role="button"
@@ -52,6 +57,7 @@ const ariaLabel =
     />
     {imageMediaProps["data-media-src"] && <noscript><img src={previewSrc} alt={alt} /></noscript>}
   </div>
+  {sourceLabel&&<small class="block mt-1 px-1 text-(--text-50) break-words">{sourceLabel}</small>}
 </div>
 
 <script>

@@ -14,6 +14,7 @@ export type ContentItem = {
 	published: string;
 	publishedDate: string;
 	draft: boolean;
+	protected?: boolean;
 	url: string;
 	commentPath: string;
 	description: string;
@@ -105,6 +106,9 @@ export async function contentInventory(
 			published: date.toISOString(),
 			publishedDate,
 			draft: data.draft === true,
+			...(data.encrypted || data.password !== undefined
+				? { protected: true }
+				: {}),
 			url:
 				kind === "posts"
 					? `/posts/${slug}/`

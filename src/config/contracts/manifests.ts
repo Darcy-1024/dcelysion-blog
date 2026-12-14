@@ -1,5 +1,6 @@
 import { z } from "astro/zod";
 import type { GalleryAlbum, GalleryPhoto } from "../../types/galleryConfig";
+import { type Desk, deskSchema } from "./desk.js";
 
 type Extensions = Record<string, unknown>;
 type TrackFields = {
@@ -9,6 +10,7 @@ type TrackFields = {
 	url: string;
 	cover?: string;
 	lrc?: string;
+	removed?: boolean;
 };
 type PhotoFields = GalleryPhoto & Extensions;
 type AlbumFields = Omit<GalleryAlbum, "photos"> & {
@@ -29,6 +31,7 @@ type SettingsFields = {
 	description: string;
 	keywords: string[];
 	navbarTitle: string;
+	desk?: Desk;
 	mediaRouting?: MediaPolicyFields;
 };
 type MediaEntryFields = {
@@ -113,6 +116,7 @@ const track = z.looseObject({
 			"歌词需要 LRC 内容或有效地址",
 		)
 		.optional(),
+	removed: z.boolean().optional(),
 });
 const dimension = z
 	.int({ error: "图片尺寸无效" })
@@ -131,6 +135,34 @@ const photo = z.looseObject({
 		.optional(),
 	objectKey: text(300).optional(),
 });
+export const legacyWallpaperPath: RegExp =
+	/^assets\/images\/(?:DesktopWallpaper\/d\d+|MobileWallpaper\/m\d+)\.avif$/u;
+
+type WallpaperFields = PhotoFields & {
+	name: string;
+	device: "desktop" | "mobile";
+	kind: "image" | "video";
+	removed?: boolean;
+};
+
+const wallpaper: z.ZodType<WallpaperFields> = photo
+	.extend({
+		name: text(300),
+		device: z.enum(["desktop", "mobile"]),
+		kind: z.enum(["image", "video"]),
+		original: z
+			.string()
+			.refine(
+				(value) => validAsset(value) || legacyWallpaperPath.test(value),
+				"壁纸地址无效",
+			),
+		removed: z.boolean().optional(),
+	})
+	.refine(
+		(row) => row.kind === "image" || !legacyWallpaperPath.test(row.original),
+		"视频壁纸地址无效",
+	);
+export type Wallpaper = WallpaperFields;
 const album = z.looseObject({
 	id,
 	name: text(300),
@@ -154,8 +186,12 @@ export const musicManifestSchema: z.ZodType<
 	{ version: 1; tracks: (TrackFields & Extensions)[] } & Extensions
 > = z.looseObject({ version, tracks: records(track, 500) });
 export const galleryManifestSchema: z.ZodType<
-	{ version: 1; albums: AlbumFields[] } & Extensions
-> = z.looseObject({ version, albums: records(album, 100) });
+	{ version: 1; albums: AlbumFields[]; wallpapers?: Wallpaper[] } & Extensions
+> = z.looseObject({
+	version,
+	albums: records(album, 100),
+	wallpapers: records(wallpaper, 500).optional(),
+});
 
 const mediaSource = z.enum(["r2", "tencent"]);
 export const mediaPolicySchema: z.ZodType<MediaPolicyFields> = z.strictObject({
@@ -174,6 +210,7 @@ export const settingsManifestSchema: z.ZodType<SettingsFields & Extensions> =
 		description: text(),
 		keywords: labels("关键词格式无效"),
 		navbarTitle: text(),
+		desk: deskSchema.optional(),
 		mediaRouting: z
 			.unknown()
 			.optional()

@@ -9,7 +9,10 @@ import {
 	type Section,
 	type Stats,
 } from "../shared/analytics.js";
+import type { LiveIndex } from "../shared/articles.js";
+import type { Insights } from "../shared/insights.js";
 import { contentInventory } from "./content.js";
+import { breakdown, readWarehouse, type Warehouse } from "./insights.js";
 
 const DAY = 86400000;
 const OFFSET = 8 * 3600000;
@@ -20,6 +23,9 @@ export type AnalyticsConfig = {
 	region: "" | "us" | "eu";
 	source?: "cloud" | "self-hosted";
 	endpoint?: string;
+	warehouse?: Warehouse;
+	eventsFrom?: number;
+	bookPath?: string;
 };
 export function analyticsSettings(
 	env: NodeJS.ProcessEnv = process.env,
@@ -66,6 +72,17 @@ export function analyticsSettings(
 	}
 	return {
 		key: env.ADMIN_UMAMI_API_KEY || "",
+		...(source === "self-hosted" && env.ADMIN_UMAMI_READ_URL
+			? {
+					warehouse: readWarehouse(env.ADMIN_UMAMI_READ_URL),
+					bookPath: env.ADMIN_UMAMI_PUBLICATIONS_FILE,
+					eventsFrom:
+						env.ADMIN_UMAMI_EVENTS_FROM &&
+						/(?:Z|[+-]\d\d:\d\d)$/.test(env.ADMIN_UMAMI_EVENTS_FROM)
+							? Date.parse(env.ADMIN_UMAMI_EVENTS_FROM)
+							: undefined,
+				}
+			: {}),
 		websiteId,
 		region: region as AnalyticsConfig["region"],
 		source: source as AnalyticsConfig["source"],
@@ -94,13 +111,17 @@ export function analyticsRange(
 		)
 			throw new AnalyticsInputError();
 	const preset = params.get("range") || "today";
-	if (!["today", "7d", "30d", "custom"].includes(preset))
+	if (!["today", "yesterday", "7d", "30d", "custom"].includes(preset))
 		throw new AnalyticsInputError();
 	const midnight = Math.floor((now + OFFSET) / DAY) * DAY - OFFSET;
 	// One shared minute snapshot makes current-period cache hits possible.
 	let endAt = Math.floor(now / 60000) * 60000;
 	let startAt =
 		midnight - (preset === "7d" ? 6 : preset === "30d" ? 29 : 0) * DAY;
+	if (preset === "yesterday") {
+		startAt = midnight - DAY;
+		endAt = midnight - 1;
+	}
 	if (preset === "custom") {
 		startAt = date(params.get("start"));
 		const endDay = date(params.get("end"));
@@ -112,14 +133,14 @@ export function analyticsRange(
 	if (startAt > endAt || startAt < Date.UTC(2000, 0, 1))
 		throw new AnalyticsInputError();
 	const duration = endAt - startAt + 1;
-	const previousStart = preset === "today" ? startAt - DAY : startAt - duration;
+	const previousStart = startAt - Math.ceil(duration / DAY) * DAY;
 	return {
 		preset: preset as AnalyticsRange["preset"],
 		startAt,
 		endAt,
 		previousStart,
 		previousEnd: previousStart + duration - 1,
-		unit: preset === "today" ? "hour" : "day",
+		unit: preset === "today" || preset === "yesterday" ? "hour" : "day",
 		timezone: "Asia/Shanghai",
 	};
 }
@@ -232,7 +253,7 @@ export class AnalyticsService {
 		private mock = false,
 	) {
 		this.fingerprint = createHash("sha256")
-			.update(JSON.stringify(config))
+			.update(JSON.stringify({ ...config, warehouse: undefined }))
 			.digest("hex");
 	}
 	private async request(
@@ -384,6 +405,85 @@ export class AnalyticsService {
 		void work.finally(() => this.pending.delete(key));
 		return work;
 	}
+	private aggregates = new Map<
+		string,
+		{ until: number; value: Promise<Insights["detail"]> }
+	>();
+	async insights(
+		params: URLSearchParams,
+		live: LiveIndex | null = null,
+	): Promise<Insights> {
+		if (!params.has("range")) params.set("range", "7d");
+		const report = await this.report(params);
+		const { warehouse, eventsFrom, bookPath } = this.config;
+		const range = report.range;
+		const cacheKey = [
+			range.startAt,
+			range.endAt,
+			range.unit,
+			live?.commit,
+		].join(":");
+		const now = this.clock();
+		let cached = this.aggregates.get(cacheKey);
+		if (!cached || cached.until <= now) {
+			const load = async (): Promise<Insights["detail"]> => {
+				if (!warehouse)
+					return {
+						state: "not_configured",
+						reason: "WAREHOUSE",
+						data: null,
+						sampledAt: null,
+					};
+				try {
+					const data = await breakdown(
+						warehouse,
+						this.config.websiteId,
+						range,
+						this.root,
+						live,
+						eventsFrom,
+						bookPath,
+					);
+					return {
+						state: "success",
+						reason: null,
+						data,
+						sampledAt: new Date(now).toISOString(),
+					};
+				} catch {
+					return {
+						state: "error",
+						reason: "READ_FAILED",
+						data: null,
+						sampledAt: null,
+					};
+				}
+			};
+			cached = { until: now + 60000, value: load() };
+			this.aggregates.set(cacheKey, cached);
+			if (this.aggregates.size > 20) {
+				const oldest = this.aggregates.keys().next();
+				if (!oldest.done) this.aggregates.delete(oldest.value);
+			}
+		}
+		// Do not expose historic query strings (e.g. pre-migration searches).
+		for (const key of ["path", "referrer"] as const) {
+			const section = report.ranks[key];
+			if (section.data)
+				report.ranks[key] = {
+					...section,
+					data: section.data.map((row) => ({
+						...row,
+						x: row.x?.split(/[?#]/, 1)[0] ?? null,
+					})),
+				};
+		}
+		return {
+			report,
+			detail: await cached.value,
+			eventsFrom: eventsFrom ?? null,
+		};
+	}
 	async report(params: URLSearchParams): Promise<AnalyticsReport> {
 		const range = analyticsRange(params, this.clock());
 		const scope = `${range.preset}:${range.startAt}:${new Date(range.endAt + OFFSET).toISOString().slice(0, 10)}`;
@@ -427,7 +527,11 @@ export class AnalyticsService {
 						contentInventory(this.root, "dynamic"),
 					])
 				).flat();
-				const titles = new Map(inventory.map((item) => [item.url, item.title]));
+				const titles = new Map(
+					inventory
+						.filter((item) => !item.draft && !item.protected)
+						.map((item) => [item.url, item.title]),
+				);
 				ranks.path = {
 					...ranks.path,
 					data: ranks.path.data.map((row) => ({
@@ -452,7 +556,7 @@ export class AnalyticsService {
 		return {
 			state,
 			source: this.mock
-				? "隔离模拟 Umami Cloud（非真实访问数据）"
+				? "隔离模拟 Umami（非真实访问数据）"
 				: this.config.source === "self-hosted"
 					? "Umami 自建"
 					: "Umami Cloud",

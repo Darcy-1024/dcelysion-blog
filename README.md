@@ -63,7 +63,7 @@
 
 ![图文动态与互动分享入口](docs/images/dcelysion/dynamic.webp)
 
-**[相册](https://blog.dcelysion.cn/gallery/)** 则按主题整理了平时拍下的照片与喜欢的视觉画面。可以顺着封面和标签慢慢挑；点进其中一本后，横图与竖图会按照各自的画幅比例自然排开，手机上也能从封面顶部直接返回列表。
+**[相册](https://blog.dcelysion.cn/gallery/)** 则按主题整理了平时拍下的照片与喜欢的视觉画面。可以顺着封面和标签慢慢挑；点进其中一本后，横图与竖图会按照各自的画幅比例自然排开，手机上也能从封面顶部直接返回列表。新版还会把公开壁纸图片和公开文章的正文插图收进自动相册，合并重复图片并保留来源，不收录私有稿和加密正文。
 
 <table><tr>
 <td width="50%"><img src="docs/images/dcelysion/gallery.webp" alt="相册列表、封面与分类标签" /></td>
@@ -116,7 +116,18 @@
 
 - **围绕个人表达持续打磨**：基于 [Firefly](https://github.com/CuteLeaf/Firefly) 主题深度定制，底层采用 Astro、Svelte、TypeScript 与 Tailwind CSS 构建，逐步扩展出动态、相册、Bangumi / VNDB 收藏与沉浸式阅读模式。
 - **连贯的视听与浏览**：通过 Swup 实现站内局部导航，切换页面时音乐播放与阅读状态平滑衔接；配合 Pagefind 提供带命中片段预览的静态全文搜索。
-- **完整的互动与管理闭环**：接入自托管的 Waline 评论与账号体系，支持 Memos 动态联动；仓库内同时包含配套的可视化管理后台（`admin/`），以及内容创建、媒体处理与多线路资源分发脚本。
+- **完整的互动与管理闭环**：接入自托管的 Waline 评论与账号体系，支持 Memos 动态联动；独立的[管理后台](admin/README.md)支持文章自动私存、插图与预览、发布记录、配图动态、评论和用户管理，以及壁纸和音乐的批量添加与恢复。站点设置可以先预览再发布，访问分析可从全站趋势查看到单篇阅读和友链往来。
+
+<details>
+<summary>查看编辑器、站点设置和访问分析（本地隔离环境实拍）</summary>
+
+![文章标题、正文、插图与自动保存状态](docs/images/dcelysion/admin-editor.jpg)
+
+![站点设置的私有保存、预览与发布](docs/images/dcelysion/admin-settings.jpg)
+
+![访问分析总览，使用隔离样例事件](docs/images/dcelysion/admin-analytics.jpg)
+
+</details>
 
 ## 本地运行
 
@@ -139,6 +150,7 @@ corepack pnpm dev
 | `corepack pnpm preview` | 在本地预览构建后的静态产物 |
 | `corepack pnpm new-post <name>` | 使用模板创建一篇新文章 |
 | `corepack pnpm admin:dev` | 启动配套内容管理后台（需单独配置环境） |
+| `corepack pnpm admin:build` → `corepack pnpm admin:desk-fixture` | 构建后台后启动仅限本机的隔离体验，使用临时数据和本地目标 |
 
 构建所需的外部依赖与排障方法见 [构建与验证](docs/agent-reference/build.md)。
 
