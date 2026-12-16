@@ -1,0 +1,45 @@
+---
+import { Icon } from "astro-icon/components";
+import Card from "@/components/ui/Card.astro";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import type { RelatedDynamic } from "@/utils/content-relations";
+import { formatDynamicDate } from "@/utils/date-utils";
+
+interface Props {
+	items: readonly RelatedDynamic[];
+}
+
+const { items } = Astro.props;
+const groups = [
+	{
+		title: i18n(I18nKey.relatedDynamicsSource),
+		entries: items.filter((item) => item.relation === "source"),
+	},
+	{
+		title: i18n(I18nKey.relatedDynamicsMention),
+		entries: items.filter((item) => item.relation === "mention"),
+	},
+].filter(({ entries }) => entries.length);
+---
+
+{groups.length > 0 && (
+	<Card as="section" padding="md" class="mb-4 space-y-4" data-pagefind-ignore data-post-related-dynamics>
+		{groups.map(({ title, entries }) => (
+			<div>
+				<h2 class="mb-2 font-bold text-(--on-surface)">{title}</h2>
+				<ul class="space-y-1">
+					{entries.map(({ href, published, summary }) => (
+						<li>
+							<a class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-(--btn-plain-bg-hover)" href={href}>
+								<time class="shrink-0 text-(--primary)" datetime={new Date(published).toISOString()}>{formatDynamicDate(new Date(published))}</time>
+								<span class="min-w-0 flex-1 truncate">{summary || i18n(I18nKey.relatedDynamicsView)}</span>
+								<Icon name="material-symbols:chevron-right-rounded" class="shrink-0" aria-hidden="true" />
+							</a>
+						</li>
+					))}
+				</ul>
+			</div>
+		))}
+	</Card>
+)}

@@ -5,6 +5,7 @@ import type { PostColophonConfig, PostColophonType } from "@/content.config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+import { resolveColophonDisplay } from "@/utils/post-creation-meta";
 
 interface Props {
 	entry: CollectionEntry<"posts">;
@@ -19,34 +20,32 @@ const colophonObj: PostColophonConfig | undefined =
 		? rawColophon
 		: undefined;
 
-const shouldRender =
-	siteColophon?.enable !== false &&
-	rawColophon !== false &&
-	colophonObj?.show !== false;
-
-const typeLabelMap: Record<PostColophonType, I18nKey> = {
-	original: I18nKey.colophonTypeOriginal,
-	repost: I18nKey.colophonTypeRepost,
-	translation: I18nKey.colophonTypeTranslation,
-	collab: I18nKey.colophonTypeCollab,
-	notes: I18nKey.colophonTypeNotes,
+const typeLabels: Record<PostColophonType, string> = {
+	original: i18n(I18nKey.colophonTypeOriginal),
+	repost: i18n(I18nKey.colophonTypeRepost),
+	translation: i18n(I18nKey.colophonTypeTranslation),
+	collab: i18n(I18nKey.colophonTypeCollab),
+	notes: i18n(I18nKey.colophonTypeNotes),
 };
 
-const stampTextMap: Record<PostColophonType, I18nKey> = {
-	original: I18nKey.colophonStampOriginal,
-	repost: I18nKey.colophonStampRepost,
-	translation: I18nKey.colophonStampTranslation,
-	collab: I18nKey.colophonStampCollab,
-	notes: I18nKey.colophonStampNotes,
+const typeStamps: Record<PostColophonType, string> = {
+	original: i18n(I18nKey.colophonStampOriginal),
+	repost: i18n(I18nKey.colophonStampRepost),
+	translation: i18n(I18nKey.colophonStampTranslation),
+	collab: i18n(I18nKey.colophonStampCollab),
+	notes: i18n(I18nKey.colophonStampNotes),
 };
 
-const colophonType: PostColophonType = colophonObj?.type ?? "original";
-const typeLabel =
-	colophonObj?.label?.trim() || i18n(typeLabelMap[colophonType]);
-const stampText =
-	colophonObj?.stamp?.trim() ||
-	siteColophon?.defaultStamp?.trim() ||
-	i18n(stampTextMap[colophonType]);
+const { show, typeLabel, stampText, stampImage } = resolveColophonDisplay({
+	colophon: rawColophon,
+	siteColophon,
+	typeLabels,
+	typeStamps,
+});
+const writingStatus = {
+	ongoing: i18n(I18nKey.writingStatusOngoing),
+	completed: i18n(I18nKey.writingStatusCompleted),
+};
 
 const location = colophonObj?.location?.trim() || "";
 const note =
@@ -70,7 +69,7 @@ const isFourCjkSeal =
 	);
 ---
 
-{shouldRender && (
+{show && (
 	<aside
 		class="post-colophon onload-animation my-6"
 		aria-label={i18n(I18nKey.colophonLabel)}
@@ -78,53 +77,68 @@ const isFourCjkSeal =
 	>
 		<div class="post-colophon-main">
 			<div class="post-colophon-meta-row">
-				<span class="post-colophon-tag">
-					<span class="post-colophon-dot" aria-hidden="true"></span>
-					{typeLabel}
-				</span>
-				<span class="post-colophon-sep" aria-hidden="true">·</span>
+				{typeLabel && (
+					<>
+						<span class="post-colophon-tag">
+							<span class="post-colophon-dot" aria-hidden="true"></span>
+							{typeLabel}
+						</span>
+						<span class="post-colophon-sep" aria-hidden="true">·</span>
+					</>
+				)}
 				<span class="post-colophon-date">
 					{authorName ? `${authorName} · ${writtenLine}` : writtenLine}
 				</span>
+				{entry.data.writingStatus && (
+					<span class="post-colophon-status">{writingStatus[entry.data.writingStatus]}</span>
+				)}
 			</div>
 			<p class="post-colophon-note">{note}</p>
 		</div>
 
 		<div class="post-colophon-seal" aria-hidden="true" title={stampText}>
-			<svg
-				class="post-colophon-seal-frame"
-				viewBox="0 0 56 56"
-				fill="none"
-			>
-				<rect
-					x="2"
-					y="2"
-					width="52"
-					height="52"
-					rx="8"
-					stroke="currentColor"
-					stroke-width="2"
+			{stampImage ? (
+				<img
+					class="post-colophon-seal-image"
+					src={stampImage}
+					alt=""
+					loading="lazy"
+					referrerpolicy="no-referrer"
 				/>
-				<rect
-					x="5.5"
-					y="5.5"
-					width="45"
-					height="45"
-					rx="5.5"
-					stroke="currentColor"
-					stroke-width="0.9"
-					stroke-opacity="0.55"
-				/>
-			</svg>
-			{isFourCjkSeal ? (
-				<span class="post-colophon-seal-grid">
-					<span>{stampChars[2]}</span>
-					<span>{stampChars[0]}</span>
-					<span>{stampChars[3]}</span>
-					<span>{stampChars[1]}</span>
-				</span>
 			) : (
-				<span class="post-colophon-seal-text">{stampText}</span>
+				<>
+					<svg class="post-colophon-seal-frame" viewBox="0 0 56 56" fill="none">
+						<rect
+							x="2"
+							y="2"
+							width="52"
+							height="52"
+							rx="8"
+							stroke="currentColor"
+							stroke-width="2"
+						/>
+						<rect
+							x="5.5"
+							y="5.5"
+							width="45"
+							height="45"
+							rx="5.5"
+							stroke="currentColor"
+							stroke-width="0.9"
+							stroke-opacity="0.55"
+						/>
+					</svg>
+					{isFourCjkSeal ? (
+						<span class="post-colophon-seal-grid">
+							<span>{stampChars[2]}</span>
+							<span>{stampChars[0]}</span>
+							<span>{stampChars[3]}</span>
+							<span>{stampChars[1]}</span>
+						</span>
+					) : (
+						<span class="post-colophon-seal-text">{stampText}</span>
+					)}
+				</>
 			)}
 		</div>
 	</aside>
@@ -187,6 +201,12 @@ const isFourCjkSeal =
 		color: var(--on-surface-muted);
 	}
 
+	.post-colophon-status {
+		padding-inline: 0.4rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 999px;
+	}
+
 	.post-colophon-note {
 		margin: 0;
 		font-size: 0.84rem;
@@ -205,7 +225,7 @@ const isFourCjkSeal =
 		height: 3.35rem;
 		display: grid;
 		place-items: center;
-		color: color-mix(in oklch, var(--primary) 42%, #be3838);
+		color: #b23a2e;
 		opacity: 0.86;
 		transform: rotate(-4deg);
 		user-select: none;
@@ -215,7 +235,7 @@ const isFourCjkSeal =
 	}
 
 	:global(:root.dark) .post-colophon-seal {
-		color: color-mix(in oklch, var(--primary) 44%, #e96c6c);
+		color: #ed786b;
 		opacity: 0.84;
 	}
 
@@ -232,6 +252,12 @@ const isFourCjkSeal =
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
+	}
+
+	.post-colophon-seal-image {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
 	}
 
 	.post-colophon-seal-grid {

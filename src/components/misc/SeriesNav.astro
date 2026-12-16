@@ -120,10 +120,10 @@ const progressLabel =
 
 {
   posts.length > 0 && variant === "footer" && (
-    <Card as="section" padding="md" class="series-footer-card mb-4" data-pagefind-ignore>
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-dashed border-(--line-divider)">
+    <Card as="section" padding="sm" class="series-footer-card mb-4" data-pagefind-ignore>
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-dashed border-(--line-divider)">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="shrink-0 w-9 h-9 rounded-xl bg-(--primary)/12 text-(--primary) flex items-center justify-center">
+          <span class="shrink-0 w-8 h-8 rounded-xl bg-(--primary)/12 text-(--primary) flex items-center justify-center">
             <Icon name="material-symbols:collections-bookmark-rounded" aria-hidden="true" class="text-xl" />
           </span>
           <div class="min-w-0">
@@ -146,11 +146,11 @@ const progressLabel =
       </div>
 
       <!-- 同系列上下篇跳转 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {prevPost ? (
           <a
             href={getPostUrlBySlug(prevPost.id)}
-            class="group flex items-center gap-3 p-3 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/35 hover:shadow-[0_0_14px_-4px_color-mix(in_oklch,var(--primary)_28%,transparent)] transition-all"
+            class="group flex items-center gap-2 p-2 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/35 hover:shadow-[0_0_14px_-4px_color-mix(in_oklch,var(--primary)_28%,transparent)] transition-all"
           >
             <Icon
               name="material-symbols:chevron-left-rounded"
@@ -161,13 +161,13 @@ const progressLabel =
               <div class="text-xs text-(--on-surface-muted)">
                 同系列上一篇 · 第 {currentIndex} 篇
               </div>
-              <div class="text-sm font-bold text-(--on-surface) group-hover:text-(--primary) truncate transition-colors mt-0.5">
+              <div class="text-sm font-bold text-(--on-surface) group-hover:text-(--primary) wrap-anywhere transition-colors mt-0.5">
                 {prevPost.data.title}
               </div>
             </div>
           </a>
         ) : (
-          <div class="flex items-center gap-3 p-3 rounded-xl bg-(--surface-container)/40 dark:bg-white/[0.02] text-(--on-surface-muted) opacity-70">
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-(--surface-container)/40 dark:bg-white/[0.02] text-(--on-surface-muted) opacity-70">
             <Icon name="material-symbols:first-page-rounded" aria-hidden="true" class="shrink-0 text-xl" />
             <div class="text-xs">已是本系列第一篇</div>
           </div>
@@ -176,13 +176,13 @@ const progressLabel =
         {nextPost ? (
           <a
             href={getPostUrlBySlug(nextPost.id)}
-            class="group flex items-center justify-end gap-3 p-3 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/35 hover:shadow-[0_0_14px_-4px_color-mix(in_oklch,var(--primary)_28%,transparent)] transition-all text-right"
+            class="group flex items-center justify-end gap-2 p-2 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/35 hover:shadow-[0_0_14px_-4px_color-mix(in_oklch,var(--primary)_28%,transparent)] transition-all text-right"
           >
             <div class="min-w-0 flex-1">
               <div class="text-xs text-(--on-surface-muted)">
                 同系列下一篇 · 第 {currentIndex + 2} 篇
               </div>
-              <div class="text-sm font-bold text-(--on-surface) group-hover:text-(--primary) truncate transition-colors mt-0.5">
+              <div class="text-sm font-bold text-(--on-surface) group-hover:text-(--primary) wrap-anywhere transition-colors mt-0.5">
                 {nextPost.data.title}
               </div>
             </div>
@@ -193,7 +193,7 @@ const progressLabel =
             />
           </a>
         ) : (
-          <div class="flex items-center justify-end gap-3 p-3 rounded-xl bg-(--surface-container)/40 dark:bg-white/[0.02] text-(--on-surface-muted) opacity-70 text-right">
+          <div class="flex items-center justify-end gap-2 p-2 rounded-xl bg-(--surface-container)/40 dark:bg-white/[0.02] text-(--on-surface-muted) opacity-70 text-right">
             <div class="text-xs">已是本系列最新一篇</div>
             <Icon name="material-symbols:last-page-rounded" aria-hidden="true" class="shrink-0 text-xl" />
           </div>

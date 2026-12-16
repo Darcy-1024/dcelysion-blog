@@ -5,6 +5,7 @@
  */
 import { Marked } from "marked";
 import type { DynamicEntry, DynamicImage } from "@/types/dynamic";
+import { collectDynamicTopics } from "@/utils/dynamic-utils";
 
 interface MemoAttachment {
 	name: string;
@@ -73,7 +74,8 @@ function extractPlainText(content: string): string {
 		.replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
 		.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
 		.replace(/<[^>]+>/g, " ")
-		.replace(/[#>*_`~[\]()-]/g, " ")
+		.replace(/(?<![\p{L}\p{N}])#/gu, " ")
+		.replace(/[>*_`~[\]()-]/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
 }
@@ -194,7 +196,8 @@ async function fetchMemosInternal(
 			const html = markdownToHtml(memo.content);
 			const images = extractImages(memo, memosApiUrl);
 			const location = memo.location?.placeholder?.trim() || "";
-			const searchText = [extractPlainText(memo.content), location]
+			const topics = collectDynamicTopics(memo.content);
+			const searchText = [extractPlainText(memo.content), location, ...topics]
 				.filter(Boolean)
 				.join(" ")
 				.toLocaleLowerCase();
@@ -206,6 +209,7 @@ async function fetchMemosInternal(
 				html,
 				images,
 				searchText,
+				topics,
 				pinned,
 				location,
 			};

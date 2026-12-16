@@ -61,6 +61,7 @@ Astro + Svelte 博客，使用 Swup 局部导航。依赖版本与命令以 `pac
 | 依赖、构建、缓存、字体、搜索或验证选择 | [构建与验证](docs/agent-reference/build.md) |
 | 音乐、视频、相册、R2 或媒体域名 | [媒体约定](docs/agent-reference/media.md) |
 | 新内容、页面、Widget、Markdown 或文档维护 | [工作流参考](docs/agent-reference/workflows.md) |
+| 博客体验、内容组织、写作工具或开源项目调研 | 长期参考：[余弦の博客与 GitHub 项目](docs/agent-reference/cosine.md)；按主题对照实站、源码和本站已有实现 |
 | 创建或修改动态及附件 | [.agents/skills/publish-dynamic/SKILL.md](.agents/skills/publish-dynamic/SKILL.md) |
 
 ## UI 设计参考

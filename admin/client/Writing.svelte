@@ -6,7 +6,11 @@ import type { Media } from "../shared/media";
 import { mediaMarker } from "../shared/media";
 import type { Job } from "../shared/publishing";
 import { EditorSession } from "./editor-session";
-import { chunks, changePart, offset, shiftAnchor, suggestedName } from "./compose";
+import {
+	canUseBodyView, changePart, chunks, clampCaretToParts, insertSnippet, offset,
+	resolveEditorView, shiftAnchor, suggestedName,
+} from "./compose";
+import type { EditorView, WritingLayout } from "./compose";
 import { ApiFailure, request, decode, privateImage, message } from "./request";
 import { apiMessage } from "./i18n";
 import { jobStatus, running } from "./publication";
@@ -15,6 +19,10 @@ import ThemeButton from "./ThemeButton.svelte";
 import ArticleSettings from "./ArticleSettings.svelte";
 import ArticlePicker from "./ArticlePicker.svelte";
 import PublishPanel from "./PublishPanel.svelte";
+import SyntaxDrawer from "./SyntaxDrawer.svelte";
+import type { SyntaxSnippet } from "./syntax-snippets";
+import LivePreview from "./LivePreview.svelte";
+import { findBlockIndexForOffset, type LivePreviewResult } from "./live-preview.js";
 export let go: (target: string) => void;
 export let params: URLSearchParams;
 export let onaddress: (value: string) => void;
@@ -37,11 +45,33 @@ let source = empty,
 let loading = !!(initialId || initialPath),
 	saving = false,
 	active = true,
-	raw = false,
 	settings = false,
 	blocked = false,
-	showPreview = false,
+	composing = false,
+	syntaxOpen = false,
 	comparing = false;
+let layout: WritingLayout = "focus";
+let editorView: EditorView = "blocks";
+let focusPreferredView: "blocks" | "body" = "blocks";
+let splitPane: "edit" | "preview" = "edit";
+let narrow = false;
+let editorScroll = 0;
+let continuousScroll = 0;
+let segmentedScroll = 0;
+let titleScroll = 0;
+let titleFocused = false;
+let instantScroll = 0;
+let syncScroll = true;
+let syncLock: "editor" | "preview" | undefined;
+let syncTimer: ReturnType<typeof setTimeout> | undefined;
+let syncFrame = 0;
+let pendingSync: "caret" | "editor" | "preview" | undefined;
+let panelRestores = 0;
+let previewResult: LivePreviewResult | undefined;
+let previewSource: string | undefined;
+let previewRefreshKey = 0;
+let measure: { node: HTMLDivElement; text: Text; range: Range; styleKey: string } | undefined;
+let releaseUpload: (() => void) | undefined;
 let session: EditorSession | null = null,
 	detail: DraftDetail | null = null;
 let pending: { requestId: string; kind: string; source: string; path: string } | null = null;
@@ -49,7 +79,12 @@ let copyRequest: { requestId: string; copyFrom: string; source: string } | null 
 let panel: Job["kind"] | null = null,
 	picker: "cover" | "body" | null = null,
 	job: Job | null = null;
+let latestPreviewJob: Job | null = null;
+let previewLookup: AbortController | undefined;
+let retryPreviewLookup = false;
 let title: HTMLTextAreaElement, manuscript: HTMLDivElement;
+let instantContent: HTMLDivElement | undefined;
+let syntaxButton: HTMLButtonElement;
 let timer: ReturnType<typeof setTimeout>, poll: ReturnType<typeof setTimeout>;
 let caret = -1,
 	end = -1;
@@ -69,11 +104,30 @@ const tools = [
 	["quote", "blockquote", "引用"],
 	["link", "link", "链接"],
 	["image", "pic", "插图"],
-	["source", "code", "源码"],
 ];
+const layouts = [
+	["focus", "专注写作", "专注"],
+	["split", "双栏对照", "对照"],
+	["preview", "完整预览", "完整预览"],
+] as const;
+const views = [
+	["blocks", "分段"],
+	["body", "连续"],
+	["source", "源码"],
+] as const;
 $: meta = inspect(source, "posts");
-$: bodyStart = frontmatter(source)?.bodyStart ?? 0;
-$: parts = chunks(source, raw);
+$: fm = frontmatter(source);
+$: bodyStart = fm?.bodyStart ?? 0;
+$: bodyAvailable = !!fm && meta.editable.includes("title");
+$: parts = chunks(source, editorView);
+$: body = source.slice(bodyStart);
+$: syncEnabled = layout === "split" && !narrow && syncScroll;
+$: if (syncEnabled && !composing) queueSync("caret", caret, source);
+$: if (!syncEnabled) clearSync();
+$: if (layout !== "split") {
+	previewResult = undefined;
+	previewSource = undefined;
+}
 $: path =
 	detail?.draft.path ||
 	pending?.path ||
@@ -81,6 +135,8 @@ $: path =
 	suggestedName(String(meta.values.title || ""), id);
 $: dirty = source !== (detail?.draft.source ?? empty) || !!pending || !!session?.pending;
 $: conflict = session?.conflict;
+$: synced = !dirty && latestPreviewJob?.revision === detail?.draft.revision;
+$: taskDisabled = saving || composing || !!conflict || (!!job && running(job)) || !!panel;
 $: time = detail
 	? new Date(detail.draft.updatedAt).toLocaleTimeString("zh-CN", {
 			hour: "2-digit",
@@ -109,11 +165,14 @@ function address(value: DraftDetail) {
 }
 function attach(value: DraftDetail, replace = false) {
 	session?.dispose();
+	clearTimeout(poll);
+	job = latestPreviewJob = null;
+	jobError = "";
+	retryPreviewLookup = false;
 	detail = value;
 	if (replace) {
 		source = value.draft.source;
-		raw =
-			value.draft.path.endsWith(".mdx") || !inspect(source, "posts").editable.includes("title");
+		editorView = /\.mdx$/i.test(value.draft.path) || !canUseBodyView(source) ? "source" : "blocks";
 	}
 	session = new EditorSession(
 		value,
@@ -143,6 +202,34 @@ function attach(value: DraftDetail, replace = false) {
 	);
 	session.edit(source);
 	address(value);
+	void restorePreview(value.draft.id);
+}
+function keepPreview(next: Job) {
+	if (
+		next.kind === "preview" &&
+		next.status === "succeeded" &&
+		(!latestPreviewJob || next.createdAt >= latestPreviewJob.createdAt)
+	)
+		latestPreviewJob = next;
+}
+async function restorePreview(draftId: string) {
+	previewLookup?.abort();
+	const { signal } = (previewLookup = new AbortController());
+	retryPreviewLookup = false;
+	try {
+		const tasks = await request<Job[]>("/api/jobs", undefined, signal);
+		if (!active || signal.aborted || detail?.draft.id !== draftId) return;
+		const previews = tasks
+			.filter((task) => task.draftId === draftId && task.kind === "preview")
+			.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+		const ready = previews.find((task) => task.status === "succeeded");
+		if (ready) keepPreview(ready);
+		const current = previews.find(running) ?? (!ready && previews[0]?.status === "failed" ? previews[0] : undefined);
+		if (current && !job && !panel) trackJob(current);
+	} catch (cause) {
+		if (active && !signal.aborted && cause instanceof ApiFailure && cause.code === "UNAUTHORIZED")
+			retryPreviewLookup = true;
+	}
 }
 async function load() {
 	loadError = "";
@@ -171,11 +258,11 @@ async function load() {
 }
 function schedule() {
 	clearTimeout(timer);
-	if (active && !saving && !session?.conflict && !(settings && !detail))
+	if (active && !saving && !composing && !session?.conflict && !(settings && !detail))
 		timer = setTimeout(() => void save(), 1100);
 }
 function edit(next: string) {
-	if (source === next) return;
+	if (composing || source === next) return;
 	for (const file of queue) file.at = shiftAnchor(source, next, file.at);
 	if (caret >= 0) {
 		caret = shiftAnchor(source, next, caret);
@@ -189,7 +276,7 @@ function edit(next: string) {
 }
 async function save() {
 	clearTimeout(timer);
-	if (saving || session?.conflict || !active) return false;
+	if (saving || composing || session?.conflict || !active) return false;
 	if (!dirty) return !!detail;
 	saving = true;
 	error = "";
@@ -207,7 +294,7 @@ async function save() {
 			attach(result);
 		}
 		const current = session as EditorSession | null;
-		if (!current) return false;
+		if (!current || composing) return false;
 		if (current.dirty) await current.save();
 		if (!active) return false;
 		detail = current.detail;
@@ -227,9 +314,15 @@ async function save() {
 	}
 }
 export function afterLogin() {
+	if (latestPreviewJob) previewRefreshKey++;
 	if (loadError) void load();
 	else if (dirty) void save();
+	if (retryPreviewLookup && detail) void restorePreview(detail.draft.id);
 	if (jobError && job) void follow(job.id);
+}
+function checkPreviewSession() {
+	// The opaque iframe cannot report its HTTP status to the workspace.
+	void request("/api/me").catch(() => {});
 }
 export function canLeave() {
 	return (
@@ -238,7 +331,7 @@ export function canLeave() {
 	);
 }
 async function copy() {
-	if (!detail || saving) return;
+	if (!detail || saving || composing) return;
 	saving = true;
 	try {
 		copyRequest ??= { requestId: crypto.randomUUID(), copyFrom: detail.draft.id, source };
@@ -257,31 +350,301 @@ async function copy() {
 	}
 }
 function remember(el: HTMLTextAreaElement, part: (typeof parts)[number]) {
+	if (composing) return;
+	titleFocused = false;
 	caret = part.start + offset(part.text, el.selectionStart);
 	end = part.start + offset(part.text, el.selectionEnd);
 }
-async function focusAt(position: number, until = position) {
-	await tick();
-	const at = parts.findIndex((p) => !p.url && p.start <= position && p.end >= position);
-	const el = manuscript?.querySelector<HTMLTextAreaElement>('[data-part="' + at + '"]');
-	if (!el) return;
-	const index = (n: number) => source.slice(parts[at].start, n).replace(/\r\n?/g, "\n").length;
-	el.focus();
-	el.setSelectionRange(index(position), index(until));
-	remember(el, parts[at]);
+function selection() {
+	const position = caret < 0 ? bodyStart : caret;
+	return clampCaretToParts(parts, position, caret < 0 ? position : end);
 }
-function format(action: string) {
-	if (action === "source") {
-		raw = !raw;
-		void focusAt(caret < 0 ? bodyStart : caret);
+async function focusAt(position: number, until = position, reveal = true) {
+	await tick();
+	if (composing || layout === "preview" || (layout === "split" && narrow && splitPane === "preview")) return;
+	const range = clampCaretToParts(parts, position, until);
+	if (!range) return;
+	const el = manuscript?.querySelector<HTMLTextAreaElement>('[data-part="' + range.partIndex + '"]');
+	if (!el) return;
+	const part = parts[range.partIndex];
+	const index = (n: number) => source.slice(part.start, n).replace(/\r\n?/g, "\n").length;
+	el.focus({ preventScroll: !reveal });
+	el.setSelectionRange(index(range.start), index(range.end));
+	remember(el, part);
+	if (reveal && layout === "split") {
+		const measured = measureTextarea(el);
+		if (!measured) return;
+		const top = measured.top(el.selectionStart);
+		const bottom = top + measured.lineHeight;
+		if (top < el.scrollTop || bottom > el.scrollTop + el.clientHeight)
+			el.scrollTop = top - el.clientHeight * 0.28;
+		if (!syncEnabled) releaseMeasure();
+	}
+}
+function setView(requested: EditorView) {
+	if (composing) return;
+	const range = selection();
+	editorView = resolveEditorView(source, requested);
+	if (layout === "focus" && editorView !== "source") focusPreferredView = editorView;
+	if (range) void focusAt(range.start, range.end);
+}
+function setLayout(next: WritingLayout) {
+	if (composing || next === layout) return;
+	const range = selection();
+	rememberPanelPosition();
+	if (next === "split" && editorView === "blocks")
+		editorView = resolveEditorView(source, "body");
+	if (next === "focus" && editorView === "body")
+		editorView = resolveEditorView(source, focusPreferredView);
+	if (next === "preview") syntaxOpen = false;
+	layout = next;
+	if (next !== "preview") void restorePanelPosition(range);
+}
+function setPane(next: typeof splitPane) {
+	if (composing || next === splitPane) return;
+	rememberPanelPosition();
+	splitPane = next;
+	if (next === "preview") syntaxOpen = false;
+	void restorePanelPosition(selection(), titleFocused);
+}
+function continuousEditor() {
+	return manuscript?.querySelector<HTMLTextAreaElement>('textarea[data-part="0"]');
+}
+function rememberPanelPosition() {
+	if (title?.clientWidth) titleScroll = title.scrollTop;
+	if (layout === "focus") editorScroll = manuscript.scrollTop;
+	if (layout === "split") {
+		if (!narrow || splitPane === "edit") {
+			if (editorView === "blocks") segmentedScroll = manuscript.scrollTop;
+			else continuousScroll = continuousEditor()?.scrollTop ?? 0;
+		}
+		if (instantContent && (!narrow || splitPane === "preview")) instantScroll = instantContent.scrollTop;
+	}
+}
+async function restorePanelPosition(range: ReturnType<typeof selection>, restoreTitle = false) {
+	panelRestores++;
+	clearSync();
+	try {
+		await tick();
+		if (composing || layout === "preview") return;
+		if (layout !== "split" || !narrow || splitPane === "edit") {
+			if (restoreTitle && title) title.focus({ preventScroll: true });
+			else if (range && caret >= 0) await focusAt(range.start, range.end, false);
+			if (title) title.scrollTop = titleScroll;
+			const editor = continuousEditor();
+			if (layout === "split" && editorView === "blocks") manuscript.scrollTop = segmentedScroll;
+			else if (layout === "split" && editor) editor.scrollTop = continuousScroll;
+			else manuscript.scrollTop = editorScroll;
+		}
+		if (layout === "split" && instantContent && (!narrow || splitPane === "preview"))
+			instantContent.scrollTop = instantScroll;
+		await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+	} finally {
+		panelRestores--;
+		queueSync("caret");
+	}
+}
+
+function releaseMeasure() {
+	measure?.node.remove();
+	measure = undefined;
+}
+function clearSync() {
+	clearTimeout(syncTimer);
+	syncLock = undefined;
+	cancelAnimationFrame(syncFrame);
+	syncFrame = 0;
+	pendingSync = undefined;
+	releaseMeasure();
+}
+function lockSync(owner: typeof syncLock) {
+	syncLock = owner;
+	clearTimeout(syncTimer);
+	syncTimer = setTimeout(() => { syncLock = undefined; }, 150);
+}
+const mirrorProperties = ["font-family", "font-size", "font-weight", "font-style", "font-stretch", "font-kerning",
+	"font-variant", "font-feature-settings", "font-variation-settings", "line-height", "letter-spacing", "word-spacing",
+	"white-space", "overflow-wrap", "word-break", "tab-size", "text-indent", "text-transform", "direction",
+	"padding-top", "padding-right", "padding-bottom", "padding-left"];
+function measureTextarea(el: HTMLTextAreaElement) {
+	const width = el.clientWidth;
+	if (!width) return;
+	if (!measure) {
+		const node = document.createElement("div");
+		node.className = "writing-text-measure";
+		node.setAttribute("aria-hidden", "true");
+		const text = document.createTextNode("");
+		node.append(text);
+		document.body.append(node);
+		measure = { node, text, range: document.createRange(), styleKey: "" };
+	}
+	const { node, text, range } = measure;
+	const css = getComputedStyle(el);
+	const values = mirrorProperties.map((prop) => css.getPropertyValue(prop));
+	const styleKey = [width, ...values].join("|");
+	if (measure.styleKey !== styleKey) {
+		measure.styleKey = styleKey;
+		node.style.width = `${width}px`;
+		for (const [i, prop] of mirrorProperties.entries()) node.style.setProperty(prop, values[i]);
+	}
+	// The sentinel keeps the empty last line measurable after a final newline.
+	const value = el.value + "\u200b";
+	const length = value.length - 1;
+	if (text.data !== value) text.data = value;
+	function rectAt(index: number) {
+		range.setStart(text, index);
+		range.collapse(true);
+		return range.getBoundingClientRect();
+	}
+	const origin = rectAt(0).top - (parseFloat(css.paddingTop) || 0);
+	const lineHeight = parseFloat(css.lineHeight) || 24;
+	const top = (index: number) => rectAt(Math.max(0, Math.min(index, length))).top - origin;
+	const indexAt = (y: number) => {
+		let low = 0;
+		let high = length;
+		while (low < high) {
+			const mid = (low + high) >>> 1;
+			if (top(mid) < y - lineHeight / 2) low = mid + 1;
+			else high = mid;
+		}
+		return low;
+	};
+	return { top, indexAt, lineHeight };
+}
+function queueSync(origin: "caret" | "editor" | "preview", _caret = caret, _source = source) {
+	if (!active || !syncEnabled || composing || panelRestores) return;
+	if (origin === "preview" ? syncLock === "editor" : syncLock === "preview") return;
+	if (origin === "caret" || pendingSync !== "caret") pendingSync = origin;
+	if (!syncFrame) syncFrame = requestAnimationFrame(syncPanels);
+}
+function syncPanels() {
+	syncFrame = 0;
+	const origin = pendingSync;
+	pendingSync = undefined;
+	const editor = continuousEditor();
+	const preview = instantContent;
+	const blocks = previewResult?.blocks;
+	if (!origin || !syncEnabled || composing || !editor || !preview || !blocks?.length || previewSource !== source || panelRestores) return;
+	if (origin === "preview" ? syncLock === "editor" : syncLock === "preview") return;
+	const part = parts[0];
+	const measured = origin === "caret" ? undefined : measureTextarea(editor);
+	if (origin !== "caret" && !measured) return;
+	const viewport = preview.getBoundingClientRect();
+	if (origin === "preview") {
+		const elements = preview.querySelectorAll<HTMLElement>("[data-block-index]");
+		let low = 0;
+		let high = elements.length - 1;
+		while (low < high) {
+			const mid = (low + high) >>> 1;
+			if (elements[mid].getBoundingClientRect().bottom <= viewport.top) low = mid + 1;
+			else high = mid;
+		}
+		const element = elements[low];
+		if (!element) return;
+		const bounds = element.getBoundingClientRect();
+		const ratio = Math.min(1, Math.max(0, (viewport.top - bounds.top) / Math.max(1, bounds.height)));
+		const start = Number(element.dataset.start);
+		const end = Number(element.dataset.end);
+		const position = start + Math.round(ratio * (end - start));
+		const normalized = source.slice(part.start, position).replace(/\r\n?/g, "\n").length;
+		lockSync("preview");
+		if (measured) editor.scrollTop = measured.top(normalized);
 		return;
 	}
+	const position = measured ? part.start + offset(part.text, measured.indexAt(editor.scrollTop)) : caret;
+	if (position < 0) return;
+	const index = findBlockIndexForOffset(blocks, position);
+	const block = blocks[index];
+	const element = preview.querySelector<HTMLElement>(`[data-block-index="${index}"]`);
+	if (!block || !element) return;
+	const bounds = element.getBoundingClientRect();
+	const ratio = Math.min(1, Math.max(0, (position - block.start) / Math.max(1, block.end - block.start)));
+	const anchor = origin === "caret" ? preview.clientHeight * 0.28 : 0;
+	const target = preview.scrollTop + bounds.top - viewport.top + bounds.height * ratio - anchor;
+	lockSync("editor");
+	preview.scrollTop = target;
+}
+function previewRendered(result: LivePreviewResult, renderedSource: string) {
+	previewResult = result;
+	previewSource = renderedSource;
+	queueSync("caret");
+}
+function jumpToBlock(start: number) {
+	if (previewSource === source) void focusAt(start);
+}
+function closeSyntax() {
+	if (composing) return;
+	const returnFocus = document.getElementById("syntax-drawer")?.contains(document.activeElement);
+	syntaxOpen = false;
+	if (returnFocus) syntaxButton?.focus({ preventScroll: true });
+}
+async function toggleSyntax(event: MouseEvent) {
+	if (composing) return;
+	if (syntaxOpen) closeSyntax();
+	else {
+		syntaxOpen = true;
+		if (event.detail === 0) {
+			await tick();
+			document.querySelector<HTMLInputElement>("#syntax-drawer input")?.focus();
+		}
+	}
+}
+function addSnippet(item: SyntaxSnippet) {
+	const range = selection();
+	if (composing || !range) return;
+	const result = insertSnippet(source, item.snippet, range.start, range.end, {
+		block: item.block,
+		cursorOffset: item.cursorOffset,
+		bodyStart,
+	});
+	edit(result.source);
+	if (narrow) syntaxOpen = false;
+	void focusAt(result.caret);
+}
+function beginComposition() {
+	composing = true;
+	clearTimeout(timer);
+}
+function inComposition(event: Event) {
+	return composing || (event instanceof InputEvent && event.isComposing);
+}
+function finishComposition(commit: () => void) {
+	// Some browsers dispatch the final input immediately after compositionend.
+	queueMicrotask(() => {
+		if (!active) return;
+		composing = false;
+		commit();
+		updateNarrow();
+		releaseUpload?.();
+		releaseUpload = undefined;
+		if (dirty) schedule();
+	});
+}
+function writePart(el: HTMLTextAreaElement, part: (typeof parts)[number], index: number) {
+	const next = changePart(source, part, el.value);
+	const text = next.slice(part.start, part.end + next.length - source.length);
+	const position = part.start + offset(text, el.selectionStart);
+	const until = part.start + offset(text, el.selectionEnd);
+	edit(next);
+	caret = position;
+	end = until;
+	void tick().then(() => {
+		if (source !== next || composing || !active) return;
+		const range = clampCaretToParts(parts, position, until);
+		if (range && (range.partIndex !== index || range.start !== position) &&
+			(document.activeElement === el || !el.isConnected && document.activeElement === document.body))
+			void focusAt(position, until);
+	});
+}
+function format(action: string) {
+	if (composing) return;
 	if (action === "image") {
 		picker = "body";
 		return;
 	}
-	const at = caret < 0 ? bodyStart : caret,
-		stop = Math.max(at, end);
+	const range = selection();
+	if (!range) return;
+	const { start: at, end: stop } = range;
 	const selected = source.slice(at, stop);
 	const [left, right] = (
 		{
@@ -296,6 +659,7 @@ function format(action: string) {
 	void focusAt(at + left.length, at + left.length + selected.length);
 }
 function choose(url: string, cover: boolean, at = caret < 0 ? bodyStart : caret) {
+	if (composing) return;
 	if (cover) edit(patchField(source, "posts", "image", url));
 	else {
 		const old = source.length;
@@ -342,6 +706,7 @@ async function upload() {
 					body: item.file,
 				});
 				const media = await decode<Media>(response);
+				while (active && composing) await new Promise<void>((resolve) => { releaseUpload = resolve; });
 				if (!active) return;
 				if (media.kind !== "image") throw new ApiFailure("MEDIA_TYPE");
 				const at = item.at,
@@ -366,6 +731,7 @@ async function upload() {
 	}
 }
 async function publish(kind: Job["kind"]) {
+	if (composing) return;
 	blocked = kind === "publish" && meta.values.draft === true;
 	if (blocked) {
 		settings = true;
@@ -383,7 +749,7 @@ async function publish(kind: Job["kind"]) {
 		error = meta.errors[0] || "请先填写标题和正文。";
 		return;
 	}
-	if ((await save()) && active && detail && source === detail.draft.source) panel = kind;
+	if ((await save()) && active && !composing && detail && source === detail.draft.source) panel = kind;
 }
 async function follow(jobId: string) {
 	clearTimeout(poll);
@@ -392,19 +758,33 @@ async function follow(jobId: string) {
 		const next = await request<Job>("/api/jobs/" + jobId);
 		if (!active || job?.id !== jobId) return;
 		job = next;
+		keepPreview(next);
 		if (running(next)) poll = setTimeout(() => void follow(jobId), 1600);
-		else if (job.kind === "preview" && job.status === "succeeded") showPreview = true;
 	} catch (cause) {
-		jobError = message(cause);
+		if (active && job?.id === jobId) jobError = message(cause);
 	}
 }
-function fit(node: HTMLTextAreaElement, text: string) {
+function trackJob(next: Job) {
+	clearTimeout(poll);
+	jobError = "";
+	job = next;
+	keepPreview(next);
+	if (running(next)) void follow(next.id);
+}
+function fit(node: HTMLTextAreaElement, options: { text: string; enabled: boolean }) {
 	function resize() {
+		if (!options.enabled) { node.style.removeProperty("height"); return; }
+		if (!node.clientWidth) return;
+		let scrollParent = node.parentElement;
+		while (scrollParent && !/^(auto|scroll|overlay)$/.test(getComputedStyle(scrollParent).overflowY))
+			scrollParent = scrollParent.parentElement;
+		const scrollTop = scrollParent?.scrollTop ?? 0;
 		node.style.height = "auto";
 		node.style.height = node.scrollHeight + "px";
+		if (scrollParent) scrollParent.scrollTop = scrollTop;
 	}
 	const observer = new ResizeObserver(() => {
-		if (node.clientWidth !== width) {
+		if (node.clientWidth && node.clientWidth !== width) {
 			width = node.clientWidth;
 			resize();
 		}
@@ -413,7 +793,8 @@ function fit(node: HTMLTextAreaElement, text: string) {
 	observer.observe(node);
 	void tick().then(resize);
 	return {
-		update(_text: string) {
+		update(next: typeof options) {
+			options = next;
 			void tick().then(resize);
 		},
 		destroy() {
@@ -421,12 +802,24 @@ function fit(node: HTMLTextAreaElement, text: string) {
 		},
 	};
 }
+const narrowQuery = matchMedia("(max-width: 960px)");
+function updateNarrow() {
+	if (composing || narrow === narrowQuery.matches) return;
+	narrow = narrowQuery.matches;
+	if (!narrow && layout === "split" && editorView === "blocks") setView("body");
+}
 onMount(() => {
+	updateNarrow();
+	narrowQuery.addEventListener("change", updateNarrow);
 	void load();
 	return () => {
 		active = false;
+		narrowQuery.removeEventListener("change", updateNarrow);
 		clearTimeout(timer);
 		clearTimeout(poll);
+		clearSync();
+		previewLookup?.abort();
+		releaseUpload?.();
 		session?.dispose();
 	};
 });
@@ -435,9 +828,8 @@ onMount(() => {
 <main class="writing">
  <header class="top"><div class="left"><button class="plain return" aria-label="返回" onclick={()=>go(from)}><Icon name="arrow-left"/><span>{from==="home"?"首页":"文章"}</span></button><i class="sep"></i><small id="save" role="status"><Icon name={error?"cloud-alert":saving||dirty?"time":detail?"cloud-check":"lock"} size={16}/>{state}</small></div>
  <div class="actions"><ThemeButton {dark} {toggle}/>
- <button class="plain editor-action" aria-label={showPreview?"返回编辑":"预览"} disabled={loading||!!loadError||saving||!!conflict||!!job&&running(job)} onclick={()=>showPreview?showPreview=false:publish("preview")}><Icon name={showPreview?"edit":"eye"}/><span>{showPreview?"返回编辑":"预览"}</span></button>
  <button class="plain editor-action" aria-label="文章设置" disabled={loading||!!loadError} onclick={()=>{if(!detail)clearTimeout(timer);settings=true;blocked=false}}><Icon name="settings-horizontal"/><span>文章设置</span></button>
- <button class="primary" disabled={loading||!!loadError||saving||!!conflict||!!job&&running(job)} onclick={()=>publish("publish")}>{live?"更新文章":"发布"}</button></div>
+ <button class="primary" disabled={loading||!!loadError||taskDisabled} onclick={()=>publish("publish")}>{live?"更新文章":"发布"}</button></div>
  </header>
  {#if loading}<div class="empty">正在打开…</div>
  {:else if loadError}<div class="empty error" role="alert">{loadError}<button class="soft" onclick={load}>重试</button></div>
@@ -455,46 +847,126 @@ onMount(() => {
  {#each queue as item}<p>{item.file.name} · {item.error||(item.busy?"正在上传":"等待上传")}{#if item.error}<button class="text" onclick={()=>{item.error="";void upload()}}>重试此图片</button><button class="text" onclick={()=>queue=queue.filter(v=>v!==item)}>取消</button>{/if}</p>{/each}
  </section>
  {/if}
- {#if showPreview&&job}
- <section class="sheet card preview"><div class="previewbar"><Icon name="lock" size={16}/>仅自己可见 · {job.effects.buildMode==="fixture"?"隔离测试页，非正式排版":"第 "+job.revision+" 版"}</div>
- <iframe title="受保护预览" sandbox="" src={"/api/previews/"+job.id+"/posts/"+job.snapshot.contentId+"/index.html"}></iframe></section>
- {:else}
- <section class="sheet card">
- <div class="tools">
- {#each tools as [action,icon,label],i}
- {#if i===3||i===6}<i class="sep"></i>{/if}
- <button class="tool" data-a={action} class:soft={raw&&action==="source"} aria-label={label} title={label} onmousedown={e=>e.preventDefault()} onclick={()=>format(action)}><Icon name={icon}/>{#if action==="image"||action==="source"}<span>{label}</span>{/if}</button>
- {/each}
- <small id="count">{source.slice(bodyStart).replace(/!\[[^\]]*\]\([^)]*\)|\s/g,"").length} 字</small></div>
- <div class="manuscript" bind:this={manuscript}>
- {#if !raw}
- <textarea bind:this={title} rows="1" id="title" aria-label="文章标题" placeholder="输入标题" disabled={!meta.editable.includes("title")} value={String(meta.values.title??"")} use:fit={String(meta.values.title??"")} oninput={e=>edit(patchField(source,"posts","title",e.currentTarget.value))} onkeydown={e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();void focusAt(bodyStart)}}}></textarea>
- {:else}<small>Markdown 源码 · {path}</small>{/if}
- <div id="body">
- {#each parts as part,i}
- {#if part.url}
- <figure>{#if privateImage(part.url)}<img class="inset" alt="文章插图" src={privateImage(part.url)} referrerpolicy="no-referrer"/>{:else}<code>{part.text}</code>{/if}<button class="icon" aria-label="移除插图" onclick={()=>edit(source.slice(0,part.start)+source.slice(part.end))}><Icon name="close"/></button></figure>
- {:else}
- <textarea rows="1" class="part" class:raw data-part={i} aria-label={raw?"文章源码":"文章正文"} placeholder={i===0?"开始写作…":""} value={part.text} use:fit={part.text}
- oninput={e=>{const el=e.currentTarget;edit(changePart(source,part,el.value));void tick().then(()=>{if(parts[i])remember(el,parts[i])})}}
- onselect={e=>remember(e.currentTarget,part)} onclick={e=>remember(e.currentTarget,part)} onkeyup={e=>remember(e.currentTarget,part)} onblur={e=>remember(e.currentTarget,part)}
- onpaste={e=>{const list=Array.from(e.clipboardData?.files??[]);if(list.length){e.preventDefault();remember(e.currentTarget,part);files(list)}}}
- ondragover={e=>{if(e.dataTransfer?.types.includes("Files"))e.preventDefault()}} ondrop={e=>{const list=Array.from(e.dataTransfer?.files??[]);if(list.length){e.preventDefault();remember(e.currentTarget,part);files(list)}}}></textarea>
- {/if}
- {/each}
+ <div class="writing-layoutbar">
+  <div class="writing-switch" role="group" aria-label="写作布局">
+   {#each layouts as [value, label, shortLabel]}
+    <button type="button" class="plain" aria-pressed={layout === value} onmousedown={e => e.preventDefault()} onclick={() => setLayout(value)}>
+     {#if label === shortLabel}{label}{:else}<span class="writing-label-full">{label}</span><span class="writing-label-short">{shortLabel}</span>{/if}
+    </button>
+   {/each}
+  </div>
+  {#if layout === "split" && narrow}
+   <div class="writing-switch" role="group" aria-label="对照面板">
+    <button type="button" class="plain" aria-pressed={splitPane === "edit"} onmousedown={e => e.preventDefault()} onclick={() => setPane("edit")}>编辑</button>
+    <button type="button" class="plain" aria-pressed={splitPane === "preview"} onmousedown={e => e.preventDefault()} onclick={() => setPane("preview")}>即时预览</button>
+   </div>
+  {/if}
  </div>
+
+ {#snippet versionStatus(inPreview: boolean)}
+  <div class:previewbar={inPreview} class="writing-version">
+   {#if inPreview}<Icon name="lock" size={16}/>{/if}
+   <span aria-live="polite">
+    当前草稿第 {detail?.draft.revision ?? "0（未保存）"} 版 ｜ {#if latestPreviewJob}私有预览第 {latestPreviewJob.revision} 版（{synced ? "已同步" : "已有新改动"}）{:else}尚未生成私有预览{/if}
+   </span>
+   {#if latestPreviewJob?.effects.buildMode === "fixture"}<small>隔离测试页，非正式排版</small>{/if}
+   {#if !inPreview || latestPreviewJob}<button type="button" class="text" disabled={taskDisabled} onclick={() => publish("preview")}>{latestPreviewJob ? "重新生成预览" : "生成私有预览"}</button>{/if}
+  </div>
+ {/snippet}
+
+ <div class="writing-stage">
+  <div class="writing-workspace" class:with-syntax={syntaxOpen} hidden={layout === "preview"}>
+   <div class="writing-columns" class:split={layout === "split"} class:segmented={editorView === "blocks"}>
+    <section class="sheet card writing-editor" aria-label="文章编辑" hidden={narrow && layout === "split" && splitPane === "preview"}>
+     {@render versionStatus(false)}
+     <div class="tools">
+      <div class="writing-format" role="group" aria-label="正文格式">
+       {#each tools as [action, icon, label]}
+        <button type="button" class="tool" data-a={action} aria-label={label} title={label} onmousedown={e => e.preventDefault()} onclick={() => format(action)}><Icon name={icon} size={18}/>{#if action === "image"}<span>{label}</span>{/if}</button>
+       {/each}
+      </div>
+      <div class="writing-switch" role="group" aria-label="编辑视图">
+       {#each views as [value, label]}
+        {#if layout !== "split" || narrow || value !== "blocks"}
+         <button type="button" class="plain" aria-pressed={editorView === value} disabled={value !== "source" && !bodyAvailable} onmousedown={e => e.preventDefault()} onclick={() => setView(value)}>{label}</button>
+        {/if}
+       {/each}
+      </div>
+      <button bind:this={syntaxButton} type="button" class="tool syntax-toggle" aria-expanded={syntaxOpen} aria-controls={syntaxOpen ? "syntax-drawer" : undefined} onmousedown={e => e.preventDefault()} onclick={toggleSyntax}><Icon name="book-open-text" size={18}/><span>语法<span class="writing-label-full">速查</span></span></button>
+      <small id="count">{body.replace(/!\[[^\]]*\]\([^)]*\)|\s/g, "").length} 字</small>
+     </div>
+     <div class="manuscript" bind:this={manuscript}>
+      {#if editorView === "source"}
+       <small>Markdown 源码 · {path}</small>
+      {:else}
+       <textarea bind:this={title} rows="1" id="title" aria-label="文章标题" placeholder="输入标题" disabled={!bodyAvailable} value={String(meta.values.title ?? "")} use:fit={{ text: String(meta.values.title ?? ""), enabled: true }}
+        onfocus={() => titleFocused = true}
+        oncompositionstart={beginComposition}
+        oncompositionend={e => { const el = e.currentTarget; finishComposition(() => edit(patchField(source, "posts", "title", el.value))); }}
+        oninput={e => { if (!inComposition(e)) edit(patchField(source, "posts", "title", e.currentTarget.value)); }}
+        onkeydown={e => { if (e.key === "Enter" && !e.isComposing && !composing) { e.preventDefault(); void focusAt(bodyStart); } }}></textarea>
+      {/if}
+      <div id="body">
+       {#each parts as part, i}
+        {#if part.url}
+         {@const image = privateImage(part.url)}
+         <figure>
+          {#if image}<img class="inset" alt="文章插图" src={image} referrerpolicy="no-referrer"/>{:else}<code>{part.text}</code>{/if}
+          <button class="icon" aria-label="移除插图" onclick={() => edit(source.slice(0, part.start) + source.slice(part.end))}><Icon name="close"/></button>
+         </figure>
+        {:else}
+         <textarea rows="1" class="part" class:raw={editorView === "source"} data-part={i} aria-label={editorView === "source" ? "文章源码" : "文章正文"} placeholder={i === 0 ? "开始写作…" : ""} value={part.text} use:fit={{ text: part.text, enabled: layout === "focus" || editorView === "blocks" }}
+          oncompositionstart={beginComposition}
+          oncompositionend={e => { const el = e.currentTarget; finishComposition(() => writePart(el, part, i)); }}
+          oninput={e => { if (!inComposition(e)) writePart(e.currentTarget, part, i); }}
+          onselect={e => remember(e.currentTarget, part)} onclick={e => remember(e.currentTarget, part)} onkeyup={e => remember(e.currentTarget, part)} onblur={e => remember(e.currentTarget, part)}
+          onscroll={() => queueSync("editor")}
+          onpaste={e => { const list = Array.from(e.clipboardData?.files ?? []); if (list.length) { e.preventDefault(); remember(e.currentTarget, part); files(list); } }}
+          ondragover={e => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); }} ondrop={e => { const list = Array.from(e.dataTransfer?.files ?? []); if (list.length) { e.preventDefault(); remember(e.currentTarget, part); files(list); } }}></textarea>
+        {/if}
+       {/each}
+      </div>
+     </div>
+    </section>
+    {#if layout === "split"}
+     <section class="card writing-instant" aria-labelledby="writing-instant-heading" hidden={narrow && splitPane === "edit"}>
+      <div class="writing-instant-toolbar">
+       <h2 id="writing-instant-heading"><Icon name="eye" size={18}/>即时预览</h2>
+       {#if !narrow}<label><input type="checkbox" bind:checked={syncScroll}/>联动滚动</label>{/if}
+      </div>
+      <LivePreview {source} activeOffset={caret} bind:container={instantContent}
+       onscroll={() => queueSync("preview")} onjump={narrow ? undefined : jumpToBlock} onrender={previewRendered}/>
+     </section>
+    {/if}
+   </div>
+   <SyntaxDrawer open={syntaxOpen} oninsert={addSnippet} onclose={closeSyntax}/>
+  </div>
+  {#if layout === "preview"}
+   <section class="card writing-preview" aria-label="完整预览">
+    {@render versionStatus(true)}
+    {#if latestPreviewJob}
+     {#key `${latestPreviewJob.id}:${dark}:${previewRefreshKey}`}
+      <iframe title="受保护预览" sandbox="" src={`/api/previews/${latestPreviewJob.id}/posts/${latestPreviewJob.snapshot.contentId}/index.html?theme=${dark ? "dark" : "light"}`} onload={checkPreviewSession}></iframe>
+     {/key}
+    {:else}
+     <div class="writing-preview-empty">
+      <Icon name="lock" size={28}/>
+      {#if job?.kind === "preview" && job.status === "failed"}
+       <h2>预览生成失败</h2>
+       <p>{job.error ? apiMessage({ code: job.error }) : "请重新生成预览。"}</p>
+       <button type="button" class="primary" disabled={taskDisabled} onclick={() => publish("preview")}>重新生成预览</button>
+      {:else}
+       <h2>受保护预览</h2>
+       <p>生成后可在这里核对文章的完整排版与附件。预览仅自己可见。</p>
+       <button type="button" class="primary" disabled={taskDisabled} onclick={() => publish("preview")}>生成受保护预览</button>
+      {/if}
+     </div>
+    {/if}
+   </section>
+  {/if}
  </div>
- </section>
- {/if}
  {/if}
 </main>
 {#if settings}<ArticleSettings {source} {blocked} {path} fixed={!!detail||!!pending} onpath={v=>custom=v} onfield={edit} oncover={()=>picker="cover"} onclose={()=>{settings=false;if(dirty)schedule()}}/>{/if}
 {#if picker}<ArticlePicker cover={picker==="cover"} onpick={url=>choose(url,picker==="cover")} onfiles={list=>files(list,picker==="cover")} onclose={()=>picker=null}/>{/if}
-{#if panel&&detail}<PublishPanel {detail} {live} kind={panel} onclose={()=>panel=null} onjob={v=>{job=v;void follow(v.id)}}/>{/if}
-<style>
-.editor-notice{width:min(932px,94vw);margin:18px auto;padding:16px;overflow-wrap:anywhere}
-.manuscript .raw{font:15px/1.85 Consolas,monospace;min-height:55dvh}
-#progress{align-items:center;gap:10px;flex-wrap:wrap}
-#progress+.sheet .tools{top:calc(var(--header) + 56px)}
-@media(max-width:640px){#progress+.sheet .tools{top:auto}#progress{font-size:12px}}
-</style>
+{#if panel&&detail}<PublishPanel {detail} {live} kind={panel} onclose={()=>panel=null} onjob={trackJob}/>{/if}

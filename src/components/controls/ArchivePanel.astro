@@ -8,16 +8,74 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { getSortedPostsList } from "@/utils/content-utils";
 import { isDateOnly } from "@/utils/date-utils";
+import { getExplicitCreationType } from "@/utils/post-creation-meta";
 import { getPostUrlBySlug, url } from "@/utils/url-utils";
 
-// 归档列表：全量按年分组，服务端渲染。筛选（?tag=/?category=/?uncategorized）
-// 与年份折叠由客户端脚本处理——数据本身在构建期已全部就绪。
+// 公开归档在构建期按年分组，客户端按查询参数筛选。
 const sortedPostsList = await getSortedPostsList();
 
 // 严格按发布时间倒序（不受置顶影响），镜像原 Svelte 版行为
 const posts = sortedPostsList
-	.slice()
+	.filter((post) => !post.data.draft)
 	.sort((a, b) => b.data.published.getTime() - a.data.published.getTime());
+
+const metadataFilters = {
+	creation: {
+		label: i18n(I18nKey.archiveFilterCreation),
+		options: {
+			original: i18n(I18nKey.colophonTypeOriginal),
+			repost: i18n(I18nKey.colophonTypeRepost),
+			translation: i18n(I18nKey.colophonTypeTranslation),
+			collab: i18n(I18nKey.colophonTypeCollab),
+			notes: i18n(I18nKey.colophonTypeNotes),
+		},
+	},
+	kind: {
+		label: i18n(I18nKey.archiveFilterKind),
+		options: {
+			essay: i18n(I18nKey.contentKindEssay),
+			review: i18n(I18nKey.contentKindReview),
+			tutorial: i18n(I18nKey.contentKindTutorial),
+			record: i18n(I18nKey.contentKindRecord),
+		},
+	},
+	status: {
+		label: i18n(I18nKey.archiveFilterStatus),
+		options: {
+			ongoing: i18n(I18nKey.writingStatusOngoing),
+			completed: i18n(I18nKey.writingStatusCompleted),
+		},
+	},
+};
+const usedFilters = {
+	creation: new Set<string>(),
+	kind: new Set<string>(),
+	status: new Set<string>(),
+};
+const postFilters = new Map(
+	posts.map(({ id, data }) => {
+		const creation = data.encrypted
+			? ""
+			: (getExplicitCreationType(data.colophon) ?? "");
+		const kind = data.encrypted ? "" : (data.contentKind ?? "");
+		const status = data.encrypted ? "" : (data.writingStatus ?? "");
+		if (creation) usedFilters.creation.add(creation);
+		if (kind) usedFilters.kind.add(kind);
+		if (status) usedFilters.status.add(status);
+		return [id, { creation, kind, status }] as const;
+	}),
+);
+const availableFilters = (
+	Object.keys(metadataFilters) as (keyof typeof metadataFilters)[]
+)
+	.map((key) => ({
+		key,
+		label: metadataFilters[key].label,
+		options: Object.entries(metadataFilters[key].options).filter(([value]) =>
+			usedFilters[key].has(value),
+		),
+	}))
+	.filter(({ options }) => options.length > 0);
 
 // 按年份分组（根据 siteConfig 时区配置计算，同时保留纯日历日期的原始日期，避免时区偏差导致归档年份或跨天漂移）
 const timezone = siteConfig.timezone || undefined;
@@ -148,6 +206,7 @@ function formatTag(tagList: string[]) {
 
 // 传给客户端脚本的 i18n 文案与配置
 const i18nStrings = {
+	archive: i18n(I18nKey.archive),
 	categories: i18n(I18nKey.categories),
 	tags: i18n(I18nKey.tags),
 	uncategorized: i18n(I18nKey.uncategorized),
@@ -156,6 +215,7 @@ const i18nStrings = {
 };
 const tagsBaseUrl = url("/tags/");
 const categoriesBaseUrl = url("/categories/");
+const archiveBaseUrl = url("/archive/");
 const foldOnFilter = collapseAllButFirst;
 ---
 
@@ -163,8 +223,26 @@ const foldOnFilter = collapseAllButFirst;
   class="card-base px-5 sm:px-8 py-6"
   data-fold={foldOnFilter ? "true" : "false"}
 >
+  {availableFilters.length > 0 && (
+    <div class="mb-5 grid gap-2" data-archive-facets hidden>
+      {availableFilters.map(({ key, label, options }) => (
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label={label}>
+          <span class="text-sm text-75">{label}</span>
+          {[["", i18n(I18nKey.archiveFilterAll)], ...options].map(([value, text]) => (
+            <button
+              type="button"
+              class="btn-plain rounded-full px-3 py-1 text-xs"
+              data-archive-filter={key}
+              data-value={value}
+              aria-pressed={value === "" ? "true" : "false"}
+            >{text}</button>
+          ))}
+        </div>
+      ))}
+    </div>
+  )}
   {/* 筛选头部：默认隐藏，客户端在有筛选时填充并显示 */}
-  <div id="archive-filter-header" class="mb-5 hidden">
+  <div id="archive-filter-header" class="mb-5 hidden" aria-live="polite">
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <div class="min-w-0 text-sm text-75">
         <a id="archive-filter-link" href={tagsBaseUrl} class="text-50 hover:text-(--primary) transition-colors"></a>
@@ -217,6 +295,7 @@ const foldOnFilter = collapseAllButFirst;
 
         <div class="archive-year-content" hidden={collapsed}>
           {group.posts.map((post) => {
+            const filters = postFilters.get(post.id);
             const { monthKey } = getPostYearMonth(post.data.published);
             const isMonthAnchor = !seenArchiveMonths.has(monthKey);
             if (isMonthAnchor) seenArchiveMonths.add(monthKey);
@@ -224,9 +303,12 @@ const foldOnFilter = collapseAllButFirst;
               <a
                 href={getPostUrlBySlug(post.id)}
                 aria-label={post.data.title}
-                class="archive-post group btn-plain block! h-10 w-full rounded-lg hover:text-[initial]"
+                class="archive-post group btn-plain h-10 w-full rounded-lg hover:text-[initial]"
                 data-tags={JSON.stringify(post.data.tags || [])}
                 data-category={post.data.category || ""}
+                data-creation={filters?.creation ?? ""}
+                data-kind={filters?.kind ?? ""}
+                data-status={filters?.status ?? ""}
                 data-archive-month={isMonthAnchor ? monthKey : undefined}
               >
                 <div class="flex flex-row justify-start items-center h-full">
@@ -284,6 +366,19 @@ const foldOnFilter = collapseAllButFirst;
   .archive-post {
     scroll-margin-top: 6rem;
   }
+  .archive-post:not([hidden]) {
+    display: block;
+  }
+  .archive-post[hidden],
+  [data-archive-facets][hidden],
+  :global(#archive-heatmap)[hidden] {
+    display: none;
+  }
+  [data-archive-filter][aria-pressed="true"] {
+    color: var(--primary);
+    background: var(--btn-plain-bg-hover);
+    font-weight: 600;
+  }
 
   @keyframes archivePostPulse {
     0% {
@@ -319,16 +414,12 @@ const foldOnFilter = collapseAllButFirst;
   }
 </style>
 
-<script is:inline define:vars={{ i18nStrings, tagsBaseUrl, categoriesBaseUrl }}>
+<script is:inline define:vars={{ i18nStrings, tagsBaseUrl, categoriesBaseUrl, archiveBaseUrl, metadataFilters }}>
   class ArchivePanel extends HTMLElement {
     constructor() {
       super();
-      // 避免 swup 重复初始化
-      if (this.dataset.initialized === "true") return;
-      this.dataset.initialized = "true";
       this._highlightTimer = 0;
       this._scrollAbort = null;
-      this.init();
     }
 
     connectedCallback() {
@@ -356,6 +447,16 @@ const foldOnFilter = collapseAllButFirst;
         passive: true,
         signal,
       });
+      window.addEventListener("popstate", () => this.refreshFilters(), { signal });
+      this.addEventListener("click", (event) => this.changeMetadataFilter(event), { signal });
+      if (!this._initialized) {
+        this._initialized = true;
+        this.bindYearToggles();
+        this.bindHeatmap();
+        const facets = this.querySelector("[data-archive-facets]");
+        if (facets) facets.hidden = false;
+      }
+      this.refreshFilters();
     }
 
     disconnectedCallback() {
@@ -368,28 +469,41 @@ const foldOnFilter = collapseAllButFirst;
       this.hideHeatmapTooltip();
     }
 
-    init() {
+    refreshFilters() {
       const params = new URLSearchParams(window.location.search);
-      const tags = params.has("tag") ? params.getAll("tag") : [];
-      const categories = params.has("category") ? params.getAll("category") : [];
-      const uncategorized = params.get("uncategorized");
-
-      const hasFilter = tags.length > 0 || categories.length > 0 || !!uncategorized;
-
-      if (hasFilter) {
-        this.hideHeatmap();
-        this.applyFilter(tags, categories, !!uncategorized);
-        this.updateBannerTitle(tags, categories, !!uncategorized);
-      } else {
-        this.bindHeatmap();
+      const tags = params.getAll("tag");
+      const categories = params.getAll("category");
+      const uncategorized = params.has("uncategorized");
+      const metadata = Object.entries(metadataFilters).flatMap(([key, { label, options }]) => {
+        const value = params.get(key);
+        return value && Object.hasOwn(options, value)
+          ? [{ key, value, label, text: options[value] }]
+          : [];
+      });
+      const hasFilter = tags.length > 0 || categories.length > 0 || uncategorized || metadata.length > 0;
+      const heatmap = this.querySelector("#archive-heatmap");
+      if (heatmap) heatmap.hidden = hasFilter;
+      if (hasFilter) this.hideHeatmapTooltip();
+      for (const button of this.querySelectorAll("[data-archive-filter]")) {
+        const activeValue = metadata.find(({ key }) => key === button.dataset.archiveFilter)?.value ?? "";
+        button.setAttribute("aria-pressed", String(button.dataset.value === activeValue));
       }
-
-      this.bindYearToggles();
+      const count = this.applyFilter(tags, categories, uncategorized, metadata);
+      this.renderFilterHeader(tags, categories, uncategorized, metadata, count);
+      this.updateBannerTitle(tags, categories, uncategorized, metadata);
     }
 
-    hideHeatmap() {
-      const heatmap = this.querySelector("#archive-heatmap");
-      if (heatmap) heatmap.hidden = true;
+    changeMetadataFilter(event) {
+      const button = event.target instanceof Element && event.target.closest("button[data-archive-filter]");
+      if (!button) return;
+      const { archiveFilter: key, value } = button.dataset;
+      const next = new URL(window.location.href);
+      if (!value || next.searchParams.get(key) === value) next.searchParams.delete(key);
+      else next.searchParams.set(key, value);
+      if (next.href !== window.location.href) {
+        history.replaceState(history.state, "", next);
+        this.refreshFilters();
+      }
     }
 
     bindHeatmap() {
@@ -520,7 +634,7 @@ const foldOnFilter = collapseAllButFirst;
     }
 
     // 按筛选条件隐藏不匹配的文章行，重算每年计数，隐藏空年份，重新折叠
-    applyFilter(tags, categories, uncategorized) {
+    applyFilter(tags, categories, uncategorized, metadata) {
       const foldOnFilter = this.dataset.fold === "true";
       const blocks = Array.from(this.querySelectorAll(".archive-year-block"));
       let totalVisible = 0;
@@ -549,6 +663,7 @@ const foldOnFilter = collapseAllButFirst;
           if (uncategorized) {
             match = match && !rowCategory;
           }
+          match = match && metadata.every(({ key, value }) => row.dataset[key] === value);
 
           row.hidden = !match;
           if (match) visibleCount++;
@@ -565,6 +680,7 @@ const foldOnFilter = collapseAllButFirst;
 
         // 隐藏没有可见文章的年份块
         block.hidden = visibleCount === 0;
+        block.dataset.count = String(visibleCount);
         if (visibleCount > 0) {
           visibleBlocks.push(block);
           totalVisible += visibleCount;
@@ -577,8 +693,7 @@ const foldOnFilter = collapseAllButFirst;
         this.setBlockCollapsed(block, shouldCollapse);
       });
 
-      // 填充并显示筛选头部
-      this.renderFilterHeader(tags, categories, uncategorized, totalVisible);
+      return totalVisible;
     }
 
     setBlockCollapsed(block, collapsed, animate = false) {
@@ -610,23 +725,24 @@ const foldOnFilter = collapseAllButFirst;
       }
     }
 
-    renderFilterHeader(tags, categories, uncategorized, count) {
+    renderFilterHeader(tags, categories, uncategorized, metadata, count) {
       const header = this.querySelector("#archive-filter-header");
       if (!header) return;
 
       // 构造筛选项（tag 优先作为主筛选，镜像原逻辑）
       const filters = [];
       if (categories.length > 0)
-        filters.push({ label: i18nStrings.categories, values: categories, isTag: false });
+        filters.push({ label: i18nStrings.categories, values: categories, href: categoriesBaseUrl });
       if (uncategorized)
-        filters.push({ label: i18nStrings.categories, values: [i18nStrings.uncategorized], isTag: false });
+        filters.push({ label: i18nStrings.categories, values: [i18nStrings.uncategorized], href: categoriesBaseUrl });
       if (tags.length > 0)
-        filters.push({ label: i18nStrings.tags, values: tags, isTag: true });
+        filters.unshift({ label: i18nStrings.tags, values: tags.map((tag) => `#${tag}`), href: tagsBaseUrl });
+      for (const { label, text } of metadata)
+        filters.push({ label, values: [text], href: archiveBaseUrl });
 
-      const primary =
-        filters.find((f) => f.isTag) || filters[0] || null;
+      const [primary, ...secondary] = filters;
+      header.classList.toggle("hidden", !primary);
       if (!primary) return;
-      const secondary = filters.filter((f) => f !== primary);
 
       const linkEl = header.querySelector("#archive-filter-link");
       const valuesEl = header.querySelector("#archive-filter-values");
@@ -634,14 +750,11 @@ const foldOnFilter = collapseAllButFirst;
       const countEl = header.querySelector("#archive-filter-count");
       const countLabelEl = header.querySelector("#archive-filter-count-label");
 
-      const fmtValues = (f) => {
-        const prefix = f.isTag ? "#" : "";
-        return f.values.map((v) => `${prefix}${v}`).join(" / ");
-      };
+      const fmtValues = (f) => f.values.join(" / ");
 
       if (linkEl) {
         linkEl.textContent = primary.label;
-        linkEl.setAttribute("href", primary.isTag ? tagsBaseUrl : categoriesBaseUrl);
+        linkEl.setAttribute("href", primary.href);
       }
       if (valuesEl) valuesEl.textContent = fmtValues(primary);
       if (secondaryEl) {
@@ -660,11 +773,9 @@ const foldOnFilter = collapseAllButFirst;
         countLabelEl.textContent =
           count === 1 ? i18nStrings.postCount : i18nStrings.postsCount;
       }
-
-      header.classList.remove("hidden");
     }
 
-    updateBannerTitle(tags, categories, uncategorized) {
+    updateBannerTitle(tags, categories, uncategorized, metadata) {
       const bannerTitle = document.querySelector(".banner-page-title-text");
       if (!bannerTitle) return;
 
@@ -676,10 +787,8 @@ const foldOnFilter = collapseAllButFirst;
       } else if (tags.length > 0) {
         newTitle = tags.map((t) => `#${t}`).join(" / ");
       }
-      // 直接设置（自定义元素在解析阶段升级、首帧前执行），避免默认标题闪烁
-      if (newTitle && bannerTitle.textContent !== newTitle) {
-        bannerTitle.textContent = newTitle;
-      }
+      bannerTitle.textContent = [newTitle, ...metadata.map(({ text }) => text)]
+        .filter(Boolean).join(" · ") || i18nStrings.archive;
     }
 
     bindYearToggles() {

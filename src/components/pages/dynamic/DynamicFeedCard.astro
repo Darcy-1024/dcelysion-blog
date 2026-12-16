@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import LikeButton from "@/components/common/LikeButton.astro";
 import ArticleTypography from "@/components/features/ArticleTypography.astro";
+import DynamicContent from "@/components/pages/dynamic/DynamicContent.astro";
 import DynamicGallery from "@/components/pages/dynamic/DynamicGallery.astro";
 import DynamicInlineComments from "@/components/pages/dynamic/DynamicInlineComments.astro";
 import { dynamicConfig, profileConfig } from "@/config";
@@ -20,6 +21,8 @@ interface Props {
 }
 
 const { entry, showComments = true, timezone = "UTC" } = Astro.props;
+const topics = entry?.topics ?? [];
+const relations = entry?.relations ?? [];
 
 const profileLabel = i18n(I18nKey.dynamicProfile).replace(
 	"{name}",
@@ -142,6 +145,29 @@ const commentSrc =
 			))}
 		</ArticleTypography>
 		<DynamicGallery sourceId={gallerySourceId} />
+		<div class="dynamic-topics" data-dynamic-topics-list hidden={topics.length === 0}>
+			{topics.map((topic) => (
+				<a class="dynamic-topic-chip" href={url(`/dynamic/?topic=${encodeURIComponent(topic)}`)} data-dynamic-topic-link={topic} data-no-swup>#{topic}</a>
+			))}
+		</div>
+		<div class="dynamic-relations" data-dynamic-relations hidden={relations.length === 0}>
+			{relations.map((relation) => relation.kind === "acg" ? <DynamicContent acg={relation} /> : (
+				<a class="dynamic-relation" href={relation.href}>
+					<span class="dynamic-relation-media" aria-hidden="true">
+						{relation.kind === "gallery" && relation.cover ? (
+							<img src={relation.cover} alt="" loading="lazy" decoding="async" data-no-gallery referrerpolicy="no-referrer" />
+						) : (
+							<Icon name={relation.kind === "post" ? "material-symbols:article-outline" : "material-symbols:photo-library"} />
+						)}
+					</span>
+					<span class="dynamic-relation-copy">
+						<span class="dynamic-relation-kind">{i18n(relation.kind === "post" ? I18nKey.dynamicRelationPost : I18nKey.dynamicRelationGallery)}</span>
+						<span class="dynamic-relation-title">{relation.title}</span>
+					</span>
+					<Icon name="material-symbols:chevron-right-rounded" class="dynamic-relation-arrow" aria-hidden="true" />
+				</a>
+			))}
+		</div>
 		<div class="dynamic-actions">
 			<LikeButton path={likePath} />
 			{(!entry || showComments) && <DynamicInlineComments src={commentSrc} />}

@@ -3,7 +3,6 @@ import { getCollection } from "astro:content";
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
 import type { ImageMetadata } from "astro";
 import remarkDirective from "remark-directive";
-import { dynamicConfig } from "@/config/dynamicConfig";
 import type {
 	DynamicEntry,
 	DynamicImage,
@@ -13,8 +12,11 @@ import {
 	rehypeBilibiliCard,
 	remarkLeafBilibiliDirective,
 } from "@/utils/bilibili-card-utils";
+import { compactStandaloneAcgLinks } from "@/utils/content-relations";
+import { getDynamicRelationsMap } from "@/utils/content-relations-server";
 import { dynamicDetailPath } from "@/utils/dynamic-share";
 import {
+	collectDynamicTopics,
 	dynamicSearchText,
 	dynamicSlug,
 	sortDynamics,
@@ -81,6 +83,8 @@ const createDynamicImagePreview = (
 
 let prodEntriesCache: Promise<DynamicEntry[]> | undefined;
 
+export { isLocalDynamicSource } from "@/utils/content-relations-server";
+
 async function buildLocalDynamicEntries(): Promise<DynamicEntry[]> {
 	const processor = await createMarkdownProcessor({
 		remarkPlugins: [remarkDirective, remarkLeafBilibiliDirective],
@@ -91,6 +95,7 @@ async function buildLocalDynamicEntries(): Promise<DynamicEntry[]> {
 			import.meta.env.PROD ? !d.data.draft : true,
 		),
 	);
+	const relations = await getDynamicRelationsMap();
 	return Promise.all(
 		dynamics.map(async (entry) => {
 			const extractedImages: Array<{
@@ -120,6 +125,13 @@ async function buildLocalDynamicEntries(): Promise<DynamicEntry[]> {
 				}),
 			);
 			const rendered = await processor.render(markdown);
+			const topics = collectDynamicTopics(entry.body || "", entry.data.topics);
+			const entryRelations = entry.data.draft
+				? []
+				: (relations.get(dynamicSlug(entry.id)) ?? []);
+			const acgItems = entryRelations.filter(
+				(relation) => relation.kind === "acg",
+			);
 
 			return {
 				id: dynamicSlug(entry.id),
@@ -127,20 +139,21 @@ async function buildLocalDynamicEntries(): Promise<DynamicEntry[]> {
 					? { detailUrl: url(dynamicDetailPath(dynamicSlug(entry.id))) }
 					: {}),
 				published: entry.data.published.getTime(),
-				html: rendered.code,
+				html: compactStandaloneAcgLinks(rendered.code, acgItems),
 				images,
-				searchText: dynamicSearchText(entry),
+				searchText: [
+					dynamicSearchText(entry, topics),
+					...acgItems.map(({ title }) => title.toLocaleLowerCase()),
+				]
+					.join(" ")
+					.trim(),
+				topics,
+				relations: entryRelations,
 				pinned: entry.data.pinned || false,
 				location: entry.data.location.trim(),
 			};
 		}),
 	);
-}
-
-export function isLocalDynamicSource(): boolean {
-	if (dynamicConfig.memos?.enable) return false;
-	const configured = dynamicConfig.apiUrl?.trim();
-	return !configured || configured === "/api/dynamic.json";
 }
 
 export function getLocalDynamicEntries(): Promise<DynamicEntry[]> {

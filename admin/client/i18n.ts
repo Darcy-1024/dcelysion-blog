@@ -1,3 +1,38 @@
+export const articleCreationWords = {
+	group: "创作信息与阅读提示",
+	unset: "未设置",
+	sourceOnly: "请在源码中编辑",
+	aiNotice: "仅记录于元数据，前台暂不显示",
+	fields: {
+		"colophon.type": "创作来源",
+		contentKind: "内容属性",
+		writingStatus: "维护状态",
+		aiUsage: "AI 参与声明",
+		spoiler: "剧透提醒",
+		outdated: "过时提醒",
+		outdatedThreshold: "过时提醒天数",
+	},
+	options: {
+		original: "原创",
+		repost: "转载",
+		translation: "翻译",
+		collab: "合作",
+		notes: "笔记",
+		essay: "随笔思考",
+		review: "作品评析",
+		tutorial: "教程指南",
+		record: "日常记录",
+		ongoing: "持续更新",
+		completed: "已完结",
+		none: "未使用",
+		proofreading: "校对润色",
+		assisted: "辅助创作",
+		substantial: "大量参与",
+		true: "开启",
+		false: "关闭",
+	},
+};
+
 // The independent admin shell keeps its own keyed copy, separate from public Astro UI.
 const zhCN: Record<string, string> = {
 	ANALYTICS_INPUT:

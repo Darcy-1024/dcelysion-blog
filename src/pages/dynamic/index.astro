@@ -19,6 +19,7 @@ import {
 	getLocalDynamicEntries,
 	isLocalDynamicSource,
 } from "@/utils/dynamic-server";
+import { collectDynamicTopicStats } from "@/utils/dynamic-utils";
 import { url } from "@/utils/url-utils";
 
 if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
@@ -52,6 +53,7 @@ const initialYears = localEntries
 			),
 		]
 	: [];
+const initialTopics = collectDynamicTopicStats(localEntries ?? []);
 ---
 
 <MainGridLayout title={title} description={description}>
@@ -122,6 +124,22 @@ const initialYears = localEntries
 						</svg>
 						<span>{i18n(I18nKey.all)}</span>
 					</button>
+				</div>
+				<div
+					class="page-topic-filter"
+					data-dynamic-topics
+					role="group"
+					aria-label={i18n(I18nKey.dynamicTopicFilter)}
+					hidden={initialTopics.length === 0}
+				>
+					<button type="button" class="page-topic-chip" data-dynamic-topic="" aria-pressed="true">
+						{i18n(I18nKey.all)}
+					</button>
+					{initialTopics.map(({ topic }) => (
+						<button type="button" class="page-topic-chip" data-dynamic-topic={topic} aria-pressed="false">
+							#{topic}
+						</button>
+					))}
 				</div>
 			</header>
 

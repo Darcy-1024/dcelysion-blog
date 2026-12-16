@@ -10,12 +10,19 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { desk } from "@/config/manifest-adapters";
 import "@/styles/banner-post.css";
 import {
-	getPostNeighbors,
 	getPublicPostDescription,
-	getRelatedPosts,
 	getSeriesPosts,
 	getSortedPosts,
+	getSortedPostsList,
 } from "@utils/content-utils";
+import {
+	resolveOutdatedNotice,
+	shouldShowSpoilerNotice,
+} from "@utils/post-creation-meta";
+import {
+	getChronologicalPostNeighbors,
+	planPostRecommendations,
+} from "@utils/post-recommendations";
 import {
 	getCategoryUrl,
 	getFileDirFromPath,
@@ -31,10 +38,13 @@ import PostActionFooter from "@/components/misc/PostActionFooter.astro";
 import PostColophon from "@/components/misc/PostColophon.astro";
 import PostSummaryPanel from "@/components/misc/PostSummaryPanel.astro";
 import RecommendedPost from "@/components/misc/RecommendedPost.astro";
+import RelatedDynamics from "@/components/misc/RelatedDynamics.astro";
 import SeriesNav from "@/components/misc/SeriesNav.astro";
 import { coverImageConfig } from "@/config/coverImageConfig";
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
 import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
+import { getPostRelatedDynamics } from "@/utils/content-relations-server";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import {
 	getAuthorAvatarUrl,
@@ -51,7 +61,7 @@ import { url } from "@/utils/url-utils";
 
 export async function getStaticPaths() {
 	const posts = await getSortedPosts();
-	const neighbors = getPostNeighbors(posts);
+	const neighbors = getChronologicalPostNeighbors(posts);
 	const blogEntries = [...posts];
 	if (import.meta.env.MODE === "code-group-test") {
 		const fixture = await getEntry("posts", "code-examples");
@@ -70,6 +80,12 @@ export async function getStaticPaths() {
 const { entry, neighbors } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 const { encrypted } = entry.data;
+const relatedDynamics =
+	!encrypted &&
+	!entry.data.draft &&
+	isRouteEnabled(pageRegistry.dynamic.path, siteConfig.pages)
+		? await getPostRelatedDynamics(entry.id)
+		: [];
 const publicStatsPath =
 	!encrypted && !entry.data.draft
 		? `/posts/${removeFileExtension(entry.id)}/`
@@ -93,11 +109,13 @@ const apiUrls = getApiUrlList(entry.data.image, entry.id);
 const showPostCover = Boolean(processedImage && coverImageConfig.enableInPost);
 const usePostCoverOverlay =
 	showPostCover && (coverImageConfig.enableInPostOverlay ?? true);
-const showOutdatedCard =
-	Boolean(siteConfig.post.showLastModified) &&
-	(entry.data.outdated === true ||
-		typeof entry.data.outdatedThreshold === "number" ||
-		(entry.data.outdated !== false && desk.reading.outdated > 0));
+const outdatedNotice = resolveOutdatedNotice({
+	outdated: entry.data.outdated,
+	outdatedThreshold: entry.data.outdatedThreshold,
+	globalDays: desk.reading.outdated,
+	enabled: siteConfig.post.showLastModified,
+});
+const lastModified = dayjs(entry.data.updated || entry.data.published);
 
 dayjs.extend(utc);
 
@@ -189,8 +207,24 @@ const jsonLd = {
 	],
 };
 
-const relatedPosts = await getRelatedPosts(entry, 5);
 const seriesData = await getSeriesPosts(entry);
+const showPostNavigation =
+	!seriesData &&
+	siteConfig.post.postNavigation &&
+	Boolean(neighbors?.nextSlug || neighbors?.prevSlug);
+const navigationIds = seriesData
+	? [seriesData.prevPost?.id, seriesData.nextPost?.id]
+	: showPostNavigation
+		? [neighbors?.prevSlug, neighbors?.nextSlug]
+		: [];
+const recommendationPlan =
+	!encrypted && siteConfig.post.relatedPosts
+		? planPostRecommendations(
+				entry,
+				await getSortedPostsList(),
+				new Set(navigationIds.filter((id) => id !== undefined)),
+			)
+		: undefined;
 ---
 
 <MainGridLayout
@@ -494,6 +528,38 @@ const seriesData = await getSeriesPosts(entry);
         )
       }
 
+      {shouldShowSpoilerNotice(entry.data) && (
+        <aside
+          class="mb-4 flex items-start gap-2 rounded-lg border-s-4 border-(--admonitions-color-warning) bg-(--admonitions-color-warning)/15 px-3 py-2.5 text-sm font-semibold leading-relaxed text-(--on-surface)"
+          data-post-spoiler
+          data-pagefind-ignore
+        >
+            <Icon name="material-symbols:warning-outline-rounded" class="mt-0.5 shrink-0 text-lg text-(--admonitions-color-warning)" aria-hidden="true" />
+          <p>{i18n(I18nKey.postSpoilerWarning)}</p>
+        </aside>
+      )}
+
+      {outdatedNotice.show && (
+        <post-outdated-card
+          id="outdated-card"
+          class="mb-4 rounded-lg bg-(--surface-container) px-3 py-2 text-sm text-(--on-surface-muted)"
+          hidden
+          data-date={lastModified.toISOString()}
+          data-threshold={outdatedNotice.threshold}
+          data-pagefind-ignore
+        >
+          <div class="flex items-start gap-2">
+            <Icon name="material-symbols:history-rounded" class="mt-0.5 shrink-0 text-base text-(--primary)" aria-hidden="true" />
+            <p>
+              {i18n(I18nKey.lastModifiedOutdated)}
+              <span aria-hidden="true"> · </span>
+              {i18n(I18nKey.lastModifiedPrefix)}<time datetime={lastModified.format("YYYY-MM-DD")}>{lastModified.format("YYYY-MM-DD")}</time>
+              <span id="days-ago-text" data-days-ago data-template={i18n(I18nKey.lastModifiedDaysAgo)} />
+            </p>
+          </div>
+        </post-outdated-card>
+      )}
+
       {encrypted ? (
         <EncryptedPost password={entry.data.password} hint={entry.data.passwordHint}>
           <Markdown pagefindBody={false} typography={entry.data.typography} class="mb-6 markdown-content onload-animation">
@@ -528,46 +594,6 @@ const seriesData = await getSeriesPosts(entry);
     </div>
   </div>
 
-  <!-- 上次编辑时间（按需开启过时提醒） -->
-  {
-    showOutdatedCard && (() => {
-      const lastModified = dayjs(entry.data.updated || entry.data.published);
-      const dateStr = lastModified.format("YYYY-MM-DD");
-      const outdatedThreshold =
-        entry.data.outdated === true
-          ? 0
-          : (entry.data.outdatedThreshold ?? desk.reading.outdated);
-
-      return (
-        <post-outdated-card
-          id="outdated-card"
-          class="card-base block p-6 mb-4 hidden"
-          data-date={lastModified.toISOString()}
-          data-threshold={outdatedThreshold}
-        >
-          <div class="flex items-center gap-2">
-            <div class="transition h-9 w-9 rounded-lg overflow-hidden relative flex items-center justify-center mr-0">
-              <Icon
-                name="material-symbols:history-rounded"
-                class="text-4xl text-(--primary) transition-transform group-hover:translate-x-0.5 bg-(--enter-btn-bg) p-2 rounded-md"
-              />
-            </div>
-
-            <div class="flex flex-col gap-0.1">
-              <div class="text-[1.0rem] leading-tight text-black/75 dark:text-white/75">
-                {i18n(I18nKey.lastModifiedPrefix)}{dateStr}
-                <span id="days-ago-text" data-days-ago data-template={i18n(I18nKey.lastModifiedDaysAgo)} />
-              </div>
-              <p id="outdated-warning" data-outdated-warning class="text-[0.8rem] leading-tight text-black/75 dark:text-white/75 hidden">
-                {i18n(I18nKey.lastModifiedOutdated)}
-              </p>
-            </div>
-          </div>
-        </post-outdated-card>
-      );
-    })()
-  }
-
   <script>
     class PostOutdatedCard extends HTMLElement {
       connectedCallback() {
@@ -585,21 +611,14 @@ const seriesData = await getSeriesPosts(entry);
         const threshold = Number(this.dataset.threshold ?? 0);
 
         const textEl = this.querySelector<HTMLElement>("[data-days-ago]");
-        const warningEl = this.querySelector<HTMLElement>("[data-outdated-warning]");
 
-        if (daysDiff >= threshold) {
-          this.classList.remove("hidden");
-          if (textEl) {
-            textEl.textContent =
-              daysDiff >= 1 && textEl.dataset.template
-                ? `，${textEl.dataset.template.replace("{days}", daysDiff.toString())}`
-                : "";
-          }
-          warningEl?.classList.remove("hidden");
-        } else {
-          this.classList.add("hidden");
-          if (textEl) textEl.textContent = "";
-          warningEl?.classList.add("hidden");
+        const isOutdated = daysDiff >= threshold;
+        this.hidden = !isOutdated;
+        if (textEl) {
+          textEl.textContent =
+            isOutdated && daysDiff >= 1 && textEl.dataset.template
+              ? ` · ${textEl.dataset.template.replace("{days}", daysDiff.toString())}`
+              : "";
         }
       }
     }
@@ -610,7 +629,7 @@ const seriesData = await getSeriesPosts(entry);
   </script>
 
   {
-    seriesData && (
+    seriesData ? (
       <SeriesNav
         variant="footer"
         seriesName={seriesData.seriesName}
@@ -618,58 +637,45 @@ const seriesData = await getSeriesPosts(entry);
         posts={seriesData.posts}
         currentPostId={entry.id}
       />
+    ) : showPostNavigation && (
+      <nav class="flex flex-col md:flex-row mb-4 gap-3" data-pagefind-ignore>
+        {neighbors?.nextSlug && (
+          <a
+            href={getPostUrlBySlug(neighbors.nextSlug)}
+            class="btn-card flex min-w-0 flex-1 items-center justify-start! gap-2 rounded-2xl px-3 py-3 font-bold text-(--on-surface)"
+          >
+            <Icon name="material-symbols:chevron-left-rounded" class="shrink-0 text-2xl text-(--primary)" aria-hidden="true" />
+            <span class="min-w-0 wrap-anywhere">{neighbors.nextTitle}</span>
+          </a>
+        )}
+        {neighbors?.prevSlug && (
+          <a
+            href={getPostUrlBySlug(neighbors.prevSlug)}
+            class="btn-card flex min-w-0 flex-1 items-center justify-end! gap-2 rounded-2xl px-3 py-3 text-right font-bold text-(--on-surface)"
+          >
+            <span class="min-w-0 wrap-anywhere">{neighbors.prevTitle}</span>
+            <Icon name="material-symbols:chevron-right-rounded" class="shrink-0 text-2xl text-(--primary)" aria-hidden="true" />
+          </a>
+        )}
+      </nav>
     )
   }
 
-  {
-    siteConfig.post.postNavigation && (
-      <div
-        class="flex flex-col md:flex-row justify-between mb-4 gap-4 overflow-hidden w-full"
-      >
-    <a
-      href={neighbors?.nextSlug ? getPostUrlBySlug(neighbors.nextSlug) : url("/")}
-      class="w-full font-bold overflow-hidden active:scale-95"
-    >
-      <div class="btn-card rounded-2xl w-full h-15 max-w-full px-4 flex items-center justify-start! gap-4">
-        <Icon
-          name="material-symbols:chevron-left-rounded"
-          class="text-[2rem] text-(--primary)"
-        />
-        <div class="overflow-hidden transition text-ellipsis whitespace-nowrap max-w-[calc(100%-3rem)] text-black/75 dark:text-white/75">
-          {neighbors?.nextTitle || i18n(I18nKey.home)}
-        </div>
-      </div>
-    </a>
-
-    <a
-      href={neighbors?.prevSlug ? getPostUrlBySlug(neighbors.prevSlug) : url("/")}
-      class="w-full font-bold overflow-hidden active:scale-95"
-    >
-      <div class="btn-card rounded-2xl w-full h-15 max-w-full px-4 flex items-center justify-end! gap-4">
-        <div class="overflow-hidden transition text-ellipsis whitespace-nowrap max-w-[calc(100%-3rem)] text-black/75 dark:text-white/75">
-          {neighbors?.prevTitle || i18n(I18nKey.home)}
-        </div>
-        <Icon
-          name="material-symbols:chevron-right-rounded"
-          class="text-[2rem] text-(--primary)"
-        />
-      </div>
-    </a>
-      </div>
-    )
-  }
-
-  {
-    (siteConfig.post.relatedPosts || siteConfig.post.randomPosts) && (
-      <RecommendedPost
-        relatedPosts={relatedPosts}
-        currentPostId={entry.id}
-        showRelatedPosts={siteConfig.post.relatedPosts}
-        showRandomPosts={siteConfig.post.randomPosts}
-      />
-    )
-  }
+  <RelatedDynamics items={relatedDynamics} />
+  {recommendationPlan && recommendationPlan.items.length > 0 && (
+    <RecommendedPost {...recommendationPlan} />
+  )}
 
   <!-- 评论 -->
   {entry.data.comment && !encrypted && <Comment post={entry} />}
 </MainGridLayout>
+
+<style>
+  post-outdated-card {
+    display: block;
+  }
+
+  post-outdated-card[hidden] {
+    display: none;
+  }
+</style>

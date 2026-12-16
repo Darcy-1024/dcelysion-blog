@@ -5,12 +5,27 @@ import {
 	consumeDynamicAuthReturn,
 	type DynamicAuthReturn,
 } from "@/scripts/content-like-auth";
-import type { DynamicEntry, DynamicImage } from "@/types/dynamic";
+import type {
+	DynamicAcgRelation,
+	DynamicEntry,
+	DynamicImage,
+} from "@/types/dynamic";
+import {
+	acgOfficialHref,
+	isAcgCollectionHref,
+	isAcgCover,
+} from "@/utils/content-relations";
 import { formatDynamicDate, formatDynamicDateFull } from "@/utils/date-utils";
 import { dynamicPermalink, findDynamicTarget } from "@/utils/dynamic-share";
-import { getDynamicImageSizes } from "@/utils/dynamic-utils";
+import {
+	collectDynamicTopicStats,
+	filterDynamicEntries,
+	getDynamicImageSizes,
+	normalizeDynamicTopic,
+} from "@/utils/dynamic-utils";
 import { fetchWithDedup } from "@/utils/fetch-dedup";
 import { assignMedia, backupMedia, mediaRouter } from "@/utils/media-client";
+import { url } from "@/utils/url-utils";
 import { registerDynamicGallery } from "./dynamic-gallery";
 import { registerDynamicInlineComments } from "./dynamic-inline-comments";
 
@@ -72,6 +87,9 @@ let missingEl: HTMLElement | null = null;
 let template: HTMLTemplateElement | null = null;
 let searchInput: HTMLInputElement | null = null;
 let yearSelect: HTMLSelectElement | null = null;
+let topicFilter: HTMLElement | null = null;
+let selectedTopic = $state("");
+let topicNames = new Map<string, string>();
 let resetButton: HTMLButtonElement | null = null;
 let countEl: HTMLElement | null = null;
 let restoreAnchorAfterRender = false;
@@ -337,6 +355,7 @@ function locateSharedEntry() {
 	}
 	if (searchInput) searchInput.value = "";
 	if (yearSelect) yearSelect.value = "all";
+	selectedTopic = "";
 	ssrPageActive = false;
 	filtered = [...entries];
 	syncFilterUi();
@@ -349,15 +368,15 @@ const pageEntries = $derived(
 	filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
 );
 
-function pageFromUrl() {
-	return Math.max(
-		1,
-		Number(new URL(window.location.href).searchParams.get("page")) || 1,
-	);
+function pageFromUrl(current: URL) {
+	const page = Number(current.searchParams.get("page"));
+	return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }
 
-function updateUrl(clearHash = false) {
+function updateUrl(clearHash = false, push = false) {
 	const current = new URL(window.location.href);
+	if (selectedTopic) current.searchParams.set("topic", selectedTopic);
+	else current.searchParams.delete("topic");
 	if (currentPage > 1) current.searchParams.set("page", String(currentPage));
 	else current.searchParams.delete("page");
 	if (clearHash) {
@@ -365,13 +384,34 @@ function updateUrl(clearHash = false) {
 		current.searchParams.delete("entry");
 		syncMissingBanner(false);
 	}
-	history.replaceState(history.state, "", current);
+	const state = {
+		...history.state,
+		// Swup reads this URL when restoring a history entry.
+		url: current.pathname + current.search + current.hash,
+		dynamicFilters: {
+			year: yearSelect?.value || "all",
+			search: searchInput?.value || "",
+		},
+	};
+	if (push && current.href !== window.location.href) {
+		history.pushState(state, "", current);
+	} else {
+		history.replaceState(state, "", current);
+	}
 }
 
 function syncFilterUi() {
-	const query = searchInput?.value.toLocaleLowerCase().trim() || "";
+	const query = searchInput?.value.trim() || "";
 	const year = yearSelect?.value || "all";
-	const isFiltered = query !== "" || year !== "all";
+	const isFiltered = query !== "" || year !== "all" || selectedTopic !== "";
+	topicFilter
+		?.querySelectorAll<HTMLButtonElement>("[data-dynamic-topic]")
+		.forEach((button) => {
+			button.setAttribute(
+				"aria-pressed",
+				String(button.dataset.dynamicTopic === selectedTopic),
+			);
+		});
 	if (resetButton) {
 		resetButton.hidden = !isFiltered;
 	}
@@ -382,21 +422,51 @@ function syncFilterUi() {
 	}
 }
 
-function applyFilters(resetPage = true) {
-	const query = searchInput?.value.toLocaleLowerCase().trim() || "";
-	const year = yearSelect?.value || "all";
+function applyFilters(resetPage = true, push = false) {
+	selectedTopic =
+		topicNames.get(normalizeDynamicTopic(selectedTopic).toLocaleLowerCase()) ??
+		selectedTopic;
 	ssrPageActive = false;
-	filtered = entries.filter(
-		(entry) =>
-			(year === "all" ||
-				String(new Date(entry.published).getUTCFullYear()) === year) &&
-			(!query || entry.searchText.includes(query)),
-	);
+	filtered = filterDynamicEntries(entries, {
+		year: yearSelect?.value || "all",
+		topic: selectedTopic,
+		search: searchInput?.value,
+	});
 	syncFilterUi();
 	if (resetPage) currentPage = 1;
 	const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
 	currentPage = Math.min(currentPage, totalPages);
-	updateUrl(resetPage);
+	updateUrl(resetPage, push);
+}
+
+function populateTopics() {
+	const stats = collectDynamicTopicStats(entries);
+	topicNames = new Map(
+		stats.map(({ topic }) => [topic.toLocaleLowerCase(), topic]),
+	);
+	if (!topicFilter) return;
+	const buttons = topicFilter.querySelectorAll<HTMLButtonElement>(
+		"[data-dynamic-topic]",
+	);
+	const all = buttons[0];
+	const existing = Array.from(buttons).slice(1);
+	if (
+		existing.length !== stats.length ||
+		existing.some(
+			(button, index) => button.dataset.dynamicTopic !== stats[index].topic,
+		)
+	) {
+		const chips = stats.map(({ topic }) => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "page-topic-chip";
+			button.dataset.dynamicTopic = topic;
+			button.textContent = `#${topic}`;
+			return button;
+		});
+		topicFilter.replaceChildren(all, ...chips);
+	}
+	topicFilter.hidden = stats.length === 0;
 }
 
 function populateYears() {
@@ -447,11 +517,146 @@ function setImageSource(
 	assignMedia(element, image.preview.src, image.preview.srcSet);
 }
 
+function createAcgCard(
+	template: HTMLTemplateElement,
+	relation: DynamicAcgRelation,
+) {
+	const href = acgOfficialHref(relation.source, relation.id);
+	if (!href || typeof relation.title !== "string" || !relation.title.trim())
+		return null;
+	const card = template.content.firstElementChild?.cloneNode(true);
+	if (!(card instanceof HTMLElement)) return null;
+	const main = card.querySelector<HTMLAnchorElement>(".dynamic-acg-main");
+	const title = card.querySelector<HTMLElement>("[data-acg-title]");
+	const source = card.querySelector<HTMLElement>("[data-acg-source]");
+	if (!main || !title || !source) return null;
+	const label = relation.source === "bangumi" ? "bangumiLabel" : "vndbLabel";
+	main.href = href;
+	title.textContent = relation.title;
+	source.textContent = source.dataset[label] ?? "";
+	for (const [selector, value] of [
+		["[data-acg-badge]", relation.badge],
+		["[data-acg-status]", relation.statusText],
+		["[data-acg-score]", relation.score],
+	] as const) {
+		const field = card.querySelector<HTMLElement>(selector);
+		if (!field || typeof value !== "string" || !value.trim()) continue;
+		field.textContent = value;
+		const wrapper = field.closest<HTMLElement>(".dynamic-acg-score") ?? field;
+		wrapper.hidden = false;
+	}
+	const list = card.querySelector<HTMLAnchorElement>(".dynamic-acg-list-link");
+	const listLabel = list?.querySelector<HTMLElement>("[data-acg-list-label]");
+	if (
+		list &&
+		listLabel &&
+		isAcgCollectionHref(relation.source, relation.collectionHref)
+	) {
+		list.href = relation.collectionHref;
+		listLabel.textContent = listLabel.dataset[label] ?? "";
+		list.hidden = false;
+	}
+	const cover = card.querySelector<HTMLImageElement>("img[data-no-gallery]");
+	const placeholder = card.querySelector<HTMLElement>(
+		"[data-acg-cover-placeholder]",
+	);
+	if (cover && placeholder && isAcgCover(relation.source, relation.cover)) {
+		cover.classList.toggle(
+			"dynamic-acg-cover-blur",
+			relation.nsfwBlur === true,
+		);
+		cover.src = relation.cover;
+		cover.hidden = false;
+		placeholder.hidden = true;
+	}
+	return card;
+}
+
+function fillRelations(fragment: DocumentFragment, entry: DynamicEntry) {
+	const container = fragment.querySelector<HTMLElement>(
+		"[data-dynamic-relations]",
+	);
+	const card = fragment.querySelector<HTMLTemplateElement>(
+		"[data-dynamic-relation-card]",
+	);
+	const acgTemplate = fragment.querySelector<HTMLTemplateElement>(
+		"[data-dynamic-acg-template]",
+	);
+	if (!container || !card || !hasPrerendered || !Array.isArray(entry.relations))
+		return;
+
+	for (const relation of entry.relations) {
+		if (relation?.kind === "acg") {
+			const acgCard = acgTemplate && createAcgCard(acgTemplate, relation);
+			if (acgCard) container.append(acgCard);
+			continue;
+		}
+		if (
+			(relation?.kind !== "post" && relation?.kind !== "gallery") ||
+			typeof relation.id !== "string" ||
+			typeof relation.title !== "string"
+		)
+			continue;
+
+		// Rebuild the local URL from the ID so API data cannot set an arbitrary href.
+		const segments = relation.id.split("/");
+		if (
+			segments.some(
+				(part) => !part || part === "." || part === ".." || part.includes("\\"),
+			) ||
+			(relation.kind === "gallery" && segments.length !== 1)
+		)
+			continue;
+		const path = segments
+			.map((part) => encodeURIComponent(part.toWellFormed()))
+			.join("/");
+		const route = relation.kind === "post" ? "posts" : "gallery";
+		const link = card.content.querySelector("a")?.cloneNode(true);
+		if (!(link instanceof HTMLAnchorElement)) continue;
+		link.href = url(`/${route}/${path}/`);
+		link.querySelectorAll("[data-relation-icon]").forEach((icon) => {
+			if (icon.getAttribute("data-relation-icon") !== relation.kind)
+				icon.remove();
+		});
+		const kind = link.querySelector<HTMLElement>(".dynamic-relation-kind");
+		const title = link.querySelector<HTMLElement>(".dynamic-relation-title");
+		if (kind)
+			kind.textContent =
+				relation.kind === "post"
+					? (kind.dataset.postLabel ?? "")
+					: (kind.dataset.galleryLabel ?? "");
+		if (title) title.textContent = relation.title;
+
+		if (relation.kind === "gallery" && typeof relation.cover === "string") {
+			const cover = URL.parse(relation.cover, window.location.origin);
+			if (
+				cover &&
+				(cover.protocol === "https:" ||
+					cover.origin === window.location.origin) &&
+				!cover.username &&
+				!cover.password
+			) {
+				const image = document.createElement("img");
+				image.src = cover.href;
+				image.alt = "";
+				image.loading = "lazy";
+				image.decoding = "async";
+				image.referrerPolicy = "no-referrer";
+				image.dataset.noGallery = "";
+				link.querySelector(".dynamic-relation-media")?.replaceChildren(image);
+			}
+		}
+		container.append(link);
+	}
+	container.hidden = !container.childElementCount;
+}
+
 function createItem(entry: DynamicEntry) {
 	if (!template) return null;
 	const fragment = template.content.cloneNode(true) as DocumentFragment;
 	const root = fragment.querySelector<HTMLElement>("[data-dynamic-entry]");
 	if (!root) return null;
+	fillRelations(fragment, entry);
 	const anchorId = `dynamic-${encodeURIComponent(entry.id)}`;
 	const permalink = dynamicPermalink(
 		window.location.href,
@@ -517,6 +722,25 @@ function createItem(entry: DynamicEntry) {
 		if (gallery) gallery.dataset.sourceId = content.id;
 	}
 
+	const topicsList = root.querySelector<HTMLElement>(
+		"[data-dynamic-topics-list]",
+	);
+	if (topicsList) {
+		const topics = entry.topics ?? [];
+		topicsList.replaceChildren(
+			...topics.map((topic) => {
+				const link = document.createElement("a");
+				link.className = "dynamic-topic-chip";
+				link.href = url(`/dynamic/?topic=${encodeURIComponent(topic)}`);
+				link.dataset.dynamicTopicLink = topic;
+				link.dataset.noSwup = "";
+				link.textContent = `#${topic}`;
+				return link;
+			}),
+		);
+		topicsList.hidden = topics.length === 0;
+	}
+
 	const pinned = root.querySelector<HTMLElement>("[data-dynamic-pinned]");
 	if (pinned) {
 		if (entry.pinned) {
@@ -566,7 +790,7 @@ function createItem(entry: DynamicEntry) {
 
 async function renderItems(items: DynamicEntry[]) {
 	await tick();
-	if (!list || !template || ssrPageActive) return;
+	if (!alive || !list || !template || ssrPageActive) return;
 	list.replaceChildren();
 	for (const entry of items) {
 		const item = createItem(entry);
@@ -611,6 +835,7 @@ async function ensureEntriesLoaded(showSpinner = false): Promise<boolean> {
 			entriesLoaded = true;
 			failed = false;
 			populateYears();
+			populateTopics();
 			syncFilterUi();
 			return true;
 		} catch (error) {
@@ -633,7 +858,7 @@ async function goToPage(page: number) {
 	}
 	ssrPageActive = false;
 	currentPage = page;
-	updateUrl(true);
+	updateUrl(true, true);
 	document
 		.querySelector(".page-shell")
 		?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -644,6 +869,8 @@ async function restoreAuthTarget(context: DynamicAuthReturn): Promise<boolean> {
 		ssrPageActive &&
 		context.page === 1 &&
 		!context.search &&
+		!context.topic &&
+		!new URL(window.location.href).searchParams.has("topic") &&
 		context.year === "all"
 	) {
 		const card = findRenderedCard(context.cardId);
@@ -656,12 +883,14 @@ async function restoreAuthTarget(context: DynamicAuthReturn): Promise<boolean> {
 	if (!entries.some((entry) => entry.id === context.cardId)) return false;
 	if (searchInput) searchInput.value = context.search;
 	if (yearSelect) yearSelect.value = context.year;
+	selectedTopic = context.topic ?? "";
 	currentPage = context.page;
 	applyFilters(false);
 	let index = filtered.findIndex((entry) => entry.id === context.cardId);
 	if (index < 0) {
 		if (searchInput) searchInput.value = "";
 		if (yearSelect) yearSelect.value = "all";
+		selectedTopic = "";
 		applyFilters(false);
 		index = filtered.findIndex((entry) => entry.id === context.cardId);
 	}
@@ -691,6 +920,8 @@ onMount(() => {
 		page?.querySelector<HTMLInputElement>("[data-dynamic-search]") ?? null;
 	yearSelect =
 		page?.querySelector<HTMLSelectElement>("[data-year-select]") ?? null;
+	topicFilter =
+		page?.querySelector<HTMLElement>("[data-dynamic-topics]") ?? null;
 	resetButton =
 		page?.querySelector<HTMLButtonElement>("[data-dynamic-filter-reset]") ??
 		null;
@@ -715,9 +946,32 @@ onMount(() => {
 	const resetFilters = async () => {
 		if (searchInput) searchInput.value = "";
 		if (yearSelect) yearSelect.value = "all";
+		selectedTopic = "";
 		const ok = await ensureEntriesLoaded();
-		if (ok && alive) applyFilters();
+		if (ok && alive) applyFilters(true, true);
 		else syncFilterUi();
+	};
+	const selectTopic = async (event: MouseEvent) => {
+		if (
+			event.defaultPrevented ||
+			event.button !== 0 ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey ||
+			!(event.target instanceof Element)
+		)
+			return;
+		const chip = event.target.closest<HTMLElement>(
+			"[data-dynamic-topic], [data-dynamic-topics-list] [data-dynamic-topic-link]",
+		);
+		if (!chip) return;
+		const topic =
+			chip.dataset.dynamicTopic ?? chip.dataset.dynamicTopicLink ?? "";
+		event.preventDefault();
+		const previous = selectedTopic.toLocaleLowerCase();
+		selectedTopic = topic.toLocaleLowerCase() === previous ? "" : topic;
+		if ((await ensureEntriesLoaded()) && alive) applyFilters(true, true);
 	};
 	searchInput?.addEventListener("focus", prewarm, { passive: true });
 	yearSelect?.addEventListener("focus", prewarm, { passive: true });
@@ -725,10 +979,16 @@ onMount(() => {
 	searchInput?.addEventListener("input", filter);
 	yearSelect?.addEventListener("change", filter);
 	resetButton?.addEventListener("click", resetFilters);
+	topicFilter?.addEventListener("click", selectTopic);
+	list?.addEventListener("click", selectTopic);
 
 	const handleNavigationTarget = async () => {
 		const currentUrl = new URL(window.location.href);
-		if (tryLocateInPrerendered(currentUrl)) return;
+		if (
+			!currentUrl.searchParams.has("topic") &&
+			tryLocateInPrerendered(currentUrl)
+		)
+			return;
 		const hasTarget =
 			currentUrl.searchParams.has("entry") ||
 			currentUrl.hash.startsWith("#dynamic-");
@@ -737,60 +997,66 @@ onMount(() => {
 		if (ok && alive) locateSharedEntry();
 	};
 
-	const locationChange = () => {
+	const hashChange = () => {
 		if (!loading) void handleNavigationTarget();
 	};
-	window.addEventListener("popstate", locationChange);
-	window.addEventListener("hashchange", locationChange);
+	const feedPath = window.location.pathname;
+	const popState = () => {
+		if (window.location.pathname === feedPath) void loadLocation(false);
+	};
+	window.addEventListener("popstate", popState);
+	window.addEventListener("hashchange", hashChange);
 
-	const init = async () => {
-		const authTarget = consumeDynamicAuthReturn();
-		if (authTarget && (await restoreAuthTarget(authTarget))) return;
-		if (!alive) return;
+	const loadLocation = async (initial: boolean) => {
 		const initialUrl = new URL(window.location.href);
-		const requestedPage = pageFromUrl();
+		const requestedPage = pageFromUrl(initialUrl);
+		const hasTopic = initialUrl.searchParams.has("topic");
 		const hasTarget =
 			initialUrl.searchParams.has("entry") ||
 			initialUrl.hash.startsWith("#dynamic-");
+		const savedFilters = history.state?.dynamicFilters;
+		const search = savedFilters?.search ?? "";
+		const year = savedFilters?.year ?? "all";
 
-		if (hasPrerendered) {
-			if (hasTarget && tryLocateInPrerendered(initialUrl)) {
-				return;
-			}
-			if (requestedPage === 1 && !hasTarget) {
-				return;
-			}
-			if (ssrPageActive && list) {
-				ssrPageActive = false;
-				list.replaceChildren();
-			}
-			const ok = await ensureEntriesLoaded(true);
-			if (!ok || !alive) return;
-			currentPage = requestedPage;
-			applyFilters(false);
-			if (alive && hasTarget) locateSharedEntry();
-			return;
+		if (initial && hasPrerendered && !hasTopic && !search && year === "all") {
+			if (hasTarget && tryLocateInPrerendered(initialUrl)) return;
+			if (requestedPage === 1 && !hasTarget) return;
 		}
 
-		const ok = await ensureEntriesLoaded(true);
-		if (!ok || !alive) return;
+		selectedTopic = initialUrl.searchParams.get("topic")?.trim() ?? "";
+		syncFilterUi();
+		if (searchInput) searchInput.value = search;
+		if (
+			!(await ensureEntriesLoaded(true)) ||
+			!alive ||
+			window.location.href !== initialUrl.href
+		)
+			return;
+		if (yearSelect) yearSelect.value = year;
 		currentPage = requestedPage;
 		applyFilters(false);
-		if (alive) locateSharedEntry();
+		if (hasTarget) locateSharedEntry();
+	};
+	const init = async () => {
+		const authTarget = consumeDynamicAuthReturn();
+		if (authTarget && (await restoreAuthTarget(authTarget))) return;
+		if (alive) await loadLocation(true);
 	};
 	void init();
 
 	return () => {
 		alive = false;
 		shareRequest++;
-		window.removeEventListener("popstate", locationChange);
-		window.removeEventListener("hashchange", locationChange);
+		window.removeEventListener("popstate", popState);
+		window.removeEventListener("hashchange", hashChange);
 		searchInput?.removeEventListener("focus", prewarm);
 		yearSelect?.removeEventListener("focus", prewarm);
 		yearSelect?.removeEventListener("pointerenter", prewarm);
 		searchInput?.removeEventListener("input", filter);
 		yearSelect?.removeEventListener("change", filter);
 		resetButton?.removeEventListener("click", resetFilters);
+		topicFilter?.removeEventListener("click", selectTopic);
+		list?.removeEventListener("click", selectTopic);
 	};
 });
 </script>
@@ -802,7 +1068,7 @@ onMount(() => {
 		<span class="page-loading-spinner" aria-hidden="true"></span>
 		<p>{loadingText}</p>
 	</div>
-{:else if failed || (entriesLoaded && entries.length === 0)}
+{:else if failed || (entriesLoaded && entries.length === 0 && !selectedTopic)}
 	<div class="page-empty card-base">
 		<p>{emptyText}</p>
 	</div>

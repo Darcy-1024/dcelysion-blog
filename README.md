@@ -48,7 +48,11 @@
 <td width="50%"><img src="docs/images/dcelysion/reading.webp" alt="开启沉浸阅读后：收起横幅与侧栏，专注正文" /></td>
 </tr></table>
 
-如果想翻看旧文，可以在 [归档](https://blog.dcelysion.cn/archive/) 页通过写作热力图按年月快速定位、顺着时间线梳理，也可以直接用站内的 [全文搜索](https://blog.dcelysion.cn/search/)。哪怕只记得正文里的半句话，搜索结果也会直接高亮展示命中的上下文片段，省去逐篇点开确认的麻烦。
+文章末尾可以接着读同系列或相关的内容。
+
+![文章页尾的题记与后续阅读入口](docs/images/dcelysion/article-end.webp)
+
+如果想翻看旧文，可以在 [归档](https://blog.dcelysion.cn/archive/) 页通过写作热力图按年月定位。文章有标注时，也能按创作方式、内容类型和写作状态筛选。哪怕只记得正文里的半句话，[全文搜索](https://blog.dcelysion.cn/search/) 也会高亮命中的上下文片段。
 
 <table><tr>
 <td width="50%"><img src="docs/images/dcelysion/archive.webp" alt="归档写作热力图与按年份排列的时间线" /></td>
@@ -59,7 +63,7 @@
 
 那些不足以铺陈成万字长文的转瞬即逝，都落在了这两个角落：
 
-我会把 **[动态](https://blog.dcelysion.cn/dynamic/)** 看作“日记与朋友圈的结合体”。无论是刚收到的《绝区零》原声黑胶开箱照，还是周末碰上台风时的几句碎碎念，都可以随手记录下来。每条动态都有独立的详情页与评论区，也能一键生成带配图的海报卡片方便分享。
+我会把 **[动态](https://blog.dcelysion.cn/dynamic/)** 看作“日记与朋友圈的结合体”。无论是刚收到的《绝区零》原声黑胶开箱照，还是周末碰上台风时的几句碎碎念，都可以随手记录下来。翻找旧动态时可以搜索或按话题筛选，也能顺着相关内容继续看。每条动态都有独立的详情页与评论区，也能一键生成带配图的海报卡片方便分享。
 
 ![图文动态与互动分享入口](docs/images/dcelysion/dynamic.webp)
 
@@ -121,7 +125,9 @@
 <details>
 <summary>查看编辑器、站点设置和访问分析（本地隔离环境实拍）</summary>
 
-![文章标题、正文、插图与自动保存状态](docs/images/dcelysion/admin-editor.jpg)
+写作时可以边编辑边看即时预览，查阅 Markdown 语法，也可以从已有的公开动态带入素材。
+
+![文章编辑、即时预览与自动保存状态](docs/images/dcelysion/admin-editor.jpg)
 
 ![站点设置的私有保存、预览与发布](docs/images/dcelysion/admin-settings.jpg)
 

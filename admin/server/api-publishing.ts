@@ -21,7 +21,8 @@ export async function handlePublishing(
 			url.pathname,
 		);
 		const task = /^\/api\/jobs\/([0-9a-f-]+)(\/retry)?$/iu.exec(url.pathname);
-		if (preview && req.method === "GET")
+		if (preview && req.method === "GET") {
+			const theme = url.searchParams.get("theme");
 			return await servePreview(
 				jobs,
 				ownerId,
@@ -30,7 +31,9 @@ export async function handlePublishing(
 				res,
 				origin,
 				req,
+				theme === "light" || theme === "dark" ? theme : undefined,
 			);
+		}
 		if (url.pathname === "/api/publishing" && req.method === "GET")
 			data = await jobs.info();
 		else if (url.pathname === "/api/publishing/diff" && req.method === "POST")

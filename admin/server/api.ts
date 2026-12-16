@@ -20,7 +20,12 @@ import { handlePublishing } from "./api-publishing.js";
 import { articles } from "./articles.js";
 import type { AuthService } from "./auth.js";
 import type { AdminConfig } from "./config.js";
-import { type ContentQuery, listContent } from "./content.js";
+import {
+	type ContentQuery,
+	dynamicMediaDirectory,
+	dynamicMediaType,
+	listContent,
+} from "./content.js";
 import { DraftError, type DraftService } from "./drafts.js";
 import { safeFile } from "./executor.js";
 import type { JobService } from "./jobs.js";
@@ -93,6 +98,8 @@ export function createApi(
 		const page = Number(url.searchParams.get("page") || 1);
 		const pageSize = Number(url.searchParams.get("pageSize") || 15);
 		const search = url.searchParams.get("search") || "";
+		const slugs = url.searchParams.getAll("slug");
+		const selectedSlugs = url.searchParams.getAll("selectedSlug");
 		if (
 			!["all", "published", "draft"].includes(status) ||
 			!Number.isSafeInteger(page) ||
@@ -100,7 +107,9 @@ export function createApi(
 			!Number.isSafeInteger(pageSize) ||
 			pageSize < 1 ||
 			pageSize > 50 ||
-			search.length > 150
+			search.length > 150 ||
+			slugs.length > 50 ||
+			[...slugs, ...selectedSlugs].some((slug) => !slug || slug.length > 200)
 		)
 			throw new Error("筛选参数无效");
 		return {
@@ -108,6 +117,8 @@ export function createApi(
 			status: status as ContentQuery["status"],
 			page,
 			pageSize,
+			slugs,
+			selectedSlugs,
 			search,
 		};
 	}
@@ -193,6 +204,32 @@ export function createApi(
 			return error(res, 503, "AUTH_UPSTREAM", "身份状态暂时无法验证");
 		}
 		if (!owner) return error(res, 401, "UNAUTHORIZED", "请重新登录");
+		if (req.method === "GET" && url.pathname === "/api/content/dynamic-media") {
+			const path = url.searchParams.get("path") ?? "";
+			const type = dynamicMediaType(path);
+			if (!path || !type || url.searchParams.getAll("path").length !== 1)
+				return error(res, 404, "NOT_FOUND", "动态图片不存在");
+			try {
+				const bytes = await readFile(
+					await safeFile(
+						config.contentRoot,
+						`${dynamicMediaDirectory}/${path}`,
+					),
+				);
+				res.writeHead(200, {
+					"cache-control": "private, no-store",
+					"content-type": type,
+					"content-length": bytes.length,
+					"content-security-policy": "default-src 'none'; sandbox",
+					"cross-origin-resource-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+				});
+				res.end(bytes);
+				return;
+			} catch {
+				return error(res, 404, "NOT_FOUND", "动态图片不存在");
+			}
+		}
 		if (
 			req.method === "POST" &&
 			url.pathname.startsWith("/api/external-sync/")

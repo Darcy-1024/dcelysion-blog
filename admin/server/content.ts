@@ -2,14 +2,18 @@ import { lstat, readFile, realpath } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { glob } from "glob";
 import matter from "gray-matter";
+import { marked } from "marked";
 
 import { contentIdentity } from "../shared/identity.js";
 
+import { pathName } from "./executor.js";
 import { inside } from "./paths.js";
 
 export type ContentKind = "posts" | "dynamic";
 export type ContentItem = {
 	id: string;
+	slug: string;
+	thumbnail?: string;
 	title: string;
 	published: string;
 	publishedDate: string;
@@ -28,6 +32,7 @@ export type ContentPage = {
 	page: number;
 	pageSize: number;
 	pages: number;
+	uniqueSlugMatch?: ContentItem;
 };
 export type ContentQuery = {
 	kind: ContentKind;
@@ -35,7 +40,48 @@ export type ContentQuery = {
 	status: "all" | "published" | "draft";
 	page: number;
 	pageSize: number;
+	slugs?: readonly string[];
+	selectedSlugs?: readonly string[];
 };
+
+export const dynamicMediaDirectory = "src/content/dynamic/images";
+const dynamicMediaTypes = new Map([
+	[".avif", "image/avif"],
+	[".gif", "image/gif"],
+	[".jpg", "image/jpeg"],
+	[".jpeg", "image/jpeg"],
+	[".png", "image/png"],
+	[".svg", "image/svg+xml"],
+	[".webp", "image/webp"],
+]);
+
+export function dynamicMediaType(path: string): string | undefined {
+	return dynamicMediaTypes.get(extname(path).toLowerCase());
+}
+
+function dynamicThumbnail(body: string): string | undefined {
+	let source: string | undefined;
+	marked.walkTokens(marked.lexer(body), (token) => {
+		if (token.type === "image") source ??= token.href;
+	});
+	if (!source) return undefined;
+	try {
+		if (source.startsWith("https://")) {
+			const url = new URL(source);
+			if (!url.username && !url.password) return source;
+		}
+		if (source.startsWith("./images/")) {
+			const path = pathName(
+				decodeURIComponent(source.slice("./images/".length)),
+			);
+			if (dynamicMediaType(path))
+				return `/api/content/dynamic-media?${new URLSearchParams({ path })}`;
+		}
+	} catch {
+		// Invalid or out-of-scope image paths have no thumbnail.
+	}
+	return undefined;
+}
 
 export async function contentInventory(
 	contentRoot: string,
@@ -101,6 +147,8 @@ export async function contentInventory(
 				: plain.slice(0, 72) || "（无文字动态）";
 		const item: ContentItem = {
 			id,
+			slug,
+			...(kind === "dynamic" ? { thumbnail: dynamicThumbnail(body) } : {}),
 			commentPath: kind === "posts" ? `/posts/${slug}/` : `/dynamic/${slug}/`,
 			title,
 			published: date.toISOString(),
@@ -132,13 +180,23 @@ export async function listContent(
 ): Promise<ContentPage> {
 	const items = await contentInventory(contentRoot, query.kind);
 	const search = query.search.trim().toLocaleLowerCase();
+	const slugs = new Set(query.slugs);
+	const selectedSlugs = new Set(query.selectedSlugs);
 	const filtered = items
 		.filter(
 			(item) =>
+				(!slugs.size || slugs.has(item.slug)) &&
 				(query.status === "all" ||
 					(item.draft ? "draft" : "published") === query.status) &&
 				(!search ||
-					[item.title, item.id, item.description, item.category, ...item.tags]
+					[
+						item.title,
+						item.id,
+						item.slug,
+						item.description,
+						item.category,
+						...item.tags,
+					]
 						.join(" ")
 						.toLocaleLowerCase()
 						.includes(search)),
@@ -147,6 +205,23 @@ export async function listContent(
 			(a, b) =>
 				b.published.localeCompare(a.published) || a.id.localeCompare(b.id),
 		);
+	const slugMatches =
+		search && query.kind === "dynamic"
+			? filtered.filter(
+					(item) =>
+						!selectedSlugs.has(item.slug) &&
+						item.slug.toLocaleLowerCase().includes(search),
+				)
+			: [];
+	const exactMatch = slugMatches.filter(
+		(item) => item.slug.toLocaleLowerCase() === search,
+	);
+	const uniqueSlugMatch =
+		exactMatch.length === 1
+			? exactMatch[0]
+			: slugMatches.length === 1
+				? slugMatches[0]
+				: undefined;
 	return {
 		items: filtered.slice(
 			(query.page - 1) * query.pageSize,
@@ -156,5 +231,6 @@ export async function listContent(
 		page: query.page,
 		pageSize: query.pageSize,
 		pages: Math.ceil(filtered.length / query.pageSize),
+		...(uniqueSlugMatch ? { uniqueSlugMatch } : {}),
 	};
 }

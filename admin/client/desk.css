@@ -883,8 +883,80 @@ summary {
     width: 38px;
   }
 }
+.writing {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
 .writing .top {
+  flex: none;
   padding-inline: 4vw;
+}
+.writing [hidden] {
+  display: none;
+}
+.writing-layoutbar,
+.writing-switch,
+.writing-format,
+.writing-version {
+  display: flex;
+  align-items: center;
+}
+.writing-layoutbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px clamp(14px, 4vw, 64px);
+  border-bottom: 1px solid var(--line);
+}
+.writing-label-short {
+  display: none;
+}
+.writing-switch {
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.writing-switch button {
+  height: 32px;
+  border-radius: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.writing-switch [aria-pressed="true"],
+.writing .syntax-toggle[aria-expanded="true"] {
+  background: var(--active);
+  color: var(--primary);
+}
+.writing-version {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 16px;
+  min-height: 43px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.writing-version .text {
+  height: 30px;
+  margin-left: auto;
+  font-size: inherit;
+}
+.writing .editor-notice {
+  width: min(932px, 94vw);
+  max-height: 24dvh;
+  margin: 8px auto;
+  padding: 12px 16px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.writing #progress {
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
 }
 #save,
 .progress {
@@ -954,6 +1026,17 @@ article {
   font-weight: 640;
   margin-bottom: 24px;
   color: var(--ink);
+}
+.writing-text-measure {
+  position: fixed;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  visibility: hidden;
+  pointer-events: none;
+}
+.writing .manuscript .raw {
+  min-height: 55dvh;
+  font: 15px/1.85 JetBrains, MiSans, monospace;
 }
 .part:last-child {
   min-height: 230px;

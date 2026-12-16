@@ -1,37 +1,72 @@
-## Type of change
+## 关联议题与变更摘要
 
-- [ ] Bug fix (a non-breaking change that fixes an issue)
-- [ ] New feature (a non-breaking change that adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Other (please describe):
+- 关联议题：`Closes #` / `Related #`
+- 改动背景与目的：
 
-## Checklist
+<!-- 简要说明为什么改、改了什么、预期达到的效果。 -->
 
-- [ ] I have read the [**CONTRIBUTING**](https://github.com/CuteLeaf/Firefly/blob/master/CONTRIBUTING.md) document.
-- [ ] I have checked to ensure that this Pull Request is not for personal changes.
-- [ ] I have performed a self-review of my own code.
-- [ ] My changes generate no new warnings.
+### 变更类型
 
-## Related Issue
+- [ ] 功能
+- [ ] 修复
+- [ ] 体验或样式
+- [ ] 文档与工程
+- [ ] 重构
 
-<!-- Please link to the issue that this pull request addresses. e.g. #123 -->
+## 用户可见变化
 
+- [ ] 读者可见变化：
+- [ ] 后台作者可见变化：
+- [ ] 无用户可见变化（仅内部实现/工程）：
 
-## Changes
+<!-- 勾选对应项并简述变化；涉及页面或操作时写清入口与结果。 -->
 
-<!-- Please describe the changes you made in this pull request. -->
+## 资源与性能影响
 
+- 构建产物体积：
+- 字体子集预算：
+- 首屏 / 按需 JS：
+- 图片加载：
 
-## How To Test
+<!-- 无影响请填写“无明显影响”；有影响请写明数据或判断依据。 -->
 
-<!-- Please describe how you tested your changes. -->
+## 三分离验证证据
 
+> 每项注明 `PASS / FAIL / NOT RUN / N/A` 及实际命令或环境说明。严禁把未实测、本地 mock 或单纯启动日志当作线上验收。
 
-## Screenshots (if applicable)
+### 1. 代码与构建校验
 
-<!-- If you made any UI changes, please include screenshots. -->
+- 状态：
+- 实际命令与结果：
 
+<!-- 例：pnpm check / pnpm type-check / pnpm admin:check / pnpm build / pnpm check:privacy / pnpm check-fonts；只列实际执行过的检查。 -->
 
-## Additional Notes
+### 2. 功能与性能验证
 
-<!-- Any additional information that you want to share with the reviewer. -->
+- 状态：
+- 验证方式与结果：
+
+<!-- 单测（pnpm test:unit / pnpm admin:test）、本地构建/预览实测、加载与边界用例等。 -->
+
+### 3. 视觉与交互验收
+
+- 状态：
+- 验收环境与结果：
+
+<!-- 桌面端/移动端视口、浅/深色模式、Swup 切页等；附实际页面截图或文字说明。 -->
+
+## 回退方式
+
+<!-- 说明可通过哪个配置开关、回滚提交或降级路径快速撤回本次改动；若无需特殊处理请注明。 -->
+
+## 发布与核验状态
+
+> 源码改动 ≠ 本地验证 ≠ 已部署 ≠ 线上核验。以下各项按实际填写，未执行项写明原因。
+
+- Git 推送状态：（未推送 / 已推送至 `<分支>`，提交 `<SHA>`）
+- GitHub Actions / Release 状态：
+- 双源部署状态：
+  - Cloudflare：
+  - EdgeOne：
+- 线上 SHA 核验（`node scripts/verify-blog-route.mjs --expected-sha <完整40位SHA>`）：
+- 其他说明（后台 / Memos / Sites 等，如涉及）：

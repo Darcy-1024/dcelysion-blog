@@ -12,7 +12,9 @@ import DynamicInlineComments from "@/components/pages/dynamic/DynamicInlineComme
 import { dynamicConfig, profileConfig, siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import { getDynamicRelationsForEntry } from "@/utils/content-relations-server";
 import { formatDynamicDate, formatDynamicDateFull } from "@/utils/date-utils";
+import { collectDynamicTopics } from "@/utils/dynamic-utils";
 import { url } from "@/utils/url-utils";
 import DynamicShareButton from "./DynamicShareButton.svelte";
 
@@ -35,6 +37,11 @@ const {
 } = Astro.props;
 const isDetail = detail ?? Boolean(detailUrl);
 const { Content } = await render(entry);
+const topics = collectDynamicTopics(entry.body || "", entry.data.topics);
+const relations = entry.data.draft
+	? []
+	: await getDynamicRelationsForEntry(entry.id);
+const acgItems = relations.filter((relation) => relation.kind === "acg");
 const anchorId = `dynamic-${encodeURIComponent(entry.id)}`;
 const published = formatDynamicDate(entry.data.published);
 const publishedFull = formatDynamicDateFull(entry.data.published, {
@@ -107,9 +114,32 @@ const profileUrl = url(dynamicConfig.profileUrl || "/about/");
 			pagefindBody={false}
 			dynamicContent
 		>
-			<DynamicContent detail={isDetail}><Content /></DynamicContent>
+			<DynamicContent detail={isDetail} acgItems={acgItems}><Content /></DynamicContent>
 		</ArticleTypography>
 		<DynamicGallery sourceId={`${anchorId}-content`} />
+		<div class="dynamic-topics" data-dynamic-topics-list hidden={topics.length === 0}>
+			{topics.map((topic) => (
+				<a class="dynamic-topic-chip" href={url(`/dynamic/?topic=${encodeURIComponent(topic)}`)} data-dynamic-topic-link={topic}>#{topic}</a>
+			))}
+		</div>
+		<div class="dynamic-relations" data-dynamic-relations hidden={relations.length === 0}>
+			{relations.map((relation) => relation.kind === "acg" ? <DynamicContent acg={relation} /> : (
+				<a class="dynamic-relation" href={relation.href}>
+					<span class="dynamic-relation-media" aria-hidden="true">
+						{relation.kind === "gallery" && relation.cover ? (
+							<img src={relation.cover} alt="" loading="lazy" decoding="async" data-no-gallery referrerpolicy="no-referrer" />
+						) : (
+							<Icon name={relation.kind === "post" ? "material-symbols:article-outline" : "material-symbols:photo-library"} />
+						)}
+					</span>
+					<span class="dynamic-relation-copy">
+						<span class="dynamic-relation-kind">{i18n(relation.kind === "post" ? I18nKey.dynamicRelationPost : I18nKey.dynamicRelationGallery)}</span>
+						<span class="dynamic-relation-title">{relation.title}</span>
+					</span>
+					<Icon name="material-symbols:chevron-right-rounded" class="dynamic-relation-arrow" aria-hidden="true" />
+				</a>
+			))}
+		</div>
 		<div class="dynamic-actions">
 			<LikeButton path={(commentPath || `/dynamic/${entry.id}/`).replace(/\/$/, "")} />
 			{showInlineComments && commentPath && (

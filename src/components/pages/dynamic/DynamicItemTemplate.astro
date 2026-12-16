@@ -1,9 +1,29 @@
 ---
 import "@/styles/markdown.css";
 import "@/styles/markdown-extend.css";
+import { Icon } from "astro-icon/components";
+import DynamicContent from "@/components/pages/dynamic/DynamicContent.astro";
 import DynamicFeedCard from "@/components/pages/dynamic/DynamicFeedCard.astro";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 ---
 
 <template data-dynamic-item-template>
 	<DynamicFeedCard />
+	<template data-dynamic-acg-template>
+		<DynamicContent acgTemplate />
+	</template>
+	<template data-dynamic-relation-card>
+		<a class="dynamic-relation">
+			<span class="dynamic-relation-media" aria-hidden="true">
+				<Icon name="material-symbols:article-outline" data-relation-icon="post" is:inline />
+				<Icon name="material-symbols:photo-library" data-relation-icon="gallery" is:inline />
+			</span>
+			<span class="dynamic-relation-copy">
+				<span class="dynamic-relation-kind" data-post-label={i18n(I18nKey.dynamicRelationPost)} data-gallery-label={i18n(I18nKey.dynamicRelationGallery)}></span>
+				<span class="dynamic-relation-title"></span>
+			</span>
+			<Icon name="material-symbols:chevron-right-rounded" class="dynamic-relation-arrow" aria-hidden="true" is:inline />
+		</a>
+	</template>
 </template>

@@ -2,22 +2,24 @@ import { defineCollection } from "astro:content";
 import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
 import { type ZodType, z } from "astro/zod";
+import {
+	type PostAiUsage,
+	type PostColophonConfig,
+	type PostContentKind,
+	type PostWritingStatus,
+	postAiUsages,
+	postColophonTypes,
+	postContentKinds,
+	postWritingStatuses,
+} from "./utils/post-creation-meta";
 
-export type PostColophonType =
-	| "original"
-	| "repost"
-	| "translation"
-	| "collab"
-	| "notes";
-
-export type PostColophonConfig = {
-	show?: boolean;
-	type?: PostColophonType;
-	label?: string;
-	location?: string;
-	note?: string;
-	stamp?: string;
-};
+export type {
+	PostAiUsage,
+	PostColophonConfig,
+	PostColophonType,
+	PostContentKind,
+	PostWritingStatus,
+} from "./utils/post-creation-meta";
 
 type PostData = {
 	title: string;
@@ -26,7 +28,12 @@ type PostData = {
 	draft: boolean;
 	description: string;
 	summary?: string;
+	sourceDynamics?: string[];
 	colophon?: boolean | PostColophonConfig;
+	aiUsage?: PostAiUsage;
+	contentKind?: PostContentKind;
+	spoiler?: boolean;
+	writingStatus?: PostWritingStatus;
 	image: string;
 	tags: string[];
 	category: string | null;
@@ -38,7 +45,7 @@ type PostData = {
 	licenseUrl: string;
 	comment: boolean;
 	typography: boolean;
-	outdated: boolean;
+	outdated?: boolean;
 	outdatedThreshold?: number;
 	password: string;
 	passwordHint: string;
@@ -46,6 +53,8 @@ type PostData = {
 	llmExclude?: boolean;
 	series: string;
 	seriesOrder?: number;
+	related?: string[];
+	recommend?: boolean;
 	prevTitle: string;
 	prevSlug: string;
 	nextTitle: string;
@@ -57,6 +66,8 @@ type DynamicData = {
 	draft: boolean;
 	pinned: boolean;
 	location: string;
+	topics?: string[];
+	refs?: string[];
 };
 
 type ProjectLink = {
@@ -93,21 +104,25 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 			draft: z.boolean().optional().default(false),
 			description: z.string().optional().default(""),
 			summary: z.string().optional(),
+			sourceDynamics: z.array(z.string()).optional(),
 			colophon: z
 				.union([
 					z.boolean(),
 					z.object({
 						show: z.boolean().optional(),
-						type: z
-							.enum(["original", "repost", "translation", "collab", "notes"])
-							.optional(),
+						type: z.enum(postColophonTypes).optional(),
 						label: z.string().optional(),
 						location: z.string().optional(),
 						note: z.string().optional(),
 						stamp: z.string().optional(),
+						stampImage: z.string().optional(),
 					}),
 				])
 				.optional(),
+			aiUsage: z.enum(postAiUsages).optional(),
+			contentKind: z.enum(postContentKinds).optional(),
+			spoiler: z.boolean().optional(),
+			writingStatus: z.enum(postWritingStatuses).optional(),
 			image: z.string().optional().default(""),
 			tags: z.array(z.string()).optional().default([]),
 			category: z.string().optional().nullable().default(""),
@@ -119,7 +134,7 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 			licenseUrl: z.string().optional().default(""),
 			comment: z.boolean().optional().default(true),
 			typography: z.boolean().optional().default(true),
-			outdated: z.boolean().optional().default(false),
+			outdated: z.boolean().optional(),
 			outdatedThreshold: z.number().int().nonnegative().optional(),
 			password: z.string().optional(),
 			passwordHint: z.string().optional(),
@@ -127,6 +142,8 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 			llmExclude: z.boolean().optional(),
 			series: z.string().optional().default(""),
 			seriesOrder: z.number().optional(),
+			related: z.array(z.string()).optional(),
+			recommend: z.boolean().optional(),
 
 			/* For internal use */
 			prevTitle: z.string().default(""),
@@ -179,6 +196,8 @@ const dynamicCollection: ContentCollection<DynamicData> = defineCollection({
 		draft: z.boolean().optional().default(false),
 		pinned: z.boolean().optional().default(false),
 		location: z.string().optional().default(""),
+		topics: z.array(z.string()).optional(),
+		refs: z.array(z.string()).optional(),
 	}),
 });
 

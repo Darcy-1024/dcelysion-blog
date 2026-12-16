@@ -49,6 +49,18 @@ const posterAvatarUrl = getDirectImageUrl(profileConfig.avatar);
 const posterAvatarSelector = profileConfig.avatar
 	? ".profile-avatar-image img"
 	: null;
+const posterProps = {
+	title: entry.data.title,
+	author: entry.data.author || profileConfig.name,
+	description: getPublicPostDescription(entry.data, entry.data.title),
+	pubDate: formatDateToYYYYMMDD(entry.data.published),
+	coverImage: posterCoverUrl,
+	coverImageSelector: posterCoverSelector,
+	url: shareUrl,
+	siteTitle: siteConfig.title,
+	avatar: posterAvatarUrl,
+	avatarSelector: posterAvatarSelector,
+};
 ---
 
 <LikeButton path={`/posts/${removeFileExtension(entry.id)}`} />
@@ -84,21 +96,11 @@ const posterAvatarSelector = profileConfig.avatar
 						</div>
 					</div>
 					<div class="flex items-center gap-3">
-						{siteConfig.post.share && (
-							<SharePoster
-								client:load
-								title={entry.data.title}
-								author={entry.data.author || profileConfig.name}
-								description={getPublicPostDescription(entry.data, entry.data.title)}
-								pubDate={formatDateToYYYYMMDD(entry.data.published)}
-								coverImage={posterCoverUrl}
-								coverImageSelector={posterCoverSelector}
-								url={shareUrl}
-								siteTitle={siteConfig.title}
-								avatar={posterAvatarUrl}
-								avatarSelector={posterAvatarSelector}
-							/>
-						)}
+						{siteConfig.post.share && (entry.data.encrypted ? (
+							<SharePoster client:load {...posterProps} />
+						) : (
+							<SharePoster client:visible {...posterProps} />
+						))}
 						{showSponsorButton && (
 							<a
 								href={url("/sponsor/")}

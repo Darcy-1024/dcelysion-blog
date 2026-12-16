@@ -146,7 +146,7 @@ export type SiteConfig = {
 			theme: "github" | "obsidian" | "vitepress" | "docusaurus";
 			enablePythonMarkdownAdmonitions?: boolean;
 		};
-		// 控制"上次编辑时间 / 过时提醒"功能的总开关（单篇文章需显式设置 outdated 或 outdatedThreshold 才会触发）
+		// 控制"上次编辑时间 / 过时提醒"功能的总开关
 		showLastModified: boolean;
 		// 单篇文章未指定 outdatedThreshold 时的参考过期阈值（天数）
 		outdatedThreshold?: number;
@@ -166,6 +166,7 @@ export type SiteConfig = {
 		colophon?: {
 			enable?: boolean;
 			defaultStamp?: string;
+			defaultStampImage?: string;
 			defaultNote?: string;
 		};
 	};

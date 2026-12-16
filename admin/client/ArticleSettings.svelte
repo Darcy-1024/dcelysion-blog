@@ -1,8 +1,15 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import { inspect, patchField } from "../shared/editor";
+import {
+	type ArticleCreationEnumField,
+	articleCreationOptions,
+	inspect,
+	patchField,
+} from "../shared/editor";
 import Icon from "./Icon.svelte";
+import { articleCreationWords as words } from "./i18n";
 import { privateImage } from "./request";
+import SourceDynamicPicker from "./SourceDynamicPicker.svelte";
 export let source: string;
 export let path: string;
 export let fixed: boolean;
@@ -14,12 +21,21 @@ export let onclose: () => void;
 let dialog: HTMLDialogElement;
 $: info = inspect(source, "posts");
 $: cover = privateImage(info.values.image);
+$: thresholdEditable = info.editable.includes("outdatedThreshold");
+$: sourceDynamics = Array.isArray(info.values.sourceDynamics)
+	? info.values.sourceDynamics.filter(
+			(id): id is string => typeof id === "string",
+		)
+	: [];
 const fields = [
 	["category", "分类"],
 	["tags", "标签"],
 	["description", "摘要"],
 	["published", "日期"],
 ];
+const creationFields = Object.keys(
+	articleCreationOptions,
+) as ArticleCreationEnumField[];
 function set(key: string, value: unknown) {
 	onfield(patchField(source, "posts", key, value));
 }
@@ -49,6 +65,46 @@ onMount(() => {
  <option value="public">公开</option><option value="private">仅自己可见</option>
  </select></label>
  {#if blocked&&info.values.draft===true}<p class="error" role="alert">当前仅自己可见。如需发布，请先改为公开。</p>{/if}
+ <SourceDynamicPicker selected={sourceDynamics} editable={info.editable.includes("sourceDynamics")} onchange={(ids) => set("sourceDynamics", ids)} />
+ <details>
+  <summary>{words.group}</summary>
+  {#each creationFields as key}
+   {@const enabled = info.editable.includes(key)}
+   <label class="field">
+    <span>{words.fields[key]}{enabled ? "" : ` · ${words.sourceOnly}`}</span>
+    <select disabled={!enabled} value={String(info.values[key] ?? "")} onchange={e => set(key, e.currentTarget.value)}>
+     <option value="">{words.unset}</option>
+     {#each articleCreationOptions[key] as option}
+      <option value={option}>{words.options[option]}</option>
+     {/each}
+    </select>
+    {#if key === "aiUsage"}<small>{words.aiNotice}</small>{/if}
+   </label>
+  {/each}
+  {#each ["spoiler", "outdated"] as key}
+   {@const enabled = info.editable.includes(key)}
+   <label class="field">
+    <span>{key === "spoiler" ? words.fields.spoiler : words.fields.outdated}{enabled ? "" : ` · ${words.sourceOnly}`}</span>
+    <select disabled={!enabled} value={String(info.values[key] ?? "")} onchange={e => set(key, e.currentTarget.value === "" ? undefined : e.currentTarget.value === "true")}>
+     <option value="">{words.unset}</option>
+     <option value="true">{words.options.true}</option>
+     <option value="false">{words.options.false}</option>
+    </select>
+   </label>
+  {/each}
+  <label class="field">
+   <span>{words.fields.outdatedThreshold}{thresholdEditable ? "" : ` · ${words.sourceOnly}`}</span>
+   <input
+    type="number" min="0" step="1" placeholder={words.unset}
+    disabled={!thresholdEditable}
+    value={String(info.values.outdatedThreshold ?? "")}
+    onchange={e => {
+     const input = e.currentTarget;
+     if (input.reportValidity()) set("outdatedThreshold", input.value === "" ? undefined : input.valueAsNumber);
+    }}
+   />
+  </label>
+ </details>
  <details><summary>文章地址</summary><label class="field"><span>路径</span><input value={path} disabled={fixed} placeholder="根据标题自动生成" oninput={e=>onpath(e.currentTarget.value)}/></label>
  <small>{fixed?"首次保存后保留原链接。":"留空时根据标题生成，首次保存后固定。"}</small></details>
  </div>

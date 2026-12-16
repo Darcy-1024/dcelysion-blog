@@ -1,6 +1,12 @@
 import { type CollectionEntry, getCollection } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import { encryptedCreationMetadata } from "@utils/post-creation-meta";
+import {
+	compareSeriesOrder,
+	type PostNeighbors,
+	planPostRecommendations,
+} from "@utils/post-recommendations";
 import { getCategoryUrl, getSeriesSlug } from "@utils/url-utils";
 
 // // Retrieve posts and sort them by publication date
@@ -27,13 +33,6 @@ export function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
 	sortedPosts ??= getRawSortedPosts();
 	return sortedPosts;
 }
-
-type PostNeighbors = {
-	nextSlug?: string;
-	nextTitle?: string;
-	prevSlug?: string;
-	prevTitle?: string;
-};
 
 let sortedPosts: ReturnType<typeof getRawSortedPosts> | undefined;
 let postsList: Promise<PostForList[]> | undefined;
@@ -78,7 +77,11 @@ function toPostForList({ id, data }: CollectionEntry<"posts">): PostForList {
 	const { password: _password, passwordHint: _hint, ...publicData } = data;
 	return {
 		id,
-		data: { ...publicData, description: getPublicPostDescription(data) },
+		data: {
+			...publicData,
+			...(data.encrypted ? encryptedCreationMetadata : {}),
+			description: getPublicPostDescription(data),
+		},
 	};
 }
 
@@ -119,27 +122,6 @@ export async function getSortedProjects(): Promise<
 	});
 }
 
-/**
- * 系列内排序：按 seriesOrder 升序，未设置者排最后；再按发布日期降序、标题兜底
- * 注意：判断 seriesOrder 是否设置必须用 !== undefined，否则 0 会被当作「未设置」排到最后
- */
-function sortBySeriesOrder(a: PostForList, b: PostForList): number {
-	const ao = a.data.seriesOrder;
-	const bo = b.data.seriesOrder;
-	if (ao !== undefined && bo !== undefined) {
-		if (ao !== bo) return ao - bo;
-	} else if (ao === undefined && bo !== undefined) {
-		return 1;
-	} else if (ao !== undefined && bo === undefined) {
-		return -1;
-	}
-	// tiebreaker: 相同序号或都未设置时，按发布日期降序、标题兜底
-	return (
-		b.data.published.getTime() - a.data.published.getTime() ||
-		a.data.title.localeCompare(b.data.title)
-	);
-}
-
 async function collectSeriesGroups() {
 	const groups = new Map<string, PostForList[]>();
 	for (const post of await getSortedPostsList()) {
@@ -149,7 +131,7 @@ async function collectSeriesGroups() {
 		if (group) group.push(post);
 		else groups.set(name, [post]);
 	}
-	for (const posts of groups.values()) posts.sort(sortBySeriesOrder);
+	for (const posts of groups.values()) posts.sort(compareSeriesOrder);
 	return groups;
 }
 
@@ -305,123 +287,16 @@ export async function getCategoryList(): Promise<Category[]> {
 	return ret;
 }
 
-/**
- * 对标题进行分词，支持中英文混合
- * 使用 Intl.Segmenter 对中文分词，英文按空格分词
- * 过滤标点和空白，英文统一小写
- */
-function tokenizeTitle(title: string): Set<string> {
-	const tokens = new Set<string>();
-	const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
-	for (const { segment, isWordLike } of segmenter.segment(title)) {
-		if (!isWordLike) continue;
-		tokens.add(segment.toLowerCase());
-	}
-	return tokens;
-}
-
-/**
- * 计算两个集合的 Jaccard 相似度
- */
-function jaccardSimilarity(a: Set<string>, b: Set<string>): number {
-	if (a.size === 0 && b.size === 0) return 0;
-	let intersection = 0;
-	for (const item of a) {
-		if (b.has(item)) intersection++;
-	}
-	const union = a.size + b.size - intersection;
-	return union === 0 ? 0 : intersection / union;
-}
-
-/**
- * 获取相关文章推荐
- * 评分公式: totalScore = tagMatchScore + titleSimilarityScore + timeFreshnessScore + categoryBonus
- * - tagMatchScore (0-100): 标签 Jaccard 相似度 × 100
- * - titleSimilarityScore (0-100): 标题分词 Jaccard 相似度 × 100
- * - timeFreshnessScore (0-30): 6 个月半衰期指数衰减
- * - categoryBonus (0 or 10): 同分类加 10 分
- */
 export async function getRelatedPosts(
 	currentPost: CollectionEntry<"posts">,
 	maxCount = 5,
 ): Promise<PostForList[]> {
-	const allPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
-
-	// 排除自身和加密文章
-	const candidates = allPosts.filter(
-		(p) => p.id !== currentPost.id && !p.data.encrypted,
+	const { items } = planPostRecommendations(
+		currentPost,
+		await getSortedPostsList(),
 	);
-
-	const currentTags = new Set(currentPost.data.tags || []);
-	const currentTokens = tokenizeTitle(currentPost.data.title);
-	const currentCategory = currentPost.data.category || "";
-	const now = Date.now();
-
-	const scored = candidates.map((post) => {
-		const postTags = new Set(post.data.tags || []);
-
-		// tagMatchScore (0-100)
-		const tagMatchScore = jaccardSimilarity(currentTags, postTags) * 100;
-
-		// titleSimilarityScore (0-100)
-		const postTokens = tokenizeTitle(post.data.title);
-		const titleSimilarityScore =
-			jaccardSimilarity(currentTokens, postTokens) * 100;
-
-		// timeFreshnessScore (0-30): 6 个月半衰期
-		const daysSincePublished =
-			(now - new Date(post.data.published).getTime()) / (1000 * 60 * 60 * 24);
-		const timeFreshnessScore =
-			30 * Math.exp((-Math.LN2 * daysSincePublished) / 180);
-
-		// categoryBonus (0 or 10)
-		const postCategory = post.data.category || "";
-		const categoryBonus =
-			currentCategory && postCategory && currentCategory === postCategory
-				? 10
-				: 0;
-
-		const totalScore =
-			tagMatchScore + titleSimilarityScore + timeFreshnessScore + categoryBonus;
-
-		return {
-			post,
-			totalScore,
-			tagMatchScore,
-			timeFreshnessScore,
-			categoryBonus,
-		};
-	});
-
-	// 按总分降序排列
-	scored.sort((a, b) => b.totalScore - a.totalScore);
-
-	// 优先取有标签匹配的
-	const withTagMatch = scored.filter((s) => s.tagMatchScore > 0);
-	const withoutTagMatch = scored.filter((s) => s.tagMatchScore === 0);
-
-	const result: PostForList[] = [];
-
-	for (const s of withTagMatch) {
-		if (result.length >= maxCount) break;
-		result.push(toPostForList(s.post));
-	}
-
-	// 不足时从剩余候选中按 timeFreshnessScore + categoryBonus 降序补充
-	if (result.length < maxCount) {
-		withoutTagMatch.sort(
-			(a, b) =>
-				b.timeFreshnessScore +
-				b.categoryBonus -
-				(a.timeFreshnessScore + a.categoryBonus),
-		);
-		for (const s of withoutTagMatch) {
-			if (result.length >= maxCount) break;
-			result.push(toPostForList(s.post));
-		}
-	}
-
-	return result;
+	return items
+		.filter(({ tier }) => tier !== "explore")
+		.slice(0, Math.max(0, maxCount))
+		.map(({ post }) => post);
 }

@@ -11,6 +11,206 @@ import { images, inspect, moveImage, patchField } from "../shared/editor.js";
 import { contentIdentity } from "../shared/identity.js";
 import { dynamic, fixture, sample } from "./fixture.js";
 
+const articleMetadata = "---\ntitle: 文章\npublished: 2026-09-30\n---\n正文\n";
+
+test("sourceDynamics 增改和清空保留 BOM、CRLF、注释和字段顺序", () => {
+	const source =
+		"\uFEFF---\r\ntitle: 文章 # 标题\r\npublished: 2026-09-30\r\n---\r\n正文\r\n";
+	const added = patchField(source, "posts", "sourceDynamics", [
+		"memos/full-id",
+		"另一个",
+	]);
+	assert.equal(
+		added,
+		source.replace(
+			"\r\n---\r\n正文",
+			'\r\nsourceDynamics: ["memos/full-id","另一个"]\r\n---\r\n正文',
+		),
+	);
+	assert.deepEqual(inspect(added, "posts").values.sourceDynamics, [
+		"memos/full-id",
+		"另一个",
+	]);
+	assert.deepEqual(inspect(added, "posts").errors, []);
+	assert.equal(patchField(added, "posts", "sourceDynamics", []), source);
+	assert.equal(patchField(added, "posts", "sourceDynamics", undefined), source);
+	const block = source.replace(
+		"published:",
+		"sourceDynamics: # 动态来源\r\n  # 说明\r\n  - a # 旧条目\r\n  - b\r\npublished:",
+	);
+	assert.deepEqual(inspect(block, "posts").values.sourceDynamics, ["a", "b"]);
+	const changed = patchField(block, "posts", "sourceDynamics", ["b"]);
+	assert.equal(
+		changed,
+		source.replace(
+			"published:",
+			'sourceDynamics: ["b"] # 动态来源\r\n  # 说明\r\n  # 旧条目\r\npublished:',
+		),
+	);
+	assert.equal(
+		patchField(changed, "posts", "sourceDynamics", []),
+		source.replace(
+			"published:",
+			"# 动态来源\r\n  # 说明\r\n  # 旧条目\r\npublished:",
+		),
+	);
+	for (const invalid of ["a", [123], ["a\nb"]]) {
+		assert.throws(
+			() => patchField(source, "posts", "sourceDynamics", invalid),
+			/字段值类型无效/,
+		);
+	}
+	assert.ok(
+		inspect(
+			source.replace("published:", "sourceDynamics: [123]\r\npublished:"),
+			"posts",
+		).errors.some((error) => error.includes("sourceDynamics")),
+	);
+});
+
+test("创作字段保留显式 none、false、0 与未设置的区别", () => {
+	const entries = [
+		["aiUsage", "none", '"none"'],
+		["contentKind", "review", '"review"'],
+		["writingStatus", "ongoing", '"ongoing"'],
+		["spoiler", false, "false"],
+		["outdated", false, "false"],
+		["outdatedThreshold", 0, "0"],
+	] as const;
+	for (const [field, value, serialized] of entries) {
+		assert.equal(inspect(articleMetadata, "posts").values[field], undefined);
+		const changed = patchField(articleMetadata, "posts", field, value);
+		assert.ok(changed.includes(`\n${field}: ${serialized}\n`));
+		assert.equal(inspect(changed, "posts").values[field], value);
+		assert.deepEqual(inspect(changed, "posts").errors, []);
+		assert.equal(
+			patchField(changed, "posts", field, undefined),
+			articleMetadata,
+		);
+		assert.equal(patchField(changed, "posts", field, ""), articleMetadata);
+	}
+	const annotated = articleMetadata.replace(
+		"\n---\n正文",
+		"\nspoiler: true  # 警告\n---\n正文",
+	);
+	assert.equal(
+		patchField(annotated, "posts", "spoiler", ""),
+		annotated.replace("spoiler: true  ", ""),
+	);
+	for (const [field, value] of [
+		["outdated", "false"],
+		["spoiler", "true"],
+		["outdatedThreshold", "0"],
+		["outdatedThreshold", -1],
+		["outdatedThreshold", 1.5],
+		["aiUsage", false],
+		["contentKind", "essayx"],
+		["writingStatus", "done"],
+		["colophon.type", "unknown"],
+	]) {
+		assert.throws(
+			() => patchField(articleMetadata, "posts", String(field), value),
+			/字段值类型无效/,
+		);
+	}
+});
+
+test("colophon.type 局部增改清空，保留 BOM、CRLF、顺序和注释", () => {
+	const source =
+		"\uFEFF---\r\ntitle: 文章\r\npublished: 2026-09-30\r\ncolophon: # 落款\r\n    # 兄弟字段\r\n    note: 备注 # 保留\r\ncustom:\r\n  other: [a, b]\r\n---\r\n正文\r\n";
+	const added = patchField(source, "posts", "colophon.type", "original");
+	assert.equal(
+		added,
+		source.replace("    # 兄弟字段", '    type: "original"\r\n    # 兄弟字段'),
+	);
+	assert.equal(inspect(added, "posts").values["colophon.type"], "original");
+	const annotated = added.replace('"original"', "original # 来源说明");
+	const changed = patchField(
+		annotated,
+		"posts",
+		"colophon.type",
+		"translation",
+	);
+	assert.equal(changed, annotated.replace("original #", '"translation" #'));
+	assert.equal(
+		patchField(changed, "posts", "colophon.type", undefined),
+		source.replace("    # 兄弟字段", "    # 来源说明\r\n    # 兄弟字段"),
+	);
+	assert.equal(patchField(added, "posts", "colophon.type", ""), source);
+	const onlyType = patchField(
+		articleMetadata,
+		"posts",
+		"colophon.type",
+		"notes",
+	);
+	assert.ok(onlyType.includes('colophon:\n  type: "notes"\n'));
+	assert.equal(
+		patchField(onlyType, "posts", "colophon.type", undefined),
+		articleMetadata,
+	);
+	const commented = onlyType.replace('type: "notes"', 'type: "notes" # 注释');
+	const cleared = patchField(commented, "posts", "colophon.type", undefined);
+	assert.ok(cleared.includes("colophon: {}\n  # 注释\n"));
+	assert.deepEqual(inspect(cleared, "posts").errors, []);
+});
+
+test("复杂落款保持源码编辑，校验和可编辑性独立", () => {
+	for (const yaml of [
+		"colophon: false",
+		"colophon: true",
+		"colophon: { type: collab, note: 备注 }",
+		"colophon: &seal\n  type: repost\ncopy: *seal",
+		"colophon:\n  type: >-\n    original",
+		"colophon:\n  type: original\n  note: |-\n    备注",
+		"colophon:\n  type: original\n  extra:\n    note: 备注",
+	]) {
+		const source = articleMetadata.replace(
+			"\n---\n正文",
+			`\n${yaml}\n---\n正文`,
+		);
+		assert.ok(
+			!inspect(source, "posts").editable.includes("colophon.type"),
+			yaml,
+		);
+		assert.throws(
+			() => patchField(source, "posts", "colophon.type", "notes"),
+			/源码编辑/,
+		);
+	}
+	assert.deepEqual(
+		inspect(
+			articleMetadata.replace(
+				"\n---\n正文",
+				"\ncolophon: { type: collab, stampImage: /seal.svg }\nrelated: [other]\nrecommend: false\n---\n正文",
+			),
+			"posts",
+		).errors,
+		[],
+	);
+	const invalid = articleMetadata.replace(
+		"\n---\n正文",
+		'\ncolophon: { type: invalid, show: "true", note: 42 }\naiUsage: true\ncontentKind: x\nwritingStatus: x\nspoiler: "true"\nrelated: [1]\nrecommend: "false"\n---\n正文',
+	);
+	for (const field of [
+		"colophon.type",
+		"colophon.show",
+		"colophon.note",
+		"aiUsage",
+		"contentKind",
+		"writingStatus",
+		"spoiler",
+		"related",
+		"recommend",
+	]) {
+		assert.ok(
+			inspect(invalid, "posts").errors.some((error) =>
+				error.startsWith(`${field} `),
+			),
+			field,
+		);
+	}
+});
+
 test("无损字段补丁与源码保存边界：BOM、CRLF、注释、未知嵌套、多行、MDX", () => {
 	assert.equal(patchField(sample, "posts", "title", "原标题"), sample);
 	const changed = patchField(sample, "posts", "title", "新标题，🙂");
@@ -423,6 +623,10 @@ test("真实 API 路由 + 模拟身份：未授权、Origin、会话撤销、保
 	try {
 		assert.equal((await get("/api/drafts?kind=posts")).status, 401);
 		assert.equal(
+			(await get("/api/content/dynamic-media?path=local.png")).status,
+			401,
+		);
+		assert.equal(
 			(await post("/api/drafts", {}, "", "https://evil.invalid")).status,
 			403,
 		);
@@ -432,6 +636,46 @@ test("真实 API 路由 + 模拟身份：未授权、Origin、会话撤销、保
 		});
 		assert.equal(login.status, 200);
 		const cookie = login.headers.get("set-cookie")?.split(";")[0] || "";
+		const dynamicFolder = join(f.config.contentRoot, "src/content/dynamic");
+		await mkdir(join(dynamicFolder, "images"), { recursive: true });
+		await writeFile(
+			join(dynamicFolder, "images/local.png"),
+			Buffer.from([137, 80, 78, 71]),
+		);
+		await writeFile(
+			join(dynamicFolder, "picker-example.md"),
+			"---\npublished: 2026-12-16\nslug: memos/manual-78dc\n---\n摘录\n![图片](./images/local.png)\n",
+		);
+		await writeFile(
+			join(dynamicFolder, "picker-draft.md"),
+			"---\npublished: 2026-12-16\nslug: memos/draft-78dc\ndraft: true\n---\n草稿\n",
+		);
+		const picker = await get(
+			"/api/content/dynamic?status=published&search=78dc",
+			cookie,
+		);
+		assert.equal(picker.status, 200);
+		const { data: choices } = await picker.json();
+		assert.equal(choices.total, 1);
+		assert.equal(choices.uniqueSlugMatch.slug, "memos/manual-78dc");
+		assert.equal(
+			choices.items[0].thumbnail,
+			"/api/content/dynamic-media?path=local.png",
+		);
+		const image = await get(choices.items[0].thumbnail, cookie);
+		assert.equal(image.status, 200);
+		assert.equal(image.headers.get("content-type"), "image/png");
+		assert.equal(image.headers.get("cache-control"), "private, no-store");
+		const selected = await get(
+			"/api/content/dynamic?status=published&search=78dc&selectedSlug=memos%2Fmanual-78dc",
+			cookie,
+		);
+		assert.equal((await selected.json()).data.uniqueSlugMatch, undefined);
+		const lookup = await get(
+			"/api/content/dynamic?slug=memos%2Fmanual-78dc",
+			cookie,
+		);
+		assert.equal((await lookup.json()).data.items[0].slug, "memos/manual-78dc");
 		const created = await post(
 			"/api/drafts",
 			{ requestId: randomUUID(), kind: "posts", path: "api.md" },

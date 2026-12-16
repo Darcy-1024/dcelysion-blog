@@ -3,7 +3,7 @@ import { onMount, tick } from "svelte";
 import { isConfiguration } from "../shared/configuration.js";
 import type { DraftDetail } from "../shared/contracts";
 import {
-	fields,
+	fields as basicFields,
 	frontmatter,
 	images,
 	insertImage,
@@ -272,7 +272,7 @@ function diff(a: string, b: string) {
  {/if}
  <div class="editor-grid"><div class="source-pane"><label for="source-editor">{words.source}</label><textarea id="source-editor" bind:this={sourceArea} value={view.source} readonly={operationBusy} oninput={(event) => session.edit(textareaChange(session.source, event.currentTarget.value))} spellcheck="false" wrap="off" aria-describedby="source-note"></textarea><p id="source-note" class="muted">包含 frontmatter 与完整正文；不执行 MDX。无效 YAML 也能作为私有草稿保存。</p></div>
   <section class="metadata-pane" aria-label="元数据"><h2>元数据</h2>
-   {#each isConfiguration(initial.draft.kind) ? [] : fields[initial.draft.kind] as name}
+   {#each isConfiguration(initial.draft.kind) ? [] : basicFields[initial.draft.kind] as name}
     {#if name === "draft" || name === "pinned"}<label class="check-field"><input type="checkbox" checked={metadata.values[name] === true} disabled={operationBusy || !metadata.editable.includes(name)} oninput={(event) => field(event, name)} />{words[name]}</label>
     {:else if name === "tags"}<label>{words.tags}<textarea rows="3" value={Array.isArray(metadata.values.tags) ? metadata.values.tags.join("\n") : ""} disabled={operationBusy || !metadata.editable.includes(name)} oninput={(event) => field(event, name)}></textarea></label>
     {:else}<label>{words[name as keyof typeof words]}<input value={name === "tags" ? JSON.stringify(metadata.values[name] ?? []) : String(metadata.values[name] ?? "")} disabled={operationBusy || !metadata.editable.includes(name)} oninput={(event) => field(event, name)} /></label>{/if}

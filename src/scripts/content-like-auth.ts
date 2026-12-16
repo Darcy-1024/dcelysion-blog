@@ -18,6 +18,7 @@ export interface DynamicAuthReturn {
 	page: number;
 	year: string;
 	search: string;
+	topic?: string;
 }
 
 interface AuthReturn {

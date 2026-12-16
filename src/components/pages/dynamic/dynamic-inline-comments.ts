@@ -22,16 +22,23 @@ function captureDynamicReturn(path: string): DynamicAuthReturn | undefined {
 		)
 			continue;
 		const shell = card.closest(".page-shell");
+		const params = new URL(location.href).searchParams;
 		return {
 			path: thread ?? path,
 			cardId: card.dataset.entryId as string,
-			page: Number(new URL(location.href).searchParams.get("page")) || 1,
+			page: Number(params.get("page")) || 1,
 			year:
 				shell?.querySelector<HTMLSelectElement>("[data-year-select]")?.value ||
 				"all",
 			search:
 				shell?.querySelector<HTMLInputElement>("[data-dynamic-search]")
 					?.value ?? "",
+			topic:
+				shell?.querySelector<HTMLElement>(
+					'[data-dynamic-topic][aria-pressed="true"]',
+				)?.dataset.dynamicTopic ||
+				params.get("topic") ||
+				undefined,
 		};
 	}
 }
