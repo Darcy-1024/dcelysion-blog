@@ -167,7 +167,11 @@ async function filesIn(root, prefix = "") {
 	return files;
 }
 
-export async function verifyPayload(directory, revision) {
+export async function verifyPayload(
+	directory,
+	revision,
+	{ sharedAssets = false } = {},
+) {
 	const manifest = JSON.parse(
 		await readFile(path.join(directory, "manifest.json"), "utf8"),
 	);
@@ -187,6 +191,9 @@ export async function verifyPayload(directory, revision) {
 		"cloudflare/assets/_headers",
 	]);
 	const payloadPaths = new Set();
+	const assetPlatforms = sharedAssets
+		? ["cloudflare"]
+		: ["cloudflare", "edgeone"];
 	for (const file of manifest.files) {
 		if (
 			typeof file.path !== "string" ||
@@ -200,7 +207,7 @@ export async function verifyPayload(directory, revision) {
 		validateArchiveEntries(`cloudflare/assets/${file.path}\n`, "- synthetic\n");
 		validateArchiveEntries(`edgeone/assets/${file.path}\n`, "- synthetic\n");
 		payloadPaths.add(file.path);
-		for (const platform of ["cloudflare", "edgeone"]) {
+		for (const platform of assetPlatforms) {
 			const relative = `${platform}/assets/${file.path}`;
 			expected.add(relative);
 			const bytes = await readFile(path.join(directory, relative));
@@ -223,7 +230,7 @@ export async function verifyPayload(directory, revision) {
 		actual.some((file) => !expected.has(file))
 	)
 		throw new Error("RELEASE_UNLISTED_FILE");
-	for (const platform of ["cloudflare", "edgeone"]) {
+	for (const platform of assetPlatforms) {
 		const version = JSON.parse(
 			await readFile(
 				path.join(directory, platform, "assets/__route/version.json"),
@@ -299,11 +306,15 @@ export async function downloadBlogRelease(platform = "cloudflare") {
 		tarListingArguments("-tvzf", archive),
 		tarOptions,
 	);
-	validateArchiveEntries(listing.stdout, verbose.stdout);
+	const archiveEntries = validateArchiveEntries(listing.stdout, verbose.stdout);
+	const sharedAssets = ![...archiveEntries].some(
+		(entry) =>
+			entry === "edgeone/assets" || entry.startsWith("edgeone/assets/"),
+	);
 	const extracted = path.join(temporary, "extracted");
 	await mkdir(extracted);
 	await execute("tar", ["-xzf", archive, "-C", extracted], tarOptions);
-	const manifest = await verifyPayload(extracted, revision);
+	const manifest = await verifyPayload(extracted, revision, { sharedAssets });
 	const dist = path.join(workspace, "dist");
 	try {
 		const old = await lstat(dist);
@@ -313,10 +324,14 @@ export async function downloadBlogRelease(platform = "cloudflare") {
 	} catch (error) {
 		if (error.code !== "ENOENT") throw error;
 	}
-	await cp(path.join(extracted, platform, "assets"), dist, {
+	const assetPlatform = sharedAssets ? "cloudflare" : platform;
+	const assets = path.join(extracted, assetPlatform, "assets");
+	await cp(assets, dist, {
 		recursive: true,
 		errorOnExist: true,
 		force: false,
+		filter: (source) =>
+			platform !== "edgeone" || source !== path.join(assets, "_headers"),
 	});
 	await writeFile(
 		path.join(temporary, "verified.json"),

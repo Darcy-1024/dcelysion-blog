@@ -116,3 +116,64 @@ test("release verification checks both payloads, source identity and unlisted fi
 		/RELEASE_UNLISTED_FILE/,
 	);
 });
+
+test("shared-asset archives verify one public tree and reject extra payload files", async () => {
+	const root = await mkdtemp(path.join(tmpdir(), "dc-blog-shared-test-"));
+	const input = path.join(root, "input");
+	await mkdir(input);
+	for (const file of ["index.html", "404.html", "robots.txt"])
+		await writeFile(path.join(input, file), `fixture ${file}`);
+	const revision = "a".repeat(40);
+	const output = path.join(root, "release");
+	await packagePublicBlog({
+		input,
+		output,
+		releaseId: `blog-${revision}`,
+		sourceRevision: revision,
+		buildProvenance: "github-actions",
+	});
+	const execute = promisify(execFile);
+	const archive = path.join(root, "blog-public.tar.gz");
+	await execute("tar", [
+		"-czf",
+		archive,
+		"-C",
+		output,
+		"cloudflare",
+		"edgeone/edgeone.json",
+		"manifest.json",
+	]);
+	const listing = await execute("tar", ["-tzf", archive]);
+	const verbose = await execute("tar", ["-tvzf", archive]);
+	const entries = validateArchiveEntries(listing.stdout, verbose.stdout);
+	assert(!entries.has("edgeone/assets"));
+	const extracted = path.join(root, "extracted");
+	await mkdir(extracted);
+	await execute("tar", ["-xzf", archive, "-C", extracted]);
+	assert.equal(
+		(await verifyPayload(extracted, revision, { sharedAssets: true }))
+			.sourceRevision,
+		revision,
+	);
+	await writeFile(
+		path.join(extracted, "cloudflare/assets/index.html"),
+		"tampered",
+	);
+	await assert.rejects(
+		verifyPayload(extracted, revision, { sharedAssets: true }),
+		/RELEASE_PAYLOAD_MISMATCH/,
+	);
+	await writeFile(
+		path.join(extracted, "cloudflare/assets/index.html"),
+		"fixture index.html",
+	);
+	await mkdir(path.join(extracted, "edgeone/assets"));
+	await writeFile(
+		path.join(extracted, "edgeone/assets/unlisted.txt"),
+		"unexpected",
+	);
+	await assert.rejects(
+		verifyPayload(extracted, revision, { sharedAssets: true }),
+		/RELEASE_UNLISTED_FILE/,
+	);
+});

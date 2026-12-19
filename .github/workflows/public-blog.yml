@@ -152,7 +152,7 @@ jobs:
 
       - name: Archive reviewed public output
         run: |
-          tar -czf blog-public.tar.gz -C "cache/public-$GITHUB_SHA" cloudflare edgeone manifest.json
+          tar -czf blog-public.tar.gz -C "cache/public-$GITHUB_SHA" cloudflare edgeone/edgeone.json manifest.json
           node --input-type=module -e 'import { statSync } from "node:fs"; import { maximumReleaseArchiveBytes } from "./scripts/blog-route-contract.mjs"; const { size } = statSync("blog-public.tar.gz"); if (size > maximumReleaseArchiveBytes) throw new Error(`RELEASE_SIZE_LIMIT: ${size} > ${maximumReleaseArchiveBytes}`);'
           sha256sum blog-public.tar.gz > blog-public.tar.gz.sha256
       - name: Publish immutable public build
