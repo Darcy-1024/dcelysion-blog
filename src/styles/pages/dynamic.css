@@ -30,7 +30,7 @@ dynamic-feed {
 }
 
 .dynamic-topics {
-	margin: 0.75rem 0 0 3.75rem;
+	margin: 0.75rem 0 0 var(--dynamic-axis);
 }
 
 .page-entry[data-detail="true"] .dynamic-topics {
@@ -239,7 +239,7 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 
 .page-feed {
 	display: grid;
-	gap: 0.875rem;
+	gap: 1rem;
 }
 
 .page-feed:empty {
@@ -247,13 +247,14 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 }
 
 .page-entry {
+	--dynamic-axis: 3.25rem;
 	display: block;
 	box-sizing: border-box;
 	min-width: 0;
 	max-width: 100%;
 	overflow: visible;
-	padding: 1.125rem;
-	border: 1px solid transparent;
+	padding: 1.25rem 1.5rem;
+	border: 1px solid color-mix(in srgb, var(--line-divider) 55%, transparent);
 	scroll-margin-top: 5.5rem;
 	transition:
 		border-color 180ms ease,
@@ -269,12 +270,14 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 }
 
 .page-entry[data-clickable="true"]:hover {
-	box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--primary) 16%, rgb(0 0 0 / 12%));
+	border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+	box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--primary) 14%, rgb(0 0 0 / 10%));
 }
 
 .page-entry--detail,
 .page-entry[data-detail="true"] {
-	padding: 1.5rem;
+	--dynamic-axis: 0px;
+	padding: 1.5rem 1.75rem;
 }
 
 .page-entry-header {
@@ -285,9 +288,9 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 }
 
 .page-avatar {
-	width: 3rem;
-	height: 3rem;
-	flex: 0 0 3rem;
+	width: 2.5rem;
+	height: 2.5rem;
+	flex: 0 0 2.5rem;
 	overflow: hidden;
 	border-radius: 50%;
 }
@@ -304,6 +307,7 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	min-width: 0;
 	flex: 1;
 	flex-direction: column;
+	gap: 0.125rem;
 }
 
 .page-author {
@@ -399,23 +403,32 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 }
 
 .page-detail-link {
+	position: relative;
 	display: inline-flex;
 	flex: 0 0 auto;
 	align-items: center;
 	gap: 0.125rem;
-	min-height: 1.875rem;
-	padding: 0.25rem 0.5rem 0.25rem 0.6875rem;
+	min-height: 1.75rem;
+	margin-right: -0.375rem;
+	padding: 0.25rem 0.375rem 0.25rem 0.5rem;
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--primary) 8%, transparent);
+	background: transparent;
 	color: var(--content-meta);
-	font-size: 0.76rem;
+	font-size: 0.78rem;
 	font-weight: 500;
 	line-height: 1;
 	text-decoration: none;
 	white-space: nowrap;
 	transition:
 		background-color 150ms ease,
-		color 150ms ease;
+		color 150ms ease,
+		transform 120ms ease;
+}
+
+.page-detail-link::after {
+	content: "";
+	position: absolute;
+	inset: -0.5rem -0.25rem;
 }
 
 .page-detail-link[hidden] {
@@ -431,8 +444,13 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 
 .page-detail-link:hover,
 .page-entry[data-clickable="true"]:hover .page-detail-link {
-	background: color-mix(in srgb, var(--primary) 16%, transparent);
+	background: color-mix(in srgb, var(--primary) 8%, transparent);
 	color: var(--primary);
+}
+
+.page-detail-link:active {
+	background: color-mix(in srgb, var(--primary) 14%, transparent);
+	transform: scale(0.97);
 }
 
 .page-detail-link:hover svg,
@@ -450,20 +468,20 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	display: inline-flex;
 	flex: 0 0 auto;
 	align-items: center;
-	gap: 0.225rem;
-	min-height: 1.875rem;
-	padding: 0.25rem 0.6rem;
+	gap: 0.2rem;
+	min-height: 1.5rem;
+	padding: 0.2rem 0.55rem;
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--primary) 12%, transparent);
+	background: color-mix(in srgb, var(--primary) 11%, transparent);
 	color: var(--primary);
-	font-size: 0.74rem;
+	font-size: 0.72rem;
 	font-weight: 600;
 	line-height: 1;
 	white-space: nowrap;
 }
 
 .page-pinned-badge:not([hidden]) {
-	margin-right: -0.25rem;
+	margin-right: 0;
 }
 
 .page-pinned-badge[hidden] {
@@ -480,14 +498,14 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	min-width: 0;
 	max-width: 100%;
 	overflow-wrap: anywhere;
-	margin: 0.875rem 0 0 3.75rem;
+	margin: 1rem 0 0 var(--dynamic-axis);
 	color: rgb(0 0 0 / 90%);
-	font-size: 0.98rem;
-	line-height: 1.75;
+	font-size: 1rem;
+	line-height: 1.8;
 }
 
 .page-entry[data-detail="true"] .page-content {
-	margin: 1rem 0 0;
+	margin: 1.25rem 0 0;
 }
 
 .page-content > :first-child {
@@ -510,7 +528,13 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 }
 
 .page-content p {
+	max-width: 65ch;
 	margin-block: 0.5rem;
+}
+
+.page-content li,
+.page-content blockquote {
+	max-width: 65ch;
 }
 
 .page-content ul,
@@ -524,14 +548,14 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	display: block;
 	box-sizing: border-box;
 	min-width: 0;
-	width: calc(100% - 3.75rem);
+	width: calc(100% - var(--dynamic-axis));
 	max-width: 100%;
-	margin: 0.875rem 0 0 3.75rem;
+	margin: 1rem 0 0 var(--dynamic-axis);
 }
 
 .page-entry[data-detail="true"] .page-gallery {
 	width: 100%;
-	margin: 1rem 0 0;
+	margin: 1.25rem 0 0;
 }
 
 .page-gallery[hidden],
@@ -785,17 +809,20 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	object-fit: cover;
 }
 
-/* 统一底部互动工具栏（点赞 + 评论入口 + 分享同行排布，下方承接点赞头像条与评论面板） */
+/* 统一底部互动工具栏（轻交互无框按钮同行排布，顶部分隔线拉开内容与互动层次） */
 .dynamic-actions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem;
-	margin: 0.875rem 0 0 3.75rem;
+	gap: 0.25rem 0.5rem;
+	margin: 1rem 0 0 var(--dynamic-axis);
+	padding-top: 0.75rem;
+	border-top: 1px solid color-mix(in srgb, var(--line-divider) 65%, transparent);
 }
 
 .page-entry[data-detail="true"] .dynamic-actions {
-	margin: 1.125rem 0 0;
+	margin: 1.25rem 0 0;
+	padding-top: 0.75rem;
 }
 
 .dynamic-actions content-like,
@@ -807,17 +834,18 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 .dynamic-actions content-like [data-like-toggle],
 .dynamic-actions .page-comment-toggle,
 .dynamic-actions .dynamic-share-button {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.4rem;
-	min-height: 2.25rem;
-	padding: 0.375rem 0.875rem;
-	border: 1px solid color-mix(in srgb, var(--line-divider) 115%, transparent);
+	gap: 0.375rem;
+	min-height: 2rem;
+	padding: 0.25rem 0.625rem;
+	border: 1px solid transparent;
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--btn-regular-bg) 68%, transparent);
+	background: transparent;
 	color: var(--content-meta);
-	font-size: 0.84rem;
+	font-size: 0.8125rem;
 	font-weight: 500;
 	line-height: 1;
 	white-space: nowrap;
@@ -825,11 +853,21 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	transition:
 		background-color 150ms ease,
 		border-color 150ms ease,
-		color 150ms ease;
+		color 150ms ease,
+		transform 120ms ease;
+}
+
+.dynamic-actions content-like [data-like-toggle]::after,
+.dynamic-actions .page-comment-toggle::after,
+.dynamic-actions .dynamic-share-button::after {
+	content: "";
+	position: absolute;
+	inset: -0.375rem -0.25rem;
 }
 
 .dynamic-actions content-like [data-like-toggle] {
 	order: 1;
+	margin-left: -0.625rem;
 }
 
 .dynamic-actions .page-comment-toggle {
@@ -839,13 +877,14 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 .dynamic-actions .dynamic-share-button {
 	order: 3;
 	margin-left: auto;
+	margin-right: -0.625rem;
 }
 
 .dynamic-actions content-like [data-like-toggle] svg,
 .dynamic-actions .page-comment-toggle svg:first-child,
 .dynamic-actions .dynamic-share-button svg {
-	width: 1.05rem;
-	height: 1.05rem;
+	width: 1rem;
+	height: 1rem;
 	flex: 0 0 auto;
 }
 
@@ -857,9 +896,15 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 .dynamic-actions content-like [data-like-toggle]:hover,
 .dynamic-actions .page-comment-toggle:hover,
 .dynamic-actions .dynamic-share-button:hover {
-	border-color: color-mix(in srgb, var(--primary) 30%, var(--line-divider));
-	background: var(--btn-regular-bg-hover);
+	background: color-mix(in srgb, var(--primary) 8%, transparent);
 	color: var(--primary);
+}
+
+.dynamic-actions content-like [data-like-toggle]:active:not(:disabled),
+.dynamic-actions .page-comment-toggle:active,
+.dynamic-actions .dynamic-share-button:active {
+	background: color-mix(in srgb, var(--primary) 14%, transparent);
+	transform: scale(0.97);
 }
 
 .dynamic-actions content-like [data-like-toggle]:focus-visible,
@@ -872,8 +917,7 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 
 .dynamic-actions content-like [data-like-toggle][aria-pressed="true"],
 .dynamic-actions .page-inline-comments[data-expanded="true"] .page-comment-toggle {
-	border-color: color-mix(in srgb, var(--primary) 32%, transparent);
-	background: color-mix(in srgb, var(--primary) 13%, transparent);
+	background: color-mix(in srgb, var(--primary) 12%, transparent);
 	color: var(--primary);
 }
 
@@ -919,9 +963,9 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.45rem 0.875rem;
+	gap: 0.25rem 0.75rem;
 	width: 100%;
-	margin: 0.2rem 0 0;
+	margin: 0.25rem 0 0;
 	padding: 0;
 }
 
@@ -932,14 +976,14 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 .dynamic-actions content-like [data-like-users] li {
 	gap: 0.375rem;
 	color: var(--content-meta);
-	font-size: 0.78rem;
+	font-size: 0.75rem;
 }
 
 .dynamic-actions content-like .like-avatar {
-	flex: 0 0 22px;
-	width: 22px;
-	height: 22px;
-	font-size: 0.68rem;
+	flex: 0 0 20px;
+	width: 20px;
+	height: 20px;
+	font-size: 0.65rem;
 	box-shadow: 0 0 0 1.5px var(--card-bg);
 }
 
@@ -963,7 +1007,7 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 /* 内联评论区面板 */
 .page-inline-comments {
 	display: block;
-	margin: 0.75rem 0 0 3.75rem;
+	margin: 0.75rem 0 0 var(--dynamic-axis);
 	border-top: 1px solid var(--line-divider);
 	padding-top: 0.5rem;
 }
@@ -1075,7 +1119,11 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	.page-back:hover svg,
 	.page-detail-link svg,
 	.page-detail-link:hover svg,
-	.page-entry[data-clickable="true"]:hover .page-detail-link svg {
+	.page-detail-link:active,
+	.page-entry[data-clickable="true"]:hover .page-detail-link svg,
+	.dynamic-actions content-like [data-like-toggle]:active,
+	.dynamic-actions .page-comment-toggle:active,
+	.dynamic-actions .dynamic-share-button:active {
 		transition: none;
 		transform: none;
 	}
@@ -1178,7 +1226,12 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	color: var(--primary);
 }
 
+:root.dark .page-entry {
+	border-color: color-mix(in srgb, var(--line-color) 32%, transparent);
+}
+
 :root.dark .page-entry[data-clickable="true"]:hover {
+	border-color: color-mix(in srgb, var(--primary) 20%, transparent);
 	box-shadow: 0 8px 24px -10px rgb(0 0 0 / 45%);
 }
 
@@ -1208,20 +1261,27 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	color: rgb(255 255 255 / 90%);
 }
 
+:root.dark .dynamic-actions {
+	border-top-color: color-mix(in srgb, var(--line-color) 55%, transparent);
+}
+
 :root.dark .dynamic-actions content-like [data-like-toggle],
 :root.dark .dynamic-actions .page-comment-toggle,
 :root.dark .dynamic-actions .dynamic-share-button {
-	border-color: color-mix(in srgb, var(--line-color) 85%, transparent);
-	background: color-mix(in srgb, var(--btn-regular-bg) 62%, transparent);
-	color: rgb(255 255 255 / 72%);
+	color: rgb(255 255 255 / 70%);
 }
 
 :root.dark .dynamic-actions content-like [data-like-toggle]:hover,
 :root.dark .dynamic-actions .page-comment-toggle:hover,
 :root.dark .dynamic-actions .dynamic-share-button:hover {
-	border-color: color-mix(in srgb, var(--primary) 36%, var(--line-color));
-	background: var(--btn-regular-bg-hover);
+	background: color-mix(in srgb, var(--primary) 12%, transparent);
 	color: var(--primary);
+}
+
+:root.dark .dynamic-actions content-like [data-like-toggle]:active:not(:disabled),
+:root.dark .dynamic-actions .page-comment-toggle:active,
+:root.dark .dynamic-actions .dynamic-share-button:active {
+	background: color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
 :root.dark .dynamic-actions content-like [data-like-toggle][aria-pressed="true"],
@@ -1229,7 +1289,6 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	.dynamic-actions
 	.page-inline-comments[data-expanded="true"]
 	.page-comment-toggle {
-	border-color: color-mix(in srgb, var(--primary) 38%, transparent);
 	background: color-mix(in srgb, var(--primary) 16%, transparent);
 	color: var(--primary);
 }
@@ -1255,10 +1314,10 @@ body.wallpaper-transparent .page-year-select select option {
 	background: var(--card-bg);
 }
 
-body.wallpaper-transparent .dynamic-actions content-like [data-like-toggle],
-body.wallpaper-transparent .dynamic-actions .page-comment-toggle,
-body.wallpaper-transparent .dynamic-actions .dynamic-share-button {
-	background: color-mix(in srgb, var(--btn-regular-bg) 48%, transparent);
+body.wallpaper-transparent .dynamic-actions content-like [data-like-toggle]:hover,
+body.wallpaper-transparent .dynamic-actions .page-comment-toggle:hover,
+body.wallpaper-transparent .dynamic-actions .dynamic-share-button:hover {
+	background: color-mix(in srgb, var(--btn-regular-bg) 52%, transparent);
 }
 
 body.wallpaper-transparent .page-entry:not([data-detail="true"]) .dynamic-actions .page-comment-panel {
@@ -1266,6 +1325,10 @@ body.wallpaper-transparent .page-entry:not([data-detail="true"]) .dynamic-action
 }
 
 @media (max-width: 768px) {
+	.page-entry {
+		--dynamic-axis: 0px;
+	}
+
 	.page-content,
 	.page-gallery,
 	.dynamic-topics,
@@ -1304,12 +1367,12 @@ body.wallpaper-transparent .page-entry:not([data-detail="true"]) .dynamic-action
 	}
 
 	.page-entry {
-		padding: 1rem;
+		padding: 1.125rem;
 	}
 
 	.page-entry--detail,
 	.page-entry[data-detail="true"] {
-		padding: 1.125rem;
+		padding: 1.25rem;
 	}
 
 	.page-entry:not([data-detail="true"]) .dynamic-actions .page-comment-panel {
@@ -1374,8 +1437,16 @@ body.wallpaper-transparent .page-entry:not([data-detail="true"]) .dynamic-action
 	.dynamic-actions content-like [data-like-toggle],
 	.dynamic-actions .page-comment-toggle,
 	.dynamic-actions .dynamic-share-button {
-		padding-inline: 0.75rem;
-		font-size: 0.8rem;
+		padding-inline: 0.5rem;
+		font-size: 0.78rem;
+	}
+
+	.dynamic-actions content-like [data-like-toggle] {
+		margin-left: -0.5rem;
+	}
+
+	.dynamic-actions .dynamic-share-button {
+		margin-right: -0.5rem;
 	}
 }
 .dynamic-relations {
@@ -1384,7 +1455,7 @@ body.wallpaper-transparent .page-entry:not([data-detail="true"]) .dynamic-action
 
 @media (width > 768px) {
 	.page-entry:not([data-detail="true"]) .dynamic-relations {
-		margin-left: 3.75rem;
+		margin-left: var(--dynamic-axis);
 	}
 }
 
