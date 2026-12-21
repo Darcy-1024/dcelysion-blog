@@ -58,7 +58,10 @@ function transformChildren(children: ElementContent[]): ElementContent[] {
 	return next;
 }
 
-export default function rehypeDynamicEmoji() {
+export default function rehypeDynamicEmoji(): (
+	tree: Root,
+	file: { path?: string },
+) => void {
 	return (tree: Root, file: { path?: string }) => {
 		if (!file.path?.replaceAll("\\", "/").includes("/src/content/dynamic/")) {
 			return;

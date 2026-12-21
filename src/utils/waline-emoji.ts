@@ -492,7 +492,8 @@ for (const pack of WALINE_EMOJI_PACKS) {
 	}
 }
 
-export const WALINE_EMOJI_SHORTCODE_RE = /:((?:weibo|bb|bmoji)_[a-z0-9_]+):/g;
+export const WALINE_EMOJI_SHORTCODE_RE: RegExp =
+	/:((?:weibo|bb|bmoji)_[a-z0-9_]+):/g;
 
 export function resolveWalineEmoji(
 	keyOrCode: string,
