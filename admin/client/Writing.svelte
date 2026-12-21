@@ -934,7 +934,7 @@ onMount(() => {
       <div id="body">
        {#each parts as part, i}
         {#if part.url}
-         {@const image = privateImage(part.url)}
+         {@const image = privateImage(part.url, path)}
          <figure>
           {#if image}<img class="inset" alt="文章插图" src={image} referrerpolicy="no-referrer"/>{:else}<code>{part.text}</code>{/if}
           <button class="icon" aria-label="移除插图" onclick={() => edit(source.slice(0, part.start) + source.slice(part.end))}><Icon name="close"/></button>

@@ -228,7 +228,7 @@ onMount(() => {
  {:else if data}
  {#each data.items as item}
  <div class="article-line"><button class="post" data-article-id={item.contentId} onclick={()=>open(item)}>
- {#if privateImage(item.cover)}<img class="cover" src={privateImage(item.cover)} referrerpolicy="no-referrer" alt=""/>
+ {#if privateImage(item.cover, item.path)}<img class="cover" src={privateImage(item.cover, item.path)} referrerpolicy="no-referrer" alt=""/>
  {:else}<span class="cover blank"><Icon name="document" size={25}/></span>{/if}
  <span class="desc"><b>{item.title}{item.copy?" · 副本":""}</b><span class="meta">
  {#if home}{@render state(item)}{:else}{item.category||"未分类"}{/if}<i>·</i>{date(item.updated)}

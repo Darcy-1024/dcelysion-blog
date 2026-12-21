@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { posix as posixPath } from "node:path";
 import {
 	configurationPaths,
 	parseConfiguration,
@@ -26,7 +27,7 @@ import {
 	dynamicMediaType,
 	listContent,
 } from "./content.js";
-import { DraftError, type DraftService } from "./drafts.js";
+import { controlledPath, DraftError, type DraftService } from "./drafts.js";
 import { safeFile } from "./executor.js";
 import type { JobService } from "./jobs.js";
 import { ManagementService } from "./management.js";
@@ -232,6 +233,57 @@ export function createApi(
 				return;
 			} catch {
 				return error(res, 404, "NOT_FOUND", "动态图片不存在");
+			}
+		}
+		if (req.method === "GET" && url.pathname === "/api/content/post-media") {
+			const article = url.searchParams.get("article") ?? "";
+			const rawPath = url.searchParams.get("path") ?? "";
+			if (
+				!article ||
+				!rawPath ||
+				url.searchParams.getAll("article").length !== 1 ||
+				url.searchParams.getAll("path").length !== 1
+			)
+				return error(res, 404, "NOT_FOUND", "文章图片不存在");
+			try {
+				const safeArticle = controlledPath(article, "posts");
+				const decoded = decodeURIComponent(rawPath);
+				if (
+					!decoded ||
+					decoded.startsWith("/") ||
+					decoded.includes("\\") ||
+					decoded.includes("\0")
+				)
+					return error(res, 404, "NOT_FOUND", "文章图片不存在");
+				const dir = posixPath.dirname(safeArticle);
+				const joined = posixPath.normalize(
+					dir === "." ? decoded : `${dir}/${decoded}`,
+				);
+				if (
+					!joined ||
+					joined === "." ||
+					joined === ".." ||
+					joined.startsWith("../") ||
+					joined.startsWith("/")
+				)
+					return error(res, 404, "NOT_FOUND", "文章图片不存在");
+				const type = dynamicMediaType(joined);
+				if (!type) return error(res, 404, "NOT_FOUND", "文章图片不存在");
+				const bytes = await readFile(
+					await safeFile(config.contentRoot, `src/content/posts/${joined}`),
+				);
+				res.writeHead(200, {
+					"cache-control": "private, no-store",
+					"content-type": type,
+					"content-length": bytes.length,
+					"content-security-policy": "default-src 'none'; sandbox",
+					"cross-origin-resource-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+				});
+				res.end(bytes);
+				return;
+			} catch {
+				return error(res, 404, "NOT_FOUND", "文章图片不存在");
 			}
 		}
 		if (

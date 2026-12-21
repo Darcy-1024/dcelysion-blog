@@ -23,7 +23,7 @@ export let deleteLabel = "删除草稿";
 export let ondelete: (() => void) | undefined = undefined;
 let dialog: HTMLDialogElement;
 $: info = inspect(source, "posts");
-$: cover = privateImage(info.values.image);
+$: cover = privateImage(info.values.image, path);
 $: thresholdEditable = info.editable.includes("outdatedThreshold");
 $: sourceDynamics = Array.isArray(info.values.sourceDynamics)
 	? info.values.sourceDynamics.filter(

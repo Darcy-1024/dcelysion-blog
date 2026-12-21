@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { test } from "node:test";
@@ -694,6 +694,21 @@ test("deleting post drafts cleans draft records, blocks active jobs, preserves j
 				ok: true,
 				data: { id: httpDraft.id, deleted: true },
 			});
+
+			// Local post cover endpoint serves valid relative images and blocks traversal
+			await mkdir(join(f.root, "src/content/posts/images"), { recursive: true });
+			await writeFile(join(f.root, "src/content/posts/images/cover.webp"), Buffer.from("RIFF"));
+			const coverOk = await fetch(
+				`${base}/api/content/post-media?article=example.mdx&path=${encodeURIComponent("./images/cover.webp")}`,
+				{ headers: { cookie } },
+			);
+			assert.equal(coverOk.status, 200);
+			assert.equal(coverOk.headers.get("content-type"), "image/webp");
+			const coverEscape = await fetch(
+				`${base}/api/content/post-media?article=example.mdx&path=${encodeURIComponent("../../package.json")}`,
+				{ headers: { cookie } },
+			);
+			assert.equal(coverEscape.status, 404);
 		} finally {
 			await new Promise<void>((done) => server.close(() => done()));
 		}

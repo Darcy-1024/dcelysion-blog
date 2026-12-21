@@ -24,8 +24,8 @@ let menuWrap: HTMLElement | undefined;
 
 $: signals = cardSignals(item);
 $: shareable = isDynamicShareable(item);
-$: visibleMedia = item.media.slice(0, 3);
-$: extraMediaCount = Math.max(0, item.media.length - 3);
+$: visibleMedia = item.media.slice(0, 9);
+$: extraMediaCount = Math.max(0, item.media.length - 9);
 $: refItems = item.refs.map((id) => allDynamics.find((entry) => entry.id === id)).filter((entry): entry is StudioDynamic => Boolean(entry));
 $: previewText = item.media.length > 0
 	? item.content.trim()
@@ -102,14 +102,24 @@ function handleCardMenuKeydown(event: KeyboardEvent) {
 	{/if}
 
 	{#if item.media.length > 0}
-		<div class="ds-card-media-strip" data-count={visibleMedia.length}>
+		<div
+			class="ds-card-media-strip"
+			data-count={visibleMedia.length}
+			data-layout={visibleMedia.length === 1 ? "single" : "grid"}
+		>
 			{#each visibleMedia as pic, idx (pic.id)}
-				<div class="ds-card-thumb" title={pic.alt || pic.fileName}>
+				<button
+					type="button"
+					class="ds-card-thumb"
+					title={pic.alt || pic.fileName}
+					aria-label={pic.alt || pic.fileName || `查看第 ${idx + 1} 张图片`}
+					onclick={() => onView(item)}
+				>
 					<img src={pic.previewUrl} alt={pic.alt || pic.fileName} loading="lazy" />
-					{#if idx === 2 && extraMediaCount > 0}
+					{#if idx === 8 && extraMediaCount > 0}
 						<span class="ds-card-thumb-more">+{extraMediaCount}</span>
 					{/if}
-				</div>
+				</button>
 			{/each}
 		</div>
 	{/if}

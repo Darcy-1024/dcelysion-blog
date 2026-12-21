@@ -51,13 +51,24 @@ export async function decode<T>(response: Response): Promise<T> {
 export function message(cause: unknown) {
 	return cause instanceof ApiFailure ? cause.message : connectionMessage();
 }
-export function privateImage(value: unknown) {
+export function privateImage(value: unknown, articlePath?: string) {
 	if (typeof value !== "string") return "";
+	const trimmed = value.trim();
+	if (!trimmed) return "";
 	const match =
-		/^\/__managed-media\/([a-f0-9-]{36})\/(original|preview)$/i.exec(value);
-	return match
-		? "/api/library/" + match[1] + "/" + match[2]
-		: /^https:\/\//.test(value)
-			? value
-			: "";
+		/^\/__managed-media\/([a-f0-9-]{36})\/(original|preview)$/i.exec(trimmed);
+	if (match) return "/api/library/" + match[1] + "/" + match[2];
+	if (/^https:\/\//i.test(trimmed)) return trimmed;
+	if (
+		articlePath &&
+		!trimmed.startsWith("/") &&
+		!/^[a-z]+:/i.test(trimmed) &&
+		/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(trimmed)
+	) {
+		return (
+			"/api/content/post-media?" +
+			new URLSearchParams({ article: articlePath, path: trimmed })
+		);
+	}
+	return "";
 }
