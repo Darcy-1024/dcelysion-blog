@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -651,6 +652,51 @@ test("deleting post drafts cleans draft records, blocks active jobs, preserves j
 		const idxNew = list.items.findIndex((i) => i.path === "newer-date.md");
 		const idxOld = list.items.findIndex((i) => i.path === "older-date.md");
 		assert.ok(idxNew >= 0 && idxOld >= 0 && idxNew < idxOld);
+
+		// HTTP route allows DELETE with matching Origin and rejects missing Origin
+		const httpDraft = (
+			await f.drafts.create(owner, {
+				requestId: randomUUID(),
+				kind: "posts",
+				path: "http-delete-draft.md",
+				source: "---\ntitle: HTTP删除测试\npublished: 2026-10-02\ndraft: true\n---\n\nbody\n",
+			})
+		).draft;
+		const server = createServer((req, res) => {
+			void f.api(req, res, new URL(req.url || "/", f.config.origin));
+		});
+		await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+		try {
+			const address = server.address();
+			assert.ok(address && typeof address === "object");
+			const base = `http://127.0.0.1:${address.port}`;
+			const loginRes = await fetch(`${base}/api/login`, {
+				method: "POST",
+				headers: {
+					"content-type": "application/json",
+					origin: f.config.origin,
+				},
+				body: JSON.stringify({ identity: "preview", password: "preview" }),
+			});
+			assert.equal(loginRes.status, 200);
+			const cookie = (loginRes.headers.get("set-cookie") || "").split(";")[0];
+			const noOrigin = await fetch(`${base}/api/drafts/${httpDraft.id}`, {
+				method: "DELETE",
+				headers: { cookie },
+			});
+			assert.equal(noOrigin.status, 403);
+			const withOrigin = await fetch(`${base}/api/drafts/${httpDraft.id}`, {
+				method: "DELETE",
+				headers: { cookie, origin: f.config.origin },
+			});
+			assert.equal(withOrigin.status, 200);
+			assert.deepEqual(await withOrigin.json(), {
+				ok: true,
+				data: { id: httpDraft.id, deleted: true },
+			});
+		} finally {
+			await new Promise<void>((done) => server.close(() => done()));
+		}
 	} finally {
 		await f.db.close();
 	}

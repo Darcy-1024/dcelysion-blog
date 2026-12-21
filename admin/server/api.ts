@@ -134,9 +134,12 @@ export function createApi(
 			});
 		}
 		if (!auth) return error(res, 503, "NOT_CONFIGURED", "后台服务尚未配置");
-		if (!["GET", "POST"].includes(req.method || ""))
+		if (!["GET", "POST", "DELETE"].includes(req.method || ""))
 			return error(res, 405, "METHOD", "请求方法不支持");
-		if (req.method === "POST" && req.headers.origin !== config.origin)
+		if (
+			(req.method === "POST" || req.method === "DELETE") &&
+			req.headers.origin !== config.origin
+		)
 			return error(res, 403, "ORIGIN", "请求来源不匹配");
 		if (url.pathname === "/api/login" && req.method === "POST") {
 			let input: Record<string, unknown>;
