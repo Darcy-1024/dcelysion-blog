@@ -332,7 +332,7 @@ export class DraftService {
 		);
 		const failure = (
 			await this.db.query(
-				`SELECT j.id,j.snapshot FROM dc_admin.jobs j WHERE j.owner_id=$1 AND j.status='failed' AND j.kind='publish' AND NOT EXISTS (SELECT 1 FROM dc_admin.jobs newer WHERE newer.owner_id=j.owner_id AND newer.kind='publish' AND newer.draft_id=j.draft_id AND newer.created_at>j.created_at) ORDER BY j.created_at DESC LIMIT 1`,
+				`SELECT j.id,j.snapshot FROM dc_admin.jobs j WHERE j.owner_id=$1 AND j.draft_id IS NOT NULL AND j.status='failed' AND j.kind='publish' AND NOT EXISTS (SELECT 1 FROM dc_admin.jobs newer WHERE newer.owner_id=j.owner_id AND newer.kind='publish' AND newer.draft_id=j.draft_id AND newer.created_at>j.created_at) ORDER BY j.created_at DESC LIMIT 1`,
 				[owner],
 			)
 		).rows[0];
@@ -624,6 +624,40 @@ export class DraftService {
 		return this.detail(
 			fromRow(result.rows[0].result as Record<string, unknown>),
 		);
+	}
+	async delete(owner: number, id: string): Promise<{ id: string; deleted: true }> {
+		const draft = await this.get(id, owner);
+		if (draft.kind !== "posts") throw new DraftError(400, "INPUT");
+		const result = await this.db.query(
+			`WITH locked AS (
+   SELECT id FROM dc_admin.drafts
+   WHERE id=$1 AND owner_id=$2 AND kind='posts'
+    AND NOT EXISTS (
+     SELECT 1 FROM dc_admin.jobs j
+     WHERE j.draft_id=dc_admin.drafts.id AND j.status IN ('queued','running')
+    )
+   FOR UPDATE
+  ), refs AS (
+   DELETE FROM dc_admin.media_refs
+   WHERE (kind='draft' AND ref_id=$1::text OR kind='draft_revision' AND ref_id LIKE $1::text || ':%')
+    AND EXISTS (SELECT 1 FROM locked)
+  ), saves AS (
+   DELETE FROM dc_admin.draft_saves
+   WHERE draft_id IN (SELECT id FROM locked)
+  )
+  DELETE FROM dc_admin.drafts WHERE id IN (SELECT id FROM locked) RETURNING id`,
+			[draft.id, owner],
+		);
+		if (!result.rows.length) {
+			const exists = (
+				await this.db.query(
+					"SELECT 1 FROM dc_admin.drafts WHERE id=$1 AND owner_id=$2",
+					[draft.id, owner],
+				)
+			).rows.length;
+			throw new DraftError(exists ? 409 : 404, exists ? "DRAFT_BUSY" : "NOT_FOUND");
+		}
+		return { id: draft.id, deleted: true };
 	}
 	async media(kind: ContentKind) {
 		const folder = await this.folder(kind);

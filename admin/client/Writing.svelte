@@ -11,7 +11,7 @@ import {
 	resolveEditorView, shiftAnchor, suggestedName,
 } from "./compose";
 import type { EditorView, WritingLayout } from "./compose";
-import { ApiFailure, request, decode, privateImage, message } from "./request";
+import { ApiFailure, request, remove, decode, privateImage, message } from "./request";
 import { apiMessage } from "./i18n";
 import { jobStatus, running } from "./publication";
 import Icon from "./Icon.svelte";
@@ -28,7 +28,8 @@ export let params: URLSearchParams;
 export let onaddress: (value: string) => void;
 export let dark: boolean;
 export let toggle: () => void;
-const from = params.get("from") === "posts" ? "posts" : "home";
+const rawFrom = params.get("from") || "home";
+const from = rawFrom === "posts" || rawFrom.startsWith("posts?") ? rawFrom : "home";
 const live = params.get("live") === "1";
 const initialPath = params.get("path"),
 	initialId = params.get("draft");
@@ -49,7 +50,11 @@ let loading = !!(initialId || initialPath),
 	blocked = false,
 	composing = false,
 	syntaxOpen = false,
-	comparing = false;
+	comparing = false,
+	deleting = false,
+	deleted = false;
+let deleteError = "";
+let deleteDialog: HTMLDialogElement;
 let layout: WritingLayout = "focus";
 let editorView: EditorView = "blocks";
 let focusPreferredView: "blocks" | "body" = "blocks";
@@ -325,10 +330,30 @@ function checkPreviewSession() {
 	void request("/api/me").catch(() => {});
 }
 export function canLeave() {
+	if (deleted) return true;
 	return (
 		!(dirty || saving || queue.length) ||
 		confirm("还有未保存的输入或图片，确定离开并放弃这些更改？")
 	);
+}
+async function deleteDraft() {
+	if (!detail || deleting) return;
+	deleting = true;
+	deleteError = "";
+	try {
+		clearTimeout(timer);
+		await remove<{ id: string; deleted: true }>(
+			"/api/drafts/" + encodeURIComponent(detail.draft.id),
+		);
+		session?.dispose();
+		deleted = true;
+		deleteDialog?.close();
+		go(from);
+	} catch (cause) {
+		deleteError = message(cause);
+	} finally {
+		deleting = false;
+	}
 }
 async function copy() {
 	if (!detail || saving || composing) return;
@@ -967,6 +992,14 @@ onMount(() => {
  </div>
  {/if}
 </main>
-{#if settings}<ArticleSettings {source} {blocked} {path} fixed={!!detail||!!pending} onpath={v=>custom=v} onfield={edit} oncover={()=>picker="cover"} onclose={()=>{settings=false;if(dirty)schedule()}}/>{/if}
+{#if settings}<ArticleSettings {source} {blocked} {path} fixed={!!detail||!!pending} deletable={!!detail} deleteLabel={detail?.draft.snapshot?"删除副本":live?"放弃未发布修改":"删除草稿"} ondelete={()=>{settings=false;deleteError="";deleteDialog?.showModal()}} onpath={v=>custom=v} onfield={edit} oncover={()=>picker="cover"} onclose={()=>{settings=false;if(dirty)schedule()}}/>{/if}
+<dialog bind:this={deleteDialog} oncancel={e=>{if(deleting)e.preventDefault()}}>
+ <header><h2>{detail?.draft.snapshot?"删除草稿副本":live?"放弃未发布修改":"删除文章草稿"}</h2><button type="button" class="icon" aria-label="关闭" disabled={deleting} onclick={()=>deleteDialog.close()}><Icon name="close"/></button></header>
+ <div class="inside">
+  <p>{detail?.draft.snapshot?"确定删除此草稿副本吗？原文章不受影响，此操作无法撤销。":live?"确定放弃尚未发布的草稿修改吗？线上已公开版本和历史发布记录均会保留。":"确定删除这篇草稿吗？此操作无法撤销。"}</p>
+  {#if deleteError}<p class="error" role="alert"><Icon name="warning" size={16}/>{deleteError}</p>{/if}
+ </div>
+ <footer><button type="button" class="plain" disabled={deleting} onclick={()=>deleteDialog.close()}>取消</button><button type="button" class="primary" style="background:var(--red);color:#fff" disabled={deleting} onclick={deleteDraft}>{deleting?"处理中…":detail?.draft.snapshot?"删除副本":live?"放弃修改":"确认删除"}</button></footer>
+</dialog>
 {#if picker}<ArticlePicker cover={picker==="cover"} onpick={url=>choose(url,picker==="cover")} onfiles={list=>files(list,picker==="cover")} onclose={()=>picker=null}/>{/if}
 {#if panel&&detail}<PublishPanel {detail} {live} kind={panel} onclose={()=>panel=null} onjob={trackJob}/>{/if}

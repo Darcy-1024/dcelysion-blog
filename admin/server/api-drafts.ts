@@ -38,6 +38,8 @@ export async function handleDrafts(
 				data = await drafts.settingsHistory(ownerId, id);
 			else if (!match[2] && req.method === "GET")
 				data = await drafts.detail(await drafts.get(id, ownerId));
+			else if (!match[2] && req.method === "DELETE")
+				data = await drafts.delete(ownerId, id);
 			else if (match[2] === "/save" && req.method === "POST")
 				data = await drafts.save(ownerId, id, await body(req, 4 * 524288));
 			else return error(res, 405, "METHOD", "请求方法不支持");

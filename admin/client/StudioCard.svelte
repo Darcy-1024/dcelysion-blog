@@ -27,9 +27,15 @@ $: shareable = isDynamicShareable(item);
 $: visibleMedia = item.media.slice(0, 3);
 $: extraMediaCount = Math.max(0, item.media.length - 3);
 $: refItems = item.refs.map((id) => allDynamics.find((entry) => entry.id === id)).filter((entry): entry is StudioDynamic => Boolean(entry));
-$: previewText = item.content.trim()
-	.replace(/!\[[^\]]*\]\(<[^>]+>\)/gi, "[图片]")
-	.replace(/!\[[^\]]*\]\([^\s)]+\)/gi, "[图片]");
+$: previewText = item.media.length > 0
+	? item.content.trim()
+		.replace(/!\[[^\]]*\]\(<[^>]+>\)/gi, "")
+		.replace(/!\[[^\]]*\]\([^\s)]+\)/gi, "")
+		.replace(/\n{3,}/g, "\n\n")
+		.trim()
+	: item.content.trim()
+		.replace(/!\[[^\]]*\]\(<[^>]+>\)/gi, "[图片]")
+		.replace(/!\[[^\]]*\]\([^\s)]+\)/gi, "[图片]");
 $: inlineTopics = new Set(extractTopicsFromText(item.content).map(topicKey));
 $: extraTopics = item.topics.filter((topic) => !inlineTopics.has(topicKey(topic)));
 

@@ -94,6 +94,7 @@ const zhCN: Record<string, string> = {
 	INPUT: "输入格式无效",
 	SERVER: "服务暂时不可用",
 	DRAFT_STORE: "私有草稿存储暂时不可用，请重试",
+	DRAFT_BUSY: "该草稿存在进行中的预览或发布任务，请等待完成后再删除",
 	PATH: "路径无效；仅支持内容目录内的 Markdown 文件名",
 	PATH_COLLISION: "该路径或同名 URL 已存在，请换一个文件名",
 	SOURCE_MISSING: "来源文件已经删除",

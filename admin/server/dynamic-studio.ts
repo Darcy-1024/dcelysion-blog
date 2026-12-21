@@ -40,6 +40,7 @@ import {
 } from "./drafts.js";
 import type { MediaService } from "./media.js";
 import type { DynamicPublishCoordinator } from "./dynamic-publish.js";
+import { syncLocalDynamics } from "./dynamic-local-sync.js";
 
 type Input = Record<string, unknown>;
 type Row = Record<string, unknown>;
@@ -466,6 +467,11 @@ function potentiallyPublic(item: StudioDynamic): boolean {
 }
 
 export class DynamicStudioService {
+	private autoLocalSync = false;
+	private localSyncCooldownMs = 15_000;
+	private lastLocalSyncAt = new Map<number, number>();
+	private activeLocalSync = new Map<number, Promise<void>>();
+
 	constructor(
 		private drafts: DraftService,
 		private db: Queryable,
@@ -473,6 +479,34 @@ export class DynamicStudioService {
 		private fetcher?: BilibiliFetcher,
 		private coordinator?: DynamicPublishCoordinator,
 	) {}
+
+	enableAutoLocalSync(cooldownMs = 15_000) {
+		this.autoLocalSync = true;
+		this.localSyncCooldownMs = Math.max(0, cooldownMs);
+	}
+
+	private async ensureLocalDynamicsSynced(owner: number) {
+		if (!this.autoLocalSync) return;
+		const existing = this.activeLocalSync.get(owner);
+		if (existing) {
+			await existing;
+			return;
+		}
+		const last = this.lastLocalSyncAt.get(owner) ?? 0;
+		if (Date.now() - last < this.localSyncCooldownMs) return;
+		const task = syncLocalDynamics(this.db, this.drafts, owner)
+			.then(() => {
+				this.lastLocalSyncAt.set(owner, Date.now());
+			})
+			.catch((cause) => {
+				console.error("studio local dynamic sync failed", cause instanceof Error ? cause.message : cause);
+			})
+			.finally(() => {
+				this.activeLocalSync.delete(owner);
+			});
+		this.activeLocalSync.set(owner, task);
+		await task;
+	}
 
 	private publishing() {
 		if (!this.coordinator) throw new DraftError(503, "TARGET_NOT_CONFIGURED");
@@ -502,6 +536,7 @@ export class DynamicStudioService {
 	}
 
 	async list(owner: number, input: Input = {}) {
+		await this.ensureLocalDynamicsSynced(owner);
 		const management = choice(
 			input.managementState ?? "normal",
 			managementStates,

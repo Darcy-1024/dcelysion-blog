@@ -26,6 +26,18 @@ export async function request<T>(
 	});
 	return decode<T>(response);
 }
+export async function remove<T>(
+	path: string,
+	signal?: AbortSignal,
+): Promise<T> {
+	const response = await fetch(path, {
+		method: "DELETE",
+		signal,
+		credentials: "same-origin",
+		cache: "no-store",
+	});
+	return decode<T>(response);
+}
 export async function decode<T>(response: Response): Promise<T> {
 	const result = await response.json();
 	if (!result.ok) {

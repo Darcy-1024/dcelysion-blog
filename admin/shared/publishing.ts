@@ -44,7 +44,7 @@ export type StudioJobMeta = {
 };
 export type Job = {
 	id: string;
-	draftId: string;
+	draftId: string | null;
 	revision: number;
 	snapshot: Draft;
 	mediaPlan?: MediaPlan;

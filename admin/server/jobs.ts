@@ -99,7 +99,7 @@ export class JobService {
 		const data = (row.document || row) as Record<string, unknown>;
 		return {
 			id: String(data.id),
-			draftId: String(data.draft_id),
+			draftId: data.draft_id == null ? null : String(data.draft_id),
 			revision: Number(data.revision),
 			snapshot: data.snapshot as Draft,
 			mediaPlan: data.media_plan

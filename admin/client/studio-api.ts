@@ -49,14 +49,37 @@ function makeUuid(): string {
 	});
 }
 
+function normalizeHistoricalMediaUrl(raw?: string): string | undefined {
+	if (!raw) return undefined;
+	if (raw.startsWith("/api/content/dynamic-media?")) {
+		try {
+			const url = new URL(raw, "https://admin.local");
+			const path = url.searchParams.get("path");
+			if (path?.startsWith("src/content/dynamic/images/")) {
+				return `/api/content/dynamic-media?${new URLSearchParams({
+					path: path.slice("src/content/dynamic/images/".length),
+				})}`;
+			}
+		} catch {
+			return raw;
+		}
+		return raw;
+	}
+	if (raw.startsWith("./images/")) {
+		const rel = raw.slice("./images/".length);
+		return `/api/content/dynamic-media?${new URLSearchParams({ path: rel })}`;
+	}
+	return raw;
+}
+
 function mapSlotToMediaItem(slot: StudioMediaSlot, index: number): StudioMediaItem {
 	const mediaId = slot.mediaId ?? null;
 	const thumbUrl = mediaId
 		? `/api/library/${mediaId}/preview`
-		: slot.thumbUrl || slot.previewUrl || slot.url;
+		: normalizeHistoricalMediaUrl(slot.thumbUrl || slot.previewUrl || slot.url);
 	const fullUrl = mediaId
 		? `/api/library/${mediaId}/original`
-		: slot.fullUrl || slot.url || thumbUrl;
+		: normalizeHistoricalMediaUrl(slot.fullUrl || slot.url || thumbUrl);
 	const previewUrl = thumbUrl || fullUrl || "";
 	return {
 		id: slot.slotId,
@@ -252,12 +275,13 @@ export function mapServerJob(job: ServerJob): StudioPublishJob {
 					},
 				];
 	const lastLogTime = job.logs?.at(-1)?.created_at || job.createdAt;
+	const draftId = job.draftId ?? "";
 	return {
 		id: job.id,
-		dynamicId: job.draftId,
+		dynamicId: draftId,
 		title:
 			(job.kind === "withdraw" ? "撤回：" : "") +
-			(snap?.content?.slice(0, 26) || snap?.slug || job.draftId.slice(0, 8)),
+			(snap?.content?.slice(0, 26) || snap?.slug || draftId.slice(0, 8)),
 		kind: job.kind === "withdraw" ? "withdraw" : "publish",
 		state,
 		createdAt: job.createdAt,

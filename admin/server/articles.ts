@@ -98,8 +98,13 @@ export async function articles(
 			if (source !== null) add(path, source);
 		}
 	}
+	const timestamp = (value: string) => {
+		const parsed = Date.parse(value);
+		return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+	};
 	rows.sort(
 		(a, b) =>
+			timestamp(b.updated) - timestamp(a.updated) ||
 			b.updated.localeCompare(a.updated) ||
 			a.path.localeCompare(b.path) ||
 			(a.draftId || "").localeCompare(b.draftId || ""),

@@ -20,13 +20,15 @@ export function createStudioService(
 	const retention = configuredRetention && /^\d+$/u.test(configuredRetention) &&
 		Number.isSafeInteger(Number(configuredRetention)) && Number(configuredRetention) <= 3650 * 86400000
 		? Number(configuredRetention) : null;
-	return new DynamicStudioService(
+	const service = new DynamicStudioService(
 		drafts,
 		pool,
 		media,
 		undefined,
 		jobs ? new DynamicPublishCoordinator(pool,drafts,jobs,media,undefined,undefined,retention) : undefined,
 	);
+	service.enableAutoLocalSync();
+	return service;
 }
 
 export async function handleStudio(

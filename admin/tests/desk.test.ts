@@ -583,3 +583,75 @@ test("saving after a lost response replays the accepted write without overwritin
 		await f.db.close();
 	}
 });
+
+test("deleting post drafts cleans draft records, blocks active jobs, preserves job history, and sorts mixed dates", async () => {
+	const f = await fixture();
+	try {
+		const owner = 7;
+		const created = (
+			await f.drafts.create(owner, {
+				requestId: randomUUID(),
+				kind: "posts",
+				path: "temp-draft.md",
+				source: "---\ntitle: 临时草稿\npublished: 2026-10-01\ndraft: true\n---\n\n内容\n",
+			})
+		).draft;
+		await f.drafts.save(owner, created.id, {
+			requestId: randomUUID(),
+			revision: 1,
+			source: "---\ntitle: 临时草稿\npublished: 2026-10-01\ndraft: true\n---\n\n更新后的内容\n",
+		});
+
+		// Active job blocks deletion
+		const activeJobId = randomUUID();
+		await f.db.query(
+			"INSERT INTO dc_admin.jobs (id,owner_id,request_hash,draft_id,revision,snapshot,target,kind,status) VALUES ($1,$2,'h1',$3,2,$4::jsonb,'{}'::jsonb,'publish','running')",
+			[activeJobId, owner, created.id, JSON.stringify(created)],
+		);
+		await assert.rejects(f.drafts.delete(owner, created.id), failure("DRAFT_BUSY"));
+
+		// Once failed/finished, deletion succeeds, preserves job history with draft_id = null, and clears lastFailure
+		await f.db.query("UPDATE dc_admin.jobs SET status='failed' WHERE id=$1", [activeJobId]);
+		assert.equal((await f.drafts.taskSummary(owner)).lastFailure?.id, activeJobId);
+
+		const removed = await f.drafts.delete(owner, created.id);
+		assert.deepEqual(removed, { id: created.id, deleted: true });
+		await assert.rejects(f.drafts.get(created.id, owner), failure("NOT_FOUND"));
+		assert.equal(
+			(await f.db.query<{ c: number }>("SELECT count(*)::int AS c FROM dc_admin.draft_saves WHERE draft_id=$1", [created.id])).rows[0].c,
+			0,
+		);
+		const jobRow = (
+			await f.db.query<{ id: string; draft_id: string | null }>("SELECT id, draft_id FROM dc_admin.jobs WHERE id=$1", [activeJobId])
+		).rows[0];
+		assert.equal(jobRow.id, activeJobId);
+		assert.equal(jobRow.draft_id, null);
+		assert.equal((await f.drafts.taskSummary(owner)).lastFailure, null);
+
+		// Non-post drafts cannot be deleted through post draft deletion
+		const dynDraft = (
+			await f.drafts.create(owner, {
+				requestId: randomUUID(),
+				kind: "dynamic",
+				path: "temp-dynamic.md",
+			})
+		).draft;
+		await assert.rejects(f.drafts.delete(owner, dynDraft.id), failure("INPUT"));
+
+		// Timestamp sorting handles mixed date formats
+		await writeFile(
+			join(f.root, "src/content/posts/older-date.md"),
+			"---\ntitle: 较早文章\npublished: 2026-01-05\ndraft: false\n---\n\nold\n",
+		);
+		await writeFile(
+			join(f.root, "src/content/posts/newer-date.md"),
+			"---\ntitle: 较新文章\npublished: 2026-12-20\ndraft: false\n---\n\nnew\n",
+		);
+		const list = await articles(f.drafts, owner, query({ status: "all", size: "15" }), null);
+		const idxNew = list.items.findIndex((i) => i.path === "newer-date.md");
+		const idxOld = list.items.findIndex((i) => i.path === "older-date.md");
+		assert.ok(idxNew >= 0 && idxOld >= 0 && idxNew < idxOld);
+	} finally {
+		await f.db.close();
+	}
+});

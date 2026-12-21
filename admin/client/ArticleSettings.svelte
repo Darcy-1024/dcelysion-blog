@@ -18,6 +18,9 @@ export let onfield: (value: string) => void;
 export let onpath: (name: string) => void;
 export let oncover: () => void;
 export let onclose: () => void;
+export let deletable = false;
+export let deleteLabel = "删除草稿";
+export let ondelete: (() => void) | undefined = undefined;
 let dialog: HTMLDialogElement;
 $: info = inspect(source, "posts");
 $: cover = privateImage(info.values.image);
@@ -108,5 +111,9 @@ onMount(() => {
  <details><summary>文章地址</summary><label class="field"><span>路径</span><input value={path} disabled={fixed} placeholder="根据标题自动生成" oninput={e=>onpath(e.currentTarget.value)}/></label>
  <small>{fixed?"首次保存后保留原链接。":"留空时根据标题生成，首次保存后固定。"}</small></details>
  </div>
- <footer><button class="primary" onclick={onclose}><Icon name="check"/>完成</button></footer>
+ <footer>{#if deletable&&ondelete}<button type="button" class="text danger" onclick={ondelete}><Icon name="delete-2" size={16}/>{deleteLabel}</button>{/if}<button class="primary" onclick={onclose}><Icon name="check"/>完成</button></footer>
 </dialog>
+
+<style>
+footer .danger{margin-right:auto;color:var(--red)}
+</style>

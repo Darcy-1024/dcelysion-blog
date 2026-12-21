@@ -205,7 +205,7 @@ onMount(() => {
  {:else}
  <Shell {page} {logo} {dark} {toggle} {go} {user} {logout} {waiting} blogOrigin={state?.blogOrigin||""} add={()=>collection?.addFiles()}>
  {#key hash}
- {#if page==="home"||page==="posts"}<Articles home={page==="home"} {go} bind:waiting/>
+ {#if page==="home"||page==="posts"}<Articles home={page==="home"} {go} params={current.params} blogOrigin={state?.blogOrigin||""} onaddress={v=>address=v} bind:waiting/>
  {:else if page==="music"||page==="wallpapers"}
  <LazyPage loader={()=>import("./CollectionDesk.svelte")} let:value>
  <svelte:component this={value.default} bind:this={collection} mode={page} receipt={job} onexpired={expire} blogOrigin={state?.blogOrigin||""} onpublish={(v:DraftDetail)=>revision=v}/>
