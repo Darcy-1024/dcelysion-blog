@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
 import type { ImageMetadata } from "astro";
 import remarkDirective from "remark-directive";
+import distribution from "@/config/manifests/media-distribution.json";
 import type {
 	DynamicEntry,
 	DynamicImage,
@@ -21,9 +22,88 @@ import {
 	dynamicSlug,
 	sortDynamics,
 } from "@/utils/dynamic-utils";
+import {
+	type PublicMedia,
+	parsePublicMediaManifest,
+} from "@/utils/media-contract";
 import { url } from "@/utils/url-utils";
 
 const markdownImagePattern = /!\[([^\]]*)\]\((\S+?)(?:\s+["']([^"']*)["'])?\)/g;
+
+const publicEntries = parsePublicMediaManifest(distribution).entries;
+
+const matchesRemoteSource = (entry: PublicMedia, src: string) =>
+	entry.purpose === "dynamic" &&
+	[entry.defaultUrl, ...Object.values(entry.sources)].includes(src);
+
+export function isDynamicRemoteSource(src: string): boolean {
+	return publicEntries.some((entry) => matchesRemoteSource(entry, src));
+}
+
+export function resolveDynamicRemoteImage(
+	src: string,
+	entries: readonly PublicMedia[] = publicEntries,
+): DynamicImage | undefined {
+	const publicUrl = (entry: PublicMedia) => {
+		const sources = Object.values(entry.sources);
+		return [entry.defaultUrl, ...sources].find((url) => {
+			if (!sources.includes(url) || /[\s"'<>\\]/u.test(url)) return false;
+			try {
+				const parsed = new URL(url);
+				return (
+					parsed.protocol === "https:" &&
+					!parsed.username &&
+					!parsed.password &&
+					!parsed.search &&
+					!parsed.hash &&
+					!/^\/(?:api|__managed-media|__admin_media)(?:\/|$)/u.test(
+						parsed.pathname,
+					)
+				);
+			} catch {
+				return false;
+			}
+		});
+	};
+	const matched = entries.find((entry) => matchesRemoteSource(entry, src));
+	if (!matched) return;
+	const pair = entries.filter(
+		(entry) =>
+			entry.id === matched.id &&
+			entry.purpose === "dynamic" &&
+			entry.mime === "image/avif",
+	);
+	const hd = pair.find((entry) => entry.variant === "original");
+	const thumb = pair.find((entry) => entry.variant === "preview");
+	const hdUrl = hd && publicUrl(hd);
+	const thumbUrl = thumb && publicUrl(thumb);
+	const original = hdUrl || thumbUrl;
+	if (!original) return;
+	const dimensions = (
+		entry: PublicMedia | undefined,
+	): entry is PublicMedia & { width: number; height: number } =>
+		Boolean(
+			entry &&
+				Number.isSafeInteger(entry.width) &&
+				(entry.width ?? 0) > 0 &&
+				Number.isSafeInteger(entry.height) &&
+				(entry.height ?? 0) > 0,
+		);
+	const preview =
+		thumbUrl && dimensions(thumb)
+			? {
+					src: thumbUrl,
+					width: thumb.width,
+					height: thumb.height,
+					...(hdUrl && dimensions(hd) && thumb.width < hd.width
+						? { srcSet: `${thumbUrl} ${thumb.width}w, ${hdUrl} ${hd.width}w` }
+						: {}),
+				}
+			: hdUrl && dimensions(hd)
+				? { src: hdUrl, width: hd.width, height: hd.height }
+				: undefined;
+	return { alt: "", src: original, ...(preview ? { preview } : {}) };
+}
 
 const dynamicImageFiles = import.meta.glob<ImageMetadata>(
 	"/src/content/dynamic/images/**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
@@ -106,10 +186,15 @@ async function buildLocalDynamicEntries(): Promise<DynamicEntry[]> {
 				markdownImagePattern,
 				(_match, alt: string, src: string, title?: string) => {
 					const resolved = resolveDynamicImage(src);
+					const remote = src.startsWith("./images/")
+						? undefined
+						: resolveDynamicRemoteImage(src);
+					if (!remote && isDynamicRemoteSource(src)) return "";
 					extractedImages.push({
 						image: {
+							...remote,
 							alt,
-							src: resolved.src,
+							src: remote?.src ?? resolved.src,
 							...(title ? { title } : {}),
 						},
 						metadata: resolved.metadata,

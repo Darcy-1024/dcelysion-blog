@@ -6,6 +6,11 @@ import "./desk.css";
 import "./workspace.css";
 import { route } from "./routes";
 import { request, ApiFailure, message } from "./request";
+import {
+	clearAccountOfflineDrafts,
+	createIndexedDbOfflineStore,
+	notifyServiceWorkerSessionCleared,
+} from "./studio-offline";
 import type { DraftDetail } from "../shared/contracts";
 import type { Overview } from "../shared/analytics";
 import Login from "./Login.svelte";
@@ -56,16 +61,28 @@ $: current = route(hash);
 $: page = current.page;
 let editor: { canLeave(): boolean; afterLogin(): void } | undefined;
 let management: { canLeave(): boolean } | undefined;
-let memos: { canLeave(): boolean } | undefined;
+let studio: { canLeave(): boolean; afterLogin(): void } | undefined;
 let collection: { canLeave(): boolean; addFiles(): void } | undefined;
 let settings: { canLeave(): boolean; afterLogin():void } | undefined;
+const studioOfflineStore = createIndexedDbOfflineStore();
+function clearStudioOfflineDrafts(accountId: number | string | null | undefined): Promise<void> {
+	if (accountId === null || accountId === undefined) return Promise.resolve();
+	try {
+		notifyServiceWorkerSessionCleared();
+	} catch {
+		/* Service worker messaging is best-effort and must never block logout. */
+	}
+	return clearAccountOfflineDrafts(studioOfflineStore, location.origin, accountId)
+		.then(() => undefined)
+		.catch(() => undefined);
+}
 let revision: DraftDetail | null = null;
 let job: Job | null = null;
 let waiting: number | null = null;
 let reauth: HTMLDialogElement;
 let serial = 0;
 function canLeave() {
-	return [editor, management, memos, collection, settings].every(
+	return [editor, management, studio, collection, settings].every(
 		(view) => !view || view.canLeave(),
 	);
 }
@@ -108,16 +125,19 @@ async function init() {
 		state = await request("/api/status");
 		if (!state?.configured) throw new ApiFailure("NOT_CONFIGURED");
 		const me = await request<User>("/api/me");
-		login(me);
+		await login(me);
 	} catch (cause) {
 		if (!(cause instanceof ApiFailure && cause.code === "UNAUTHORIZED")) error = message(cause);
 	} finally {
 		loading = false;
 	}
 }
-function login(me: User) {
+async function login(me: User) {
 	if (user && me.id !== user.id) {
-		clear();
+		const previousId = user.id;
+		clear(true);
+		loading = true;
+		await clearStudioOfflineDrafts(previousId);
 		location.reload();
 		return;
 	}
@@ -127,9 +147,11 @@ function login(me: User) {
 	reauth?.close();
 	if (route(hash).page !== "home") void count();
 	editor?.afterLogin();
- settings?.afterLogin();
+	studio?.afterLogin();
+	settings?.afterLogin();
 }
-function clear() {
+function clear(skipStudioOfflineCleanup = false) {
+	const previousId = user?.id;
 	try {
 		for (const key of Object.keys(sessionStorage))
 			if (key.startsWith("dc:receipt:")) sessionStorage.removeItem(key);
@@ -145,10 +167,13 @@ function clear() {
 	waiting = null;
 	error = "";
 	reauth?.close();
+	if (!skipStudioOfflineCleanup) void clearStudioOfflineDrafts(previousId);
 }
 async function logout() {
 	if (!canLeave()) return;
-	clear();
+	const previousId = user?.id;
+	clear(true);
+	void clearStudioOfflineDrafts(previousId);
 	loading = true;
 	history.replaceState(null, "", "#home");
 	hash = "#home";
@@ -186,7 +211,7 @@ onMount(() => {
  <svelte:component this={value.default} bind:this={collection} mode={page} receipt={job} onexpired={expire} blogOrigin={state?.blogOrigin||""} onpublish={(v:DraftDetail)=>revision=v}/>
  </LazyPage>
  {:else if page==="notes"}
- <LazyPage loader={()=>import("./MemosDesk.svelte")} let:value><svelte:component this={value.default} bind:this={memos} onexpired={expire}/></LazyPage>
+ <LazyPage loader={()=>import("./DynamicStudio.svelte")} let:value><svelte:component this={value.default} bind:this={studio} embedded={true} embeddedUser={user} embeddedDark={dark} onexpired={expire}/></LazyPage>
  {:else if page==="account"||page==="sessions"||page==="users"||page==="comments"}
  <LazyPage loader={()=>import("./Management.svelte")} let:value>
  <svelte:component this={value.default} bind:this={management} mode={page==="sessions"?"account":page} accountView={page==="sessions"?"sessions":"profile"} onexpired={expire} onsignout={clear} onmoderated={count} blogOrigin={state?.blogOrigin||""} initialStatus={page==="comments"?"waiting":"all"}/>

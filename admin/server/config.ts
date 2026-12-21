@@ -1,5 +1,4 @@
 import { resolve } from "node:path";
-import { memosOrigin, memosUpstream } from "./memos.js";
 
 export type AdminConfig = {
 	port: number;
@@ -19,14 +18,6 @@ export type AdminConfig = {
 	externalSyncDir?: string;
 	commentSourceRoot?: string;
 	blogOrigin: string;
-	memosOrigin?: string;
-	memosBridge?: {
-		host: string;
-		port: number;
-		upstream: string;
-		credentialsFile: string;
-		frontendDirectory?: string;
-	};
 	ready: boolean;
 	missing: string[];
 };
@@ -116,40 +107,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AdminConfig {
 				"ADMIN_WALINE_SECURITY_URL 必须是受信任的 /ui/profile 地址",
 			);
 	}
-	const trustedMemosOrigin = memosOrigin(env.ADMIN_MEMOS_ORIGIN, origin);
-	let memosBridge: AdminConfig["memosBridge"];
-	if (env.ADMIN_MEMOS_BRIDGE_ENABLED === "1") {
-		const bridgePort = Number(env.ADMIN_MEMOS_GATEWAY_PORT || 4324);
-		const bridgeHost = env.ADMIN_MEMOS_GATEWAY_HOST || "127.0.0.1";
-		const upstream = memosUpstream(
-			env.ADMIN_MEMOS_UPSTREAM || "http://127.0.0.1:5231",
-		);
-		if (
-			!trustedMemosOrigin ||
-			!env.ADMIN_MEMOS_CREDENTIALS_FILE ||
-			!Number.isSafeInteger(bridgePort) ||
-			bridgePort < 1 ||
-			bridgePort > 65535 ||
-			bridgePort === port ||
-			(!["127.0.0.1", "::1"].includes(bridgeHost) &&
-				!(
-					bridgeHost === "0.0.0.0" &&
-					env.ADMIN_MEMOS_GATEWAY_CONTAINER_ONLY === "1"
-				))
-		)
-			throw new Error(
-				"Memos 凭据桥要求独立 HTTPS 入口、私有凭据文件及回环或明确隔离容器监听",
-			);
-		memosBridge = {
-			host: bridgeHost,
-			port: bridgePort,
-			upstream,
-			credentialsFile: resolve(env.ADMIN_MEMOS_CREDENTIALS_FILE),
-			frontendDirectory: env.ADMIN_MEMOS_FRONTEND_DIRECTORY
-				? resolve(env.ADMIN_MEMOS_FRONTEND_DIRECTORY)
-				: undefined,
-		};
-	}
 	return {
 		port,
 		host,
@@ -176,7 +133,5 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AdminConfig {
 			? resolve(env.ADMIN_EXTERNAL_SYNC_DIR.trim())
 			: undefined,
 		blogOrigin,
-		memosOrigin: trustedMemosOrigin,
-		memosBridge,
 	};
 }

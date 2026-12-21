@@ -12,6 +12,7 @@ import { DraftError, type Queryable } from "./drafts.js";
 import { safeFile } from "./executor.js";
 import type { MediaConfiguration } from "./media.js";
 import {
+	dynamicPublicVariants,
 	publicDistribution,
 	verifyTencentDelivery,
 } from "./media-distribution.js";
@@ -21,6 +22,7 @@ import {
 	privateDirectory,
 	verifyFile,
 } from "./media-storage.js";
+import { verifyDynamicVariant } from "./media-validation.js";
 
 export const objectIdentity = (object: MediaVariant) =>
 	JSON.stringify([
@@ -29,6 +31,8 @@ export const objectIdentity = (object: MediaVariant) =>
 		object.size,
 		object.mime,
 		object.ext,
+		object.width,
+		object.height,
 	]);
 const destinationIdentity = (destination?: MediaDestination) =>
 	JSON.stringify(
@@ -65,9 +69,50 @@ export async function deliverMedia(
 	publish: boolean,
 	previewRoot?: string,
 ) {
+	const checked = new Map<string, ReturnType<typeof dynamicPublicVariants>>();
 	for (const dependency of plan.dependencies) {
 		const media = await get(dependency.id);
-		const object = media[dependency.variant];
+		if (media.purpose !== "dynamic") continue;
+		if (
+			dependency.object.key === media.original.key ||
+			dependency.object.key === media.preview?.key
+		)
+			throw new DraftError(422, "MEDIA_PRIVATE_ORIGINAL", { id: media.id });
+		const variants = checked.get(media.id) ?? dynamicPublicVariants(media);
+		if (
+			!Object.values(variants).some(
+				(object) => object.key === dependency.object.key,
+			)
+		)
+			throw new DraftError(422, "MEDIA_PRIVATE_ORIGINAL", { id: media.id });
+		if (!checked.has(media.id)) {
+			for (const variant of ["original", "preview"] as const) {
+				const object = variants[variant];
+				if (
+					!plan.dependencies.some(
+						(item) =>
+							item.id === media.id &&
+							item.variant === variant &&
+							objectIdentity(item.object) === objectIdentity(object),
+					)
+				)
+					throw new DraftError(422, "MEDIA_DYNAMIC_INCOMPLETE", {
+						id: media.id,
+					});
+				await verifyDynamicVariant(await localFile(object), object);
+			}
+			checked.set(media.id, variants);
+		}
+	}
+	const delivered: {
+		id: string;
+		object: MediaVariant;
+		publicBase: string;
+		tencentBase?: string;
+	}[] = [];
+	for (const dependency of plan.dependencies) {
+		const media = await get(dependency.id);
+		const object = (checked.get(media.id) ?? media)[dependency.variant];
 		const destination = dependency.destination;
 		if (
 			destinationIdentity(destination) !==
@@ -125,36 +170,40 @@ export async function deliverMedia(
 				...new Set([...(beforeTencent.publicKeys || []), object.key]),
 			],
 		});
+		delivered.push({ id: media.id, object, publicBase, tencentBase });
+	}
+	// Both dynamic variants must be copied before the edge index is generated.
+	// The subsequent HTTP verification can therefore use the complete pair.
+	if (delivered.some((item) => item.tencentBase)) {
+		const rows = await db.query(
+			"SELECT document FROM dc_admin.media WHERE owner_id=$1 AND document ? 'publicKeys'",
+			[owner],
+		);
+		const index = publicDistribution(
+			rows.rows.map((r) => r.document as Media),
+			"edge-public",
+			config.publicBase,
+			config.tencentBase,
+			undefined,
+			undefined,
+			false,
+			config.publicRoot,
+		);
+		const temporaryIndex = join(
+			config.publicRoot,
+			".distribution.json.partial",
+		);
+		await writeFile(temporaryIndex, JSON.stringify(index), {
+			mode: 0o600,
+		});
+		await rename(temporaryIndex, join(config.publicRoot, ".distribution.json"));
+	}
+	for (const { id, object, publicBase, tencentBase } of delivered) {
 		if (tencentBase) {
-			const rows = await db.query(
-				"SELECT document FROM dc_admin.media WHERE owner_id=$1 AND document ? 'publicKeys'",
-				[owner],
-			);
-			const index = publicDistribution(
-				rows.rows.map((r) => r.document as Media),
-				"edge-public",
-				publicBase,
-				tencentBase,
-				undefined,
-				undefined,
-				false,
-				config.publicRoot,
-			);
-			const temporaryIndex = join(
-				config.publicRoot,
-				".distribution.json.partial",
-			);
-			await writeFile(temporaryIndex, JSON.stringify(index), {
-				mode: 0o600,
-			});
-			await rename(
-				temporaryIndex,
-				join(config.publicRoot, ".distribution.json"),
-			);
 			await verifyTencentDelivery(publicBase, object);
 			await verifyTencentDelivery(tencentBase, object);
-			const verified = await get(media.id);
-			await patch(media.id, {
+			const verified = await get(id);
+			await patch(id, {
 				tencentKeys: [
 					...new Set([...(verified.tencentKeys || []), object.key]),
 				],
@@ -168,16 +217,22 @@ export async function deliverMedia(
 				},
 			});
 		}
-		const current = await get(media.id);
+		const current = await get(id);
 		const publicKeys = [
 			...new Set([...(current.publicKeys || []), object.key]),
 		];
-		await patch(media.id, {
+		const pair = checked.get(id);
+		await patch(id, {
 			publicKeys,
 			publicCopy: [
-				media.original,
-				...(media.preview ? [media.preview] : []),
-			].every((o) => publicKeys.includes(o.key))
+				...(pair
+					? Object.values(pair)
+					: [current.original, ...(current.preview ? [current.preview] : [])]),
+			].every(
+				(o) =>
+					publicKeys.includes(o.key) &&
+					(!pair || !tencentBase || current.tencentKeys?.includes(o.key)),
+			)
 				? "ready"
 				: "partial",
 		});
@@ -192,11 +247,16 @@ export async function serveMedia(
 	res: ServerResponse,
 ) {
 	const object =
-		variant === "original"
-			? media.original
-			: variant === "preview"
-				? media.preview
-				: undefined;
+		media.purpose === "dynamic" &&
+		(variant === "original" || variant === "preview")
+			? media.transcodeState === "ready"
+				? dynamicPublicVariants(media)[variant]
+				: media.original
+			: variant === "original"
+				? media.original
+				: variant === "preview"
+					? media.preview
+					: undefined;
 	if (!object || media.local !== "ready")
 		throw new DraftError(404, "MEDIA_NOT_FOUND");
 	const file = await safeFile(join(privateRoot, "originals"), object.key);

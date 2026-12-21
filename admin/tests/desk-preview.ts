@@ -7,9 +7,8 @@ import { safeFile } from "../server/executor.js";
 import { AnalyticsService, analyticsSettings } from "../server/analytics.js";
 import { configurationFixture } from "./configuration-fixture.js";
 import { managementFixture } from "./management-fixture.js";
-import { createDeskFixture } from "./memos-desk-fixture.js";
 import { listenLocal } from "./local-listener.js";
-import { adminCsp } from "../server/memos.js";
+import { adminCsp } from "../server/csp.js";
 import { JobService } from "../server/jobs.js";
 import { phaseThreeInsightsFixture } from "./phase3-insights-fixture.js";
 import {
@@ -25,7 +24,6 @@ await f.db.exec(
 	`ALTER TABLE wl_users ADD COLUMN IF NOT EXISTS "2fa" text DEFAULT 'isolated-test'`,
 );
 f.config.requireTotp = true;
-const bridge = createDeskFixture((token) => f.auth.verify(token));
 const thirdPhase = process.env.ADMIN_DESK_PHASE3 === "1";
 const insights = thirdPhase ? await phaseThreeInsightsFixture() : undefined;
 const insightsStartedAt = Date.now();
@@ -72,8 +70,6 @@ const api = createApi(
 		undefined,
 		!!insights,
 	),
-	undefined,
-	bridge,
 );
 const dist = resolve("admin/dist");
 const mime: Record<string, string> = {
@@ -145,7 +141,6 @@ const timer = setInterval(() => {
 async function stop() {
 	clearInterval(timer);
 	server.close();
-	await bridge.close();
 	await jobs.close();
 	await f.media.close();
 	front?.close();

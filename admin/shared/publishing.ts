@@ -1,4 +1,5 @@
 import type { Draft } from "./contracts.js";
+import type { StudioPendingSnapshot, StudioSourceReceipt } from "./dynamic-studio.js";
 import type { MediaPlan } from "./media.js";
 export type PublishTarget = {
 	id: string;
@@ -22,6 +23,24 @@ export type JobEffects = {
 	installed?: boolean;
 	buildMode?: string;
 	distributionHash?: string;
+	publicMediaStarted?: boolean;
+	sharedVersion?: SharedPublicVersion;
+	sourceReceipts?: StudioSourceReceipt[];
+	cleanupTokens?: Record<string, string[]>;
+};
+export type SharedPublicVersion = {
+	schema: 1;
+	sourceRevision: string;
+	releaseId: string;
+	publicTreeSha256: string;
+	buildProvenance: "github-actions";
+	deploymentEligible: true;
+	probe: { path: string; bytes: number; sha256: string };
+};
+export type StudioJobMeta = {
+	requestId: string;
+	ownerId: number;
+	snapshot: StudioPendingSnapshot;
 };
 export type Job = {
 	id: string;
@@ -30,7 +49,8 @@ export type Job = {
 	snapshot: Draft;
 	mediaPlan?: MediaPlan;
 	target: PublishTarget;
-	kind: "preview" | "publish";
+	kind: "preview" | "publish" | "withdraw";
+	studioMeta?: StudioJobMeta;
 	status: "queued" | "running" | "failed" | "succeeded";
 	stage: string;
 	effects: JobEffects;

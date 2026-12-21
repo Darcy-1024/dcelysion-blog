@@ -41,6 +41,9 @@ type MediaEntryFields = {
 	sha256: string;
 	size: number;
 	mime: string;
+	width?: number;
+	height?: number;
+	purpose?: "article" | "gallery" | "wallpaper" | "music" | "dynamic";
 	defaultUrl: string;
 	sources: { r2: string; tencent: string };
 	aliases?: { url: string; revision: string }[];
@@ -231,6 +234,11 @@ export const publicMediaEntrySchema: z.ZodType<MediaEntryFields> = z
 		key: z.string().max(1024),
 		sha256: z.string().regex(hash),
 		size: z.int().positive(),
+		width: z.int().positive().optional(),
+		height: z.int().positive().optional(),
+		purpose: z
+			.enum(["article", "gallery", "wallpaper", "music", "dynamic"])
+			.optional(),
 		mime: z
 			.string()
 			.max(128)

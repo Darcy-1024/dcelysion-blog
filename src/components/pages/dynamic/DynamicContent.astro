@@ -2,12 +2,14 @@
 import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import { Icon } from "astro-icon/components";
+import { fromHtml } from "hast-util-from-html";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { DynamicAcgRelation } from "@/types/dynamic";
 import { dynamicBilibiliDetailHtml } from "@/utils/bilibili-card-utils";
 import { compactStandaloneAcgLinks } from "@/utils/content-relations";
 import { dynamicImageHtml } from "@/utils/dynamic-image-html";
+import { isDynamicRemoteSource, resolveDynamicRemoteImage } from "@/utils/dynamic-server";
 
 interface Props {
 	detail?: boolean;
@@ -24,9 +26,41 @@ const images = import.meta.glob<ImageMetadata>(
 );
 let html = "";
 if (!acg && !acgTemplate) {
+	const rendered = compactStandaloneAcgLinks(
+		await Astro.slots.render("default"),
+		acgItems,
+	);
+	const marked = rendered.replace(
+		/<img\b(?:[^"'>]|"[^"]*"|'[^']*')*>/gi,
+		(tag) => {
+			const node = fromHtml(tag, { fragment: true }).children[0];
+			if (node?.type !== "element" || node.properties.dataDynamicImageSource)
+				return tag;
+			const source = node.properties.dataMediaSrc ?? node.properties.src;
+			if (typeof source !== "string") return tag;
+			const image = resolveDynamicRemoteImage(source);
+			if (!image && isDynamicRemoteSource(source)) return "";
+			if (!image) return tag;
+			const escaped = image.src.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+			if (!image.preview)
+				return tag
+					.replace(/\s(?:src|srcset|data-media-src|data-media-srcset|data-original-src)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+					.replace(/^<img\b/i, `<img src="${escaped}" data-original-src="${escaped}"`);
+			return tag.replace(/^<img\b/i, `<img data-dynamic-image-source="${escaped}"`);
+		},
+	);
 	const imageResolvedHtml = await dynamicImageHtml(
-		compactStandaloneAcgLinks(await Astro.slots.render("default"), acgItems),
+		marked,
 		async (source) => {
+			const remote = resolveDynamicRemoteImage(source);
+			if (remote?.preview)
+				return {
+					src: remote.preview.src,
+					srcset: remote.preview.srcSet,
+					width: remote.preview.width,
+					height: remote.preview.height,
+					originalSrc: remote.src,
+				};
 			const metadata = images[`/src/content/dynamic/${source.slice(2)}`];
 			if (!metadata || metadata.format === "svg" || metadata.format === "gif")
 				return;

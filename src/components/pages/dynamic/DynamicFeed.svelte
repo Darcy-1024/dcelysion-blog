@@ -29,12 +29,6 @@ import { url } from "@/utils/url-utils";
 import { registerDynamicGallery } from "./dynamic-gallery";
 import { registerDynamicInlineComments } from "./dynamic-inline-comments";
 
-interface MemosConfig {
-	enable: boolean;
-	apiUrl: string;
-	parent?: string;
-}
-
 interface Props {
 	source: string;
 	itemsPerPage: number;
@@ -48,7 +42,6 @@ interface Props {
 	timezone: string;
 	authorName: string;
 	siteTitle: string;
-	memos?: MemosConfig;
 	prerenderedCount?: number;
 	initialTotal?: number;
 }
@@ -66,7 +59,6 @@ const {
 	timezone,
 	authorName,
 	siteTitle,
-	memos,
 	prerenderedCount,
 	initialTotal,
 }: Props = $props();
@@ -685,8 +677,7 @@ function createItem(entry: DynamicEntry) {
 	const time = root.querySelector<HTMLTimeElement>("[data-dynamic-time]");
 	if (time) {
 		const date = new Date(entry.published);
-		const useLocalTimeZone =
-			source.startsWith("http") || Boolean(memos?.enable);
+		const useLocalTimeZone = source.startsWith("http");
 		time.dateTime = date.toISOString();
 		time.textContent = formatDynamicDate(date, { useLocalTimeZone });
 		time.title = formatDynamicDateFull(date, {
@@ -822,13 +813,7 @@ async function ensureEntriesLoaded(showSpinner = false): Promise<boolean> {
 	if (showSpinner) loading = true;
 	entriesLoadPromise = (async () => {
 		try {
-			let fetched: DynamicEntry[];
-			if (memos?.enable) {
-				const { fetchMemos } = await import("@/utils/memos-adapter");
-				fetched = await fetchMemos(memos.apiUrl, { parent: memos.parent });
-			} else {
-				fetched = await fetchWithDedup<DynamicEntry[]>(source);
-			}
+			const fetched = await fetchWithDedup<DynamicEntry[]>(source);
 			if (!alive) return false;
 			entries = fetched;
 			filtered = [...fetched];
@@ -1082,7 +1067,7 @@ onMount(() => {
 {#if shareError}<p role="status">{shareError}</p>{/if}
 {#if SharePoster && selected}
  {#key selected}
-  <SharePoster title="" author={authorName} description={selected.description} pubDate={selected.pubDate} coverImage={selected.image} avatar={selected.avatar} url={selected.url} {siteTitle} autoOpen hideTrigger dynamicMode dateUTC={!source.startsWith("http") && !memos?.enable} onclose={() => { selected = null; }} />
+  <SharePoster title="" author={authorName} description={selected.description} pubDate={selected.pubDate} coverImage={selected.image} avatar={selected.avatar} url={selected.url} {siteTitle} autoOpen hideTrigger dynamicMode dateUTC={!source.startsWith("http")} onclose={() => { selected = null; }} />
  {/key}
 {/if}
 

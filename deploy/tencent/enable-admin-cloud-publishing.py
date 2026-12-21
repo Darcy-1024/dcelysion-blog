@@ -148,7 +148,7 @@ def execute(source, expected, release_id, workflow):
     old = inspect(NAME)
     host, config, networks = old['HostConfig'], old['Config'], old['NetworkSettings']['Networks']
     require(old['State']['Running'] and not host['PortBindings'], 'ACTIVE_CONTAINER')
-    require(set(networks) == {'dcelysion_database', 'dc-memos-private'}, 'NETWORK_SET')
+    require(set(networks) == {'dcelysion_database'}, 'NETWORK_SET')
     require(host['ReadonlyRootfs'] and host['CapDrop'] == ['ALL'] and config['User'] == '1000:1000', 'SECURITY_BASELINE')
     require(all(m['Type'] == 'bind' and ',' not in m['Source'] for m in old['Mounts']), 'MOUNT_TYPE')
     no_pending_jobs(old)
@@ -163,7 +163,6 @@ def execute(source, expected, release_id, workflow):
     backend = Path(next(m['Source'] for m in old['Mounts'] if m['Destination'] == '/app/backend'))
     require(backend.resolve().parent == (ROOT / 'releases').resolve(), 'BACKEND_LOCATION')
     manifest, old_files = verify(backend)
-    require(any(p.startswith('memos-ui/') for p in old_files), 'MEMOS_UI_MISSING')
     state.mkdir(mode=0o700)
     save(state / 'previous-inspect.json', old)
     # A tiny derived image adds trusted Git/Python CLIs, never credentials.
@@ -181,7 +180,7 @@ def execute(source, expected, release_id, workflow):
     netrc.write_text('machine github.com\nlogin x-access-token\npassword ' + token + '\n')
     netrc.chmod(0o400)
     os.chown(netrc, 1000, 1000)
-    # The seed is independent of Memos and contains only the public Git source.
+    # The seed contains only the public Git source.
     run(['git', '-c', 'core.hooksPath=/dev/null', 'clone', '--bare', '--depth', '1', REMOTE, str(git_source)])
     for path in (git_source, *git_source.rglob('*')):
         os.chown(path, 1000, 1000)
@@ -264,7 +263,6 @@ def execute(source, expected, release_id, workflow):
             time.sleep(1)
         else:
             raise RuntimeError('ADMIN_HEALTH')
-        require(request(ip, 4324, '/', 'memos.dcelysion.cn')[0] == 401, 'MEMOS_AUTH')
         require(request(ip, 4322, '/api/publishing', 'admin.dcelysion.cn')[0] == 401, 'PUBLISH_AUTH')
         require(request(ip, 4322, '/', 'admin.dcelysion.cn')[0] == 200, 'UI_HEALTH')
         current = inspect(NAME)

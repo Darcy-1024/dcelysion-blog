@@ -11,19 +11,12 @@ import { formatDynamicDate, formatDynamicDateFull } from "@/utils/date-utils";
 import { fetchWithDedup } from "@/utils/fetch-dedup";
 import { url } from "@/utils/url-utils";
 
-interface MemosConfig {
-	enable: boolean;
-	apiUrl: string;
-	parent?: string;
-}
-
 interface Props {
 	apiUrl: string;
 	limit: number;
-	memos?: MemosConfig;
 }
 
-let { apiUrl, limit, memos }: Props = $props();
+let { apiUrl, limit }: Props = $props();
 
 let entries: DynamicEntry[] = $state([]);
 let totalCount = $state(0);
@@ -32,13 +25,7 @@ let error = $state(false);
 
 onMount(async () => {
 	try {
-		let data: DynamicEntry[];
-		if (memos?.enable) {
-			const { fetchMemos } = await import("@/utils/memos-adapter");
-			data = await fetchMemos(memos.apiUrl, { parent: memos.parent });
-		} else {
-			data = await fetchWithDedup(apiUrl);
-		}
+		const data = await fetchWithDedup<DynamicEntry[]>(apiUrl);
 
 		totalCount = data.length;
 		entries = data.slice(0, limit);
@@ -68,10 +55,8 @@ function getPlainText(html: string): string {
 }
 
 // 格式化日期
-// 本地 API 使用 UTC 字面时间；第三方 API 和 Memos 使用浏览器本地时区
-const isRemoteSource = $derived(
-	apiUrl.startsWith("http") || Boolean(memos?.enable),
-);
+// 本地 API 使用 UTC 字面时间；第三方 API 使用浏览器本地时区
+const isRemoteSource = $derived(apiUrl.startsWith("http"));
 function formatDate(timestamp: number): string {
 	return formatDynamicDate(timestamp, { useLocalTimeZone: isRemoteSource });
 }

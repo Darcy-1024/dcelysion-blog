@@ -10,6 +10,39 @@ import { DraftError } from "./drafts.js";
 import { digest } from "./media-storage.js";
 
 export const distributionPath = "src/config/manifests/media-distribution.json";
+
+export function dynamicPublicVariants(media: Media) {
+	const pair = media.dynamicVariants;
+	if (
+		media.transcodeState !== "ready" ||
+		!pair ||
+		!pair.hd ||
+		!pair.thumb ||
+		[pair.hd, pair.thumb].some(
+			(object, index) =>
+				object.mime !== "image/avif" ||
+				object.ext !== "avif" ||
+				!Number.isSafeInteger(object.width) ||
+				(object.width ?? 0) <= 0 ||
+				!Number.isSafeInteger(object.height) ||
+				(object.height ?? 0) <= 0 ||
+				!Number.isSafeInteger(object.size) ||
+				object.size <= 0 ||
+				!/^[a-f0-9]{64}$/u.test(object.sha256) ||
+				object.key !==
+					`${media.id}/${index === 0 ? "hd" : "thumb"}-${object.sha256}.avif` ||
+				object.key === media.original.key,
+		) ||
+		(pair.thumb.width ?? 0) > (pair.hd.width ?? 0) ||
+		(pair.thumb.height ?? 0) > (pair.hd.height ?? 0) ||
+		(pair.hd.sha256 === pair.thumb.sha256 &&
+			(pair.hd.width !== pair.thumb.width ||
+				pair.hd.height !== pair.thumb.height ||
+				pair.hd.size !== pair.thumb.size))
+	)
+		throw new DraftError(422, "MEDIA_DYNAMIC_INCOMPLETE", { id: media.id });
+	return { original: pair.hd, preview: pair.thumb };
+}
 export function publicDistribution(
 	records: Media[],
 	snapshot: string,
@@ -22,6 +55,8 @@ export function publicDistribution(
 ): MediaDistribution {
 	const entries: PublicMedia[] = [];
 	for (const media of records) {
+		const dynamic = media.purpose === "dynamic";
+		const variants = dynamic ? dynamicPublicVariants(media) : media;
 		// New records carry their immutable destination; old records retain legacy URLs.
 		const r2 = media.destination?.publicBase || r2Base;
 		const tencent = media.destination
@@ -42,24 +77,35 @@ export function publicDistribution(
 		)
 			throw new DraftError(422, "MEDIA_DESTINATION");
 		for (const variant of ["original", "preview"] as const) {
-			const object = media[variant];
+			const object = variants[variant];
 			if (
 				!object ||
 				!media.publicKeys?.includes(object.key) ||
 				(requireTencent && !media.tencentKeys?.includes(object.key)) ||
 				!tencent ||
 				!/^[a-f0-9]{64}$/.test(object.sha256)
-			)
+			) {
+				if (dynamic)
+					throw new DraftError(422, "MEDIA_DYNAMIC_INCOMPLETE", {
+						id: media.id,
+					});
 				continue;
+			}
 			const receipt = media.deliveryReceipts?.[object.key];
 			if (
-				requireTencent &&
-				(!receipt ||
-					receipt.sha256 !== object.sha256 ||
-					receipt.size !== object.size ||
-					receipt.mime !== object.mime)
-			)
+				(requireTencent && !receipt) ||
+				((requireTencent || dynamic) &&
+					receipt &&
+					(receipt.sha256 !== object.sha256 ||
+						receipt.size !== object.size ||
+						receipt.mime !== object.mime))
+			) {
+				if (dynamic)
+					throw new DraftError(422, "MEDIA_DYNAMIC_INCOMPLETE", {
+						id: media.id,
+					});
 				continue;
+			}
 			const entry = publicMediaEntrySchema.parse({
 				id: media.id,
 				variant,
@@ -67,18 +113,32 @@ export function publicDistribution(
 				sha256: object.sha256,
 				size: object.size,
 				mime: object.mime,
+				...(dynamic
+					? { purpose: "dynamic", width: object.width, height: object.height }
+					: {}),
 				defaultUrl: `${r2.replace(/\/$/, "")}/${object.key}`,
 				sources: {
 					r2: `${r2.replace(/\/$/, "")}/${object.key}`,
 					tencent: `${tencent.replace(/\/$/, "")}/${object.key}`,
 				},
 			});
-			entries.push(edgeRoot ? {
-				...entry,
-				localKey: localDirectory ? `${localDirectory}/${object.key}` : object.key,
-			} : entry);
+			entries.push(
+				edgeRoot
+					? {
+							...entry,
+							localKey: localDirectory
+								? `${localDirectory}/${object.key}`
+								: object.key,
+						}
+					: entry,
+			);
 		}
 	}
+	if (entries.length > 5000)
+		throw new DraftError(422, "MEDIA_MANIFEST_LIMIT", {
+			count: entries.length,
+			limit: 5000,
+		});
 	entries.sort((a, b) =>
 		`${a.id}/${a.variant}`.localeCompare(`${b.id}/${b.variant}`),
 	);

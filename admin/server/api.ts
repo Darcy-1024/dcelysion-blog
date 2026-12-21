@@ -15,8 +15,8 @@ import { handleExternalSync } from "./api-external-sync.js";
 import { body, error, send } from "./api-http.js";
 import { handleManagement } from "./api-management.js";
 import { handleMedia } from "./api-media.js";
-import { handleMemosDesk } from "./api-memos.js";
 import { handlePublishing } from "./api-publishing.js";
+import { createStudioService, handleStudio } from "./api-studio.js";
 import { articles } from "./articles.js";
 import type { AuthService } from "./auth.js";
 import type { AdminConfig } from "./config.js";
@@ -31,7 +31,6 @@ import { safeFile } from "./executor.js";
 import type { JobService } from "./jobs.js";
 import { ManagementService } from "./management.js";
 import type { MediaService } from "./media.js";
-import type { MemosBridge } from "./memos-bridge.js";
 import { OverviewService } from "./overview.js";
 import { inspectFriend, siteDefaults } from "./site-settings.js";
 import { releaseReader } from "./verified.js";
@@ -54,7 +53,7 @@ export function createApi(
 		drafts,
 		management,
 	),
-	memosBridge: MemosBridge | null = null,
+	studio = createStudioService(drafts, config.databaseUrl, media),
 ) {
 	const verified = releaseReader(config.contentRoot, config.verifiedMount);
 	const cookieName = config.cookieSecure ? "__Host-dc_admin" : "dc_admin_local";
@@ -204,6 +203,8 @@ export function createApi(
 			return error(res, 503, "AUTH_UPSTREAM", "身份状态暂时无法验证");
 		}
 		if (!owner) return error(res, 401, "UNAUTHORIZED", "请重新登录");
+		if (/^\/api\/studio(?:\/|$)/u.test(url.pathname))
+			return handleStudio(req, res, url, owner.id, studio);
 		if (req.method === "GET" && url.pathname === "/api/content/dynamic-media") {
 			const path = url.searchParams.get("path") ?? "";
 			const type = dynamicMediaType(path);
@@ -303,27 +304,6 @@ export function createApi(
 					"CONFIG_UNAVAILABLE",
 					"当前配置暂时无法读取，请重试",
 				);
-			}
-		}
-		if (url.pathname === "/api/memos/desk")
-			return handleMemosDesk(req, res, url, cookie(req), owner, memosBridge);
-		if (url.pathname === "/api/memos" && req.method === "GET")
-			return send(res, 200, {
-				ok: true,
-				data: {
-					origin: config.memosOrigin || "",
-					access: memosBridge ? "unified-session" : "awaiting-unified-auth",
-				},
-			});
-		if (url.pathname === "/api/memos/entry" && req.method === "POST") {
-			if (!memosBridge)
-				return error(res, 503, "MEMOS_UNAVAILABLE", "Memos 统一登录尚未配置");
-			try {
-				await body(req);
-				const ticket = await memosBridge.issueTicket(cookie(req), owner);
-				return send(res, 200, { ok: true, data: { ticket } });
-			} catch {
-				return error(res, 503, "MEMOS_UNAVAILABLE", "Memos 入口暂时不可用");
 			}
 		}
 		if (

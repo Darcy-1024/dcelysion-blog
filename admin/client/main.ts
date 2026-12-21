@@ -3,7 +3,11 @@ import "./icons";
 const target = document.getElementById("app");
 if (!target) throw new Error("后台入口不存在");
 async function start(root: HTMLElement) {
-	if (new URLSearchParams(location.search).get("legacy") === "1") {
+	const params = new URLSearchParams(location.search);
+	if (params.get("studio-preview") === "1") {
+		const { default: DynamicStudio } = await import("./DynamicStudio.svelte");
+		mount(DynamicStudio, { target: root });
+	} else if (params.get("legacy") === "1") {
 		await import("./style.css");
 		await import("./theme.css");
 		const { default: Legacy } = await import("./App.svelte");

@@ -69,4 +69,4 @@
   - Cloudflare：
   - EdgeOne：
 - 线上 SHA 核验（`node scripts/verify-blog-route.mjs --expected-sha <完整40位SHA>`）：
-- 其他说明（后台 / Memos / Sites 等，如涉及）：
+- 其他说明（后台 / Sites 等，如涉及）：

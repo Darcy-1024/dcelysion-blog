@@ -38,7 +38,6 @@ const showInlineComments = Boolean(
 const dataUrl = dynamicConfig.apiUrl?.startsWith("http")
 	? dynamicConfig.apiUrl
 	: url(dynamicConfig.apiUrl || "/api/dynamic.json");
-const memos = dynamicConfig.memos;
 const timezone = siteConfig.timezone || "UTC";
 
 const useLocalPrerender = isLocalDynamicSource();
@@ -176,7 +175,6 @@ const initialTopics = collectDynamicTopicStats(localEntries ?? []);
 				{timezone}
 				authorName={profileConfig.name}
 				siteTitle={siteConfig.title}
-				{memos}
 				prerenderedCount={localEntries ? initialPageEntries.length : undefined}
 				initialTotal={localEntries ? localEntries.length : undefined}
 			/>

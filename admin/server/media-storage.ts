@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import {
+	DeleteObjectCommand,
 	GetObjectCommand,
 	HeadObjectCommand,
 	PutObjectCommand,
@@ -33,6 +34,9 @@ export interface ObjectStore {
 		object: MediaVariant,
 		destination?: MediaDestination,
 	): Promise<void>;
+	get?(scope: "private" | "public", object: MediaVariant, file: string, destination?: MediaDestination): Promise<void>;
+	delete?(scope: "private" | "public", object: MediaVariant, destination?: MediaDestination): Promise<void>;
+	bucket?(scope: "private" | "public", object: MediaVariant, destination?: MediaDestination): string;
 }
 export async function digest(
 	stream: AsyncIterable<Uint8Array>,
@@ -182,9 +186,10 @@ export class R2Store implements ObjectStore {
 		if (destination) pathName(destination.prefix);
 		pathName(object.key);
 		if (
-			!/^[a-f0-9-]{36}\/(?:original|preview)-[a-f0-9]{64}\.[a-z0-9]+$/u.test(
+			!/^[a-f0-9-]{36}\/(?:original|preview|hd|thumb)-[a-f0-9]{64}\.[a-z0-9]+$/u.test(
 				object.key,
-			)
+			) || !object.key.endsWith(`-${object.sha256}.${object.ext}`) ||
+			!/^[a-f0-9]{64}$/u.test(object.sha256)
 		)
 			throw new DraftError(400, "PATH");
 		return {
@@ -194,6 +199,59 @@ export class R2Store implements ObjectStore {
 					: destination?.bucket || this.config.publicBucket,
 			Key: `${scope === "public" && destination ? destination.prefix : this.config.prefix}/${object.key}`,
 		};
+	}
+	bucket(scope: "private" | "public", object: MediaVariant, destination?: MediaDestination) {
+		return this.location(scope, object, destination).Bucket;
+	}
+	async get(scope: "private" | "public", object: MediaVariant, file: string, destination?: MediaDestination) {
+		const result = await this.client.send(new GetObjectCommand(this.location(scope, object, destination)), {
+			abortSignal: this.timeout(object),
+		});
+		const body = result.Body as Readable | undefined;
+		let created = false;
+		try {
+			if (!body || result.ContentLength !== object.size || result.ContentType !== object.mime)
+				throw new DraftError(422, "MEDIA_INTEGRITY");
+			const handle = await open(file, "wx", 0o600);
+			created = true;
+			try {
+				let size = 0;
+				for await (const chunk of body) {
+					size += chunk.length;
+					if (size > object.size) throw new DraftError(422, "MEDIA_SIZE");
+					await handle.writeFile(chunk);
+				}
+				await handle.sync();
+			} finally {
+				await handle.close();
+			}
+			await verifyFile(file, object);
+		} catch (cause) {
+			if (created) await unlink(file).catch(() => {});
+			throw cause;
+		} finally {
+			body?.destroy();
+		}
+	}
+	async delete(scope: "private" | "public", object: MediaVariant, destination?: MediaDestination) {
+		const location = this.location(scope, object, destination);
+		// Bind the full verified bytes to an ETag and require it at deletion time.
+		const result = await this.client.send(new GetObjectCommand(location), {
+			abortSignal: this.timeout(object),
+		});
+		const body = result.Body as Readable | undefined;
+		try {
+			if (!body || !result.ETag || result.ContentLength !== object.size || result.ContentType !== object.mime)
+				throw new DraftError(422, "MEDIA_INTEGRITY");
+			const actual = await digest(body, object.size);
+			if (actual.size !== object.size || actual.sha256 !== object.sha256)
+				throw new DraftError(422, "MEDIA_INTEGRITY");
+			await this.client.send(new DeleteObjectCommand({...location, IfMatch: result.ETag}), {
+				abortSignal: this.timeout(object),
+			});
+		} finally {
+			body?.destroy();
+		}
 	}
 	private timeout(object: MediaVariant) {
 		return AbortSignal.timeout(

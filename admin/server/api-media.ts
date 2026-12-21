@@ -94,7 +94,14 @@ export async function handleMedia(
 		return send(res, 200, { ok: true, data });
 	} catch (cause) {
 		if (cause instanceof DraftError)
-			return error(res, cause.status, cause.code, "媒体操作未完成");
+			return send(res, cause.status, {
+				ok: false,
+				error: {
+					code: cause.code,
+					message: "媒体操作未完成",
+					details: cause.details,
+				},
+			});
 		if (cause instanceof URIError)
 			return error(res, 400, "INPUT", "输入格式无效");
 		return error(res, 503, "MEDIA_STORE", "媒体存储暂时不可用");

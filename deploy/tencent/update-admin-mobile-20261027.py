@@ -154,7 +154,7 @@ def execute(ui, expected):
     old = inspect(NAME)
     host, config, networks = old['HostConfig'], old['Config'], old['NetworkSettings']['Networks']
     require(old['State']['Running'] and not host['PortBindings'], 'ACTIVE_CONTAINER')
-    require(set(networks) == {'dcelysion_database', 'dc-memos-private'}, 'NETWORK_SET')
+    require(set(networks) == {'dcelysion_database'}, 'NETWORK_SET')
     require(host['ReadonlyRootfs'] and host['CapDrop'] == ['ALL'] and config['User'] == '1000:1000', 'SECURITY_BASELINE')
     require(all(m['Type'] == 'bind' and ',' not in m['Source'] and ',' not in m['Destination'] for m in old['Mounts']), 'MOUNT_TYPE')
     backend_mounts = [m for m in old['Mounts'] if m['Destination'] == '/app/backend']
@@ -162,7 +162,7 @@ def execute(ui, expected):
     backend = Path(backend_mounts[0]['Source'])
     require(not backend.is_symlink() and backend.resolve().parent == (ROOT/'releases').resolve(), 'BACKEND_LOCATION')
     manifest, before = verify_release(backend)
-    require('admin/server/index.mjs' in before and any(p.startswith('memos-ui/') for p in before), 'BACKEND_INCOMPLETE')
+    require('admin/server/index.mjs' in before, 'BACKEND_INCOMPLETE')
     runtime_hash = sha(ROOT/'runtime.env')
     STATE.mkdir(mode=0o700)
     save(STATE/'previous-inspect.json', old)
@@ -228,7 +228,6 @@ def execute(ui, expected):
             time.sleep(1)
         else:
             raise RuntimeError('ADMIN_HEALTH')
-        require(request(ip, 4324, '/', 'memos.dcelysion.cn')[0] == 401, 'MEMOS_ANONYMOUS')
         for name, entry in entries.items():
             status, data = request(ip, 4322, '/' if name == 'index.html' else '/'+name, 'admin.dcelysion.cn')
             require(status == 200 and hashlib.sha256(data).hexdigest() == entry['sha256'], 'HTTP_STATIC_HASH')

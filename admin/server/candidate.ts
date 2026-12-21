@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { isConfiguration } from "../shared/configuration.js";
 import type { Draft } from "../shared/contracts.js";
@@ -99,13 +99,43 @@ export class CandidateExecutor {
 		} catch {
 			throw new DraftError(409, "GIT_BASE");
 		}
+		const name = pathName(path);
+		const listing = await git(sourceRoot, ["ls-tree", oid(commit), "--", `:(literal)${name}`]);
+		if (!listing.trim()) return null;
+		return git(sourceRoot, ["show", `${oid(commit)}:${name}`]);
+	}
+	// Scan committed blobs, excluding the distribution index which describes copies
+	// rather than content references. Any Git failure other than grep's no-match
+	// exit propagates to the caller.
+	async referencesAt(commit: string, tokens: string[], exclude?: string) {
+		await this.read(this.repository, commit, distributionPath);
+		const root = this.cacheRoot || this.repository;
 		try {
-			return await git(sourceRoot, [
-				"show",
-				`${oid(commit)}:${pathName(path)}`,
-			]);
-		} catch {
-			return null;
+			return !!(await git(root, [
+				"grep", "-l", "-I", "-i", "-F",
+				...tokens.filter(Boolean).flatMap((token) => ["-e", token]),
+				oid(commit), "--", "src/", "public/",
+				`:(exclude)${distributionPath}`,
+				...(exclude ? [`:(exclude,literal)${pathName(exclude)}`] : []),
+			])).trim();
+		} catch (cause) {
+			if ((cause as {code?: unknown}).code === 1) return false;
+			throw cause;
+		}
+	}
+	async remoteContains(directory: string, commit: string, head: string) {
+		if (head === commit) return true;
+		const repo = join(directory, "git");
+		const shallow = (await git(repo, ["rev-parse", "--is-shallow-repository"])).trim() === "true";
+		await git(repo, ["fetch", ...(shallow ? ["--unshallow"] : []), "--no-tags", this.remote, `refs/heads/${this.branch}`]);
+		if ((await git(repo, ["rev-parse", "FETCH_HEAD"])).trim() !== head)
+			throw new DraftError(409, "REMOTE_CONFLICT");
+		try {
+			await git(repo, ["merge-base", "--is-ancestor", oid(commit), oid(head)]);
+			return true;
+		} catch (cause) {
+			if ((cause as {code?: unknown}).code === 1) return false;
+			throw cause;
 		}
 	}
 	async checkSource(draft: Draft, base: string, root = this.repository) {
@@ -137,7 +167,10 @@ export class CandidateExecutor {
 		target: PublishTarget,
 		allowUnchanged = false,
 		distribution?: string,
+		withdraw = false,
 	) {
+		if (withdraw && (draft.kind !== "dynamic" || distribution === undefined))
+			throw new DraftError(422, "PUBLISH_INVALID");
 		const repo = join(directory, "git");
 		await mkdir(directory, { recursive: true });
 		// No working-tree files, credentials, local config, or linked .git are copied.
@@ -199,18 +232,24 @@ export class CandidateExecutor {
 			);
 			await writeControlled(input, name, result.stdout);
 		}
-		await writeControlled(input, contentPath(draft), draft.source);
 		// Bare index and explicit one-file staging; never git add -A.
 		await git(repo, ["read-tree", expected]);
-		const blob = (
+		if (withdraw) {
+			if (await this.read(repo, expected, contentPath(draft)) !== null)
+				await unlink(await safeFile(input, contentPath(draft)));
+			await git(repo, ["update-index", "--force-remove", "--", contentPath(draft)]);
+		} else {
+			await writeControlled(input, contentPath(draft), draft.source);
+			const blob = (
 			await command("git", ["hash-object", "-w", "--stdin"], repo, draft.source)
 		).trim();
-		await git(repo, [
+			await git(repo, [
 			"update-index",
 			"--add",
 			"--cacheinfo",
 			`100644,${oid(blob)},${contentPath(draft)}`,
-		]);
+			]);
+		}
 		if (distribution !== undefined) {
 			await writeControlled(input, distributionPath, distribution);
 			const mediaBlob = (
@@ -256,7 +295,7 @@ export class CandidateExecutor {
 				"-p",
 				expected,
 				"-m",
-				`content: publish ${draft.kind}/${draft.path} r${draft.revision}`,
+				`content: ${withdraw ? "withdraw" : "publish"} ${draft.kind}/${draft.path} r${draft.revision}`,
 			])
 		).trim();
 		await git(repo, ["update-ref", "refs/heads/admin-candidate", oid(commit)]);
@@ -278,7 +317,10 @@ export class CandidateExecutor {
 		base: string,
 		draft: Draft,
 		distributionHash?: string,
+		withdraw = false,
 	) {
+		if (withdraw && (draft.kind !== "dynamic" || !distributionHash))
+			throw new DraftError(422, "PUBLISH_INVALID");
 		const repo = join(directory, "git");
 		if ((await git(repo, ["rev-parse", `${oid(commit)}^`])).trim() !== base)
 			throw new DraftError(409, "GIT_BASE");
@@ -291,7 +333,7 @@ export class CandidateExecutor {
 					path !== contentPath(draft) &&
 					!(distributionHash && path === distributionPath),
 			) ||
-			(await this.read(repo, commit, contentPath(draft))) !== draft.source
+			(await this.read(repo, commit, contentPath(draft))) !== (withdraw ? null : draft.source)
 		)
 			throw new DraftError(409, "GIT_BASE");
 		if (distributionHash) {
@@ -306,6 +348,15 @@ export class CandidateExecutor {
 				) !== distributionHash
 			)
 				throw new DraftError(409, "GIT_BASE");
+		}
+		if (withdraw) {
+			try {
+				await safeFile(join(directory, "input"), contentPath(draft));
+			} catch (cause) {
+				if ((cause as NodeJS.ErrnoException).code === "ENOENT") return;
+				throw cause;
+			}
+			throw new DraftError(409, "GIT_BASE");
 		}
 		const file = await safeFile(join(directory, "input"), contentPath(draft));
 		if (bytesHash(await readFile(file)) !== hash(draft.source))

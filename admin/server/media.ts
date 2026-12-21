@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { open, readFile, rename, writeFile } from "node:fs/promises";
+import { open, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
 import pg from "pg";
@@ -24,17 +24,30 @@ import {
 	safeFile,
 } from "./executor.js";
 import { deliverMedia, objectIdentity, serveMedia } from "./media-delivery.js";
-import { publicDistribution } from "./media-distribution.js";
+import {
+	dynamicPublicVariants,
+	publicDistribution,
+} from "./media-distribution.js";
 import { recoverInterruptedMedia, recoverUpload } from "./media-recovery.js";
 import {
+	atomicCopy,
 	digest,
 	type ObjectStore,
 	privateDirectory,
 	verifyFile,
 } from "./media-storage.js";
-import { inspectUpload, mediaLimits } from "./media-validation.js";
+import {
+	type DynamicMediaConfig,
+	inspectDynamicUpload,
+	inspectUpload,
+	mediaLimits,
+	resolveDynamicMediaConfig,
+	transcodeDynamicImage,
+	verifyDynamicVariant,
+} from "./media-validation.js";
 import { inside } from "./paths.js";
 export type MediaConfiguration = {
+	dynamicMedia?: Partial<DynamicMediaConfig>;
 	destinations?: Partial<Record<MediaPurpose, MediaDestination>>;
 	tencentBase?: string;
 	capacityUrl?: string;
@@ -51,7 +64,10 @@ export class MediaService {
 	private lease: Promise<() => Promise<void>> | null = null;
 	lastExecutionError?: ReturnType<typeof reportExecutorError>;
 	private uploadBusy = false;
+	private uploads = new Map<string, Promise<Media>>();
+	private workPending = false;
 	private mutations: Promise<unknown> = Promise.resolve();
+	private readonly dynamicConfig: DynamicMediaConfig;
 	readonly fingerprint: string;
 	constructor(
 		readonly config: MediaConfiguration,
@@ -59,6 +75,7 @@ export class MediaService {
 		databaseUrl: string,
 		adapter?: Queryable,
 	) {
+		this.dynamicConfig = resolveDynamicMediaConfig(config.dynamicMedia);
 		const roots = [
 			config.privateRoot,
 			config.publicRoot,
@@ -139,11 +156,22 @@ export class MediaService {
 			syncConfigured: Boolean(this.store),
 			fingerprint: this.fingerprint,
 			limits: mediaLimits,
+			dynamicLimits: this.dynamicConfig,
 			concurrency: 1,
 			purposes: mediaPurposes.filter((purpose) =>
-				Boolean(this.config.destinations?.[purpose]),
+				Boolean(this.destination(purpose)),
 			),
 		};
+	}
+	private destination(purpose: MediaPurpose) {
+		const configured = this.config.destinations?.[purpose];
+		const article = this.config.destinations?.article;
+		return (
+			configured ??
+			(purpose === "dynamic" && article
+				? { ...article, purpose: "dynamic" as const }
+				: undefined)
+		);
 	}
 	private start() {
 		this.lease ??= this.initialize().catch((cause) => {
@@ -182,7 +210,13 @@ export class MediaService {
 		return result;
 	}
 	private objects(media: Media) {
-		return [media.original, ...(media.preview ? [media.preview] : [])];
+		return [
+			media.original,
+			...(media.preview ? [media.preview] : []),
+			...(media.dynamicVariants
+				? [media.dynamicVariants.hd, media.dynamicVariants.thumb]
+				: []),
+		];
 	}
 	private async patch(id: string, change: Partial<Media>) {
 		await this.db.query(
@@ -267,9 +301,15 @@ export class MediaService {
 	}
 	async retry(owner: number, id: string) {
 		const media = await this.get(owner, id);
-		if (media.local !== "ready" || media.privateCopy !== "failed")
+		const transcode =
+			media.purpose === "dynamic" && media.transcodeState === "failed";
+		if (
+			media.local !== "ready" ||
+			(!transcode && media.privateCopy !== "failed")
+		)
 			throw new DraftError(409, "MEDIA_STATE");
 		await this.patch(id, {
+			...(transcode ? { transcodeState: "queued" as const } : {}),
 			privateCopy: "queued",
 			error: null,
 			stage: "queued",
@@ -279,26 +319,49 @@ export class MediaService {
 	}
 	async upload(
 		owner: number,
-		id: string,
+		requestId: string,
 		name: string,
 		size: number,
 		stream: AsyncIterable<Uint8Array>,
 		purpose?: unknown,
 	) {
-		uuid(id);
+		const id = uuid(requestId);
+		const dynamic = purpose === "dynamic";
 		if (
 			!name ||
 			name.length > 180 ||
 			[...name].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ||
 			!Number.isSafeInteger(size) ||
 			size < 1 ||
-			size > mediaLimits.video
+			size > (dynamic ? this.dynamicConfig.maxBytes : mediaLimits.video)
 		)
 			throw new DraftError(422, "MEDIA_SIZE");
-		if (this.uploadBusy) throw new DraftError(429, "MEDIA_BUSY");
-		this.uploadBusy = true;
+		if (!dynamic && this.uploadBusy) throw new DraftError(429, "MEDIA_BUSY");
+		if (!dynamic) this.uploadBusy = true;
+		// The directory lease excludes other processes. Serialize only matching
+		// request IDs within this process; unrelated dynamic uploads can stream concurrently.
+		const previous = this.uploads.get(id);
+		const operation = (async () => {
+			await previous?.catch(() => undefined);
+			return this.uploadRecord(owner, id, name, size, stream, purpose);
+		})();
+		this.uploads.set(id, operation);
+		try {
+			return await operation;
+		} finally {
+			if (this.uploads.get(id) === operation) this.uploads.delete(id);
+			if (!dynamic) this.uploadBusy = false;
+		}
+	}
+	private async uploadRecord(
+		owner: number,
+		id: string,
+		name: string,
+		size: number,
+		stream: AsyncIterable<Uint8Array>,
+		purpose: unknown,
+	): Promise<Media> {
 		await this.start().catch((cause) => {
-			this.uploadBusy = false;
 			this.lastExecutionError = reportExecutorError(
 				"media",
 				"initialize",
@@ -321,7 +384,8 @@ export class MediaService {
 			}
 			if (
 				existing &&
-				(existing.name !== name ||
+				(((existing.purpose !== "dynamic" || existing.local !== "ready") &&
+					existing.name !== name) ||
 					(purpose !== undefined && existing.purpose !== purpose))
 			)
 				throw new DraftError(409, "REQUEST_REUSE");
@@ -329,9 +393,7 @@ export class MediaService {
 				throw new DraftError(422, "MEDIA_PURPOSE");
 			const selectedDestination =
 				existing?.destination ||
-				(existing
-					? undefined
-					: this.config.destinations?.[purpose as MediaPurpose]);
+				(existing ? undefined : this.destination(purpose as MediaPurpose));
 			const destination = selectedDestination
 				? structuredClone(selectedDestination)
 				: undefined;
@@ -355,10 +417,11 @@ export class MediaService {
 					deleted: false,
 					createdAt: new Date().toISOString(),
 				};
-				await this.db.query(
-					"INSERT INTO dc_admin.media(id,owner_id,document) VALUES($1,$2,$3::jsonb)",
+				const inserted = await this.db.query(
+					"INSERT INTO dc_admin.media(id,owner_id,document) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING RETURNING id",
 					[id, owner, JSON.stringify(pending)],
 				);
+				if (!inserted.rows.length) throw new DraftError(409, "REQUEST_REUSE");
 				created = true;
 			} else if (existing.local !== "ready") {
 				await this.patch(id, {
@@ -392,27 +455,44 @@ export class MediaService {
 					existing.original.size !== size
 				)
 					throw new DraftError(409, "REQUEST_REUSE");
-				return existing;
+				this.kick();
+				return this.get(owner, id);
 			}
 			// A failed upload with known immutable bytes can never be reused for replacement bytes.
 			const receipt = (
 				await this.db.query(
-					"SELECT upload_hash FROM dc_admin.media WHERE id=$1",
-					[id],
+					"SELECT upload_hash FROM dc_admin.media WHERE id=$1 AND owner_id=$2",
+					[id, owner],
 				)
 			).rows[0];
-			if (receipt.upload_hash && receipt.upload_hash !== sha256)
+			if (
+				receipt.upload_hash &&
+				(receipt.upload_hash !== sha256 || existing?.original.size !== size)
+			)
 				throw new DraftError(409, "REQUEST_REUSE");
+			const dynamic = (existing?.purpose ?? purpose) === "dynamic";
+			if (dynamic)
+				await this.db.query(
+					"UPDATE dc_admin.media SET upload_hash=$1,document=jsonb_set(document,'{original,size}',to_jsonb($2::bigint)),updated_at=now() WHERE id=$3 AND owner_id=$4",
+					[sha256, size, id, owner],
+				);
 			await this.patch(id, { stage: "validating" });
 			let metadata: Awaited<ReturnType<typeof inspectUpload>>;
 			try {
-				metadata = await inspectUpload(
-					temporary,
-					name,
-					size,
-					join(folder, "preview.partial"),
-					existing?.purpose ?? (purpose as MediaPurpose),
-				);
+				metadata = dynamic
+					? await inspectDynamicUpload(
+							temporary,
+							name,
+							size,
+							this.dynamicConfig,
+						)
+					: await inspectUpload(
+							temporary,
+							name,
+							size,
+							join(folder, "preview.partial"),
+							existing?.purpose ?? (purpose as MediaPurpose),
+						);
 			} catch (cause) {
 				if (cause instanceof DraftError) throw cause;
 				throw new DraftError(422, "MEDIA_TYPE");
@@ -423,6 +503,7 @@ export class MediaService {
 				size,
 				mime: metadata.mime,
 				ext: metadata.ext,
+				...(dynamic ? { width: metadata.width, height: metadata.height } : {}),
 			};
 			await rename(temporary, join(folder, original.key.split("/")[1]));
 			let preview: MediaVariant | undefined;
@@ -459,6 +540,13 @@ export class MediaService {
 				kind: metadata.kind,
 				original,
 				...(preview ? { preview } : {}),
+				...(dynamic
+					? {
+							transcodeState: "queued" as const,
+							specVersion: this.dynamicConfig.specVersion,
+							...(metadata.exifTime ? { exifTime: metadata.exifTime } : {}),
+						}
+					: {}),
 				...(metadata.width
 					? { width: metadata.width, height: metadata.height }
 					: {}),
@@ -479,7 +567,20 @@ export class MediaService {
 				"UPDATE dc_admin.media SET document=$1::jsonb,upload_hash=$2,updated_at=now() WHERE id=$3",
 				[JSON.stringify(media), sha256, id],
 			);
+			created = false;
 			this.kick();
+			if (dynamic) {
+				const matches = await this.duplicates(owner, media);
+				media.duplicateMatches = matches.map(
+					({ id, name, original, createdAt }) => ({
+						id,
+						name,
+						size: original.size,
+						createdAt,
+					}),
+				);
+				await this.patch(id, { duplicateMatches: media.duplicateMatches });
+			}
 			return media;
 		} catch (cause) {
 			if (created)
@@ -492,76 +593,208 @@ export class MediaService {
 			throw cause;
 		} finally {
 			// Only this freshly generated temporary folder is cleaned; no original/public object is deleted.
-			const { rm } = await import("node:fs/promises");
 			if (
 				inside(resolve(this.config.privateRoot, "temporary"), resolve(folder))
 			)
 				await rm(folder, { recursive: true, force: true });
-			this.uploadBusy = false;
 		}
+	}
+	private async duplicates(owner: number, media: Media): Promise<Media[]> {
+		const rows = await this.db.query(
+			"SELECT document FROM dc_admin.media WHERE owner_id=$1 AND upload_hash=$2 AND (document->'original'->>'size')::bigint=$3 AND id<>$4 AND document->>'local'='ready' ORDER BY updated_at DESC,id",
+			[owner, media.original.sha256, media.original.size, media.id],
+		);
+		return rows.rows.map((row) => row.document as Media);
 	}
 	private localFile(object: MediaVariant) {
 		return safeFile(join(this.config.privateRoot, "originals"), object.key);
 	}
 	kick() {
+		this.workPending = true;
 		if (!this.worker)
-			this.worker = this.serial(() => this.drain())
-				.catch((cause) => {
+			this.worker = (async () => {
+				try {
+					do {
+						this.workPending = false;
+						await this.drain();
+					} while (this.workPending);
+				} catch (cause) {
 					this.lastExecutionError = reportExecutorError(
 						"media",
 						"drain",
 						cause,
 					);
-				})
-				.finally(() => {
+				} finally {
 					this.worker = null;
-				});
+				}
+			})();
 	}
 	async idle() {
-		await this.worker;
+		while (this.uploads.size || this.worker) {
+			await Promise.allSettled(this.uploads.values());
+			await this.worker;
+		}
+	}
+	private async transcode(owner: number, media: Media) {
+		const root = join(this.config.privateRoot, "originals");
+		const folder = join(this.config.privateRoot, "temporary", randomUUID());
+		await this.patch(media.id, {
+			transcodeState: "running",
+			stage: "transcoding",
+		});
+		try {
+			const original = await this.localFile(media.original);
+			await verifyFile(original, media.original);
+			let variants: Media["dynamicVariants"];
+			for (const candidate of await this.duplicates(owner, media)) {
+				if (
+					candidate.purpose !== "dynamic" ||
+					candidate.specVersion !== this.dynamicConfig.specVersion ||
+					candidate.transcodeState !== "ready"
+				)
+					continue;
+				try {
+					const pair = dynamicPublicVariants(candidate);
+					const hd = await this.localFile(pair.original);
+					const thumb = await this.localFile(pair.preview);
+					await verifyDynamicVariant(hd, pair.original);
+					await verifyDynamicVariant(thumb, pair.preview);
+					const copy = {
+						hd: {
+							...pair.original,
+							key: `${media.id}/hd-${pair.original.sha256}.avif`,
+						},
+						thumb: {
+							...pair.preview,
+							key: `${media.id}/thumb-${pair.preview.sha256}.avif`,
+						},
+					};
+					await atomicCopy(root, copy.hd.key, hd, copy.hd);
+					await atomicCopy(root, copy.thumb.key, thumb, copy.thumb);
+					variants = copy;
+					break;
+				} catch {
+					// A corrupt or unavailable derivative cannot be reused.
+				}
+			}
+			if (!variants) {
+				await privateDirectory(folder);
+				variants = await transcodeDynamicImage(
+					original,
+					folder,
+					media.id,
+					this.dynamicConfig,
+				);
+				for (const variant of ["hd", "thumb"] as const)
+					await atomicCopy(
+						root,
+						variants[variant].key,
+						join(folder, `${variant}.avif`),
+						variants[variant],
+					);
+			}
+			const change: Partial<Media> = {
+				dynamicVariants: variants,
+				transcodeState: "ready",
+				specVersion: this.dynamicConfig.specVersion,
+				privateCopy: "queued",
+				stage: "queued",
+				error: null,
+			};
+			const manifest = { ...(await this.get(owner, media.id)), ...change };
+			const directory = join(root, media.id);
+			const temporaryManifest = join(
+				directory,
+				`manifest-${randomUUID()}.partial`,
+			);
+			try {
+				await writeFile(temporaryManifest, JSON.stringify(manifest), {
+					flag: "wx",
+					mode: 0o600,
+				});
+				await rename(temporaryManifest, join(directory, "manifest.json"));
+			} finally {
+				await rm(temporaryManifest, { force: true });
+			}
+			await this.patch(media.id, change);
+		} catch (cause) {
+			this.lastExecutionError = reportExecutorError(
+				"media",
+				"transcode",
+				cause,
+				media.id,
+			);
+			await this.patch(media.id, {
+				transcodeState: "failed",
+				stage: "transcode_failed",
+				error:
+					cause instanceof DraftError ? cause.code : "MEDIA_TRANSCODE_FAILED",
+			});
+		} finally {
+			if (
+				inside(resolve(this.config.privateRoot, "temporary"), resolve(folder))
+			)
+				await rm(folder, { recursive: true, force: true });
+		}
 	}
 	private async drain() {
 		await this.start();
 		for (;;) {
-			const row = (
+			const queued = (
 				await this.db.query(
-					"SELECT id,owner_id,document FROM dc_admin.media WHERE document->>'local'='ready' AND document->>'privateCopy'='queued' ORDER BY updated_at LIMIT 1",
+					"SELECT owner_id,document FROM dc_admin.media WHERE document->>'local'='ready' AND document->>'purpose'='dynamic' AND document->>'transcodeState'='queued' ORDER BY updated_at LIMIT 1",
 				)
 			).rows[0];
-			if (!row) break;
-			const media = row.document as Media;
-			await this.patch(media.id, {
-				privateCopy: "running",
-				stage: "sync_private",
-				attempt: media.attempt + 1,
-			});
-			try {
-				if (!this.store) throw new DraftError(503, "R2_NOT_CONFIGURED");
-				for (const object of this.objects(media)) {
-					const file = await this.localFile(object);
-					await verifyFile(file, object);
-					await this.store.put("private", object, file);
-					await this.store.verify("private", object);
-				}
-				await this.patch(media.id, {
-					privateCopy: "ready",
-					stage: "private_verified",
-					error: null,
-				});
-			} catch (cause) {
-				this.lastExecutionError = reportExecutorError(
-					"media",
-					"sync_private",
-					cause,
-					media.id,
-				);
-				await this.patch(media.id, {
-					privateCopy: "failed",
-					stage: "sync_failed",
-					error: cause instanceof DraftError ? cause.code : "R2_SYNC_FAILED",
-				});
+			if (queued) {
+				// Sharp runs outside the mutation lock shared with publication.
+				await this.transcode(Number(queued.owner_id), queued.document as Media);
+				continue;
 			}
+			const synced = await this.serial(() => this.syncPrivate());
+			if (!synced) break;
 		}
+	}
+	private async syncPrivate() {
+		const row = (
+			await this.db.query(
+				"SELECT id,owner_id,document FROM dc_admin.media WHERE document->>'local'='ready' AND document->>'privateCopy'='queued' AND COALESCE(document->>'transcodeState','') NOT IN ('queued','running') ORDER BY updated_at LIMIT 1",
+			)
+		).rows[0];
+		if (!row) return false;
+		const media = row.document as Media;
+		await this.patch(media.id, {
+			privateCopy: "running",
+			stage: "sync_private",
+			attempt: media.attempt + 1,
+		});
+		try {
+			if (!this.store) throw new DraftError(503, "R2_NOT_CONFIGURED");
+			for (const object of this.objects(media)) {
+				const file = await this.localFile(object);
+				await verifyFile(file, object);
+				await this.store.put("private", object, file);
+				await this.store.verify("private", object);
+			}
+			await this.patch(media.id, {
+				privateCopy: "ready",
+				...(media.transcodeState === "failed"
+					? { stage: "transcode_failed" }
+					: { stage: "private_verified", error: null }),
+			});
+		} catch (cause) {
+			this.lastExecutionError = reportExecutorError(
+				"media",
+				"sync_private",
+				cause,
+				media.id,
+			);
+			await this.patch(media.id, {
+				privateCopy: "failed",
+				stage: "sync_failed",
+				error: cause instanceof DraftError ? cause.code : "R2_SYNC_FAILED",
+			});
+		}
+		return true;
 	}
 	async validateSource(owner: number, source: string) {
 		for (const reference of mediaPositions(source))
@@ -574,7 +807,9 @@ export class MediaService {
 				const media = await this.get(owner, match[1]);
 				if (
 					media.local !== "ready" ||
-					(match[2] === "preview" && !media.preview)
+					(match[2] === "preview" &&
+						!media.preview &&
+						media.purpose !== "dynamic")
 				)
 					throw new DraftError(422, "MEDIA_NOT_READY");
 			}
@@ -589,7 +824,7 @@ export class MediaService {
 		let resolved = source;
 		const known = (
 			await this.db.query(
-				"SELECT document FROM dc_admin.media WHERE owner_id=$1 AND document->>'local'='ready' AND (position(document->'original'->>'key' IN $2)>0 OR (document ? 'preview' AND position(document->'preview'->>'key' IN $2)>0))",
+				"SELECT document FROM dc_admin.media WHERE owner_id=$1 AND document->>'local'='ready' AND (position(document->'original'->>'key' IN $2)>0 OR (document ? 'preview' AND position(document->'preview'->>'key' IN $2)>0) OR position(document->'dynamicVariants'->'hd'->>'key' IN $2)>0 OR position(document->'dynamicVariants'->'thumb'->>'key' IN $2)>0)",
 				[owner, source],
 			)
 		).rows.map((row) => row.document as Media);
@@ -610,6 +845,48 @@ export class MediaService {
 			if (!match && !existing) continue;
 			const media = match ? await this.get(owner, match[1]) : existing?.media;
 			if (!media) continue;
+			if (media.purpose === "dynamic") {
+				let variants: ReturnType<typeof dynamicPublicVariants>;
+				try {
+					variants = dynamicPublicVariants(media);
+					for (const object of Object.values(variants))
+						await verifyDynamicVariant(await this.localFile(object), object);
+				} catch {
+					throw new DraftError(422, "MEDIA_NOT_READY", { id: media.id });
+				}
+				const base = (
+					media.destination?.publicBase || this.config.publicBase
+				).replace(/\/$/u, "");
+				for (const variant of ["original", "preview"] as const) {
+					const object = variants[variant];
+					if (
+						!dependencies.some(
+							(dependency) =>
+								dependency.id === media.id && dependency.variant === variant,
+						)
+					)
+						dependencies.push({
+							id: media.id,
+							variant,
+							object,
+							url: `${base}/${object.key}`,
+							...(media.destination
+								? {
+										destination: structuredClone(media.destination),
+										version: media.version,
+									}
+								: {}),
+						});
+				}
+				const replacement = preview
+					? `/__admin_media/${variants.original.key}`
+					: `${base}/${variants.original.key}`;
+				resolved =
+					resolved.slice(0, reference.start) +
+					replacement +
+					resolved.slice(reference.end);
+				continue;
+			}
 			const variant = match
 				? (match[2] as "original" | "preview")
 				: existing?.object.key === media.original.key
@@ -682,6 +959,101 @@ export class MediaService {
 			this.config.probeId,
 		);
 	}
+	async studioDistribution(owner: number, ids: string[], snapshot: string) {
+		const records = await Promise.all([...new Set(ids)].map((id) => this.get(owner, id)));
+		return publicDistribution(records, snapshot, this.config.publicBase,
+			this.config.tencentBase, this.config.capacityUrl, this.config.probeId);
+	}
+	// Archived derivatives keep their immutable keys. The raw upload identity is
+	// retained for deduplication and historical receipts.
+	async archiveDynamic(owner: number, ids: string[]) {
+		await this.start();
+		return this.serial(async () => {
+			for (const id of new Set(ids)) {
+				const media = await this.get(owner, id);
+				if (media.purpose !== "dynamic") continue;
+				try {
+					if (!this.store) throw new DraftError(503, "R2_NOT_CONFIGURED");
+					let originalReady = true;
+					try {
+						await verifyFile(await this.localFile(media.original), media.original);
+						await this.store.verify("private", media.original);
+					} catch {
+						originalReady = false;
+					}
+					if (originalReady && !media.dynamicVariants) continue;
+					const pair = dynamicPublicVariants(media);
+					for (const object of Object.values(pair)) {
+						if (!originalReady) {
+							await this.store.verify("public", object, media.destination);
+							await this.store.verifyPublicDelivery(object, media.destination);
+						}
+						try {
+							await verifyDynamicVariant(await this.localFile(object), object);
+						} catch {
+							if (!this.store.get) throw new DraftError(503, "MEDIA_ARCHIVE_UNAVAILABLE");
+							const temporary = join(this.config.privateRoot, "temporary", randomUUID());
+							try {
+								await this.store.get("public", object, temporary, media.destination);
+								await verifyDynamicVariant(temporary, object);
+								await atomicCopy(join(this.config.privateRoot, "originals"), object.key, temporary, object);
+							} finally {
+								await rm(temporary, {force: true});
+							}
+						}
+						const file = await this.localFile(object);
+						await verifyDynamicVariant(file, object);
+						await this.store.put("private", object, file);
+						await this.store.verify("private", object);
+					}
+					await this.patch(id, {privateCopy: "ready", error: null});
+				} catch {
+					await this.patch(id, {error: "PRIVATE_ARCHIVE_FAILED"});
+					throw new DraftError(422, "PRIVATE_ARCHIVE_FAILED", {mediaId: id});
+				}
+			}
+		});
+	}
+	cleanupCopies(media: Media, scope: "private_original" | "public_variant") {
+		if (media.purpose !== "dynamic") return [];
+		const objects = scope === "private_original" ? [media.original] : Object.values(dynamicPublicVariants(media));
+		const storageScope = scope === "private_original" ? "private" : "public";
+		return objects.flatMap((object) => [
+			{object, bucket: storageScope === "private" ? "local:originals" : "local:tencent"},
+			{object, bucket: this.store?.bucket?.(storageScope, object, storageScope === "public" ? media.destination : undefined) || "unconfigured"},
+		]);
+	}
+	async withCleanupLock<T>(operation: () => Promise<T>) {
+		await this.start();
+		return this.serial(operation);
+	}
+	async removeCleanupCopy(owner: number, id: string, scope: "private_original" | "public_variant",
+		key: string, sha256: string, size: number, bucket: string) {
+			const media = await this.get(owner, id);
+			const copy = this.cleanupCopies(media, scope).find((item) => item.bucket === bucket &&
+				item.object.key === key && item.object.sha256 === sha256 && item.object.size === size);
+			if (!copy || !key.startsWith(id + "/") || bucket === "unconfigured")
+				throw new DraftError(409, "OBJECT_IDENTITY_UNKNOWN");
+			const {object} = copy;
+			if (scope === "private_original") {
+				if (!this.store) throw new DraftError(503, "R2_NOT_CONFIGURED");
+				for (const variant of Object.values(dynamicPublicVariants(media))) {
+					await verifyDynamicVariant(await this.localFile(variant), variant);
+					await this.store.verify("private", variant);
+				}
+			}
+			if (bucket.startsWith("local:")) {
+				const root = scope === "private_original" ? join(this.config.privateRoot, "originals") :
+					media.destination?.tencentRoot || this.config.publicRoot;
+				const file = await safeFile(root, key);
+				await verifyFile(file, object);
+				await unlink(file);
+			} else {
+				if (!this.store?.delete) throw new DraftError(503, "MEDIA_DELETE_UNAVAILABLE");
+				await this.store.delete(scope === "private_original" ? "private" : "public", object,
+					scope === "public_variant" ? media.destination : undefined);
+			}
+	}
 	async serve(
 		owner: number,
 		id: string,
@@ -698,7 +1070,7 @@ export class MediaService {
 		);
 	}
 	async close() {
-		await this.worker;
+		await this.idle();
 		await this.mutations;
 		try {
 			if (this.lease) {

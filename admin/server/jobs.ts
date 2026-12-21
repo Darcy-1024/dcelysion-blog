@@ -22,6 +22,7 @@ import {
 } from "./drafts.js";
 import { acquireExecutorLock, reportExecutorError } from "./executor.js";
 import type { MediaService } from "./media.js";
+import type { DynamicPublishCoordinator } from "./dynamic-publish.js";
 import { inside } from "./paths.js";
 import { validateMedia, validateSnapshot } from "./publish-validation.js";
 import {
@@ -37,6 +38,7 @@ export type JobConfiguration = {
 	mediaOrigins: string[];
 };
 export class JobService {
+	studio?: DynamicPublishCoordinator;
 	private db: Queryable;
 	private pool?: pg.Pool;
 	private worker: Promise<void> | null = null;
@@ -71,7 +73,7 @@ export class JobService {
 			reason: available ? null : "BUILD_UNAVAILABLE",
 		};
 	}
-	private executor(target: PublishTarget) {
+	executor(target: PublishTarget) {
 		return new CandidateExecutor(
 			this.config.repository,
 			target.remote,
@@ -79,6 +81,12 @@ export class JobService {
 			join(this.config.stateRoot, "source.git"),
 		);
 	}
+	studioTarget() {
+		const target = this.config.targets.find((entry) => entry.pages && entry.branch === "master");
+		if (!target) throw new DraftError(503, "TARGET_NOT_CONFIGURED");
+		return target;
+	}
+	mediaOrigins() { return this.config.mediaOrigins; }
 	private target(id: unknown) {
 		const value = this.config.targets.find((target) => target.id === id);
 		if (!value) throw new DraftError(503, "TARGET_NOT_CONFIGURED");
@@ -99,6 +107,7 @@ export class JobService {
 				: undefined,
 			target: data.target as PublishTarget,
 			kind: data.kind as Job["kind"],
+			...(data.studio_meta ? { studioMeta: data.studio_meta as Job["studioMeta"] } : {}),
 			status: data.status as Job["status"],
 			stage: String(data.stage),
 			effects: data.effects as JobEffects,
@@ -360,8 +369,10 @@ export class JobService {
 						"UPDATE dc_admin.jobs SET status='failed',error=$1,updated_at=now() WHERE id=$2 AND status='running' AND attempt=$3",
 						[code, job.id, job.attempt],
 					);
+					if (job.studioMeta && this.studio) await this.studio.failed(job, code);
 				}
 			}
+			await this.studio?.maintenance();
 		} finally {
 			await unlock();
 		}
@@ -370,6 +381,11 @@ export class JobService {
 		const configured = this.target(job.target.id);
 		if (configured.fingerprint !== job.target.fingerprint)
 			throw new DraftError(409, "TARGET_CHANGED");
+		if (job.studioMeta) {
+			if (!this.studio) throw new DraftError(503, "STUDIO_PUBLISH_NOT_CONFIGURED");
+			return this.studio.execute(job, (stage, message) => this.update(job, stage, message));
+		}
+		if (job.kind === "withdraw") throw new DraftError(422, "PUBLISH_INVALID");
 		await this.builder.stop(job.id);
 		const directory = this.directory(job.id);
 		const executor = this.executor(job.target);

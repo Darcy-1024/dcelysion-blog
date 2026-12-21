@@ -26,6 +26,9 @@ async function readUploadManifest(privateRoot: string, media: Media) {
 	for (const object of [
 		manifest.original,
 		...(manifest.preview ? [manifest.preview] : []),
+		...(manifest.dynamicVariants
+			? [manifest.dynamicVariants.hd, manifest.dynamicVariants.thumb]
+			: []),
 	])
 		await verifyFile(
 			await safeFile(join(privateRoot, "originals"), object.key),
@@ -34,6 +37,10 @@ async function readUploadManifest(privateRoot: string, media: Media) {
 	manifest.deleted = media.deleted;
 	manifest.publicCopy = media.publicCopy;
 	manifest.publicKeys = media.publicKeys;
+	manifest.tencentKeys = media.tencentKeys;
+	manifest.deliveryReceipts = media.deliveryReceipts;
+	manifest.duplicateMatches =
+		media.duplicateMatches ?? manifest.duplicateMatches;
 	return manifest;
 }
 
@@ -62,7 +69,7 @@ export async function recoverInterruptedMedia(
 ) {
 	const rows = (
 		await db.query(
-			"SELECT id,owner_id,document FROM dc_admin.media WHERE document->>'local'='uploading' OR document->>'privateCopy'='running'",
+			"SELECT id,owner_id,document FROM dc_admin.media WHERE document->>'local'='uploading' OR document->>'privateCopy'='running' OR document->>'transcodeState'='running'",
 		)
 	).rows;
 	for (const row of rows) {
@@ -82,6 +89,15 @@ export async function recoverInterruptedMedia(
 				continue;
 			}
 			await saveRecoveredUpload(db, recovered);
-		} else await patch(media.id, { privateCopy: "queued", stage: "queued" });
+		} else
+			await patch(media.id, {
+				...(media.privateCopy === "running"
+					? { privateCopy: "queued" as const }
+					: {}),
+				...(media.transcodeState === "running"
+					? { transcodeState: "queued" as const }
+					: {}),
+				stage: "queued",
+			});
 	}
 }

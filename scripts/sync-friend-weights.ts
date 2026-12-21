@@ -249,45 +249,6 @@ function visibleText(nodes: RootContent[]): string {
 		.trim();
 }
 
-// Astro island props wrap scalars and objects in [0, value].
-function astroValue(value: unknown): unknown {
-	if (!Array.isArray(value) || value[0] !== 0)
-		throw new Error("Unrecognized Astro memos property");
-	return value[1];
-}
-
-function memosConfig(
-	html: string,
-): { apiUrl: string; parent?: string } | undefined {
-	const root = fromHtml(html);
-	for (const node of elements(root.children)) {
-		if (
-			node.tagName !== "astro-island" ||
-			typeof node.properties.props !== "string"
-		)
-			continue;
-		const props = object(JSON.parse(node.properties.props));
-		if (!Object.hasOwn(props, "memos")) continue;
-		const value = astroValue(props.memos);
-		if (value == null) continue;
-		const config = object(value);
-		const enabled = astroValue(config.enable);
-		if (enabled === false) continue;
-		const apiUrl = astroValue(config.apiUrl);
-		const parent =
-			config.parent === undefined ? undefined : astroValue(config.parent);
-		if (
-			enabled !== true ||
-			typeof apiUrl !== "string" ||
-			!apiUrl ||
-			(parent != null && typeof parent !== "string")
-		) {
-			throw new Error("Incomplete Memos configuration");
-		}
-		return { apiUrl, parent: parent ?? undefined };
-	}
-}
-
 async function standardMoments(
 	site: URL,
 	request: RequestText,
@@ -295,35 +256,10 @@ async function standardMoments(
 	const dynamic = await request(new URL("/dynamic/", site));
 	if (dynamic.url.pathname.replace(/\/$/, "") !== "/dynamic")
 		throw new Error("Unexpected dynamic page redirect");
-	const memos = memosConfig(dynamic.text);
-	if (!memos) {
-		return list(
-			await json(request, new URL("/api/dynamic.json", site)),
-			"dynamic",
-		).length;
-	}
-	const url = endpoint(memos.apiUrl, dynamic.url);
-	url.pathname = `${url.pathname.replace(/\/+$/, "")}/api/v1/memos`;
-	url.searchParams.set("pageSize", "100");
-	if (memos.parent) url.searchParams.set("parent", memos.parent);
-	return countPages(
-		url,
-		request,
-		{ items: "memos", cursor: "nextPageToken", query: "pageToken" },
-		(item) => {
-			const { name, creator, state } = object(item);
-			if (
-				typeof name !== "string" ||
-				!name ||
-				(state !== "NORMAL" && state !== "ARCHIVED") ||
-				(memos.parent && typeof creator !== "string")
-			) {
-				throw new Error("Incomplete Memos entry");
-			}
-			if (state === "NORMAL" && (!memos.parent || creator === memos.parent))
-				return name;
-		},
-	);
+	return list(
+		await json(request, new URL("/api/dynamic.json", site)),
+		"dynamic",
+	).length;
 }
 
 async function koharuMoments(

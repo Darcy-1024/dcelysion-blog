@@ -1,3 +1,4 @@
+import type { MediaPurpose } from "../../admin/shared/media";
 import {
 	type MediaDistributionManifest,
 	mediaDistributionSchema,
@@ -33,6 +34,9 @@ export type PublicMedia = {
 	sha256: string;
 	size: number;
 	mime: string;
+	width?: number;
+	height?: number;
+	purpose?: MediaPurpose;
 	defaultUrl: string;
 	sources: Partial<Record<MediaSource, string>>;
 };

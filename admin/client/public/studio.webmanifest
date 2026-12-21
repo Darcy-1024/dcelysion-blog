@@ -1,0 +1,19 @@
+{
+  "name": "DcElysion 动态工作台",
+  "short_name": "动态工作台",
+  "description": "DcElysion 原生动态创作、图片整理与发布工作台",
+  "start_url": "/?studio-preview=1",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f2f9",
+  "theme_color": "#7c5694",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/studio-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

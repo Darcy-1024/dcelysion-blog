@@ -196,7 +196,7 @@ onMount(() => {
 <section class="dashboard">
  {#if mode === 'overview'}
  <section class="workspace-welcome">
-  <div class="welcome-copy"><p class="eyebrow">DCELYSION · CREATIVE SPACE</p><h1>你的创作工作台</h1><p>记录生活里的灵感，也照顾好每一份热爱。</p><div class="welcome-actions"><button class="primary" onclick={()=>onnavigate({view:'content',kind:'posts'})}><Icon icon="material-symbols:edit-square-outline-rounded" />管理文章</button><button onclick={()=>onnavigate({view:'memos'})}>记录动态 <span aria-hidden="true">↗</span></button></div></div>
+  <div class="welcome-copy"><p class="eyebrow">DCELYSION · CREATIVE SPACE</p><h1>你的创作工作台</h1><p>记录生活里的灵感，也照顾好每一份热爱。</p><div class="welcome-actions"><button class="primary" onclick={()=>onnavigate({view:'content',kind:'posts'})}><Icon icon="material-symbols:edit-square-outline-rounded" />管理文章</button><button onclick={()=>onnavigate({view:'content',kind:'dynamic'})}>管理动态 <span aria-hidden="true">↗</span></button></div></div>
   <div class="welcome-note" aria-hidden="true"><span class="note-star">✦</span><span>WRITE · COLLECT · SHARE</span><div class="note-lines"><i></i><i></i><i></i></div></div>
  </section>
  <div class="workspace-shortcuts"><button onclick={()=>onnavigate({view:'media'})}><Icon icon="material-symbols:perm-media-outline-rounded" /><span><strong>素材收藏</strong><small>管理图片、音频与视频</small></span><span aria-hidden="true">↗</span></button><button onclick={()=>onnavigate({view:'comments',status:'waiting'})}><Icon icon="material-symbols:forum-outline-rounded" /><span><strong>评论收件箱</strong><small>查看交流与待审核评论</small></span><span aria-hidden="true">↗</span></button></div>

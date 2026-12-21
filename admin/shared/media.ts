@@ -3,6 +3,7 @@ export const mediaPurposes = [
 	"gallery",
 	"wallpaper",
 	"music",
+	"dynamic",
 ] as const;
 export type MediaPurpose = (typeof mediaPurposes)[number];
 // Immutable operator-selected destination. Never accepted from the browser.
@@ -21,6 +22,8 @@ export type MediaVariant = {
 	size: number;
 	mime: string;
 	ext: string;
+	width?: number;
+	height?: number;
 };
 export type Media = {
 	purpose?: MediaPurpose;
@@ -31,6 +34,16 @@ export type Media = {
 	kind: "image" | "audio" | "video" | "text";
 	original: MediaVariant;
 	preview?: MediaVariant;
+	dynamicVariants?: { hd: MediaVariant; thumb: MediaVariant };
+	transcodeState?: "queued" | "running" | "ready" | "failed";
+	specVersion?: number;
+	exifTime?: string;
+	duplicateMatches?: {
+		id: string;
+		name: string;
+		size: number;
+		createdAt: string;
+	}[];
 	width?: number;
 	height?: number;
 	local: "uploading" | "ready" | "failed";
@@ -66,14 +79,16 @@ export const mediaMarker = (id: string, variant = "original") =>
 	`/__managed-media/${id}/${variant}`;
 
 // Keep offsets intact and avoid rewriting examples in fenced/inline code.
-export function mediaSourceWithoutCode(source: string) {
+export function mediaSourceWithoutCode(source: string): string {
 	return source
 		.replace(/^(`{3,}|~{3,})[^\r\n]*\r?\n[\s\S]*?^\1[^\r\n]*$/gm, (s) =>
 			" ".repeat(s.length),
 		)
 		.replace(/`+[^`\r\n]*`+/g, (s) => " ".repeat(s.length));
 }
-export function mediaPositions(source: string) {
+export function mediaPositions(
+	source: string,
+): { start: number; end: number; url: string }[] {
 	const masked = mediaSourceWithoutCode(source);
 	const result: { start: number; end: number; url: string }[] = [];
 	const expression =

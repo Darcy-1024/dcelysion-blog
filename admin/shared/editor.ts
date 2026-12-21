@@ -33,7 +33,7 @@ export const fields = {
 		"description",
 		"draft",
 	],
-	dynamic: ["published", "location", "pinned", "draft"],
+	dynamic: ["published", "location", "pinned", "draft", "topics", "refs"],
 };
 export const articleCreationOptions = {
 	"colophon.type": postColophonTypes,
@@ -225,7 +225,9 @@ function simple(node: unknown): boolean {
 	);
 }
 
-function editableSourceDynamics(
+const optionalStringArrays = new Set(["sourceDynamics", "topics", "refs"]);
+
+function editableStringArray(
 	node: unknown,
 	key: unknown,
 	yaml: string,
@@ -295,9 +297,8 @@ export function inspect(source: string, kind: DraftKind): Metadata {
 				values[field] = node.items.map((item) =>
 					isScalar(item) ? item.value : null,
 				);
-			if (field === "sourceDynamics") {
-				if (editableSourceDynamics(node, pair.key, fm.yaml))
-					editable.push(field);
+			if (optionalStringArrays.has(field)) {
+				if (editableStringArray(node, pair.key, fm.yaml)) editable.push(field);
 				continue;
 			}
 			const range = isNode(node) ? node.range : null;
@@ -363,6 +364,22 @@ export function inspect(source: string, kind: DraftKind): Metadata {
 			const value = map.get(name);
 			if (value !== undefined && typeof value !== "string")
 				errors.push(`${name} 需要文字`);
+		}
+		if (kind === "dynamic") {
+			for (const name of ["topics", "refs"]) {
+				const list = map.get(name, true);
+				if (
+					map.has(name) &&
+					(!isSeq(list) ||
+						!list.items.every(
+							(item) =>
+								isScalar(item) &&
+								typeof item.value === "string" &&
+								!/[\r\n]/u.test(item.value),
+						))
+				)
+					errors.push(`${name} 需要无换行的文字数组`);
+			}
 		}
 		if (kind === "posts") {
 			const category = map.get("category");
@@ -442,9 +459,10 @@ export function patchField(
 	const info = inspect(source, kind);
 	if (!info.editable.includes(field)) throw new Error("该字段仅支持源码编辑");
 	const clear =
-		optionalArticleFields.includes(field) &&
+		(optionalArticleFields.includes(field) ||
+			optionalStringArrays.has(field)) &&
 		(value === undefined ||
-			(field === "sourceDynamics"
+			(optionalStringArrays.has(field)
 				? Array.isArray(value) && value.length === 0
 				: value === ""));
 	if (!clear && !validFieldValue(field, value))
@@ -500,8 +518,8 @@ export function patchField(
 	const range = isNode(node) ? node.range : null;
 	if (!range) throw new Error("该字段仅支持源码编辑");
 	if (
-		field === "sourceDynamics" &&
-		editableSourceDynamics(node, pair.key, fm.yaml) &&
+		optionalStringArrays.has(field) &&
+		editableStringArray(node, pair.key, fm.yaml) &&
 		!node.flow &&
 		lineKey(pair.key, fm.yaml)
 	) {
@@ -572,13 +590,13 @@ function validFieldValue(field: string, value: unknown): boolean {
 		return validEnum(articleCreationOptions[field], value);
 	if (booleanFields.has(field)) return typeof value === "boolean";
 	if (field === "outdatedThreshold") return validThreshold(value);
-	if (field === "tags" || field === "sourceDynamics")
+	if (field === "tags" || optionalStringArrays.has(field))
 		return (
 			Array.isArray(value) &&
 			value.every(
 				(item) =>
 					typeof item === "string" &&
-					(field !== "sourceDynamics" || !/[\r\n]/u.test(item)),
+					(!optionalStringArrays.has(field) || !/[\r\n]/u.test(item)),
 			)
 		);
 	return typeof value === "string";

@@ -10,7 +10,6 @@ import Dashboard from "./Dashboard.svelte";
 import { apiMessage, connectionMessage } from "./i18n";
 import LazyPage from "./LazyPage.svelte";
 import { words as managementWords } from "./management-words.js";
-import { memosWords } from "./memos-words.js";
 import UserAvatar from "./UserAvatar.svelte";
 
 type Entry = {
@@ -68,9 +67,6 @@ let overviewJobId: string | null = null;
 let managementMode: "comments" | "users" | "account" | null = null;
 let managementRef: { canLeave(): boolean } | undefined;
 let mediaLibrary = false;
-let memosMode = false;
-let memosVisited = false;
-let memosRef: { canLeave(): boolean } | undefined;
 let configurationKind: ConfigurationKind | null = null;
 let configurationRef: { canLeave(): boolean } | undefined;
 let editorRef: { canLeave(): boolean } | undefined;
@@ -97,7 +93,6 @@ let createRequest: Record<string, unknown> | null = null;
 type ParsedRoute =
 	| { view: "overview" | "analytics"; hash: "#overview" | "#analytics" }
 	| { view: Kind; hash: "#posts" | "#dynamic" }
-	| { view: "memos"; hash: "#memos" }
 	| { view: "media"; hash: "#media" }
 	| { view: "publishing"; hash: "#publishing" }
 	| {
@@ -116,7 +111,6 @@ function parseViewHash(raw: string): ParsedRoute | null {
 	if (cleaned === "analytics") return { view: "analytics", hash: "#analytics" };
 	if (cleaned === "posts" || cleaned === "dynamic")
 		return { view: cleaned, hash: `#${cleaned}` };
-	if (cleaned === "memos") return { view: "memos", hash: "#memos" };
 	if (cleaned === "media") return { view: "media", hash: "#media" };
 	if (cleaned === "publishing")
 		return { view: "publishing", hash: "#publishing" };
@@ -143,7 +137,6 @@ let syncingFromHash = false;
 let lastCommittedHash = "";
 let currentHash = "#overview";
 function leaveEditor() {
-	if (memosMode && memosRef && !memosRef.canLeave()) return false;
 	if (managementRef && !managementRef.canLeave()) return false;
 	if (editorRef && !editorRef.canLeave()) return false;
 	if (configurationRef && !configurationRef.canLeave()) return false;
@@ -157,7 +150,6 @@ function leaveEditor() {
 	editor = null;
 	publishingDraft = null;
 	editorRef = undefined;
-	memosMode = false;
 	editorRequestVersion++;
 	editorBusy = false;
 	return true;
@@ -171,15 +163,12 @@ function applyRouteFromHash(raw: string, initial = false): boolean {
 		dashboardMode = null;
 		managementMode = null;
 		configurationKind = null;
-		memosMode = false;
 	}
 	publishing = false;
 	mediaLibrary = false;
 	if (drawer) closeDrawer();
 	if (target.view === "overview" || target.view === "analytics") {
 		dashboardMode = target.view;
-	} else if (target.view === "memos") {
-		memosMode = true;
 	} else if (target.view === "media") {
 		mediaLibrary = true;
 	} else if (target.view === "publishing") {
@@ -205,12 +194,6 @@ function applyRouteFromHash(raw: string, initial = false): boolean {
 	}
 	return true;
 }
-function changeMemos() {
-	if (!leaveEditor()) return;
-	memosMode = true;
-	publishing = mediaLibrary = false;
-	if (drawer) closeDrawer();
-}
 function publishDraft(detail: DraftDetail) {
 	if (!leaveEditor()) return;
 	publishingDraft = detail.draft;
@@ -231,9 +214,7 @@ function dashboardNavigate(target: {
 	private?: boolean;
 	jobId?: string;
 }) {
-	if (target.view === "memos") {
-		changeMemos();
-	} else if (target.view === "content") {
+	if (target.view === "content") {
 		changeKind(target.kind || "posts", false);
 		privateMode = !!target.private;
 		status =
@@ -323,8 +304,6 @@ let blogOrigin = "";
 let missing: string[] = [];
 let booting = true;
 let owner: { id: number; name: string } | null = null;
-$: if (!owner) memosVisited = false;
-$: if (owner && memosMode) memosVisited = true;
 let ownerAvatar = "";
 async function loadOwnerAvatar() {
 	const current = owner;
@@ -390,25 +369,23 @@ function trapDrawer(event: KeyboardEvent) {
 		first?.focus();
 	}
 }
-$: pageTitle = memosMode
-	? memosWords.nav
-	: dashboardMode
-		? analyticsWords[dashboardMode]
-		: managementMode
-			? managementWords[managementMode]
-			: configurationKind === "music"
-				? "BGM 歌单"
-				: configurationKind === "gallery"
-					? "相册"
-					: configurationKind === "settings"
-						? "站点设置"
-						: mediaLibrary
-							? "统一媒体库"
-							: publishing
-								? "改动与发布"
-								: kind === "posts"
-									? words.posts
-									: words.dynamic;
+$: pageTitle = dashboardMode
+	? analyticsWords[dashboardMode]
+	: managementMode
+		? managementWords[managementMode]
+		: configurationKind === "music"
+			? "BGM 歌单"
+			: configurationKind === "gallery"
+				? "相册"
+				: configurationKind === "settings"
+					? "站点设置"
+					: mediaLibrary
+						? "统一媒体库"
+						: publishing
+							? "改动与发布"
+							: kind === "posts"
+								? words.posts
+								: words.dynamic;
 $: sectionTitle = dashboardMode
 	? "概览与数据"
 	: managementMode
@@ -416,29 +393,27 @@ $: sectionTitle = dashboardMode
 		: configurationKind || mediaLibrary
 			? "媒体与站点"
 			: "内容创作";
-$: currentHash = memosMode
-	? "#memos"
-	: dashboardMode === "analytics"
-		? "#analytics"
-		: dashboardMode === "overview"
-			? "#overview"
-			: managementMode
-				? `#${managementMode}`
-				: configurationKind
-					? `#config/${configurationKind}`
-					: mediaLibrary
-						? "#media"
-						: publishing
-							? "#publishing"
-							: editor?.draft.kind === "dynamic"
-								? "#dynamic"
-								: editor?.draft.kind === "posts"
-									? "#posts"
-									: editor?.draft.kind
-										? `#config/${editor.draft.kind}`
-										: kind === "dynamic"
-											? "#dynamic"
-											: "#posts";
+$: currentHash = dashboardMode === "analytics"
+	? "#analytics"
+	: dashboardMode === "overview"
+		? "#overview"
+		: managementMode
+			? `#${managementMode}`
+			: configurationKind
+				? `#config/${configurationKind}`
+				: mediaLibrary
+					? "#media"
+					: publishing
+						? "#publishing"
+						: editor?.draft.kind === "dynamic"
+							? "#dynamic"
+							: editor?.draft.kind === "posts"
+								? "#posts"
+								: editor?.draft.kind
+									? `#config/${editor.draft.kind}`
+									: kind === "dynamic"
+										? "#dynamic"
+										: "#posts";
 $: if (hashReady && !syncingFromHash) {
 	if (!sameRouteHash(window.location.hash, currentHash)) {
 		history.pushState(null, "", currentHash);
@@ -606,7 +581,6 @@ async function logout() {
 }
 function isContentView() {
 	return (
-		!memosMode &&
 		!dashboardMode &&
 		!managementMode &&
 		!configurationKind &&
@@ -722,9 +696,8 @@ function changePage(next: number) {
       <div class="brand"><img class="brand-logo" src={dark ? logoDark : logoLight} alt="DcElysion" /><button class="drawer-close icon-button" aria-label={words.close} onclick={closeDrawer}>×</button></div><nav class="side-nav" aria-label="后台功能">
       <div class="nav-group"><span class="nav-label">概览与数据</span>{#each ['overview','analytics'] as view}<button class:active={dashboardMode===view} onclick={()=>dashboardNavigate({view})}><Icon icon={view === 'overview' ? 'material-symbols:space-dashboard-outline-rounded' : 'material-symbols:monitoring-rounded'} />{analyticsWords[view as 'overview'|'analytics']}</button>{/each}</div>
       <div class="nav-group"><span class="nav-label">内容创作</span>
-        <button class:active={kind === "posts" && !memosMode && !dashboardMode && !publishing && !mediaLibrary && !configurationKind && !managementMode} disabled={editorBusy} onclick={() => changeKind("posts")}><Icon icon="material-symbols:article-outline-rounded" />{words.posts}</button>
-        <button class:active={kind === "dynamic" && !memosMode && !dashboardMode && !publishing && !mediaLibrary && !configurationKind && !managementMode} disabled={editorBusy} onclick={() => changeKind("dynamic")}><Icon icon="material-symbols:dynamic-feed-outline-rounded" />动态归档</button>
-        <button class:active={memosMode} disabled={editorBusy} onclick={changeMemos}><Icon icon="material-symbols:edit-note-rounded" />{memosWords.nav}</button>
+        <button class:active={kind === "posts" && !dashboardMode && !publishing && !mediaLibrary && !configurationKind && !managementMode} disabled={editorBusy} onclick={() => changeKind("posts")}><Icon icon="material-symbols:article-outline-rounded" />{words.posts}</button>
+        <button class:active={kind === "dynamic" && !dashboardMode && !publishing && !mediaLibrary && !configurationKind && !managementMode} disabled={editorBusy} onclick={() => changeKind("dynamic")}><Icon icon="material-symbols:dynamic-feed-outline-rounded" />动态归档</button>
         <button class:active={publishing} disabled={editorBusy} onclick={() => dashboardNavigate({view: 'publishing'})}><Icon icon="material-symbols:publish-rounded" />改动与发布</button>
       </div>
       <div class="nav-group"><span class="nav-label">媒体与站点</span>
@@ -738,10 +711,6 @@ function changePage(next: number) {
     <main class="content" inert={mobile && drawer}>
       <header class="topbar"><button bind:this={menuButton} class="menu-button" aria-label={words.menu} aria-expanded={drawer} onclick={openDrawer}><Icon icon="material-symbols:menu-rounded" /></button><div class="breadcrumb"><span class="breadcrumb-section">{sectionTitle} /</span> <strong>{pageTitle}</strong></div><div class="top-tools"><button class="icon-button" onclick={toggleTheme} aria-label={dark ? '切换浅色模式' : '切换深色模式'} title={dark ? '切换浅色模式' : '切换深色模式'}><Icon icon={dark ? 'material-symbols:light-mode-outline-rounded' : 'material-symbols:dark-mode-outline-rounded'} /></button>{#if blogOrigin}<a class="blog-link" href={blogOrigin} target="_blank" rel="noopener noreferrer">查看博客 <Icon icon="material-symbols:open-in-new-rounded" /></a>{/if}</div></header>
       <div class="page-body">
-       {#if memosVisited}
-        <div hidden={!memosMode} inert={!memosMode}><LazyPage loader={() => import("./MemosEmbed.svelte")} let:value><svelte:component this={value.default} bind:this={memosRef} onexpired={() => expired = true}/></LazyPage></div>
-       {/if}
-       {#if !memosMode}
        {#if dashboardMode}
         {#key dashboardMode}<Dashboard mode={dashboardMode} bind:filters={analyticsFilters} onexpired={()=>expired=true} onnavigate={dashboardNavigate}/>{/key}
        {:else if managementMode}
@@ -772,13 +741,12 @@ function changePage(next: number) {
         </section>
         {/if}
         {/if}
-       {/if}
       </div>
     </main>
     <nav class="mobile-tabs" aria-label={words.menu} inert={mobile && drawer}>
       <button class:active={dashboardMode === 'overview'} aria-current={dashboardMode === 'overview' ? 'page' : undefined} disabled={editorBusy} onclick={() => dashboardNavigate({view: 'overview'})}><Icon icon="material-symbols:space-dashboard-outline-rounded" /><span>{analyticsWords.overview}</span></button>
-      <button class:active={kind === 'posts' && !memosMode && !dashboardMode && !publishing && !mediaLibrary && !configurationKind && !managementMode} disabled={editorBusy} onclick={() => changeKind('posts')}><Icon icon="material-symbols:article-outline-rounded" /><span>{words.posts}</span></button>
-      <button class:active={memosMode} aria-current={memosMode ? 'page' : undefined} disabled={editorBusy} onclick={changeMemos}><Icon icon="material-symbols:edit-note-rounded" /><span>{memosWords.nav}</span></button>
+      <button class:active={kind === 'posts' && !dashboardMode && !publishing && !mediaLibrary && !configurationKind && !managementMode} disabled={editorBusy} onclick={() => changeKind('posts')}><Icon icon="material-symbols:article-outline-rounded" /><span>{words.posts}</span></button>
+      <button class:active={kind === 'dynamic' && !dashboardMode && !publishing && !mediaLibrary && !configurationKind && !managementMode} disabled={editorBusy} onclick={() => changeKind('dynamic')}><Icon icon="material-symbols:dynamic-feed-outline-rounded" /><span>{words.dynamic}</span></button>
       <button class:active={managementMode === 'comments'} aria-current={managementMode === 'comments' ? 'page' : undefined} disabled={editorBusy} onclick={() => changeManagement('comments')}><Icon icon="material-symbols:forum-outline-rounded" /><span>{managementWords.comments}</span></button>
     </nav>
   </div>

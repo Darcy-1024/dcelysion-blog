@@ -35,7 +35,6 @@ import { url } from "@/utils/url-utils";
 import { getVndbStatusText, normalizeVndbLabel } from "@/utils/vndb-utils";
 
 export function isLocalDynamicSource(): boolean {
-	if (dynamicConfig.memos?.enable) return false;
 	const configured = dynamicConfig.apiUrl?.trim();
 	return !configured || configured === "/api/dynamic.json";
 }

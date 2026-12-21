@@ -83,7 +83,7 @@ You can learn more about the person behind the screen on the **[About](https://b
 
 - **Tailored for personal publishing**: Deeply customized from the [Firefly](https://github.com/CuteLeaf/Firefly) theme using Astro, Svelte, TypeScript, and Tailwind CSS, extended with timeline posts, photo albums, Bangumi / VNDB collections, and immersive reading mode.
 - **Seamless browsing & search**: Powered by Swup for continuous in-site transitions without interrupting audio playback, paired with Pagefind for static full-text search with excerpt highlighting.
-- **Self-hosted interaction & tooling**: Integrates self-hosted Waline comments and user accounts, Memos timeline syncing, a companion visual admin dashboard (`admin/`), and automated scripts for content creation, media processing, and multi-CDN asset delivery.
+- **Self-hosted interaction & tooling**: Integrates self-hosted Waline comments and user accounts, a companion visual admin dashboard (`admin/`) with a native Dynamic Studio (multi-image organizer, private/archived/scheduled publishing, dual-origin verification, and mobile PWA), and automated scripts for content creation, media processing, and multi-CDN asset delivery.
 
 ## Run locally
 

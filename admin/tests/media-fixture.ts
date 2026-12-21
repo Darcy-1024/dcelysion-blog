@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createApi } from "../server/api.js";
 import { DraftError } from "../server/drafts.js";
@@ -64,6 +64,45 @@ export class MockObjects implements ObjectStore {
 		destination?: MediaDestination,
 	) {
 		await this.verify("public", object, destination);
+	}
+	bucket(
+		scope: "private" | "public",
+		_object: MediaVariant,
+		destination?: MediaDestination,
+	) {
+		return scope === "private"
+			? "mock-private"
+			: destination?.bucket || "mock-public";
+	}
+	async get(
+		scope: "private" | "public",
+		object: MediaVariant,
+		file: string,
+		destination?: MediaDestination,
+	) {
+		const source = join(
+			this.root,
+			scope,
+			...(scope === "public" && destination ? [destination.bucket] : []),
+			object.key,
+		);
+		await this.verify(scope, object, destination);
+		await copyFile(source, file);
+	}
+	async delete(
+		scope: "private" | "public",
+		object: MediaVariant,
+		destination?: MediaDestination,
+	) {
+		const file = join(
+			this.root,
+			scope,
+			...(scope === "public" && destination ? [destination.bucket] : []),
+			object.key,
+		);
+		await this.verify(scope, object, destination);
+		await unlink(file);
+		await unlink(`${file}.metadata.json`).catch(() => {});
 	}
 }
 export async function mediaFixture(port = 4326) {
