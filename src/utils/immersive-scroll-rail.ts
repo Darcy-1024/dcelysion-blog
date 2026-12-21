@@ -5,8 +5,11 @@ import { getVisibleHeadingIds, isPostPage } from "@/utils/toc-utils";
 const TRACK_MARGIN = 4;
 const ORB_MARGIN = 6;
 const MIN_THUMB_HEIGHT = 40;
+const MIN_EDGE_THUMB_HEIGHT = 12;
+const EDGE_ZONE_MAX_PX = 160;
+const EDGE_ZONE_RATIO = 0.14;
 const SCROLL_OFFSET = 80;
-const AUTO_HIDE_DELAY = 3000;
+const AUTO_HIDE_DELAY = 1500;
 
 interface RailItem {
 	headingId: string;
@@ -23,6 +26,11 @@ interface RailGeometry {
 
 function clamp(value: number, min: number, max: number): number {
 	return Math.min(Math.max(value, min), max);
+}
+
+function smoothstep(t: number): number {
+	const x = clamp(t, 0, 1);
+	return x * x * (3 - 2 * x);
 }
 
 function prefersReducedMotion(): boolean {
@@ -186,6 +194,19 @@ export class ImmersiveScrollRailManager {
 		const progress =
 			maxScroll > 0 ? clamp(window.scrollY / maxScroll, 0, 1) : 0;
 		const thumbTop = TRACK_MARGIN + progress * thumbTravel;
+		const edgeZone = Math.min(EDGE_ZONE_MAX_PX, maxScroll * EDGE_ZONE_RATIO);
+		const edgeFactor =
+			!prefersReducedMotion() && edgeZone > 0
+				? Math.min(
+						smoothstep(window.scrollY / edgeZone),
+						smoothstep((maxScroll - window.scrollY) / edgeZone),
+					)
+				: 1;
+		const minEdgeHeight = Math.min(thumbHeight, MIN_EDGE_THUMB_HEIGHT);
+		const displayThumbHeight =
+			minEdgeHeight + (thumbHeight - minEdgeHeight) * edgeFactor;
+		const displayThumbTop =
+			thumbTop + (thumbHeight - displayThumbHeight) * progress;
 
 		this.geometry = { maxScroll, thumbHeight, thumbTop, thumbTravel };
 		this.root.classList.toggle("is-scrollable", maxScroll > 0);
@@ -203,6 +224,18 @@ export class ImmersiveScrollRailManager {
 		this.thumb.style.setProperty(
 			"--immersive-thumb-height",
 			`${thumbHeight}px`,
+		);
+		this.thumb.style.setProperty(
+			"--immersive-thumb-display-top",
+			`${displayThumbTop.toFixed(2)}px`,
+		);
+		this.thumb.style.setProperty(
+			"--immersive-thumb-display-height",
+			`${displayThumbHeight.toFixed(2)}px`,
+		);
+		this.thumb.style.setProperty(
+			"--immersive-edge-opacity",
+			edgeFactor.toFixed(4),
 		);
 
 		const percent = Math.round(progress * 100);
