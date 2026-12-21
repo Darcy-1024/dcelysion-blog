@@ -1,7 +1,9 @@
 /**
  * 内容溢出增强：KaTeX 显示公式滚动条、宽表格横向滚动容器。
- * 由 Layout.astro 与 Swup 内容替换时调用。
+ * 页面挂载与密码解密后刷新。
  */
+
+import { registerPageFeature } from "@/utils/page-lifecycle";
 
 function initCustomScrollbar(): void {
 	// 只处理katex元素的滚动条，使用浏览器原生滚动条
@@ -51,23 +53,26 @@ function initContentOverflowEnhancements(): void {
 	initHorizontalOverflowContainers();
 }
 
-/** rAF + 100ms 后各执行一次内容溢出增强（新内容注入后需多次扫；不做同步立即执行，避免切页换入时主线程卡顿） */
-export function scheduleContentOverflowEnhancements(): void {
-	requestAnimationFrame(() => {
-		initContentOverflowEnhancements();
-	});
-	setTimeout(() => {
-		initContentOverflowEnhancements();
-	}, 100);
-}
-
-/** 注册页面加载 / 密码解密后的重新扫描监听（从 Layout.astro 迁出） */
 export function registerContentOverflowListeners(): void {
-	document.addEventListener(
-		"astro:page-load",
-		scheduleContentOverflowEnhancements,
-	);
-	document.addEventListener("password:decrypted", () => {
-		setTimeout(scheduleContentOverflowEnhancements, 200);
+	registerPageFeature("content-overflow", () => {
+		const controller = new AbortController();
+		let frame: number | null = null;
+
+		const schedule = () => {
+			if (frame !== null) return;
+			frame = requestAnimationFrame(() => {
+				frame = null;
+				initContentOverflowEnhancements();
+			});
+		};
+		document.addEventListener("password:decrypted", schedule, {
+			signal: controller.signal,
+		});
+		schedule();
+
+		return () => {
+			controller.abort();
+			if (frame !== null) cancelAnimationFrame(frame);
+		};
 	});
 }

@@ -7,10 +7,9 @@ import NavMenuPanel from "@components/layout/NavMenuPanel.astro";
 import SideBar from "@components/layout/SideBar.astro";
 import type { MarkdownHeading } from "astro";
 import FloatingControls from "@/components/controls/FloatingControls.astro";
-import ImmersiveScrollRail from "@/components/controls/ImmersiveScrollRail.astro";
 import ImmersiveTOC from "@/components/controls/ImmersiveTOC.astro";
 import MobileReadingCapsule from "@/components/controls/MobileReadingCapsule.astro";
-import ScrollProgressBar from "@/components/controls/ScrollProgressBar.astro";
+import ScrollRail from "@/components/controls/ScrollRail.astro";
 import CategoryBar from "@/components/layout/CategoryBar.astro";
 import SidebarColumn from "@/components/layout/SidebarColumn.astro";
 import WallpaperSection from "@/components/layout/WallpaperSection.astro";
@@ -183,8 +182,7 @@ const {
     </div>
 </div>
 
-<ImmersiveScrollRail />
-<ScrollProgressBar />
+<ScrollRail />
 <MobileReadingCapsule />
 <FloatingControls headings={headings} encrypted={encrypted} />
 

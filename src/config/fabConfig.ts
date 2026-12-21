@@ -1,3 +1,4 @@
+import { isArticleDetailPage } from "@/utils/url-utils";
 import { commentConfig } from "./commentConfig";
 import { type PageKey, pageRegistry } from "./pageRegistry";
 import { siteConfig } from "./siteConfig";
@@ -93,16 +94,23 @@ export const fabConfig: FabConfig = {
 
 /** SSR 直出设备响应式类，避免客户端再切显隐导致 CLS */
 export function resolveFabDeviceClass(devices: FabDeviceTarget): string {
-	if (devices === "desktop") return "hidden lg:flex";
-	if (devices === "mobile") return "flex lg:hidden";
+	if (devices === "desktop") return "fab-desktop";
+	if (devices === "mobile") return "fab-mobile";
 	return "";
 }
 
 /** 基于 pageRegistry 解析当前路径所属页面标识 */
-export function resolveFabPageKey(pathname: string): string {
-	const normalized = pathname.endsWith("/") ? pathname : `${pathname}/`;
+export function resolveFabPageKey(
+	pathname: string,
+): PageKey | "home" | "post" | "default" {
+	const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+	const path =
+		base && (pathname === base || pathname.startsWith(`${base}/`))
+			? pathname.slice(base.length)
+			: pathname;
+	const normalized = path.endsWith("/") ? path : `${path}/`;
 	if (normalized === "/") return "home";
-	if (normalized.startsWith("/posts/")) return "post";
+	if (isArticleDetailPage(normalized)) return "post";
 	for (const key of Object.keys(pageRegistry) as PageKey[]) {
 		const route = pageRegistry[key];
 		if (
@@ -121,4 +129,18 @@ export function getEnabledFabItems(): FabItemConfig[] {
 	return fabConfig.items
 		.filter((item) => item.enabled)
 		.sort((a, b) => a.order - b.order);
+}
+
+/** FAB 常驻于 Swup 外壳，SSR 与切页时共用同一页面规则。 */
+export function isFabVisibleOnPage(
+	scope: FabPageScope,
+	page: ReturnType<typeof resolveFabPageKey>,
+): boolean {
+	if (scope === "all") return true;
+	if (scope === "post") return page === "post";
+	if (scope === "non-home") return page !== "home";
+	return (
+		(!scope.include || scope.include.some((key) => key === page)) &&
+		!scope.exclude?.some((key) => key === page)
+	);
 }

@@ -1,6 +1,5 @@
 import { expressiveCodeConfig, navbarMode, siteConfig } from "@/config";
 import type { WALLPAPER_MODE } from "@/types/config";
-import { scheduleContentOverflowEnhancements } from "@/utils/content-overflow-utils";
 import { initializeFloatingPanels } from "@/utils/floating-panel-utils";
 import {
 	syncFullscreenBlur,
@@ -88,6 +87,12 @@ function syncBannerDim(): void {
  * 注册 link:click / content:replace / visit:start / page:view / visit:end 钩子。
  */
 function registerSwupHooks(): void {
+	let sidebarRefreshTimer: number | undefined;
+	let listTransitionTimer: number | undefined;
+	let commentReadyTimer: number | undefined;
+	let transitionEndTimer: number | undefined;
+	let transitioningList: HTMLElement | null = null;
+
 	// 非首页全屏模式与 overlay 一致（内容在最上面），首页 hero 结构回顶即可，
 	// 均无需自定义 swup 回顶行为，保留默认滚动到顶部
 	// TODO: temp solution to change the height of the banner
@@ -144,24 +149,6 @@ function registerSwupHooks(): void {
 		// 侧边栏组件可见性由 page:view 统一更新（含 refreshSidebarStickyState 的
 		// offsetHeight 布局读取），content:replace 不重复执行，避免每趟切页强制布局两次
 
-		// 只处理katex元素的容器，使用浏览器原生滚动条
-		scheduleContentOverflowEnhancements();
-
-		// 检查当前页面是否为文章页面（有TOC元素）
-		const tocWrapper = document.getElementById("toc-wrapper");
-		const isArticlePage = tocWrapper !== null;
-
-		// 只在文章页面重新初始化桌面端 TOC 组件
-		if (isArticlePage) {
-			const tocElement = document.querySelector("table-of-contents");
-			const tocInit = tocElement?.init;
-			if (tocElement && typeof tocInit === "function") {
-				setTimeout(() => {
-					tocInit();
-				}, 100);
-			}
-		}
-
 		// 重新初始化semifull模式的滚动检测
 		// （全屏模式跳过：导航栏状态由 updateNavbarTransparency 统一管理，
 		//   避免切换页面时 initSemifullScrollDetection 重置 scrolled 导致背景闪烁）
@@ -181,6 +168,15 @@ function registerSwupHooks(): void {
 		}
 	});
 	window.swup.hooks.on("visit:start", (visit: { to: { url: string } }) => {
+		// 取消上一轮导航遗留的延迟工作。
+		window.clearTimeout(sidebarRefreshTimer);
+		window.clearTimeout(listTransitionTimer);
+		window.clearTimeout(commentReadyTimer);
+		window.clearTimeout(transitionEndTimer);
+		if (transitioningList) transitioningList.style.transition = "";
+		transitioningList = null;
+		document.documentElement.classList.add("is-page-transitioning");
+
 		// Start progress bar（WAAPI 合成线程动画，不强制回流）
 		startProgressBar();
 
@@ -256,19 +252,8 @@ function registerSwupHooks(): void {
 			const postListContainer = document.getElementById("post-list-container");
 			if (postListContainer) {
 				postListContainer.style.transition = "none";
+				transitioningList = postListContainer;
 			}
-		}
-
-		// increase the page height during page transition to prevent the scrolling animation from jumping
-		const heightExtend = document.getElementById("page-height-extend");
-		if (heightExtend) {
-			heightExtend.classList.remove("hidden");
-		}
-
-		// Hide the TOC while scrolling back to top
-		const toc = document.getElementById("toc-wrapper");
-		if (toc) {
-			toc.classList.add("toc-not-ready");
 		}
 	});
 	window.swup.hooks.on("page:view", () => {
@@ -282,13 +267,10 @@ function registerSwupHooks(): void {
 		updateSidebarComponentsVisibility();
 
 		// 过渡结束后同步组件状态；侧栏组间距由 CSS 根据卡片显隐保持。
-		window.setTimeout(() => updateSidebarComponentsVisibility(), 300);
-
-		// hide the temp high element when the transition is done
-		const heightExtend = document.getElementById("page-height-extend");
-		if (heightExtend) {
-			heightExtend.classList.remove("hidden");
-		}
+		sidebarRefreshTimer = window.setTimeout(
+			updateSidebarComponentsVisibility,
+			300,
+		);
 
 		// 页面切换完成后，同步全屏模式的标题视差位移（Swup 已替换容器内容）
 		updateFullscreenTitleParallax();
@@ -304,16 +286,16 @@ function registerSwupHooks(): void {
 		);
 
 		// 在移动端恢复文章列表容器的过渡动画（在主内容区位置动画完成后）
-		const isMobile = window.innerWidth < 1024;
-		if (isMobile) {
-			setTimeout(() => {
-				const postListContainer = document.getElementById(
-					"post-list-container",
-				);
-				if (postListContainer) {
-					postListContainer.style.transition = "";
-				}
-			}, 600); // 等待主内容区动画完成（0.4s + 0.1s delay + 100ms buffer）
+		if (window.innerWidth < 1024) {
+			const postListContainer = document.getElementById("post-list-container");
+			listTransitionTimer = window.setTimeout(() => {
+				if (postListContainer) postListContainer.style.transition = "";
+				if (transitioningList) transitioningList.style.transition = "";
+				transitioningList = null;
+			}, 600);
+		} else if (transitioningList) {
+			transitioningList.style.transition = "";
+			transitioningList = null;
 		}
 
 		// 同步主题状态 - 解决从首页进入文章页面时代码块渲染问题
@@ -341,7 +323,7 @@ function registerSwupHooks(): void {
 		}
 
 		// 检查当前页面是否为文章页面，如果是则触发自定义事件用于初始化评论系统
-		setTimeout(() => {
+		commentReadyTimer = window.setTimeout(() => {
 			if (document.getElementById("tcomment")) {
 				// 触发自定义事件，通知评论系统页面已完全加载
 				const pageLoadedEvent = new CustomEvent("firefly:page:loaded", {
@@ -362,18 +344,7 @@ function registerSwupHooks(): void {
 		// Finish progress bar（WAAPI：快速填满后淡出）
 		finishProgressBar();
 
-		setTimeout(() => {
-			const heightExtend = document.getElementById("page-height-extend");
-			if (heightExtend) {
-				heightExtend.classList.add("hidden");
-			}
-
-			// Just make the transition looks better
-			const toc = document.getElementById("toc-wrapper");
-			if (toc) {
-				toc.classList.remove("toc-not-ready");
-			}
-
+		transitionEndTimer = window.setTimeout(() => {
 			// 移除页面切换保护，恢复过渡动画
 			document.documentElement.classList.remove("is-page-transitioning");
 			scrollFunction();

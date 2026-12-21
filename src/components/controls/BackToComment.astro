@@ -6,44 +6,26 @@ import FloatingButton from "@/components/common/FloatingButton.astro";
   id="back-to-comment-btn"
   icon="mingcute:comment-line"
   ariaLabel="Scroll to comments"
-  onclick="scrollToCommentSection()"
   class="hide"
 />
 
-<script is:inline>
-  window.scrollToCommentSection = function () {
-    const commentSection = document.getElementById("post-comments");
-    if (!commentSection) return;
+<script>
+  import { registerPageFeature } from "@/utils/page-lifecycle";
 
-    commentSection.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  };
-
-  function updateCommentButtonVisibility() {
+  registerPageFeature("back-to-comment", () => {
     const btn = document.getElementById("back-to-comment-btn");
-    const commentSection = document.getElementById("post-comments");
     if (!btn) return;
 
-    // No comment section on current page: keep hidden.
-    if (!commentSection) {
-      btn.style.display = "none";
-      btn.classList.add("hide");
-      return;
-    }
+    const section = document.getElementById("post-comments");
+    btn.classList.toggle("hide", !section);
+    btn.style.display = section ? "" : "none";
+    if (!section) return;
 
-    btn.style.display = "";
-    btn.classList.remove("hide");
-  }
+    const controller = new AbortController();
+    btn.addEventListener("click", () => {
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, { signal: controller.signal });
 
-  updateCommentButtonVisibility();
-  setTimeout(updateCommentButtonVisibility, 0);
-  requestAnimationFrame(updateCommentButtonVisibility);
-
-  // 防止 Swup 切页重跑脚本时重复注册监听器（上面每次重跑仍需刷新当前页面状态）
-  if (!window.__backToCommentInit) {
-    window.__backToCommentInit = true;
-    document.addEventListener("astro:page-load", updateCommentButtonVisibility);
-  }
+    return () => controller.abort();
+  });
 </script>

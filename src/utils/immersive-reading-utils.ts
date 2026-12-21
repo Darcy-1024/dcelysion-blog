@@ -3,7 +3,6 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { ImmersiveReadingConfig } from "@/types/immersiveReadingConfig";
 import { refreshSidebarStickyState } from "@/utils/grid-layout-utils";
-import { ImmersiveScrollRailManager } from "@/utils/immersive-scroll-rail";
 import { onBeforeSwap, onPageLoad } from "@/utils/page-lifecycle";
 import { isPostPage, TOCManager } from "@/utils/toc-utils";
 
@@ -13,14 +12,12 @@ if (typeof window.ImmersiveReading === "undefined") {
 		tocBtn: null,
 		toc: null,
 		manager: null,
-		rail: null,
 		prevScroll: 0,
 		isImmersive: false,
 	};
 }
 
 const IR = window.ImmersiveReading;
-IR.rail ??= null;
 const IMMERSIVE_READING_PREFERENCE_KEY = "immersiveReadingEnabled";
 
 /** 用内联 !important 强制内容面板贴顶到 1rem——内联 important 优先于一切样式表规则 */
@@ -97,19 +94,7 @@ function createImmersiveTOCManager(): TOCManager {
 		indicatorId: "immersive-toc-indicator",
 		maxLevel: 3,
 		scrollOffset: 80,
-		onActiveChange: (headingIds) => {
-			IR.rail?.setActiveHeadingIds(headingIds);
-		},
 	});
-}
-
-function updateArticleScrollRail(): void {
-	if (isDesktop()) {
-		IR.rail ??= new ImmersiveScrollRailManager();
-		IR.rail.activate();
-		return;
-	}
-	IR.rail?.deactivate();
 }
 
 /** 目录栏 & 窄屏目录开关。切到新文章时再次调用可重建目录（SSR 锚点已过期） */
@@ -126,7 +111,6 @@ function setupImmersiveTOC(): void {
 			// 切到别的文章后锚点过期会回退 DOM 遍历重建。
 			IR.manager.attach();
 			hasTocItems = IR.manager.hasItems();
-			IR.rail?.refresh();
 		} catch (error) {
 			console.error("Failed to init immersive TOC:", error);
 		}
@@ -173,7 +157,6 @@ function enterImmersiveReading(rememberPreference = false): void {
 	setFloatingButtonLabel(IR.btn, i18n(I18nKey.exitImmersiveReading));
 
 	// 目录栏 & 窄屏目录开关
-	updateArticleScrollRail();
 	setupImmersiveTOC();
 
 	// 类 PDF：回到文章顶部开始阅读
@@ -194,10 +177,9 @@ function exitImmersiveReading(rememberPreference = false): void {
 	document.body.classList.remove("immersive-toc-open");
 	clearContentTop();
 
-	// 侧边栏恢复显示后刷新吸顶状态与阅读进度轨道。
+	// 侧边栏恢复显示后刷新吸顶状态。
 	requestAnimationFrame(() => {
 		refreshSidebarStickyState();
-		IR.rail?.refresh();
 	});
 
 	IR.manager?.cleanup();
@@ -243,6 +225,9 @@ function toggleImmersiveTOC(): void {
 	setFloatingButtonLabel(
 		IR.tocBtn,
 		!isOpen ? i18n(I18nKey.tocCollapse) : i18n(I18nKey.tocExpand),
+	);
+	document.dispatchEvent(
+		new CustomEvent("immersiveReadingChange", { detail: { on: true } }),
 	);
 }
 
@@ -300,7 +285,6 @@ export function initImmersiveReading(): void {
 	IR.tocBtn = document.getElementById("immersive-toc-toggle-btn");
 	IR.toc = document.getElementById("immersive-toc");
 	bindImmersiveTOCNav();
-	updateArticleScrollRail();
 	updateImmersiveReadingVisibility();
 
 	// 跨 Swup 切到另一篇文章时若仍在沉浸态，重建目录（SSR 锚点已过期）
@@ -342,7 +326,7 @@ export function initImmersiveReading(): void {
 				immersiveResizeFrame = requestAnimationFrame(() => {
 					immersiveResizeFrame = 0;
 					updateImmersiveReadingVisibility();
-					updateArticleScrollRail();
+
 					const nextCfg = immersiveConfig();
 					if (
 						nextCfg.enable !== false &&
@@ -362,16 +346,9 @@ export function initImmersiveReading(): void {
 			if (e.key === "Escape") exitImmersiveReading(true);
 		});
 
-		// 密码解密后刷新文章阅读轨；沉浸模式同时重建目录
+		// 密码解密后重建沉浸目录
 		document.addEventListener("password:decrypted", () => {
-			setTimeout(() => {
-				if (IR.isImmersive) {
-					IR.manager?.cleanup();
-					IR.manager = createImmersiveTOCManager();
-					IR.manager.attach();
-				}
-				IR.rail?.refresh();
-			}, 200);
+			if (IR.isImmersive) setupImmersiveTOC();
 		});
 	}
 }

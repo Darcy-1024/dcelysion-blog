@@ -6,6 +6,8 @@
  * 滚动结束（scrollend）、用户主动滚轮/触摸介入、Swup 切页或超时后自动解锁并通知重算。
  */
 
+import { onBeforeSwap } from "@/utils/page-lifecycle";
+
 let lockedId: string | null = null;
 let lockTimer: ReturnType<typeof setTimeout> | null = null;
 let lockAbortController: AbortController | null = null;
@@ -43,7 +45,7 @@ export function lockHeadingTo(id: string): void {
 
 	if (!swapBound && typeof document !== "undefined") {
 		swapBound = true;
-		document.addEventListener("astro:before-swap", () => {
+		onBeforeSwap("heading-scroll-lock", () => {
 			clearHeadingScrollLock(false);
 		});
 	}

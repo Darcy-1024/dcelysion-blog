@@ -24,8 +24,12 @@ import {
 	onHeadingScrollLockRelease,
 } from "@/utils/heading-scroll-lock";
 import {
+	computeReadingPosition,
 	computeTocItems,
+	type HeadingOffset,
+	type ReadingPosition,
 	renderTocItemHTML,
+	TOC_SCROLL_OFFSET,
 	type TocInput,
 } from "@/utils/toc-shared";
 import { isArticleDetailPage } from "@/utils/url-utils";
@@ -35,7 +39,6 @@ export interface TOCConfig {
 	indicatorId: string;
 	maxLevel?: number;
 	scrollOffset?: number;
-	onActiveChange?: (headingIds: string[]) => void;
 }
 
 const LEAN_PER_SPEED = -0.03;
@@ -47,45 +50,6 @@ const STAR_HALF_HEIGHT = 9;
 
 function clamp(value: number, min: number, max: number): number {
 	return Math.min(Math.max(value, min), max);
-}
-
-/**
- * 获取当前视口内的标题 ID；没有标题可见时回退到最接近视口顶部的一项。
- * 文章阅读轨（immersive-scroll-rail.ts）复用此判定。
- */
-export function getVisibleHeadingIds(headings: HTMLElement[]): string[] {
-	const visibleHeadingIds: string[] = [];
-
-	headings.forEach((heading) => {
-		if (!heading.id) return;
-		const rect = heading.getBoundingClientRect();
-		if (rect.top < window.innerHeight && rect.bottom > 0) {
-			visibleHeadingIds.push(heading.id);
-		}
-	});
-
-	if (visibleHeadingIds.length === 0 && headings.length > 0) {
-		let closestHeading: string | null = null;
-		let minDistance = Number.POSITIVE_INFINITY;
-
-		headings.forEach((heading) => {
-			if (!heading.id) return;
-			const distance = Math.abs(heading.getBoundingClientRect().top);
-			if (distance < minDistance) {
-				minDistance = distance;
-				closestHeading = heading.id;
-			}
-		});
-
-		if (closestHeading) visibleHeadingIds.push(closestHeading);
-	}
-
-	return visibleHeadingIds;
-}
-
-interface ReadingPosition {
-	activeIndex: number;
-	progress: number;
 }
 
 interface TocTargetGeometry {
@@ -102,7 +66,6 @@ export class TOCManager {
 	private contentId: string;
 	private indicatorId: string;
 	private scrollOffset: number;
-	private onActiveChange?: (headingIds: string[]) => void;
 
 	private eventController: AbortController | null = null;
 	private resizeObserver: ResizeObserver | null = null;
@@ -118,7 +81,7 @@ export class TOCManager {
 	private activeIndex = -1;
 	private sectionProgress = 0;
 	private followedOnce = false;
-	private cachedHeadingOffsets: { index: number; topOffset: number }[] = [];
+	private cachedHeadingOffsets: HeadingOffset[] = [];
 	private cachedContentHeight = 0;
 	private metricsDirty = true;
 
@@ -126,8 +89,7 @@ export class TOCManager {
 		this.contentId = config.contentId;
 		this.indicatorId = config.indicatorId;
 		this.maxLevel = config.maxLevel || 3;
-		this.scrollOffset = config.scrollOffset || 80;
-		this.onActiveChange = config.onActiveChange;
+		this.scrollOffset = config.scrollOffset || TOC_SCROLL_OFFSET;
 	}
 
 	private getContentContainer(): HTMLElement | null {
@@ -254,12 +216,13 @@ export class TOCManager {
 		this.cachedContentHeight = contentRect
 			? contentRect.height
 			: document.documentElement.scrollHeight;
-		const nextOffsets: { index: number; topOffset: number }[] = [];
+		const nextOffsets: HeadingOffset[] = [];
 		for (let i = 0; i < this.tocItems.length; i++) {
 			const el = this.headingElements[i];
 			if (!el?.isConnected || el.getClientRects().length === 0) continue;
 			nextOffsets.push({
 				index: i,
+				headingId: el.id,
 				topOffset: el.getBoundingClientRect().top - baseTop,
 			});
 		}
@@ -280,86 +243,18 @@ export class TOCManager {
 			this.measureHeadingOffsets(content);
 		}
 
-		if (this.cachedHeadingOffsets.length === 0) {
-			return { activeIndex: 0, progress: 0 };
-		}
-
 		const scrollY = window.scrollY;
-		const viewportH = window.innerHeight;
-		const maxScrollY = Math.max(
-			0,
-			document.documentElement.scrollHeight - viewportH,
-		);
-		const baseOffset = this.scrollOffset + 40;
-		const bottomZone = Math.max(1, viewportH * 0.45);
-		const bottomBlend =
-			maxScrollY > 0 ? clamp(1 - (maxScrollY - scrollY) / bottomZone, 0, 1) : 0;
-		const readingLineDocY =
-			scrollY +
-			baseOffset +
-			bottomBlend * Math.max(0, viewportH * 0.78 - baseOffset);
-
-		const contentTopDocY = content
-			? content.getBoundingClientRect().top + scrollY
-			: 0;
-		const readingLineRel = readingLineDocY - contentTopDocY;
-		const contentEndRel = content
-			? this.cachedContentHeight
-			: document.documentElement.scrollHeight;
-
-		const offsets = this.cachedHeadingOffsets;
-		let pos = -1;
-		for (let i = 0; i < offsets.length; i++) {
-			if (offsets[i].topOffset <= readingLineRel) {
-				pos = i;
-			} else {
-				break;
-			}
-		}
-
-		const lockedId = getLockedHeadingId();
-		if (lockedId) {
-			const lockedPos = offsets.findIndex(
-				(entry) => this.tocItems[entry.index]?.dataset.headingId === lockedId,
-			);
-			if (lockedPos >= 0) {
-				const sectionStart = offsets[lockedPos].topOffset;
-				const sectionEnd =
-					lockedPos + 1 < offsets.length
-						? offsets[lockedPos + 1].topOffset
-						: Math.max(sectionStart + 1, contentEndRel);
-				const lockedProgress =
-					pos === lockedPos
-						? clamp(
-								(readingLineRel - sectionStart) /
-									Math.max(1, sectionEnd - sectionStart),
-								0,
-								1,
-							)
-						: 0;
-				return {
-					activeIndex: offsets[lockedPos].index,
-					progress: lockedProgress,
-				};
-			}
-		}
-
-		if (pos < 0) {
-			return { activeIndex: offsets[0].index, progress: 0 };
-		}
-
-		const sectionStart = offsets[pos].topOffset;
-		const sectionEnd =
-			pos + 1 < offsets.length
-				? offsets[pos + 1].topOffset
-				: Math.max(sectionStart + 1, contentEndRel);
-		const progress = clamp(
-			(readingLineRel - sectionStart) / Math.max(1, sectionEnd - sectionStart),
-			0,
-			1,
-		);
-
-		return { activeIndex: offsets[pos].index, progress };
+		const viewportHeight = window.innerHeight;
+		const scrollHeight = document.documentElement.scrollHeight;
+		return computeReadingPosition(this.cachedHeadingOffsets, {
+			scrollY,
+			viewportHeight,
+			maxScroll: Math.max(0, scrollHeight - viewportHeight),
+			contentTop: content ? content.getBoundingClientRect().top + scrollY : 0,
+			contentHeight: content ? this.cachedContentHeight : scrollHeight,
+			scrollOffset: this.scrollOffset,
+			lockedId: getLockedHeadingId(),
+		});
 	}
 
 	private measureTargetGeometry(): TocTargetGeometry | null {
@@ -564,7 +459,6 @@ export class TOCManager {
 	 */
 	public updateActiveState(): void {
 		if (!this.tocItems || this.tocItems.length === 0) {
-			this.onActiveChange?.([]);
 			return;
 		}
 
@@ -583,11 +477,6 @@ export class TOCManager {
 					item.removeAttribute("aria-current");
 				}
 			});
-			const activeId =
-				activeIndex >= 0
-					? this.tocItems[activeIndex]?.dataset.headingId
-					: undefined;
-			this.onActiveChange?.(activeId ? [activeId] : []);
 
 			if (activeIndex >= 0) {
 				const activeItem = this.tocItems[activeIndex];
@@ -676,7 +565,7 @@ export class TOCManager {
 
 			window.scrollTo({
 				top: targetTop,
-				behavior: reduced ? "auto" : "smooth",
+				behavior: reduced ? "instant" : "smooth",
 			});
 		}
 	}

@@ -129,3 +129,75 @@ export function renderTocItemHTML(item: TocItem): string {
         </a>
       `;
 }
+
+export const TOC_SCROLL_OFFSET = 80;
+
+export interface HeadingOffset {
+	index: number;
+	headingId: string;
+	topOffset: number;
+}
+
+export interface ReadingPosition {
+	activeIndex: number;
+	progress: number;
+}
+
+/** 阅读触发线、底部补偿与跳转锁定共用同一章节定位规则。 */
+export function computeReadingPosition(
+	offsets: readonly HeadingOffset[],
+	geometry: {
+		scrollY: number;
+		viewportHeight: number;
+		maxScroll: number;
+		contentTop: number;
+		contentHeight: number;
+		scrollOffset: number;
+		lockedId: string | null;
+	},
+): ReadingPosition {
+	if (offsets.length === 0) return { activeIndex: 0, progress: 0 };
+
+	const clamp = (value: number) => Math.min(1, Math.max(0, value));
+	const {
+		scrollY,
+		viewportHeight,
+		maxScroll,
+		contentTop,
+		contentHeight,
+		scrollOffset,
+		lockedId,
+	} = geometry;
+	const baseOffset = scrollOffset + 40;
+	const bottomZone = Math.max(1, viewportHeight * 0.45);
+	const bottomBlend =
+		maxScroll > 0 ? clamp(1 - (maxScroll - scrollY) / bottomZone) : 0;
+	const readingLineRel =
+		scrollY +
+		baseOffset +
+		bottomBlend * Math.max(0, viewportHeight * 0.78 - baseOffset) -
+		contentTop;
+
+	let pos = -1;
+	for (let i = 0; i < offsets.length; i++) {
+		if (offsets[i].topOffset > readingLineRel) break;
+		pos = i;
+	}
+
+	const lockedPos = lockedId
+		? offsets.findIndex((entry) => entry.headingId === lockedId)
+		: -1;
+	const activePos = lockedPos >= 0 ? lockedPos : Math.max(pos, 0);
+	const sectionStart = offsets[activePos].topOffset;
+	const sectionEnd =
+		offsets[activePos + 1]?.topOffset ??
+		Math.max(sectionStart + 1, contentHeight);
+	const progress =
+		activePos === pos
+			? clamp(
+					(readingLineRel - sectionStart) /
+						Math.max(1, sectionEnd - sectionStart),
+				)
+			: 0;
+	return { activeIndex: offsets[activePos].index, progress };
+}

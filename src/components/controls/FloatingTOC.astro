@@ -1,7 +1,6 @@
 ---
 import type { MarkdownHeading } from "astro";
 import FloatingButton from "@/components/common/FloatingButton.astro";
-import { sidebarLayoutConfig } from "@/config/sidebarConfig";
 import "@/styles/toc.css";
 import { computeTocItems } from "@/utils/toc-shared";
 
@@ -14,14 +13,10 @@ const { headings = [], encrypted = false } = Astro.props;
 
 // 加密文章不在服务端渲染目录（避免标题泄露），交由客户端解密后生成
 const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
-
-// 悬浮目录的显隐判断已改为直接量 DOM，见下方 script
-const hideSidebarOnPostPage =
-	sidebarLayoutConfig.hideSidebarOnPostPage === true;
 ---
 
 <!-- 悬浮TOC按钮 -->
-<div id="floating-toc-wrapper" class="floating-toc-wrapper" data-hide-sidebar-on-post={String(hideSidebarOnPostPage)}>
+<div id="floating-toc-wrapper" class="floating-toc-wrapper" hidden>
   <FloatingButton
     id="floating-toc-btn"
     icon="material-symbols:format-list-bulleted"
@@ -83,6 +78,10 @@ const hideSidebarOnPostPage =
 	overflow: visible;
 	/* 面板与滚动容器共用这一处高度，避免两处 max-height 走散把底部条目裁掉 */
 	--floating-toc-max-h: min(24rem, calc(100vh - 8rem));
+}
+
+.floating-toc-wrapper[hidden] {
+	display: none;
 }
 
 .floating-toc-panel {
@@ -149,256 +148,144 @@ const hideSidebarOnPostPage =
 </style>
 
 <script>
-  import { onBeforeSwap, onPageLoad } from "@/utils/page-lifecycle";
+  import { registerPageFeature } from "@/utils/page-lifecycle";
+  import { computeTocItems } from "@/utils/toc-shared";
   import { TOCManager, isPostPage } from "@/utils/toc-utils";
 
-  if (typeof window.FloatingTOC === "undefined") {
-    window.FloatingTOC = {
-      btn: null,
-      panel: null,
-      manager: null,
-      isPostPage: isPostPage // 使用导入的工具函数
-    };
-  }
-
-  // 切换 TOC 面板（按钮图标随开关在 列表/X 之间切换）
-  window.toggleFloatingTOC = function () {
-    const panel = window.FloatingTOC.panel;
-    const btn = window.FloatingTOC.btn;
-    if (!panel) return;
-
-    const isHidden = panel.classList.contains("hide");
-    if (isHidden) {
-      panel.classList.remove("hide");
-      panel.classList.add("show");
-      btn?.classList.add("toggled");
-    } else {
-      panel.classList.remove("show");
-      panel.classList.add("hide");
-      btn?.classList.remove("toggled");
-    }
+  window.FloatingTOC = {
+    btn: null,
+    panel: null,
+    manager: null,
+    isPostPage,
   };
 
-  // 关闭 TOC 面板
-  function closeTOC() {
-    const panel = window.FloatingTOC.panel;
-    const btn = window.FloatingTOC.btn;
-    if (panel && !panel.classList.contains("hide")) {
-      panel.classList.add("hide");
+  registerPageFeature("floating-toc", () => {
+    const wrapper = document.getElementById("floating-toc-wrapper");
+    const btn = document.getElementById("floating-toc-btn");
+    const panel = document.getElementById("floating-toc-panel");
+    if (!wrapper || !btn || !panel) return;
+
+    const state = window.FloatingTOC;
+    state.btn = btn;
+    state.panel = panel;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let frame: number | null = null;
+    let hasItems = false;
+
+    const closeTOC = () => {
       panel.classList.remove("show");
-    }
-    btn?.classList.remove("toggled");
-  }
+      panel.classList.add("hide");
+      btn.classList.remove("toggled");
+      state.manager?.cleanup();
+      state.manager = null;
+    };
 
-  // 设置自动关闭功能
-  function setupAutoClose() {
-    // 防止 Swup 切页重跑脚本时重复注册监听器
-    if (window.__floatingTOCAutoCloseInit) return;
-    window.__floatingTOCAutoCloseInit = true;
-    // 监听页面卸载和隐藏
-    window.addEventListener("beforeunload", closeTOC);
-    window.addEventListener("pagehide", closeTOC);
-    window.addEventListener("popstate", closeTOC);
-    
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) closeTOC();
-    });
+    const sidebar = document.getElementById("sidebar-toc");
+    const shouldShow = () => {
+      if (window.innerWidth < 1024 || !isPostPage() ||
+          document.body.classList.contains("immersive-reading") || !hasItems) {
+        return false;
+      }
+      const rect = sidebar?.getBoundingClientRect();
+      return !rect || rect.width === 0 || rect.height === 0;
+    };
 
-    // 监听 Astro 页面切换
-    onPageLoad("floating-toc-close", closeTOC);
-    onBeforeSwap("floating-toc-close", closeTOC);
+    const updateVisibility = () => {
+      frame = null;
+      const visible = shouldShow();
+      wrapper.hidden = !visible;
+      btn.classList.toggle("hide", !visible);
+      if (!visible) closeTOC();
+    };
 
-    // 监听 hashchange（排除TOC内部导航）
-    window.addEventListener("hashchange", () => {
-      if (!window.tocInternalNavigation) {
+    const scheduleVisibility = () => {
+      if (frame === null) frame = requestAnimationFrame(updateVisibility);
+    };
+
+    const rebuild = () => {
+      closeTOC();
+      const content = document.querySelector(".custom-md") ??
+        document.querySelector(".prose") ??
+        document.querySelector(".markdown-content");
+      const headings = Array.from(content?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []);
+      hasItems = computeTocItems(headings.map((heading) => ({
+        depth: Number.parseInt(heading.tagName.charAt(1), 10),
+        slug: heading.id,
+        text: "",
+      })), { maxLevel: 3 }).length > 0;
+      scheduleVisibility();
+    };
+
+    // 目录面板可见时才挂载 TOCManager；关闭后立即释放滚动跟踪。
+    window.toggleFloatingTOC = () => {
+      if (wrapper.hidden || !shouldShow()) return;
+      if (!panel.classList.contains("hide")) {
         closeTOC();
+        return;
       }
-      window.tocInternalNavigation = false;
-    });
-
-    // 监听外部链接点击
-    document.addEventListener("click", (e) => {
-      const target = e.target as Element | null;
-      const link = target?.closest("a");
-      if (!link || !link.href) return;
-
-      const href = link.getAttribute("href");
-      const isExternalLink = href && !href.startsWith("#") && !href.startsWith("javascript:");
-      
-      if (isExternalLink && !window.tocInternalNavigation) {
-        const tocPanel = document.getElementById("floating-toc-panel");
-        if (!tocPanel || !tocPanel.contains(link)) {
-          closeTOC();
-        }
-      }
-    });
-
-    // 拦截 history API
-    const originalPushState = history.pushState;
-    const originalReplaceState = history.replaceState;
-
-    history.pushState = function (...args) {
-      closeTOC();
-      return originalPushState.apply(this, args);
-    };
-
-    history.replaceState = function (...args) {
-      closeTOC();
-      return originalReplaceState.apply(this, args);
-    };
-  }
-
-  // 侧栏目录是否占据屏幕空间：折叠、组件级 hidden、组件关闭都会让它量到 0，
-  // 因此不必在客户端复刻几何或显隐规则
-  function isSidebarTocVisible() {
-    const el = document.getElementById("sidebar-toc");
-    if (!el) return false;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
-  }
-
-  // 检查是否应该显示悬浮目录
-  function shouldShowFloatingTOC() {
-    // 移动端/窄屏由顶部吸顶章节胶囊承接目录入口，避免出现重复目录按钮
-    if (window.innerWidth < 1024) {
-      return false;
-    }
-
-    // 只在文章页面且存在目录条目时显示
-    if (!window.FloatingTOC.isPostPage()) {
-      return false;
-    }
-
-    if (!window.FloatingTOC.manager?.hasItems()) {
-      return false;
-    }
-
-    // 侧栏目录已经可见时不再显示悬浮目录，避免两个目录并存
-    return !isSidebarTocVisible();
-  }
-
-  // 更新悬浮目录的显示状态
-  function updateFloatingTOCVisibility() {
-    const btn = window.FloatingTOC.btn;
-    if (!btn) return;
-
-    if (shouldShowFloatingTOC()) {
-      btn.classList.remove("hide");
-    } else {
-      btn.classList.add("hide");
-      // 同时关闭面板
-      closeTOC();
-    }
-  }
-
-  let floatingInitTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function cancelFloatingInitTimer() {
-    if (floatingInitTimer !== null) {
-      clearTimeout(floatingInitTimer);
-      floatingInitTimer = null;
-    }
-  }
-
-  function cleanupFloatingTOC() {
-    cancelFloatingInitTimer();
-    if (window.FloatingTOC.manager) {
-      window.FloatingTOC.manager.cleanup();
-      window.FloatingTOC.manager = null;
-    }
-  }
-
-  function scheduleFloatingTOC(delayMs: number) {
-    cancelFloatingInitTimer();
-    floatingInitTimer = setTimeout(() => {
-      void initFloatingTOC();
-    }, delayMs);
-  }
-
-  // 初始化 FloatingTOC
-  async function initFloatingTOC() {
-    cancelFloatingInitTimer();
-    window.FloatingTOC.btn = document.getElementById("floating-toc-btn");
-    window.FloatingTOC.panel = document.getElementById("floating-toc-panel");
-
-    if (!window.FloatingTOC.btn || !window.FloatingTOC.panel) {
-      return;
-    }
-
-    try {
-      // 清理旧实例
-      cleanupFloatingTOC();
-
-      // 创建新实例
-      window.FloatingTOC.manager = new TOCManager({
+      panel.classList.remove("hide");
+      panel.classList.add("show");
+      btn.classList.add("toggled");
+      state.manager = new TOCManager({
         contentId: "floating-toc-content",
         indicatorId: "floating-active-indicator",
         maxLevel: 3,
-        scrollOffset: 80,
       });
+      state.manager.attach();
+    };
 
-      // attach() 自校正：SSR 锚点与当前正文一致则直接附着；
-      // 缺失或过时（加密未解密/异常情况）则自动回退 DOM 遍历重建。
-      window.FloatingTOC.manager.attach();
+    let sidebarObserver: ResizeObserver | null = null;
+    const cleanup = () => {
+      controller.abort();
+      sidebarObserver?.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
+      closeTOC();
+      wrapper.hidden = true;
+      btn.classList.add("hide");
+      state.btn = null;
+      state.panel = null;
+      window.tocInternalNavigation = false;
+    };
 
-      // 目录内容就绪后再决定按钮是否显示（无目录时隐藏）
-      updateFloatingTOCVisibility();
-
-      // 设置点击事件 - 标记为 TOC 内部导航（幂等绑定，避免持久容器重复注册监听器）
-      const tocContent = document.getElementById("floating-toc-content");
-      if (tocContent && !tocContent.dataset.tocNavBound) {
-        tocContent.dataset.tocNavBound = "true";
-        tocContent.addEventListener("click", (e) => {
-          const target = e.target as Element | null;
-          const anchor = target?.closest('a[href^="#"]');
-          if (anchor) {
-            window.tocInternalNavigation = true;
-          }
-        }, { capture: true });
-      }
-
-      // 设置自动关闭
-      setupAutoClose();
-    } catch (error) {
-      console.error("Failed to load TOCManager:", error);
+    // 非文章页没有悬浮目录入口，也不需要监听侧栏布局。
+    if (!isPostPage()) {
+      wrapper.hidden = true;
+      return cleanup;
     }
-  }
 
-  // 初始化
-  initFloatingTOC();
+    sidebarObserver = sidebar ? new ResizeObserver(scheduleVisibility) : null;
+    if (sidebar) sidebarObserver?.observe(sidebar);
+    window.addEventListener("resize", scheduleVisibility, { passive: true, signal });
+    window.addEventListener("layoutChange", scheduleVisibility, { signal });
+    document.addEventListener("immersiveReadingChange", scheduleVisibility, { signal });
+    document.addEventListener("password:decrypted", rebuild, { signal });
+    window.addEventListener("pagehide", closeTOC, { signal });
+    window.addEventListener("popstate", closeTOC, { signal });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) closeTOC();
+    }, { signal });
+    window.addEventListener("hashchange", () => {
+      if (!window.tocInternalNavigation) closeTOC();
+      window.tocInternalNavigation = false;
+    }, { signal });
 
-  // 监听页面切换事件
-  if (typeof window !== "undefined" && !window.floatingTOCListenersInitialized) {
-    window.floatingTOCListenersInitialized = true;
+    panel.addEventListener("click", (event) => {
+      if ((event.target as Element | null)?.closest('a[href^="#"]')) {
+        window.tocInternalNavigation = true;
+      }
+    }, { capture: true, signal });
 
-    // Astro / Swup 统一页面切换事件
-    onBeforeSwap("floating-toc-cleanup", cleanupFloatingTOC);
-    onPageLoad("floating-toc-init", () => {
-      scheduleFloatingTOC(50);
-    });
-    
-    // 浏览器导航事件
-    window.addEventListener("popstate", () => {
-      scheduleFloatingTOC(150);
-    });
+    document.addEventListener("click", (event) => {
+      const link = (event.target as Element | null)?.closest("a[href]");
+      const href = link?.getAttribute("href");
+      if (link && href && !href.startsWith("#") && !href.startsWith("javascript:") &&
+          !window.tocInternalNavigation && !panel.contains(link)) {
+        closeTOC();
+      }
+    }, { signal });
 
-    // 监听布局模式切换（通过自定义事件）
-    window.addEventListener('layoutChange', () => {
-      updateFloatingTOCVisibility();
-    });
-
-    // 密码解密后重新初始化 TOC
-    document.addEventListener("password:decrypted", () => {
-      scheduleFloatingTOC(150);
-    });
-
-    // 监听窗口大小变化
-    let resizeTimeout: ReturnType<typeof setTimeout>;
-    window.addEventListener('resize', () => {
-      clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(() => {
-        updateFloatingTOCVisibility();
-      }, 300);
-    });
-  }
+    rebuild();
+    return cleanup;
+  });
 </script>

@@ -2,17 +2,10 @@ import type { SakuraManagerLike } from "./types/sakura-worker";
 import type { WavesManagerLike } from "./types/waves";
 
 declare global {
-	interface HTMLElementTagNameMap {
-		"table-of-contents": HTMLElement & {
-			init?: () => void;
-		};
-	}
-
 	interface Window {
 		// biome-ignore lint/suspicious/noExplicitAny: External library
 		swup: any;
 		spineModelInitialized?: boolean;
-		floatingTOCListenersInitialized?: boolean;
 		// biome-ignore lint/suspicious/noExplicitAny: External library
 		spinePlayerInstance?: any;
 		pagefind: {
@@ -87,8 +80,6 @@ declare global {
 		__sidebarTOCInit?: boolean;
 		/** 文章封面图监听器守卫,确保只注册一次 */
 		__coverImageInit?: boolean;
-		/** 悬浮目录自动关闭监听器守卫,确保只注册一次 */
-		__floatingTOCAutoCloseInit?: boolean;
 		/** 文章列表页布局监听器守卫,确保只注册一次 */
 		__postPageInit?: boolean;
 	}

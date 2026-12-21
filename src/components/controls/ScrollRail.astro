@@ -1,0 +1,389 @@
+---
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+---
+
+<div id="scroll-rail" class="scroll-rail" hidden>
+	<div
+		id="scroll-track"
+		class="scroll-track"
+		role="scrollbar"
+		tabindex="0"
+		aria-label={i18n(I18nKey.tableOfContents)}
+		aria-controls="swup-container"
+		aria-orientation="vertical"
+		aria-valuemin="0"
+		aria-valuemax="100"
+		aria-valuenow="0"
+		aria-valuetext="0%"
+	>
+		<div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+		<div id="scroll-thumb" class="scroll-thumb" aria-hidden="true"></div>
+	</div>
+	<div id="scroll-markers" class="scroll-markers"></div>
+</div>
+
+<script>
+	import { registerPageFeature } from "@/utils/page-lifecycle";
+	import { mountScrollRail } from "@/utils/scroll-rail";
+
+	registerPageFeature("scroll-rail", mountScrollRail);
+</script>
+
+<style is:global>
+/* 右侧自绘阅读轨启用时隐藏原生根滚动条；滚轮和键盘滚动仍由浏览器处理。 */
+html.scroll-rail-active {
+	scrollbar-width: none;
+}
+
+html.scroll-rail-active::-webkit-scrollbar {
+	width: 0;
+	height: 0;
+}
+
+/* 全站右侧滚动轨（内置同轴低存在感阅读进度线）。 */
+.scroll-rail {
+	--scroll-rail-thumb: var(--primary);
+	--scroll-rail-marker: color-mix(
+		in oklab,
+		var(--primary) 90%,
+		var(--content-meta)
+	);
+	position: fixed;
+	inset: 0 0 0 auto;
+	z-index: 1100;
+	width: 1.125rem;
+	pointer-events: none;
+}
+
+.scroll-rail[hidden],
+.scroll-rail:not(.is-scrollable) {
+	display: none;
+}
+
+.scroll-progress {
+	position: absolute;
+	top: 0;
+	right: 0.5rem; /* 与章节标记同轴对齐（中心位于距右缘 0.5625rem / 9px） */
+	width: 0.125rem;
+	height: 100%;
+	border-radius: 0 0 999px 999px;
+	background: linear-gradient(
+		to bottom,
+		color-mix(in oklch, var(--primary) 28%, transparent),
+		color-mix(in oklch, var(--primary) 72%, transparent)
+	);
+	transform-origin: top center;
+	transform: scaleY(0);
+	opacity: 0.16;
+	pointer-events: none;
+	transition: opacity 0.24s ease;
+}
+
+.scroll-rail.is-visible .scroll-progress,
+.scroll-rail.is-dragging .scroll-progress {
+	will-change: transform;
+}
+
+.scroll-rail.is-visible .scroll-progress {
+	opacity: 0.3;
+}
+
+.scroll-rail:hover .scroll-progress,
+.scroll-rail:focus-within .scroll-progress,
+.scroll-rail.is-dragging .scroll-progress {
+	opacity: 0.65;
+}
+
+.scroll-track,
+.scroll-markers {
+	position: absolute;
+	inset: 0;
+}
+
+.scroll-track {
+	pointer-events: auto;
+	cursor: pointer;
+	touch-action: none;
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		transparent 0%,
+		black 16px,
+		black calc(100% - 16px),
+		transparent 100%
+	);
+	mask-image: linear-gradient(
+		to bottom,
+		transparent 0%,
+		black 16px,
+		black calc(100% - 16px),
+		transparent 100%
+	);
+}
+
+.scroll-rail:hover .scroll-track,
+.scroll-rail:focus-within .scroll-track,
+.scroll-rail.is-dragging .scroll-track {
+	-webkit-mask-image: none;
+	mask-image: none;
+}
+
+.scroll-track::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0.5rem;
+	width: 0.125rem;
+	height: 100%;
+	background: color-mix(in oklch, var(--primary) 12%, transparent);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.18s ease;
+}
+
+.scroll-rail:hover .scroll-track::before,
+.scroll-rail:focus-within .scroll-track::before,
+.scroll-rail.is-dragging .scroll-track::before {
+	opacity: 1;
+}
+
+.scroll-track:focus-visible {
+	outline: none;
+	box-shadow: inset -2px 0 color-mix(in oklab, var(--primary) 70%, transparent);
+}
+
+/* 桌面端低存在感细滑块：静止幽灵态，靠近顶底自动缩短渐隐，悬停/拖拽恢复完整尺寸与主题色 */
+.scroll-thumb {
+	--thumb-state-opacity: 0.15;
+	position: absolute;
+	top: 0;
+	right: 0.46875rem; /* 宽 3px，中心与 2px 进度线及章节圆点保持同轴（9px） */
+	width: 0.1875rem;
+	height: var(
+		--scroll-thumb-display-height,
+		var(--scroll-thumb-height, 3rem)
+	);
+	border-radius: 999px;
+	background: var(--scroll-rail-thumb);
+	transform: translate3d(
+		0,
+		var(--scroll-thumb-display-top, var(--scroll-thumb-top, 0.5rem)),
+		0
+	);
+	opacity: calc(
+		var(--thumb-state-opacity) * var(--scroll-edge-opacity, 1)
+	);
+	pointer-events: none;
+	transition:
+		width 0.16s ease,
+		right 0.16s ease,
+		opacity 0.24s ease,
+		background-color 0.18s ease,
+		box-shadow 0.18s ease;
+}
+
+.scroll-rail.is-visible .scroll-thumb {
+	--thumb-state-opacity: 0.44;
+}
+
+.scroll-rail.is-visible .scroll-thumb,
+.scroll-rail.is-dragging .scroll-thumb,
+.scroll-rail:hover .scroll-thumb {
+	will-change: transform;
+}
+
+.scroll-rail:hover .scroll-thumb,
+.scroll-rail:focus-within .scroll-thumb,
+.scroll-rail.is-dragging .scroll-thumb {
+	right: 0.40625rem; /* 增宽至 5px，中心仍保持 9px 同轴 */
+	width: 0.3125rem;
+	height: var(--scroll-thumb-height, 3rem);
+	transform: translate3d(0, var(--scroll-thumb-top, 0.5rem), 0);
+	opacity: 1;
+	background: var(--primary);
+	box-shadow:
+		0 0 0 1px color-mix(in oklch, var(--page-bg) 72%, transparent),
+		0 0 8px color-mix(in oklch, var(--primary) 32%, transparent);
+}
+
+.scroll-rail.is-dragging .scroll-thumb {
+	opacity: 1;
+	background: var(--primary-hover);
+}
+
+.scroll-markers {
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.18s ease;
+}
+
+.scroll-rail.is-visible .scroll-markers,
+.scroll-rail.is-dragging .scroll-markers,
+.scroll-rail:focus-within .scroll-markers,
+.scroll-rail:hover .scroll-markers {
+	opacity: 1;
+}
+
+.scroll-marker {
+	position: absolute;
+	top: var(--scroll-marker-y, 0);
+	right: 0;
+	width: 1.125rem;
+	height: 1.5rem;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	transform: translateY(-50%);
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+.scroll-marker::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: 0.4375rem;
+	width: 0.25rem;
+	height: 0.25rem;
+	border-radius: 999px;
+	background: var(--scroll-rail-marker);
+	opacity: 0.58;
+	transform: translateY(-50%);
+	transition:
+		width 0.14s ease,
+		height 0.14s ease,
+		right 0.14s ease,
+		opacity 0.14s ease,
+		box-shadow 0.14s ease;
+}
+
+.scroll-marker[data-depth-level="1"]::before {
+	right: 0.46875rem;
+	width: 0.1875rem;
+	height: 0.1875rem;
+}
+
+.scroll-marker[data-depth-level="2"]::before {
+	right: 0.484375rem;
+	width: 0.15625rem;
+	height: 0.15625rem;
+}
+
+.scroll-marker.is-on-thumb:not(.is-active):not(:hover):not(:focus-visible)::before {
+	background: var(--page-bg);
+	opacity: 0.88;
+}
+
+.scroll-marker.is-active::before,
+.scroll-marker:hover::before,
+.scroll-marker:focus-visible::before {
+	right: 0.3125rem;
+	width: 0.5rem;
+	height: 0.5rem;
+	opacity: 1;
+	box-shadow: 0 0 0 2px var(--page-bg);
+}
+
+.scroll-marker:focus-visible {
+	outline: none;
+}
+
+.scroll-marker-label {
+	position: absolute;
+	top: 50%;
+	right: 1.4rem;
+	max-width: min(22rem, calc(100vw - 4rem));
+	padding: 0.38rem 0.58rem;
+	overflow: hidden;
+	border: 1px solid var(--line-divider);
+	border-radius: 0.55rem;
+	background: var(--card-bg);
+	box-shadow: 0 8px 24px -14px color-mix(in oklab, black 48%, transparent);
+	color: var(--content-meta);
+	font-size: 0.78rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transform: translate(0.25rem, -50%);
+	transition:
+		opacity 0.14s ease,
+		transform 0.14s ease;
+}
+
+.scroll-marker:hover .scroll-marker-label,
+.scroll-marker:focus-visible .scroll-marker-label {
+	opacity: 1;
+	transform: translate(0, -50%);
+}
+
+@media (max-width: 1023.98px) {
+	.scroll-rail {
+		width: 0.5rem;
+	}
+
+	.scroll-track {
+		pointer-events: none;
+	}
+
+	.scroll-progress {
+		right: 0.125rem; /* 2px 宽，中心位于距右缘 3px */
+		opacity: 0.24;
+	}
+
+	.scroll-rail.is-visible .scroll-progress {
+		opacity: 0.44;
+	}
+
+	.scroll-thumb {
+		--thumb-state-opacity: 0.26;
+		right: 0.09375rem; /* 3px 宽，中心同样位于距右缘 3px，严格同轴 */
+	}
+
+	.scroll-rail.is-visible .scroll-thumb {
+		--thumb-state-opacity: 0.62;
+	}
+
+	.scroll-rail:hover .scroll-thumb,
+	.scroll-rail:focus-within .scroll-thumb,
+	.scroll-rail.is-dragging .scroll-thumb {
+		right: 0.03125rem; /* 5px 宽，中心仍为 3px */
+	}
+
+	.scroll-markers {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.scroll-rail,
+	.scroll-progress,
+	.scroll-thumb,
+	.scroll-markers,
+	.scroll-marker::before,
+	.scroll-marker-label {
+		transition: none;
+	}
+}
+
+@media (forced-colors: active) {
+	.scroll-progress {
+		background: Highlight;
+		box-shadow: none;
+	}
+
+	.scroll-thumb,
+	.scroll-marker::before {
+		background: CanvasText;
+	}
+
+	.scroll-marker-label {
+		border-color: CanvasText;
+	}
+}
+</style>

@@ -2,7 +2,6 @@
 import FloatingButton from "@/components/common/FloatingButton.astro";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
-import { url } from "@/utils/url-utils";
 ---
 
 
@@ -10,43 +9,30 @@ import { url } from "@/utils/url-utils";
   id="back-to-home-btn"
   icon="material-symbols:home-outline-rounded"
   ariaLabel={i18n(I18nKey.home)}
-  onclick="backToHome()"
   class="hide"
 />
 
 
 
-<script is:raw is:inline define:vars={{ homeUrl: url("/")}}>
-  window.backToHome = function() {
-    const url = homeUrl;
-    if (window.swup) {
-      window.swup.navigate(url);
-    } else {
-      window.location.href = url;
-    }
-  };
-</script>
+<script>
+  import { registerPageFeature } from "@/utils/page-lifecycle";
+  import { pathsEqual, url } from "@/utils/url-utils";
 
-<script is:inline define:vars={{ homeUrl: url("/") }}>
-  function updateBackToHomeVisibility() {
+  registerPageFeature("back-to-home", () => {
     const btn = document.getElementById("back-to-home-btn");
     if (!btn) return;
 
-    const path = window.location.pathname.replace(/\/$/, "") || "/";
-    const homePath = homeUrl.replace(/\/$/, "") || "/";
-    if (path === homePath) {
-      btn.classList.add("hide");
-    } else {
-      btn.classList.remove("hide");
-    }
-  }
+    const homeUrl = url("/");
+    btn.classList.toggle("hide", pathsEqual(window.location.pathname, homeUrl));
 
-  // Initial check
-  updateBackToHomeVisibility();
-
-  // 防止 Swup 切页重跑脚本时重复注册监听器（守卫只包监听器注册，上面每次重跑仍需刷新当前页面状态）
-  if (!window.__backToHomeInit) {
-    window.__backToHomeInit = true;
-    document.addEventListener("astro:page-load", updateBackToHomeVisibility);
-  }
+    const controller = new AbortController();
+    btn.addEventListener("click", () => {
+      if (window.swup) {
+        window.swup.navigate(homeUrl);
+      } else {
+        window.location.href = homeUrl;
+      }
+    }, { signal: controller.signal });
+    return () => controller.abort();
+  });
 </script>

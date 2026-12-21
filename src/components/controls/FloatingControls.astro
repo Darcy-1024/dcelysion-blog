@@ -6,6 +6,7 @@ import {
 	resolveFabDeviceClass,
 	resolveFabPageKey,
 } from "@/config";
+import { isFabVisibleOnPage } from "@/config/fabConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import BackToComment from "./BackToComment.astro";
@@ -28,26 +29,26 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
   <div
     id="floating-controls"
     class="floating-controls-container"
-    data-current-page={currentPage}
   >
     {enabledItems.map((item) => {
       const deviceClass = resolveFabDeviceClass(item.devices);
+      const pageHidden = !isFabVisibleOnPage(item.pages, currentPage);
       switch (item.id) {
         case "floating-toc":
           return (
-            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+            <div class:list={["fab-slot", deviceClass, pageHidden && "fab-page-hidden"]} data-fab-slot={item.id}>
               <FloatingTOC headings={headings ?? []} encrypted={encrypted} />
             </div>
           );
         case "immersive-reading":
           return (
-            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+            <div class:list={["fab-slot", deviceClass, pageHidden && "fab-page-hidden"]} data-fab-slot={item.id}>
               <ImmersiveReading />
             </div>
           );
         case "immersive-toc":
           return (
-            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+            <div class:list={["fab-slot", deviceClass, pageHidden && "fab-page-hidden"]} data-fab-slot={item.id}>
               <FloatingButton
                 id="immersive-toc-toggle-btn"
                 fabId={item.id}
@@ -61,19 +62,19 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
           );
         case "back-to-comment":
           return (
-            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+            <div class:list={["fab-slot", deviceClass, pageHidden && "fab-page-hidden"]} data-fab-slot={item.id}>
               <BackToComment />
             </div>
           );
         case "back-to-home":
           return (
-            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+            <div class:list={["fab-slot", deviceClass, pageHidden && "fab-page-hidden"]} data-fab-slot={item.id}>
               <BackToHome />
             </div>
           );
         case "back-to-top":
           return (
-            <div class:list={["fab-slot", deviceClass]} data-fab-slot={item.id}>
+            <div class:list={["fab-slot", deviceClass, pageHidden && "fab-page-hidden"]} data-fab-slot={item.id}>
               <BackToTop />
             </div>
           );
@@ -85,19 +86,16 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
 )}
 
 <script>
-  import { resolveFabPageKey } from "@/config/fabConfig";
+  import { getEnabledFabItems, isFabVisibleOnPage, resolveFabPageKey } from "@/config/fabConfig";
   import { onPageLoad } from "@/utils/page-lifecycle";
 
-  function syncFabCurrentPage() {
-    const container = document.getElementById("floating-controls");
-    if (!container) return;
-    container.setAttribute(
-      "data-current-page",
-      resolveFabPageKey(window.location.pathname),
-    );
-  }
-
-  onPageLoad("fab-page-sync", syncFabCurrentPage);
+  onPageLoad("fab-page-sync", () => {
+    const page = resolveFabPageKey(window.location.pathname);
+    for (const item of getEnabledFabItems()) {
+      const slot = document.querySelector(`[data-fab-slot="${item.id}"]`);
+      slot?.classList.toggle("fab-page-hidden", !isFabVisibleOnPage(item.pages, page));
+    }
+  }, { runImmediately: true });
 </script>
 
 <style>
@@ -119,13 +117,19 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
     display: contents;
   }
 
-  .fab-slot.hidden {
+  .fab-slot.fab-page-hidden {
     display: none;
   }
 
   @media (max-width: 1023.98px) {
-    .fab-slot[data-fab-slot="floating-toc"] {
-      display: none !important;
+    .fab-slot.fab-desktop {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .fab-slot.fab-mobile {
+      display: none;
     }
   }
 
