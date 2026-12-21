@@ -141,6 +141,10 @@ html.scroll-rail-active::-webkit-scrollbar {
 	transition: opacity 0.18s ease;
 }
 
+.scroll-rail.is-visible .scroll-track::before {
+	opacity: 0.55;
+}
+
 .scroll-rail:hover .scroll-track::before,
 .scroll-rail:focus-within .scroll-track::before,
 .scroll-rail.is-dragging .scroll-track::before {
@@ -240,6 +244,10 @@ html.scroll-rail-active::-webkit-scrollbar {
 	pointer-events: auto;
 }
 
+.scroll-rail.is-dragging .scroll-marker {
+	pointer-events: none;
+}
+
 .scroll-marker::before {
 	content: "";
 	position: absolute;
@@ -255,7 +263,9 @@ html.scroll-rail-active::-webkit-scrollbar {
 		width 0.14s ease,
 		height 0.14s ease,
 		right 0.14s ease,
-		opacity 0.14s ease,
+		opacity 0.16s ease,
+		transform 0.16s ease,
+		background-color 0.14s ease,
 		box-shadow 0.14s ease;
 }
 
@@ -272,16 +282,27 @@ html.scroll-rail-active::-webkit-scrollbar {
 }
 
 .scroll-marker.is-on-thumb:not(.is-active):not(:hover):not(:focus-visible)::before {
-	background: var(--page-bg);
-	opacity: 0.88;
+	opacity: 0;
+	transform: translateY(-50%) scale(0.5);
 }
 
-.scroll-marker.is-active::before,
+.scroll-marker.is-active::before {
+	right: 0.34375rem;
+	width: 0.4375rem;
+	height: 0.4375rem;
+	background: var(--primary);
+	opacity: 1;
+	box-shadow:
+		0 0 0 1.5px var(--page-bg),
+		0 0 6px color-mix(in oklch, var(--primary) 35%, transparent);
+}
+
 .scroll-marker:hover::before,
 .scroll-marker:focus-visible::before {
 	right: 0.3125rem;
 	width: 0.5rem;
 	height: 0.5rem;
+	background: var(--primary);
 	opacity: 1;
 	box-shadow: 0 0 0 2px var(--page-bg);
 }

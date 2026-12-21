@@ -18,6 +18,7 @@ const MIN_EDGE_THUMB_HEIGHT = 12;
 const EDGE_ZONE_MAX_PX = 160;
 const EDGE_ZONE_RATIO = 0.14;
 const AUTO_HIDE_DELAY = 1500;
+const MARKER_DRAG_THRESHOLD = 4;
 
 function clamp(value: number, min: number, max: number): number {
 	return Math.min(Math.max(value, min), max);
@@ -62,6 +63,17 @@ export function mountScrollRail(): (() => void) | undefined {
 	let hideTimeout: number | null = null;
 	let pointerInside = false;
 	let dragPointerId: number | null = null;
+	let dragGrabOffset = 0;
+	let pendingMarkerDrag: {
+		pointerId: number;
+		startX: number;
+		startY: number;
+		grabOffset: number;
+	} | null = null;
+	let suppressMarkerClick = false;
+	let currentThumbTop = TRACK_MARGIN;
+	let currentThumbHeight = MIN_THUMB_HEIGHT;
+	let currentThumbTravel = 0;
 
 	const scheduleGeometry = () => {
 		if (animationFrame !== null) return;
@@ -154,6 +166,9 @@ export function mountScrollRail(): (() => void) | undefined {
 		const progress =
 			maxScroll > 0 ? clamp(window.scrollY / maxScroll, 0, 1) : 0;
 		const thumbTop = TRACK_MARGIN + progress * thumbTravel;
+		currentThumbTop = thumbTop;
+		currentThumbHeight = thumbHeight;
+		currentThumbTravel = thumbTravel;
 		const edgeZone = Math.min(EDGE_ZONE_MAX_PX, maxScroll * EDGE_ZONE_RATIO);
 		const expanded =
 			dragPointerId !== null || root.matches(":hover, :focus-within");
@@ -169,11 +184,13 @@ export function mountScrollRail(): (() => void) | undefined {
 			minEdgeHeight + (thumbHeight - minEdgeHeight) * edgeFactor;
 		const displayThumbTop =
 			thumbTop + (thumbHeight - displayThumbHeight) * progress;
+		const visualThumbTop = expanded ? thumbTop : displayThumbTop;
+		const visualThumbHeight = expanded ? thumbHeight : displayThumbHeight;
 
 		root.classList.toggle("is-scrollable", maxScroll > 0);
 		const progressScale =
 			progress > 0 && viewportHeight > 0
-				? clamp(displayThumbTop / viewportHeight, 0, 1)
+				? clamp((visualThumbTop + visualThumbHeight / 2) / viewportHeight, 0, 1)
 				: 0;
 		progressBar.style.transform = `scaleY(${progressScale})`;
 		thumb.style.setProperty("--scroll-thumb-top", `${thumbTop}px`);
@@ -212,10 +229,15 @@ export function mountScrollRail(): (() => void) | undefined {
 					headingId: heading.id,
 					topOffset: headingTop - contentTop,
 				});
+				const targetScroll = clamp(
+					headingTop - TOC_SCROLL_OFFSET,
+					0,
+					maxScroll,
+				);
 				const rawMarkerY =
 					maxScroll > 0
-						? ((headingTop - viewportHeight / 2) / maxScroll) * thumbTravel +
-							TRACK_MARGIN +
+						? TRACK_MARGIN +
+							(targetScroll / maxScroll) * thumbTravel +
 							thumbHeight / 2
 						: viewportHeight / 2;
 				marker.y = clamp(
@@ -236,6 +258,7 @@ export function mountScrollRail(): (() => void) | undefined {
 			scrollOffset: TOC_SCROLL_OFFSET,
 			lockedId: getLockedHeadingId(),
 		});
+		const visualThumbBottom = visualThumbTop + visualThumbHeight;
 		markers.forEach(({ button, y }, index) => {
 			const active = offsets.length > 0 && index === activeIndex;
 			button.classList.toggle("is-active", active);
@@ -243,7 +266,7 @@ export function mountScrollRail(): (() => void) | undefined {
 			else button.removeAttribute("aria-current");
 			button.classList.toggle(
 				"is-on-thumb",
-				y >= thumbTop && y <= thumbTop + thumbHeight,
+				y >= visualThumbTop && y <= visualThumbBottom,
 			);
 		});
 	};
@@ -275,15 +298,56 @@ export function mountScrollRail(): (() => void) | undefined {
 		});
 	};
 
-	const scrollToPointer = (event: PointerEvent): void => {
-		const trackHeight = Math.max(1, window.innerHeight - TRACK_MARGIN * 2);
-		const progress = clamp((event.clientY - TRACK_MARGIN) / trackHeight, 0, 1);
+	const computeGrabOffset = (clientY: number): number => {
+		if (
+			clientY >= currentThumbTop &&
+			clientY <= currentThumbTop + currentThumbHeight
+		) {
+			return clientY - (currentThumbTop + currentThumbHeight / 2);
+		}
+		return 0;
+	};
+
+	const scrollToPointer = (clientY: number, grabOffset = 0): void => {
+		if (currentThumbTravel <= 0 || maxScroll <= 0) {
+			scrollTo(0);
+			return;
+		}
+		const targetCenterY = clientY - grabOffset;
+		const progress = clamp(
+			(targetCenterY - TRACK_MARGIN - currentThumbHeight / 2) /
+				currentThumbTravel,
+			0,
+			1,
+		);
 		scrollTo(progress * maxScroll);
+	};
+
+	const startDrag = (
+		pointerId: number,
+		clientY: number,
+		grabOffset: number,
+		jumpImmediately: boolean,
+	): void => {
+		clearHeadingScrollLock(true);
+		dragPointerId = pointerId;
+		dragGrabOffset = grabOffset;
+		root.classList.add("is-dragging");
+		try {
+			track.setPointerCapture(pointerId);
+		} catch {
+			// Pointer may not be capturable on track when promoted from a marker; window listeners still handle it.
+		}
+		showTemporarily();
+		if (jumpImmediately) scrollToPointer(clientY, grabOffset);
+		scheduleGeometry();
 	};
 
 	const endDrag = (): void => {
 		const pointerId = dragPointerId;
 		dragPointerId = null;
+		dragGrabOffset = 0;
+		pendingMarkerDrag = null;
 		root.classList.remove("is-dragging");
 		if (pointerId !== null && track.hasPointerCapture(pointerId)) {
 			track.releasePointerCapture(pointerId);
@@ -366,31 +430,77 @@ export function mountScrollRail(): (() => void) | undefined {
 				if (!desktop.matches || event.button !== 0 || dragPointerId !== null)
 					return;
 				event.preventDefault();
-				clearHeadingScrollLock(true);
-				dragPointerId = event.pointerId;
-				root.classList.add("is-dragging");
-				track.setPointerCapture(event.pointerId);
-				showTemporarily();
-				scrollToPointer(event);
-				scheduleGeometry();
+				const grabOffset = computeGrabOffset(event.clientY);
+				const onThumb =
+					event.clientY >= currentThumbTop &&
+					event.clientY <= currentThumbTop + currentThumbHeight;
+				startDrag(event.pointerId, event.clientY, grabOffset, !onThumb);
 			},
 			{ signal },
 		);
-		track.addEventListener(
+		markerContainer.addEventListener(
+			"pointerdown",
+			(event) => {
+				if (!desktop.matches || event.button !== 0 || dragPointerId !== null)
+					return;
+				const button = (event.target as Element | null)?.closest(
+					".scroll-marker",
+				);
+				if (!button) return;
+				pendingMarkerDrag = {
+					pointerId: event.pointerId,
+					startX: event.clientX,
+					startY: event.clientY,
+					grabOffset: computeGrabOffset(event.clientY),
+				};
+				showTemporarily();
+			},
+			{ signal },
+		);
+		window.addEventListener(
 			"pointermove",
 			(event) => {
-				if (event.pointerId === dragPointerId) scrollToPointer(event);
+				if (
+					pendingMarkerDrag &&
+					event.pointerId === pendingMarkerDrag.pointerId
+				) {
+					const moved = Math.hypot(
+						event.clientX - pendingMarkerDrag.startX,
+						event.clientY - pendingMarkerDrag.startY,
+					);
+					if (moved >= MARKER_DRAG_THRESHOLD) {
+						const { pointerId, grabOffset } = pendingMarkerDrag;
+						pendingMarkerDrag = null;
+						suppressMarkerClick = true;
+						startDrag(pointerId, event.clientY, grabOffset, true);
+					}
+					return;
+				}
+				if (event.pointerId === dragPointerId) {
+					scrollToPointer(event.clientY, dragGrabOffset);
+				}
 			},
 			{ signal },
 		);
 		const handleDragEnd = (event: PointerEvent) => {
+			if (
+				pendingMarkerDrag &&
+				event.pointerId === pendingMarkerDrag.pointerId
+			) {
+				pendingMarkerDrag = null;
+			}
 			if (event.pointerId !== dragPointerId) return;
 			endDrag();
 			queueHide();
 			scheduleGeometry();
+			if (suppressMarkerClick) {
+				window.setTimeout(() => {
+					suppressMarkerClick = false;
+				}, 0);
+			}
 		};
-		track.addEventListener("pointerup", handleDragEnd, { signal });
-		track.addEventListener("pointercancel", handleDragEnd, { signal });
+		window.addEventListener("pointerup", handleDragEnd, { signal });
+		window.addEventListener("pointercancel", handleDragEnd, { signal });
 		track.addEventListener("lostpointercapture", handleDragEnd, { signal });
 		track.addEventListener(
 			"keydown",
@@ -428,6 +538,11 @@ export function mountScrollRail(): (() => void) | undefined {
 		markerContainer.addEventListener(
 			"click",
 			(event) => {
+				if (suppressMarkerClick) {
+					suppressMarkerClick = false;
+					event.preventDefault();
+					return;
+				}
 				const button = (event.target as Element | null)?.closest(
 					".scroll-marker",
 				);
