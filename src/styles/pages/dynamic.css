@@ -1670,3 +1670,14 @@ body.wallpaper-transparent .dynamic-acg-card {
 .dynamic-relation:focus-visible .dynamic-relation-arrow {
 	color: var(--primary);
 }
+
+.dynamic-emoji {
+	display: inline-block;
+	height: 1.45em;
+	width: auto;
+	margin: 0 0.08em;
+	vertical-align: -0.28em;
+	border-radius: 0;
+	box-shadow: none;
+	object-fit: contain;
+}

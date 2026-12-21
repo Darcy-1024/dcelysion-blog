@@ -2182,11 +2182,72 @@
 }
 .ds-mini-thumb:hover .ds-mini-thumb-del,
 .ds-mini-thumb:focus-within .ds-mini-thumb-del { opacity: 1; }
-.ds-emoji-pop { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
-.ds-emoji-tabs { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
-.ds-emoji-tabs button { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; color: var(--muted); min-height: 28px; }
+.ds-emoji-pop { display: flex; flex-direction: column; gap: 8px; padding: 10px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
+.ds-emoji-head { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.ds-emoji-search {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	height: 32px;
+	padding: 0 10px;
+	border-radius: 9px;
+	border: 1px solid var(--line);
+	background: var(--hover);
+	color: var(--muted);
+}
+.ds-emoji-search:focus-within {
+	border-color: var(--primary);
+	background: var(--card);
+}
+.ds-emoji-search input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	height: 100%;
+	font-size: 12.5px;
+	color: var(--ink);
+	outline: none;
+}
+.ds-emoji-clear {
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	font-size: 14px;
+	line-height: 1;
+	color: var(--muted);
+}
+.ds-emoji-clear:hover {
+	background: var(--soft);
+	color: var(--primary);
+}
+.ds-emoji-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; max-width: 100%; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.ds-emoji-tabs button { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; color: var(--muted); min-height: 26px; white-space: nowrap; }
+.ds-emoji-tabs button:hover { background: var(--hover); color: var(--ink); }
 .ds-emoji-tabs button.active { background: var(--soft); color: var(--primary); font-weight: 600; }
-.ds-emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); align-content: start; gap: 4px; max-height: 152px; overflow-y: auto; }
+.ds-emoji-tab-sep { flex: none; width: 1px; height: 14px; margin: 0 2px; background: var(--line); }
+.ds-emoji-tab-pack img { width: 16px; height: 16px; object-fit: contain; display: block; }
+.ds-emoji-body { max-height: 224px; overflow-y: auto; overflow-x: hidden; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; scrollbar-width: thin; }
+.ds-emoji-section-label { font-size: 11.5px; font-weight: 560; color: var(--muted); padding: 2px 2px 0; }
+.ds-emoji-empty { padding: 24px 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
+.ds-emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); align-content: start; gap: 4px; }
+.ds-emoji-grid-sticker { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; }
+.ds-emoji-grid-mixed { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); }
+.ds-emoji-sticker-btn { width: 42px; height: 42px; padding: 5px; display: inline-flex; align-items: center; justify-content: center; }
+.ds-emoji-sticker-btn img { width: 28px; height: 28px; object-fit: contain; display: block; transition: transform 0.14s ease; }
+.ds-emoji-sticker-btn:hover img { transform: scale(1.16); }
+.ds-pv-content .lp-emoji,
+.ds-card-text .ds-card-emoji {
+	display: inline-block;
+	height: 1.45em;
+	width: auto;
+	vertical-align: -0.28em;
+	margin: 0 0.08em;
+	object-fit: contain;
+}
 .ds-btn-icon.active, .ds-btn-ghost.active, .ds-vis-trigger.active { background: var(--soft); color: var(--primary); }
 
 /* Brand header inline pill & custom rounded visibility popover */

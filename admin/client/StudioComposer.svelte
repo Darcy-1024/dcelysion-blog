@@ -1,5 +1,6 @@
 <script lang="ts">
 import Icon from "./Icon.svelte";
+import StudioEmojiPicker from "./StudioEmojiPicker.svelte";
 import StudioPreviewPane from "./StudioPreviewPane.svelte";
 import type {
 	BilibiliCardSnapshot,
@@ -41,29 +42,6 @@ export let onPublish: (plan: PublishPlan) => void = () => {};
 export let onCancelEdit: () => void = () => {};
 export let onFetchBilibili: ((bvid: string) => Promise<BilibiliCardSnapshot>) | null = null;
 
-const emojiGroups: { label: string; items: string[] }[] = [
-	{
-		label: "常用",
-		items: ["✨", "🌿", "📷", "🎮", "☕", "🌙", "🎵", "🍜", "📝", "🎉", "🌸", "🔥", "🥲", "🙌", "❤️", "👍", "😂", "🥳"],
-	},
-	{
-		label: "表情",
-		items: ["😀", "😄", "😁", "🥹", "😅", "🤣", "😊", "😌", "😍", "🥰", "😋", "😎", "🤔", "🫡", "😮", "😳", "🥺", "😭", "😤", "😴", "🤯", "🫠", "🫶", "👏"],
-	},
-	{
-		label: "生活",
-		items: ["🍵", "🧋", "🍰", "🍣", "🍕", "🍔", "🍦", "🍺", "🏠", "🛋️", "💻", "📱", "🎧", "📚", "✏️", "🛍️", "✈️", "🚆"],
-	},
-	{
-		label: "游戏/ACG",
-		items: ["🕹️", "🎲", "🏆", "⚔️", "🛡️", "🪄", "🎯", "🧩", "🎬", "📺", "🎤", "🎸", "🎹", "🎨", "🌟", "💫", "⚡", "👑"],
-	},
-	{
-		label: "自然/符号",
-		items: ["☀️", "🌤️", "⛅", "🌧️", "❄️", "🌈", "🌊", "⛰️", "🌲", "🍀", "🌻", "🐱", "🐶", "🐾", "💡", "📌", "✅", "❗"],
-	},
-];
-
 const displayTimeOptions: { value: DisplayTimeMode; label: string }[] = [
 	{ value: "now", label: "当前时间（立即发布）" },
 	{ value: "custom", label: "自定义显示时间" },
@@ -72,7 +50,6 @@ const displayTimeOptions: { value: DisplayTimeMode; label: string }[] = [
 	{ value: "scheduled", label: "定时发布（预约时间）" },
 ];
 
-let emojiTab = 0;
 let showEmoji = false;
 let visMenuOpen = false;
 let timeMenuOpen = false;
@@ -496,18 +473,7 @@ function updateBiliField(field: keyof BilibiliCardSnapshot, value: string) {
 		{/if}
 
 		{#if showEmoji}
-			<div class="ds-emoji-pop" bind:this={emojiWrap}>
-				<div class="ds-emoji-tabs" role="tablist" aria-label="表情分类">
-					{#each emojiGroups as group, gIdx}
-						<button type="button" role="tab" aria-selected={emojiTab === gIdx} class:active={emojiTab === gIdx} onclick={() => (emojiTab = gIdx)}>{group.label}</button>
-					{/each}
-				</div>
-				<div class="ds-emoji-grid">
-					{#each emojiGroups[emojiTab].items as emoji}
-						<button type="button" class="ds-emoji-btn" onclick={() => { insertText(emoji); showEmoji = false; }}>{emoji}</button>
-					{/each}
-				</div>
-			</div>
+			<StudioEmojiPicker bind:containerEl={emojiWrap} onSelect={(snippet) => insertText(snippet)} />
 		{/if}
 
 		{#if dupInfo.groups.length > 0}
@@ -672,18 +638,7 @@ function updateBiliField(field: keyof BilibiliCardSnapshot, value: string) {
 			</div>
 
 			{#if showEmoji}
-				<div class="ds-emoji-pop" bind:this={emojiWrap}>
-					<div class="ds-emoji-tabs" role="tablist" aria-label="表情分类">
-						{#each emojiGroups as group, gIdx}
-							<button type="button" role="tab" aria-selected={emojiTab === gIdx} class:active={emojiTab === gIdx} onclick={() => (emojiTab = gIdx)}>{group.label}</button>
-						{/each}
-					</div>
-					<div class="ds-emoji-grid">
-						{#each emojiGroups[emojiTab].items as emoji}
-							<button type="button" class="ds-emoji-btn" onclick={() => insertText(emoji)}>{emoji}</button>
-						{/each}
-					</div>
-				</div>
+				<StudioEmojiPicker bind:containerEl={emojiWrap} onSelect={(snippet) => insertText(snippet)} />
 			{/if}
 
 			<textarea

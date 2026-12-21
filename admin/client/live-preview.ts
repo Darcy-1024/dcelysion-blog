@@ -3,6 +3,7 @@ import type { Element, RootContent } from "hast";
 import katex from "katex";
 import { Marked, type Token, type Tokens } from "marked";
 import { frontmatter, inspect, needsPrivateMedia } from "../shared/editor.js";
+import { resolveWalineEmoji } from "../../src/utils/waline-emoji.js";
 import { offset } from "./compose.js";
 import { privateImage } from "./request.js";
 
@@ -33,7 +34,7 @@ const rawDanger = /<\/?(?:script|style|iframe|frame|object|embed|form|textarea|s
 const jsxTag = /<\/?[A-Z][\w.$:-]*(?=[\s/>])/;
 const callout = /^\[!([a-z][\w-]*)\][ \t]*([^\n]*)(?:\n|$)/i;
 const extensionStart = /^(?: {0,3})(?:\$\$|\[grid\][ \t]*$|:{3,}[ \t]*(?:code-group|note|tip|info|warning|caution|danger|important|success|error|abstract|summary|quote|example)\b|::(?:bilibili|github|music|video)\{|\[\^[^\]\n]+\]:|(?:import|export)[ \t]|<(?:[A-Z][\w.$:-]*|[\w]+-[\w-]+)(?=[\s/>])|<>)/m;
-const inlineStart = /\$|\[\[|\[\^|:spoiler\[|\{/;
+const inlineStart = /\$|\[\[|\[\^|:spoiler\[|:(?:weibo|bb|bmoji)_|\{/;
 
 function escapeHtml(value: string) {
 	return value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
@@ -113,8 +114,9 @@ type Extension = Tokens.Generic & {
 	kind: LivePreviewBlock["kind"];
 	label?: string;
 	text?: string;
-	variant?: "math" | "container" | "grid" | "spoiler";
+	variant?: "math" | "container" | "grid" | "spoiler" | "emoji";
 	title?: string;
+	emojiUrl?: string;
 };
 
 // Closing directives inside a fenced example belong to the example.
@@ -175,6 +177,21 @@ function inlineExtension(src: string): Extension | undefined {
 	if (footnote) return { type: "lpInline", kind: "extension", raw: footnote[0], label: `脚注 ${footnote[1]} · ${fullPreview}` };
 	const spoiler = /^:spoiler\[([^\]\n]*)\](?:\{title=(?:"([^"\n]*)"|'([^'\n]*)')\})?/.exec(src);
 	if (spoiler) return { type: "lpInline", kind: "extension", raw: spoiler[0], text: spoiler[1], title: spoiler[2] ?? spoiler[3], variant: "spoiler" };
+	const emojiMatch = /^:((?:weibo|bb|bmoji)_[a-z0-9_]+):/.exec(src);
+	if (emojiMatch) {
+		const emoji = resolveWalineEmoji(emojiMatch[1]);
+		if (emoji) {
+			return {
+				type: "lpInline",
+				kind: "paragraph",
+				raw: emojiMatch[0],
+				text: emoji.label,
+				title: emoji.label,
+				emojiUrl: emoji.url,
+				variant: "emoji",
+			};
+		}
+	}
 	if (src.startsWith("{")) {
 		let depth = 0;
 		let quote = "";
@@ -293,6 +310,10 @@ function renderBlocks(bodyText: string) {
 				renderer(value) {
 					const token = value as Extension;
 					if (token.variant === "math") return slot(renderMath(token.text ?? "", false));
+					if (token.variant === "emoji" && token.emojiUrl) {
+						const alt = escapeHtml(token.text ?? "表情");
+						return slot(`<img class="lp-emoji" src="${escapeHtml(token.emojiUrl)}" alt="${alt}" title="${alt}" referrerpolicy="no-referrer" loading="lazy">`);
+					}
 					markFull();
 					if (token.variant === "spoiler")
 						return slot(`<details class="lp-spoiler"><summary>${escapeHtml(token.title || "显示剧透")}</summary><span>${escapeHtml(token.text ?? "")}</span></details>`);

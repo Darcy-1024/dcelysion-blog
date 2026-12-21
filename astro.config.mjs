@@ -48,6 +48,7 @@ import {
 } from "./src/plugins/rehype-component-embedded-media.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { rehypeDiagramPanZoom } from "./src/plugins/rehype-diagram-panzoom.mjs";
+import rehypeDynamicEmoji from "./src/plugins/rehype-dynamic-emoji.ts";
 import rehypeDynamicImageSource from "./src/plugins/rehype-dynamic-image-source.mjs";
 import rehypeEmailProtection from "./src/plugins/rehype-email-protection.mjs";
 import rehypeExternalLinks from "./src/plugins/rehype-external-links.mjs";
@@ -278,6 +279,7 @@ export default defineConfig({
 				rehypeDiagramPanZoom,
 				rehypeFigure,
 				rehypeDynamicImageSource,
+				rehypeDynamicEmoji,
 				rehypeMediaRouting,
 				[
 					rehypeImageReferrerPolicy,

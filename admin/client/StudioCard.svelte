@@ -1,6 +1,7 @@
 <script lang="ts">
 import Icon from "./Icon.svelte";
 import type { StudioDynamic } from "./studio-types";
+import { splitWalineEmojiText } from "../../src/utils/waline-emoji";
 import {
 	formatShortTime,
 	cardSignals,
@@ -36,6 +37,7 @@ $: previewText = item.media.length > 0
 	: item.content.trim()
 		.replace(/!\[[^\]]*\]\(<[^>]+>\)/gi, "[图片]")
 		.replace(/!\[[^\]]*\]\([^\s)]+\)/gi, "[图片]");
+$: previewParts = previewText ? splitWalineEmojiText(previewText) : [];
 $: inlineTopics = new Set(extractTopicsFromText(item.content).map(topicKey));
 $: extraTopics = item.topics.filter((topic) => !inlineTopics.has(topicKey(topic)));
 
@@ -97,8 +99,23 @@ function handleCardMenuKeydown(event: KeyboardEvent) {
 		{/if}
 	</div>
 
-	{#if previewText}
-		<p class="ds-card-text">{previewText}</p>
+	{#if previewParts.length > 0}
+		<p class="ds-card-text">
+			{#each previewParts as part}
+				{#if part.type === "emoji"}
+					<img
+						class="ds-card-emoji"
+						src={part.emoji.url}
+						alt={part.emoji.label}
+						title={part.emoji.label}
+						referrerpolicy="no-referrer"
+						loading="lazy"
+					/>
+				{:else}
+					{part.text}
+				{/if}
+			{/each}
+		</p>
 	{/if}
 
 	{#if item.media.length > 0}

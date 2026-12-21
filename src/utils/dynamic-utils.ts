@@ -1,6 +1,7 @@
 import type { CollectionEntry } from "astro:content";
 import { Marked, type Token } from "marked";
 import type { DynamicEntry } from "@/types/dynamic";
+import { replaceWalineEmojiWithAlt } from "@/utils/waline-emoji";
 
 export const sortDynamics = (
 	entries: CollectionEntry<"dynamic">[],
@@ -225,7 +226,7 @@ const extractDirectiveSearchTerms = (body: string): string => {
 type DynamicTextSource = Pick<CollectionEntry<"dynamic">, "body" | "data">;
 
 export const dynamicPlainText = (entry: DynamicTextSource): string =>
-	(entry.body || "")
+	replaceWalineEmojiWithAlt(entry.body || "")
 		.replace(bilibiliDirectivePattern, " ")
 		.replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
 		.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")

@@ -152,3 +152,15 @@ test("privacy metadata stays outside the preview result and missing frontmatter 
 	assert.equal(noMeta.blocks[0].start, 0);
 	assert.equal(noMeta.blocks[0].kind, "heading");
 });
+
+test("Waline emoji shortcodes render inline without requiring full preview", () => {
+	const result = renderLivePreview("今天很开心 :bmoji_doge: :bb_cute: :weibo_cat: `:bmoji_doge:` :weibo_unknown_999:");
+	assert.equal(result.blocks.length, 1);
+	assert.equal(result.blocks[0].needsFullPreview, undefined);
+	const html = result.blocks[0].html;
+	assert.match(html, /class="lp-emoji" src="https:\/\/unpkg\.com\/@waline\/emojis@1\.4\.0\/bmoji\/bmoji_doge\.png"/);
+	assert.match(html, /class="lp-emoji" src="https:\/\/unpkg\.com\/@waline\/emojis@1\.4\.0\/bilibili\/bb_cute\.png"/);
+	assert.match(html, /class="lp-emoji" src="https:\/\/unpkg\.com\/@waline\/emojis@1\.4\.0\/weibo\/weibo_cat\.png"/);
+	assert.match(html, /<code>:bmoji_doge:<\/code>/);
+	assert.match(html, /:weibo_unknown_999:/);
+});
