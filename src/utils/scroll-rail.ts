@@ -190,7 +190,7 @@ export function mountScrollRail(): (() => void) | undefined {
 		root.classList.toggle("is-scrollable", maxScroll > 0);
 		const progressScale =
 			progress > 0 && viewportHeight > 0
-				? clamp((visualThumbTop + visualThumbHeight / 2) / viewportHeight, 0, 1)
+				? clamp(visualThumbTop / viewportHeight, 0, 1)
 				: 0;
 		progressBar.style.transform = `scaleY(${progressScale})`;
 		thumb.style.setProperty("--scroll-thumb-top", `${thumbTop}px`);
