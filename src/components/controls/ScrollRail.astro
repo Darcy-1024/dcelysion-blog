@@ -352,13 +352,22 @@ html.scroll-rail-active::-webkit-scrollbar {
 		pointer-events: none;
 	}
 
+	.scroll-track::before {
+		right: 0.125rem;
+	}
+
 	.scroll-progress {
 		right: 0.125rem; /* 2px 宽，中心位于距右缘 3px */
-		opacity: 0.24;
+		background: linear-gradient(
+			to bottom,
+			color-mix(in oklch, var(--primary) 42%, transparent),
+			color-mix(in oklch, var(--primary) 88%, transparent)
+		);
+		opacity: 0.36;
 	}
 
 	.scroll-rail.is-visible .scroll-progress {
-		opacity: 0.44;
+		opacity: 0.68;
 	}
 
 	.scroll-thumb {
