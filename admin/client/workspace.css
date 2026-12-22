@@ -105,7 +105,7 @@ dialog.reauth {
 	color: var(--primary);
 	padding: 9px 14px;
 }
-.compat :is(.heading, .section-heading) {
+.compat :is(.heading, .section-heading, .publish-heading) {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -189,15 +189,176 @@ dialog pre,
 .writing .writing-editor[hidden] {
 	display: none;
 }
-.writing .tools {
-	position: static;
+.writing .top {
+	z-index: 5;
+}
+.writing .snackbar-region {
+	bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.writing-layout-switch {
+	display: flex;
 	flex: none;
-	flex-wrap: wrap;
+	gap: 2px;
+	padding: 2px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--surface-high);
+}
+.writing .top .writing-layout-switch button {
+	height: 32px;
+	min-height: 32px;
+	padding-inline: 12px;
+	border-radius: 999px;
+	font-size: 13px;
+}
+.writing-layout-switch [aria-pressed="true"],
+.writing-view-btn[aria-expanded="true"] {
+	background: var(--active);
+	color: var(--primary);
+}
+.writing-menu-wrap {
+	position: relative;
+	flex: none;
+}
+.writing-preview-wrap {
+	margin-inline-start: -4px;
+}
+.writing-preview-status {
+	height: 36px;
+	padding-inline: 10px;
+	border-radius: 999px;
+	background: var(--hover);
+	color: var(--muted);
+	font-size: 13px;
+	gap: 5px;
+	white-space: nowrap;
+}
+.writing-preview-status:hover:not(:disabled),
+.writing-preview-status[aria-expanded="true"] {
+	box-shadow: inset 0 0 0 1px var(--line);
+}
+.writing-preview-status.is-stale,
+.writing-preview-notice {
+	background: color-mix(in srgb, #d99a27 16%, var(--card));
+	color: #80520a;
+}
+.dark .writing-preview-status.is-stale,
+.dark .writing-preview-notice {
+	color: #ffd48a;
+}
+.writing-preview-status.is-busy {
+	background: var(--active);
+	color: var(--primary);
+}
+.writing-preview-status.is-failed,
+.writing-preview-notice.is-failed {
+	background: color-mix(in srgb, var(--red) 14%, var(--card));
+	color: var(--red);
+}
+.writing-menu {
+	position: absolute;
+	z-index: 12;
+	inset: calc(100% + 6px) 0 auto auto;
+	width: max-content;
+	min-width: 244px;
+	max-width: min(320px, calc(100vw - 16px));
+	padding: 6px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--card);
+	color: var(--ink);
+	box-shadow: var(--shadow-elevated);
+	text-align: left;
+	font-size: 13px;
+	white-space: normal;
+}
+.writing-view-menu {
+	width: 156px;
+	min-width: 0;
+}
+.writing-menu-status {
+	padding: 6px 10px 10px;
+	margin-bottom: 4px;
+	border-bottom: 1px solid var(--line);
+	color: var(--body);
+	overflow-wrap: anywhere;
+}
+.writing-menu-status p {
+	margin: 3px 0;
+}
+.writing-menu-status .writing-fixture {
+	color: #80520a;
+}
+.dark .writing-menu-status .writing-fixture {
+	color: #ffd48a;
+}
+.writing-menu button {
+	width: 100%;
+	min-height: 36px;
+	padding: 6px 10px;
 	justify-content: flex-start;
+	border-radius: 7px;
+	text-align: left;
+	font-size: 13px;
+	color: var(--body);
+}
+.writing-menu button:not(:disabled):hover,
+.writing-menu button[aria-checked="true"] {
+	background: var(--active);
+	color: var(--primary);
+}
+.writing-menu button:disabled {
+	opacity: 0.55;
+}
+.writing-menu-check {
+	display: inline-flex;
+	width: 16px;
+}
+.writing .tools {
+	position: relative;
+	inset: auto;
+	z-index: 4;
+	flex: none;
+	flex-wrap: nowrap;
+	justify-content: space-between;
 	gap: 4px 10px;
-	padding: 6px 12px;
+	padding: 6px clamp(12px, 4vw, 56px);
+	background: var(--card);
+	border-bottom: 1px solid var(--line);
 	border-top: 0;
 	border-radius: 0;
+	overflow: visible;
+}
+.writing-tools-scroll {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	min-width: 0;
+	gap: 6px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.writing-tools-scroll .writing-format {
+	flex: none;
+}
+.writing-tools-end {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+}
+.writing-view-btn {
+	height: 34px;
+	gap: 4px;
+	font-size: 13px;
+}
+.writing #count.writing-count {
+	display: block;
+	margin-inline-start: 4px;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--muted);
+	white-space: nowrap;
 }
 .writing .tool {
 	flex: none;
@@ -241,32 +402,6 @@ dialog pre,
 	overscroll-behavior: contain;
 	white-space: pre-wrap;
 	overflow-wrap: break-word;
-}
-.writing-instant-toolbar,
-.writing-instant-toolbar h2,
-.writing-instant-toolbar label {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-.writing-instant-toolbar {
-	justify-content: space-between;
-	flex: none;
-	padding: 12px 16px;
-	border-bottom: 1px solid var(--line);
-}
-.writing-instant-toolbar h2 {
-	font-size: 15px;
-}
-.writing-instant-toolbar label {
-	font-size: 13px;
-	color: var(--body);
-	cursor: pointer;
-}
-.writing-instant-toolbar input {
-	width: auto;
-	margin: 0;
-	accent-color: var(--primary);
 }
 .lp-scroll {
 	flex: 1;
@@ -423,8 +558,14 @@ dialog pre,
 .writing-preview {
 	height: 100%;
 }
-.writing-preview .previewbar {
+.writing-preview-notice {
 	flex: none;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	padding: 6px 12px;
+	font-size: 13px;
+	overflow-wrap: anywhere;
 }
 .writing .writing-preview iframe {
 	flex: 1;
@@ -479,8 +620,9 @@ dialog pre,
 	flex: none;
 	margin: 0 12px 8px;
 	padding-left: 10px;
-	border: 1px solid var(--line);
+	border: 0;
 	border-radius: 10px;
+	background: var(--surface-high);
 	color: var(--muted);
 }
 .syntax-search input {
@@ -491,7 +633,7 @@ dialog pre,
 	background: transparent;
 }
 .syntax-search:focus-within {
-	border-color: var(--primary);
+	box-shadow: inset 0 0 0 1px var(--primary);
 }
 .syntax-search input:focus-visible {
 	outline-offset: -2px;
@@ -526,7 +668,7 @@ dialog pre,
 }
 .syntax-item {
 	padding: 8px 10px;
-	border: 1px solid var(--line);
+	background: var(--surface-low);
 	border-radius: 12px;
 }
 .syntax-item .soft {
@@ -581,6 +723,32 @@ dialog pre,
 	}
 }
 @media (max-width: 850px) {
+	.writing .actions > [data-a="theme"] {
+		display: none;
+	}
+	.writing .top {
+		padding-inline: 10px;
+		gap: 4px;
+	}
+	.writing .top .left {
+		gap: 4px;
+	}
+	.writing .top .return span,
+	.writing .top .editor-action span {
+		display: none;
+	}
+	.writing .top .return,
+	.writing .top .editor-action {
+		width: 40px;
+		padding: 0;
+	}
+	.writing-save-text {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 	.isolation {
 		position: static;
 		display: block;
@@ -592,6 +760,14 @@ dialog pre,
 	}
 }
 @media (max-width: 640px) {
+	.writing .top .sep {
+		display: none;
+	}
+	.writing #save {
+		font-size: 11px;
+		gap: 4px;
+		line-height: 1.35;
+	}
 	.writing-stage {
 		padding: 0;
 	}
@@ -600,62 +776,121 @@ dialog pre,
 		border: 0;
 		border-radius: 0;
 	}
-	.writing-layoutbar {
-		padding: 6px 8px;
-		gap: 4px;
+	.writing .top {
+		padding-inline: 8px 10px;
+		gap: 2px;
 	}
-	.writing-label-full {
+	.writing .top .left,
+	.writing .top .actions {
+		gap: 2px;
+	}
+	.writing .top .left {
+		flex: none;
+	}
+	.writing .top .actions {
+		flex: none;
+	}
+	.writing .top #save svg {
+		display: inline-block;
+	}
+	.writing .top .return,
+	.writing .top .actions > .icon,
+	.writing .top .editor-action,
+	.writing .top .writing-preview-status {
+		width: 40px;
+		min-width: 40px;
+		height: 44px;
+		padding: 0;
+	}
+	.writing .top .actions .primary {
+		margin: 0;
+		height: 38px;
+		min-height: 40px;
+		padding-inline: 11px;
+		font-size: 13px;
+	}
+	.writing .top .writing-layout-switch {
+		gap: 0;
+		padding: 1px;
+	}
+	.writing .top .writing-layout-switch button {
+		min-width: 40px;
+		min-height: 40px;
+		height: 40px;
+		padding-inline: 5px;
+	}
+	.writing .top .writing-split-option,
+	.writing-preview-status > span {
 		display: none;
 	}
-	.writing-label-short {
-		display: inline;
+	.writing-preview-wrap {
+		position: static;
+		margin-inline-start: 0;
 	}
-	.writing-switch button {
-		height: 36px;
-		padding-inline: 6px;
+	.writing-preview-wrap .writing-menu {
+		inset: calc(100% + 4px) 6px auto auto;
 	}
 	.writing .tools {
-		flex-wrap: nowrap;
-		gap: 6px;
+		gap: 4px;
 		padding: 2px 8px;
-		overflow-x: auto;
-		scrollbar-width: none;
-		white-space: nowrap;
+		overflow: visible;
 	}
-	.writing .writing-format {
+	.writing .tools .tool {
+		width: 44px;
+		height: 44px;
 		flex: none;
 	}
-	.writing .tool,
-	.writing .tool[data-a="image"] {
-		width: 40px;
-		height: 40px;
-		flex: none;
+	.writing .tools .syntax-toggle {
+		width: auto;
+		padding-inline: 6px;
+		gap: 4px;
+	}
+	.writing-tools-end {
+		gap: 2px;
+	}
+	.writing .writing-view-btn,
+	.writing-menu button {
+		min-height: 44px;
 	}
 	.writing .tools .writing-switch button {
 		min-width: 40px;
-		height: 40px;
+		height: 44px;
+		padding-inline: 6px;
 	}
-	.writing .tool[data-a="image"] span {
+	.writing .tool[data-a="image"] span,
+	.writing #count.writing-count {
 		display: none;
 	}
-	.writing-version {
-		padding: 4px 8px;
-		font-size: 12px;
-	}
-	.writing .manuscript {
-		padding-bottom: calc(24px + env(safe-area-inset-bottom));
+	.writing .manuscript,
+	.writing-columns.split:not(.segmented) .manuscript {
+		padding-bottom: calc(28px + env(safe-area-inset-bottom));
 	}
 	.writing #progress {
 		font-size: 12px;
-	}
-	.writing .actions .plain {
-		font-size: 0;
-		gap: 0;
 	}
 	.compat .heading h1 {
 		font-size: 19px;
 	}
 	.writing .manuscript #title {
 		font-size: 24px;
+	}
+}
+@media (max-width: 350px) {
+	.writing .top .return,
+	.writing .top .actions > .icon,
+	.writing .top .editor-action,
+	.writing .top .writing-preview-status {
+		width: 34px;
+		min-width: 34px;
+	}
+	.writing .top .writing-layout-switch button {
+		min-width: 38px;
+		padding-inline: 4px;
+	}
+	.writing .top .actions .primary {
+		padding-inline: 5px;
+	}
+	.writing .top .actions {
+		gap: 1px;
 	}
 }

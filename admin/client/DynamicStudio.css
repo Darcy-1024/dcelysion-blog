@@ -2482,3 +2482,28 @@
 	}
 	.ds-embed-label { padding: 0 2px; }
 }
+.ds-skeleton {
+	display: grid;
+	gap: 12px;
+	padding: 20px;
+}
+
+.ds-skeleton span {
+	display: block;
+	height: 12px;
+	border-radius: 6px;
+	background: var(--line);
+}
+
+.ds-skeleton span:first-child { width: 32%; }
+.ds-skeleton span:last-child { width: 64%; }
+
+.ds-save-retry {
+	color: var(--red);
+	background: transparent;
+	border: 0;
+	padding: 4px 6px;
+	font-size: 12px;
+	cursor: pointer;
+	text-decoration: underline;
+}

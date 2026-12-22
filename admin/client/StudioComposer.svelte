@@ -14,7 +14,6 @@ import type {
 import { findDuplicateGroups, getMediaLeaveStatus } from "./studio-media";
 import {
 	detectBilibiliInput,
-	deviceSyncMeta,
 	extractTopicsFromText,
 	pushContentHistory,
 	redoContentHistory,
@@ -38,9 +37,12 @@ export let onAddFiles: (files: FileList) => void = () => {};
 export let onQuickFocusChange: (focused: boolean) => void = () => {};
 export let onRetryMedia: (item: StudioMediaItem) => void = () => {};
 export let onSaveDraft: () => void = () => {};
+export let saveState: "idle" | "saving" | "saved" | "local" | "failed" = "idle";
+export let onRetrySave: () => void = () => {};
 export let onPublish: (plan: PublishPlan) => void = () => {};
 export let onCancelEdit: () => void = () => {};
 export let onFetchBilibili: ((bvid: string) => Promise<BilibiliCardSnapshot>) | null = null;
+export let onBilibiliResult: ((loading: BilibiliCardSnapshot, result: BilibiliCardSnapshot) => void) | null = null;
 
 const displayTimeOptions: { value: DisplayTimeMode; label: string }[] = [
 	{ value: "now", label: "当前时间（立即发布）" },
@@ -239,7 +241,6 @@ function handleComposerWindowKey(event: KeyboardEvent) {
 
 $: leave = getMediaLeaveStatus(draft.media);
 $: dupInfo = findDuplicateGroups(draft.media);
-$: syncMeta = deviceSyncMeta(draft.deviceSync);
 $: detectedBili = !draft.bilibili ? detectBilibiliInput(draft.content) : null;
 $: effectiveDisplayTime = resolveDisplayTime(draft);
 $: extractedTopics = extractTopicsFromText(draft.content);
@@ -332,7 +333,8 @@ async function fetchBili(raw?: string) {
 	const result = onFetchBilibili
 		? await onFetchBilibili(detected.bvid)
 		: await simulateFetchBilibili(detected.bvid, demoForceFail);
-	patch({ bilibili: result });
+	if (onBilibiliResult) onBilibiliResult(loadingCard, result);
+	else if (draft.bilibili === loadingCard) patch({ bilibili: result });
 }
 
 function updateBiliField(field: keyof BilibiliCardSnapshot, value: string) {
@@ -597,9 +599,10 @@ function updateBiliField(field: keyof BilibiliCardSnapshot, value: string) {
 				</div>
 
 				<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-					{#if hasContent}<small>{draft.autosaving ? "正在保存…" : syncMeta.label}</small>{/if}
-					{#if draft.lastSavedAt}
-						<small>草稿已保存</small>
+					{#if saveState === "failed"}
+						<button type="button" class="ds-save-retry" onclick={onRetrySave}>保存失败·重试</button>
+					{:else if saveState !== "idle"}
+						<small role="status">{saveState === "saving" ? "正在保存" : saveState === "saved" ? "已保存至服务器" : "仅保存在本机"}</small>
 					{/if}
 				</div>
 			</div>

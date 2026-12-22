@@ -1,5 +1,7 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, tick } from "svelte";
+import { getSwr, setSwr, setCacheOwner, invalidateSwrPrefix } from "./swr-cache";
+import { beginNavigationProgress, getRouteContext, saveRouteContext, normalizeRouteHash } from "./workspace-state";
 import type { ArticlePage, ArticleRow } from "../shared/articles";
 import type {Insights} from "../shared/insights";
 import type { Overview } from "../shared/analytics";
@@ -11,6 +13,25 @@ export let waiting: number | null;
 export let params: URLSearchParams = new URLSearchParams();
 export let blogOrigin = "";
 export let onaddress: (value: string) => void = () => {};
+export let ownerId: number | string;
+export let restoreScroll = false;
+let restorePending = restoreScroll;
+let lastParams = params.toString();
+$: if (params.toString() !== lastParams) {
+	lastParams = params.toString();
+	if (!home) {
+		clearTimeout(timer);
+		search = params.get("q") || "";
+		category = params.get("category") || "";
+		tag = params.get("tag") || "";
+		const value = params.get("status") || "";
+		status = ["all", "draft", "published"].includes(value) ? value : "all";
+		const number = Number(params.get("page") || 1);
+		page = Number.isSafeInteger(number) && number > 0 ? number : 1;
+		restorePending = restoreScroll;
+		void load();
+	}
+}
 const initialStatus = params.get("status");
 const initialPage = Number(params.get("page") || 1);
 let data: ArticlePage | undefined, report: Overview | undefined;
@@ -22,7 +43,13 @@ let error = "",
 	status = home || !["all", "draft", "published"].includes(initialStatus || "") ? "all" : initialStatus!,
 	page = home || !Number.isSafeInteger(initialPage) || initialPage < 1 ? 1 : initialPage,
 	loading = true;
-let dialog: HTMLDialogElement;
+type FilterKind = "category" | "tag";
+let openFilter: FilterKind | null = null;
+let filterTrigger: HTMLButtonElement | undefined;
+let overflowTrigger: HTMLButtonElement | undefined;
+let openOverflow: string | null = null;
+let refreshing = false;
+let controller: AbortController | undefined;
 let deleteDialog: HTMLDialogElement;
 let pendingDelete: ArticleRow | null = null;
 let deleting = false;
@@ -54,16 +81,19 @@ function postsTarget() {
 }
 function syncUrl() {
 	if (home) return;
-	const next = "#" + postsTarget();
+	const next = normalizeRouteHash(postsTarget());
+	lastParams = next.split("?")[1] || "";
 	if (location.hash !== next) {
 		history.replaceState(null, "", next);
 		onaddress(location.hash);
 	}
 }
 async function load() {
+	closeOverflow();
 	const id = ++version;
+	controller?.abort();
+	const signal = (controller = new AbortController()).signal;
 	syncUrl();
-	loading = true;
 	error = "";
 	const query = new URLSearchParams({
 		status,
@@ -74,32 +104,72 @@ async function load() {
 		size: home ? "5" : "15",
 		recent: home ? "1" : "0",
 	});
+	const key = "/api/articles?" + query;
+	setCacheOwner(ownerId);
+	const cached = getSwr<ArticlePage>(key);
+	if (cached) data = cached.data;
+	loading = !data;
+	refreshing = !!data;
+	const done = beginNavigationProgress();
 	try {
-		const result = await request<ArticlePage>("/api/articles?" + query);
-		if (version === id) {
+		if (cached) await restorePosition(id);
+		if (signal.aborted) return;
+		const result = await request<ArticlePage>(key, undefined, signal);
+		if (active && !signal.aborted && version === id) {
 			if (!home && result.pages > 0 && page > result.pages) {
 				page = result.pages;
 				void load();
 				return;
 			}
 			data = result;
+			setSwr(key, result);
+			await restorePosition(id);
 		}
 	} catch (cause) {
-		if (version === id) error = message(cause);
+		if (signal.aborted || (cause instanceof DOMException && cause.name === "AbortError")) return;
+		if (active && version === id) error = message(cause);
 	} finally {
-		if (version === id) loading = false;
+		done();
+		if (version === id) {
+			loading = false;
+			refreshing = false;
+		}
 	}
+}
+async function restorePosition(id: number) {
+	if (!restorePending) return;
+	await tick();
+	if (!active || id !== version) return;
+	restorePending = false;
+	const context = getRouteContext(home ? "#home" : "#" + postsTarget());
+	if (context?.scrollY !== undefined) window.scrollTo(0, context.scrollY);
+	else if (context?.lastItemId) {
+		const item = [...document.querySelectorAll<HTMLElement>("[data-article-id]")].find(el => el.dataset.articleId === context.lastItemId);
+		if (item) {
+			const rect = item.getBoundingClientRect();
+			if (rect.top < 0 || rect.bottom > innerHeight) item.scrollIntoView({ block: "nearest" });
+		}
+	} else window.scrollTo(0, 0);
 }
 async function tasks() {
 	todoError = "";
+	const cached = getSwr<Overview>("/api/overview");
+	if (cached) {
+		report = cached.data;
+		waiting = report.comments.data?.waiting ?? null;
+	}
+	const done = beginNavigationProgress();
 	try {
 		const next = await request<Overview>("/api/overview");
 		if (active) {
+			setSwr("/api/overview", next);
 			report = next;
 			waiting = next.comments.data?.waiting ?? null;
 		}
 	} catch (cause) {
 		todoError = message(cause);
+	} finally {
+		done();
 	}
 }
 $: failure = report?.jobs.data?.lastFailure;
@@ -108,7 +178,77 @@ function filter() {
 	page = 1;
 	void load();
 }
+function closeFilter(restoreFocus = false) {
+	if (restoreFocus) filterTrigger?.focus();
+	openFilter = null;
+	filterTrigger = undefined;
+}
+function toggleFilter(kind: FilterKind, trigger: HTMLButtonElement) {
+	if (openFilter === kind) {
+		closeFilter(true);
+		return;
+	}
+	filterTrigger = trigger;
+	openFilter = kind;
+}
+function selectFilter(kind: FilterKind, value: string) {
+	if (kind === "category") category = value;
+	else tag = value;
+	closeFilter(true);
+	filter();
+}
+function filterOutside(event: PointerEvent) {
+	const wrapper = filterTrigger?.parentElement;
+	if (openFilter && wrapper && !wrapper.contains(event.target as Node)) {
+		closeFilter(wrapper.contains(document.activeElement));
+	}
+}
+function filterFocusOutside(event: FocusEvent) {
+	if (openFilter && !filterTrigger?.parentElement?.contains(event.target as Node)) {
+		closeFilter();
+	}
+}
+function filterEscape(event: KeyboardEvent) {
+	if (event.key === "Escape" && openFilter && !deleteDialog?.open && !event.defaultPrevented) {
+		event.preventDefault();
+		closeFilter(true);
+	}
+}
+function closeOverflow(restoreFocus = false) {
+	if (restoreFocus) overflowTrigger?.focus();
+	openOverflow = null;
+	overflowTrigger = undefined;
+}
+async function toggleOverflow(id: string, trigger: HTMLButtonElement) {
+	if (openOverflow === id) {
+		closeOverflow(true);
+		return;
+	}
+	closeFilter();
+	openOverflow = id;
+	overflowTrigger = trigger;
+	await tick();
+	if (overflowTrigger === trigger) trigger.parentElement?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+}
+function overflowOutside(event: PointerEvent | FocusEvent) {
+	if (openOverflow && !overflowTrigger?.parentElement?.contains(event.target as Node)) closeOverflow();
+}
+function overflowKeys(event: KeyboardEvent) {
+	if (!openOverflow || deleteDialog?.open || event.defaultPrevented) return;
+	if (event.key === "Escape") {
+		event.preventDefault();
+		closeOverflow(true);
+		return;
+	}
+	const items = [...(overflowTrigger?.parentElement?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+	if (!items.length || !["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+	event.preventDefault();
+	const index = items.indexOf(document.activeElement as HTMLElement);
+	const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+	items[next]?.focus();
+}
 function open(item: ArticleRow) {
+	saveRouteContext(home ? "#home" : "#" + postsTarget(), { scrollY: window.scrollY, lastItemId: item.draftId || item.contentId });
 	const params = new URLSearchParams({
 		from: home ? "home" : postsTarget(),
 		...(item.draftId ? { draft: item.draftId } : { path: item.path }),
@@ -157,6 +297,8 @@ async function confirmDelete() {
 			"/api/drafts/" + encodeURIComponent(pendingDelete.draftId),
 		);
 		deleteDialog.close();
+		invalidateSwrPrefix("/api/articles?");
+		invalidateSwrPrefix("/api/overview");
 		const lastOnPage = !home && data && data.items.length <= 1 && page > 1;
 		pendingDelete = null;
 		if (lastOnPage) page--;
@@ -190,10 +332,12 @@ onMount(() => {
 	return () => {
 		active = false;
 		version++;
+		controller?.abort();
 		clearTimeout(timer);
 	};
 });
 </script>
+<svelte:window onpointerdown={event=>{filterOutside(event);overflowOutside(event)}} onfocusin={event=>{filterFocusOutside(event);overflowOutside(event)}} onkeydown={event=>{overflowKeys(event);filterEscape(event)}} onresize={()=>{if(innerWidth>640)closeOverflow()}}/>
 <section class="card" class:recent={home} class:paperlist={!home}>
  {#if home}
  <div class="head"><h2><Icon name="edit-4" size={23}/>继续编辑</h2><button class="text" onclick={()=>go("posts")}>全部文章<Icon name="arrow-right" size={17}/></button></div>
@@ -201,7 +345,26 @@ onMount(() => {
  <div class="filters">
  <label class="search"><Icon name="search" size={19}/><input type="search" aria-label="搜索文章" placeholder="搜索标题、正文或标签" maxlength="150" bind:value={search} oninput={()=>{clearTimeout(timer);timer=setTimeout(filter,260)}}/></label>
  <div class="segments">{#each filters as [key,label]}<button class:selected={status===key} onclick={()=>{status=key;filter()}}>{label}</button>{/each}</div>
- <button class="soft" onclick={()=>{dialog.querySelector("form")?.reset();dialog.showModal()}}><Icon name="filter-3"/>筛选{category||tag?" •":""}</button>
+ <div class="filter-chips">
+ {#each [{ kind: "category" as const, label: "分类", value: category, options: data?.categories ?? [] }, { kind: "tag" as const, label: "标签", value: tag, options: data?.tags ?? [] }] as field (field.kind)}
+  <div class="filter-anchor">
+   <button type="button" class="filter-chip" class:chosen={!!field.value} aria-expanded={openFilter===field.kind}
+    aria-controls={openFilter===field.kind ? "article-filter-"+field.kind : undefined}
+    title={field.value ? field.label+"："+field.value : field.label} onclick={e=>toggleFilter(field.kind,e.currentTarget)}>
+    {#if field.value}<Icon name="check" size={16}/>{/if}<span>{field.label}{field.value ? "："+field.value : ""}</span><Icon name="down" size={16}/>
+   </button>
+   {#if openFilter===field.kind}
+    <div class="filter-panel" id={"article-filter-"+field.kind} role="group" aria-label={field.label}>
+     {#each ["", ...field.options] as option}
+      <button type="button" aria-pressed={option===field.value} onclick={()=>selectFilter(field.kind,option)}>
+       <span>{option || "全部"}</span>{#if option===field.value}<Icon name="check" size={16}/>{/if}
+      </button>
+     {/each}
+    </div>
+   {/if}
+  </div>
+ {/each}
+ </div>
  </div>
  {#if data || category || tag || search.trim()}
  <div class="list-meta">
@@ -214,20 +377,17 @@ onMount(() => {
   {#if data}<small class="total-count">{hasFilters ? `匹配 ${data.total} 篇` : `共 ${data.total} 篇`}</small>{/if}
  </div>
  {/if}
- <dialog bind:this={dialog}><header><h2>筛选文章</h2><button class="icon" aria-label="关闭" onclick={()=>dialog.close()}><Icon name="close"/></button></header>
- <form onsubmit={e=>{e.preventDefault();const fields=new FormData(e.currentTarget);category=String(fields.get("category"));tag=String(fields.get("tag"));dialog.close();filter()}}>
- <div class="inside">
- {#each [["category","分类",data?.categories||[],category],["tag","标签",data?.tags||[],tag]] as field}
- <label class="field"><span>{field[1]}</span><select name={String(field[0])}><option value="">全部</option>{#each field[2] as v}<option value={v} selected={v===field[3]}>{v}</option>{/each}</select></label>
- {/each}</div>
- <footer><button class="plain" type="button" onclick={()=>{category=tag="";dialog.close();filter()}}>清除筛选</button><button class="primary">应用</button></footer>
- </form></dialog>
  {/if}
- {#if error}<div class="empty error" role="alert"><Icon name="warning"/>{error}<button class="soft" onclick={load}>重试</button></div>
- {:else if loading}<div class="empty" role="status">正在读取文章…</div>
+ {#if error}<div class="feedback error" role="alert"><Icon name="warning"/>{error}<button class="soft" onclick={load}>重试</button></div>{/if}
+ <div class="article-results" class:refreshing aria-busy={loading || refreshing}>
+ {#if loading&&!data}<div class="skeleton list" role="status" aria-label="正在读取文章">{#each Array(home?5:8) as _}<div class="skeleton-row"><span></span><span></span></div>{/each}</div>
  {:else if data}
- {#each data.items as item}
- <div class="article-line"><button class="post" data-article-id={item.contentId} onclick={()=>open(item)}>
+ {#each data.items as item (item.draftId || item.contentId)}
+ {@const rowId = item.draftId || item.contentId}
+ {@const hasAnalysis = !home && counts.has(item.contentId) && !item.copy && item.state !== "draft"}
+ {@const hasPublicLink = !home && item.state === "published" && !item.copy && !!publicUrl(item)}
+ {@const hasDelete = canDelete(item)}
+ <div class="article-line"><button class="post" data-article-id={item.draftId||item.contentId} onclick={()=>open(item)}>
  {#if privateImage(item.cover, item.path)}<img class="cover" src={privateImage(item.cover, item.path)} referrerpolicy="no-referrer" alt=""/>
  {:else}<span class="cover blank"><Icon name="document" size={25}/></span>{/if}
  <span class="desc"><b>{item.title}{item.copy?" · 副本":""}</b><span class="meta">
@@ -236,11 +396,23 @@ onMount(() => {
  {#if home}<span class="continue">继续写<Icon name="right" size={16}/></span>
  {:else}<span class="list-state">{@render state(item)}</span><Icon name="right" size={17}/>{/if}
  </button>
+ {#if hasAnalysis || hasPublicLink || hasDelete}
  <div class="article-actions">
- {#if !home&&counts.has(item.contentId)&&!item.copy&&item.state!=="draft"}<button class="text article-analysis" title="近 7 天浏览量" aria-label={"查看《"+item.title+"》近 7 天浏览量 "+counts.get(item.contentId)} onclick={()=>go("analytics?article="+encodeURIComponent(item.contentId))}><Icon name="eye" size={16}/>{counts.get(item.contentId)}</button>{/if}
- {#if !home&&item.state==="published"&&!item.copy&&publicUrl(item)}<a class="icon article-icon" href={publicUrl(item)} target="_blank" rel="noreferrer" title="在前台查看文章" aria-label={"在前台查看《"+item.title+"》"}><Icon name="external-link" size={16}/></a>{/if}
- {#if canDelete(item)}<button type="button" class="icon article-icon danger" title={deleteCopy(item).action} aria-label={deleteCopy(item).action + "《" + item.title + "》"} onclick={()=>askDelete(item)}><Icon name="delete-2" size={16}/></button>{/if}
+ {#if hasAnalysis}<button class="text article-analysis" title="近 7 天浏览量" aria-label={"查看《"+item.title+"》近 7 天浏览量 "+counts.get(item.contentId)} onclick={()=>go("analytics?article="+encodeURIComponent(item.contentId))}><Icon name="eye" size={16}/>{counts.get(item.contentId)}</button>{/if}
+ {#if hasPublicLink}<a class="icon article-icon" href={publicUrl(item)} target="_blank" rel="noreferrer" title="在前台查看文章" aria-label={"在前台查看《"+item.title+"》"}><Icon name="external-link" size={16}/></a>{/if}
+ {#if hasDelete}<button type="button" class="icon article-icon danger" title={deleteCopy(item).action} aria-label={deleteCopy(item).action + "《" + item.title + "》"} onclick={()=>askDelete(item)}><Icon name="delete-2" size={16}/></button>{/if}
  </div>
+ <div class="article-overflow">
+  <button type="button" class="icon article-overflow-trigger" aria-label={"《"+item.title+"》更多操作"} aria-haspopup="menu" aria-expanded={openOverflow===rowId} onclick={event=>void toggleOverflow(rowId,event.currentTarget)}><Icon name="more-2" size={22}/></button>
+  {#if openOverflow===rowId}
+   <div class="article-overflow-menu" role="menu" aria-label="文章操作">
+    {#if hasAnalysis}<button type="button" role="menuitem" onclick={()=>{closeOverflow(true);go("analytics?article="+encodeURIComponent(item.contentId))}}><Icon name="eye" size={18}/>近 7 天浏览量 {counts.get(item.contentId)}</button>{/if}
+    {#if hasPublicLink}<a role="menuitem" href={publicUrl(item)} target="_blank" rel="noreferrer" onclick={()=>closeOverflow(true)}><Icon name="external-link" size={18}/>在前台查看文章</a>{/if}
+    {#if hasDelete}<button type="button" role="menuitem" class="danger" onclick={()=>{closeOverflow(true);askDelete(item)}}><Icon name="delete-2" size={18}/>{deleteCopy(item).action}</button>{/if}
+   </div>
+  {/if}
+ </div>
+ {/if}
  </div>
  {:else}
  <div class="empty">{#if home}<button class="primary" onclick={()=>go("write")}><Icon name="add"/>写第一篇文章</button>
@@ -248,6 +420,7 @@ onMount(() => {
  {/each}
  {#if !home&&data.pages>1}<div class="pager"><button class="soft" disabled={page<=1} onclick={()=>{page--;void load()}}>上一页</button>{page} / {data.pages}<button class="soft" disabled={page>=data.pages} onclick={()=>{page++;void load()}}>下一页</button></div>{/if}
  {/if}
+ </div>
 </section>
 <dialog bind:this={deleteDialog} oncancel={e=>{if(deleting)e.preventDefault()}}>
  {#if pendingDelete}
@@ -286,5 +459,47 @@ onMount(() => {
 {/if}
 
 <style>
-.article-line{display:flex;align-items:center;gap:8px}.article-line+.article-line{border-top:1px solid var(--line)}.article-line .post{flex:1;min-width:0}.article-actions{display:flex;align-items:center;gap:4px;flex:none}.article-analysis{flex:none;min-height:36px}.article-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;color:var(--muted);text-decoration:none}.article-icon:hover{background:var(--hover);color:var(--ink)}.article-icon.danger:hover{color:var(--red)}.list-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 0 12px}.active-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--body);font-size:13px;cursor:pointer}.chip:hover{border-color:var(--primary);color:var(--primary)}.clear-chips{font-size:13px}.total-count{color:var(--muted);font-size:13px;margin-left:auto}.danger-btn{background:var(--red);color:#fff}.danger-btn:hover:not(:disabled){filter:brightness(1.06)}
+.filter-chips{display:flex;gap:8px;min-width:min(100%,230px);max-width:100%}
+.filter-anchor{position:relative;flex:1 1 auto;min-width:0;max-width:240px}
+.filter-chip{width:100%;min-height:38px;justify-content:flex-start;border:1px solid var(--line);border-radius:999px;padding:0 10px;background:var(--card);color:var(--body);font-size:13px}
+.filter-chip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.filter-chip:hover,.filter-chip[aria-expanded="true"]{background:var(--soft)}
+.filter-chip.chosen{background:var(--active);border-color:var(--primary);color:var(--primary)}
+.filter-panel{position:absolute;z-index:2;top:calc(100% + 6px);left:0;width:230px;max-height:min(280px,50dvh);overflow:auto;overscroll-behavior:contain;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
+.filter-anchor:last-child .filter-panel{left:auto;right:0}
+.filter-panel button{min-height:38px;width:100%;justify-content:space-between;padding:8px 10px;text-align:left;font-size:14px}
+.filter-panel button span{overflow-wrap:anywhere;min-width:0}
+.filter-panel button:hover{background:var(--hover)}
+.filter-panel button[aria-pressed="true"]{background:var(--active);color:var(--primary)}
+.article-results.refreshing{opacity:.84}
+@media(max-width:640px){.filter-chips{width:100%}.filter-anchor{max-width:none}.filter-chip,.filter-panel button{min-height:44px}.filter-panel{width:min(230px,calc(100vw - 48px))}}
+.article-line{display:flex;align-items:center;gap:8px;min-width:0}
+.article-line+.article-line{border-top:1px solid var(--line)}
+.article-line .post{flex:1;width:auto;min-width:0;margin:0;padding-inline:10px}
+.article-actions{display:flex;align-items:center;gap:4px;flex:none;opacity:1}
+.article-analysis{flex:none;min-height:36px}
+.article-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;color:var(--muted);text-decoration:none}
+.article-icon:hover{background:var(--hover);color:var(--ink)}
+.article-icon.danger:hover{color:var(--red)}
+.article-overflow{display:none}
+@media (hover: hover) and (pointer: fine){
+ .article-actions{opacity:0.48;transition:opacity 150ms ease}
+ .article-line:hover .article-actions,.article-line:focus-within .article-actions{opacity:1}
+}
+@media (max-width:640px){
+ .article-line{gap:4px}
+ .article-line .post{width:auto;margin:0;padding-inline:0;gap:6px}
+ .paperlist .article-line .post{grid-template-columns:66px minmax(0,1fr)}
+ .article-line .post > :global(svg),.article-line .continue{display:none}
+ .article-line .desc b{white-space:normal;overflow-wrap:anywhere}
+ .article-line .list-state{flex-wrap:wrap;gap:4px}
+ .article-actions{display:none}
+ .article-overflow{display:block;position:relative;flex:none}
+ .article-overflow-trigger{width:48px;height:48px}
+ .article-overflow-menu{position:absolute;z-index:4;inset:calc(100% + 4px) 0 auto auto;width:min(220px,calc(100vw - 64px));padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-elevated)}
+ .article-overflow-menu [role="menuitem"]{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:48px;padding:0 10px;border-radius:8px;color:var(--body);text-decoration:none;text-align:left;font-size:14px}
+ .article-overflow-menu [role="menuitem"]:hover,.article-overflow-menu [role="menuitem"]:focus-visible{background:var(--surface-high)}
+ .article-overflow-menu .danger{color:var(--red)}
+}
+.list-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 0 12px}.active-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--body);font-size:13px;cursor:pointer}.chip:hover{border-color:var(--primary);color:var(--primary)}.clear-chips{font-size:13px}.total-count{color:var(--muted);font-size:13px;margin-left:auto}
 </style>

@@ -30,6 +30,7 @@ export interface OfflineDraftRecord {
 	draftId: string;
 	updatedAt: string;
 	deviceSync: DeviceSyncState;
+	editingBaseRev?: number | null;
 	pendingPublishRequestId?: string;
 	draft: Omit<StudioComposerDraft, "media"> & {
 		media: StudioMediaItem[];
@@ -58,6 +59,18 @@ export function buildDraftRecordKey(
 	draftId: string,
 ): string {
 	return `${buildDraftNamespace(origin, accountId)}${draftId}`;
+}
+
+const accountWrites = new Map<string, Promise<void>>();
+
+function queueAccountWrite<T>(namespace: string, write: () => Promise<T>): Promise<T> {
+	const result = (accountWrites.get(namespace) ?? Promise.resolve()).then(write);
+	const done = result.then(() => {}, () => {});
+	accountWrites.set(namespace, done);
+	void done.then(() => {
+		if (accountWrites.get(namespace) === done) accountWrites.delete(namespace);
+	});
+	return result;
 }
 
 export function createMemoryOfflineStore(): OfflineDraftStore {
@@ -219,41 +232,45 @@ export async function saveOfflineDraft(
 		draftId: string;
 		draft: StudioComposerDraft;
 		deviceSync: DeviceSyncState;
+		editingBaseRev?: number | null;
 		files?: Map<string, File>;
 		pendingPublishRequestId?: string;
 	},
 ): Promise<OfflineDraftRecord> {
-	const key = buildDraftRecordKey(params.origin, params.accountId, params.draftId);
-	const existing = await store.get(key);
-	const blobs: Record<string, OfflineMediaBlobRecord> = {};
-	for (const slot of params.draft.media) {
-		if (slot.mediaId || slot.isHistoricalLocal) continue;
-		const file = params.files?.get(slot.id);
-		if (file) {
-			blobs[slot.id] = {
-				slotId: slot.id,
-				fileName: file.name,
-				mime: file.type || slot.mime || "application/octet-stream",
-				size: file.size,
-				blob: file,
-			};
-		} else if (existing?.blobs?.[slot.id]) {
-			blobs[slot.id] = existing.blobs[slot.id];
+	return queueAccountWrite(buildDraftNamespace(params.origin, params.accountId), async () => {
+		const key = buildDraftRecordKey(params.origin, params.accountId, params.draftId);
+		const existing = await store.get(key);
+		const blobs: Record<string, OfflineMediaBlobRecord> = {};
+		for (const slot of params.draft.media) {
+			if (slot.mediaId || slot.isHistoricalLocal) continue;
+			const file = params.files?.get(slot.id);
+			if (file) {
+				blobs[slot.id] = {
+					slotId: slot.id,
+					fileName: file.name,
+					mime: file.type || slot.mime || "application/octet-stream",
+					size: file.size,
+					blob: file,
+				};
+			} else if (existing?.blobs?.[slot.id]) {
+				blobs[slot.id] = existing.blobs[slot.id];
+			}
 		}
-	}
-	const record: OfflineDraftRecord = {
-		key,
-		origin: params.origin,
-		accountId: String(params.accountId),
-		draftId: params.draftId,
-		updatedAt: new Date().toISOString(),
-		deviceSync: params.deviceSync,
-		pendingPublishRequestId: params.pendingPublishRequestId,
-		draft: sanitizeDraftForStorage(params.draft),
-		blobs,
-	};
-	await store.put(record);
-	return record;
+		const record: OfflineDraftRecord = {
+			key,
+			origin: params.origin,
+			accountId: String(params.accountId),
+			draftId: params.draftId,
+			updatedAt: new Date().toISOString(),
+			deviceSync: params.deviceSync,
+			...(params.editingBaseRev !== undefined ? { editingBaseRev: params.editingBaseRev } : {}),
+			pendingPublishRequestId: params.pendingPublishRequestId,
+			draft: sanitizeDraftForStorage(params.draft),
+			blobs,
+		};
+		await store.put(record);
+		return record;
+	});
 }
 
 export interface RestoredDraftResult {
@@ -261,6 +278,7 @@ export interface RestoredDraftResult {
 	recoveredFiles: Array<{ item: StudioMediaItem; file: File }>;
 	missingSlots: StudioMediaItem[];
 	deviceSync: DeviceSyncState;
+	editingBaseRev?: number | null;
 	pendingPublishRequestId?: string;
 	updatedAt: string;
 }
@@ -275,6 +293,7 @@ export async function restoreOfflineDraft(
 			? URL.createObjectURL(b)
 			: "",
 ): Promise<RestoredDraftResult | null> {
+	await accountWrites.get(buildDraftNamespace(origin, accountId));
 	const key = buildDraftRecordKey(origin, accountId, draftId);
 	const record = await store.get(key);
 	if (!record) return null;
@@ -330,6 +349,7 @@ export async function restoreOfflineDraft(
 		recoveredFiles,
 		missingSlots,
 		deviceSync,
+		...(record.editingBaseRev !== undefined ? { editingBaseRev: record.editingBaseRev } : {}),
 		pendingPublishRequestId: record.pendingPublishRequestId,
 		updatedAt: record.updatedAt,
 	};
@@ -340,7 +360,8 @@ export async function clearAccountOfflineDrafts(
 	origin: string,
 	accountId: string | number,
 ): Promise<number> {
-	return store.deleteByPrefix(buildDraftNamespace(origin, accountId));
+	const namespace = buildDraftNamespace(origin, accountId);
+	return queueAccountWrite(namespace, () => store.deleteByPrefix(namespace));
 }
 
 export interface ReconnectSyncOutcome {

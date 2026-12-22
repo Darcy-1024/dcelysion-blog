@@ -20,6 +20,13 @@ export const pages = {
 	write: ["写文章", "edit-4"],
 };
 export type Page = keyof typeof pages;
+export const navGroups: { label: string; keys: Page[] }[] = [
+	{ label: "", keys: ["home"] },
+	{ label: "内容", keys: ["posts", "notes", "comments"] },
+	{ label: "资源", keys: ["wallpapers", "music"] },
+	{ label: "运营", keys: ["analytics", "history"] },
+	{ label: "管理", keys: ["settings", "users"] },
+];
 const aliases: Record<string, Page> = {
 	overview: "home",
 	memos: "notes",

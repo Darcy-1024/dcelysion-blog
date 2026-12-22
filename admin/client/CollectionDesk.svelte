@@ -20,6 +20,8 @@ import {
 } from "./CollectionMedia.js";
 import { EditorSession, type SaveResult } from "./editor-session.js";
 import { apiMessage, editorWords } from "./i18n.js";
+import { pushSnackbar } from "./task-center.js";
+import type { PrimaryActionState } from "./Workspace.svelte";
 import Icon from "./Icon.svelte";
 import "./CollectionDesk.css";
 
@@ -34,12 +36,14 @@ let {
 	blogOrigin = "",
 	onexpired,
 	onpublish,
+	onactionstate,
 }: {
 	mode: "wallpapers" | "music";
  receipt?:Job|null;
 	blogOrigin?: string;
 	onexpired: () => void;
 	onpublish: (detail: DraftDetail) => void;
+	onactionstate?: (state: PrimaryActionState) => void;
 } = $props();
 const walls = $derived(mode === "wallpapers");
 const kind = $derived(walls ? "gallery" : "music");
@@ -78,7 +82,7 @@ let coverAttempt: BatchItem | null = null;
 let queuedFiles: File[] = [];
 let uploadDevice = $state<Device>("desktop");
 let failures = $state<BatchItem[]>([]);
-let undo = $state<Row | null>(null);
+let batchProgress = $state<{ current: number; total: number; fileName: string; completed: number; failed: number } | null>(null);
 let album = $state<AlbumView | null>(null);
 let albumLoading = $state(false);
 let albumError = $state("");
@@ -115,6 +119,19 @@ const albumHref = $derived.by(() => {
 	catch { return ""; }
 });
 const blocked = $derived(loading || loadFailed || busy || saveState === "conflict" || saveState === "failed");
+const blockedReason = $derived.by(() => {
+	if (loading) return "正在读取" + label + "…";
+	if (loadFailed) return label + "读取失败，请先重新读取";
+	if (busy) return batchProgress
+		? `正在上传 ${batchProgress.current} / ${batchProgress.total} · ${batchProgress.fileName}`
+		: "正在处理更改，请稍候…";
+	if (saveState === "conflict") return "草稿或站点配置已更新，请先处理冲突";
+	if (saveState === "failed") return "当前更改尚未私存，请先重试私存";
+	return "";
+});
+$effect(() => {
+	onactionstate?.({ disabled: blocked, reason: blockedReason || undefined });
+});
 const deviceName = (device: Device) => device === "desktop" ? "桌面" : "手机";
 const href = (url: string) => collectionAsset(url, blogOrigin);
 
@@ -243,35 +260,63 @@ async function keep(next: EditorSession) {
 }
 
 async function change(mutator: () => void, success: string) {
-	if (blocked) return;
+	if (blocked) return false;
 	busy = true;
 	issue = "";
 	status = "";
 	try {
 		const next = session ?? await start();
-		if (next.state === "conflict") return;
+		if (next.state === "conflict") return false;
 		mutator();
-		if (await keep(next)) status = success;
+		if (await keep(next) && !stopped) {
+			status = success;
+			return true;
+		}
 	} catch (error) {
 		issue = (error as Error).message;
 	} finally {
 		busy = false;
 	}
+	return false;
 }
 
-function setRemoved(row: Row, removed: boolean) {
-	return change(() => {
+async function setRemoved(row: Row, removed: boolean) {
+	const text = removed ? `已移入回收站：${row.name}` : `已恢复：${row.name}`;
+	const saved = await change(() => {
 		const item = (walls ? configuration.wallpapers : configuration.tracks)?.find(({ id }) => id === row.id);
 		if (!item) throw new Error("项目可能已更改，请重新读取");
 		if (removed) {
 			item.removed = true;
-			undo = { ...item };
 			if (playing?.id === row.id) stopPlaying();
 		} else {
 			delete item.removed;
-			undo = null;
 		}
-	}, removed ? `已移入回收站：${row.name}` : `已恢复：${row.name}`);
+	}, text);
+	if (!saved || stopped) return;
+	if (removed) {
+		pushSnackbar({
+			tone: "info", text, actionLabel: "撤销",
+			onAction: () => {
+				if (stopped) return;
+				if (blocked) {
+					pushSnackbar({ tone: "error", text: "当前忙碌或存在冲突，暂无法撤销，可稍后在回收站恢复" });
+					return;
+				}
+				void setRemoved(row, false);
+			},
+		});
+	} else pushSnackbar({ tone: "success", text });
+}
+
+async function retrySave() {
+	if (busy || saveState !== "failed" || !session) return;
+	busy = true;
+	try {
+		await session.save();
+		if (session.state === "saved") status = "已私存当前更改";
+	} finally {
+		busy = false;
+	}
 }
 
 function accept(files: File[]) {
@@ -300,24 +345,32 @@ async function sendFile(item: BatchItem, purpose: "wallpaper" | "music") {
 }
 
 async function upload(items: BatchItem[]) {
-	if (blocked) return;
+	if (blocked || !items.length) return;
 	busy = true;
 	issue = "";
 	status = "";
-	let completed = 0;
+	batchProgress = { current: 1, total: items.length, fileName: items[0].file.name, completed: 0, failed: 0 };
 	failures = failures.filter((item) => !items.some(({ id }) => id === item.id));
+	let nextIndex = 0;
+	let awaitingSave = false;
 	try {
 		const next = session ?? await start();
-		if (next.state === "conflict") return;
+		if (next.state === "conflict") {
+			failures.push(...items.map((item) => ({ ...item, error: "请先处理冲突再重试" })));
+			batchProgress.failed = items.length;
+			return;
+		}
 		for (const [index, item] of items.entries()) {
 			if (stopped) break;
-			status = `正在处理 ${index + 1} / ${items.length} · ${item.file.name}`;
+			batchProgress.current = index + 1;
+			batchProgress.fileName = item.file.name;
 			try {
 				const valid = walls ? `${imageAccept},.mp4` : musicAccept;
 				const extension = item.file.name.match(/\.[^.]+$/u)?.[0].toLowerCase();
 				if (!extension || !valid.split(",").includes(extension))
 					throw new Error(walls ? "请选择图片或 MP4 文件" : "请选择 MP3、FLAC 或 WAV 文件");
 				const media = await sendFile(item, walls ? "wallpaper" : "music");
+				if (stopped) break;
 				if (walls && (media.kind === "image" || media.kind === "video")) {
 					const avif = media.kind === "image" ? avifMarker(media) : null;
 					configuration.wallpapers ??= [];
@@ -340,23 +393,37 @@ async function upload(items: BatchItem[]) {
 				} else throw new Error("文件类型和当前用途不符");
 			} catch (error) {
 				failures.push({ ...item, error: (error as Error).message });
+				batchProgress.failed++;
+				nextIndex = index + 1;
 				continue;
 			}
-			if (stopped) break;
+			// The current item is already in configuration, so retry its private save
+			// rather than uploading it again. Preserve every unattempted file.
+			nextIndex = index + 1;
+			awaitingSave = true;
 			if (!(await keep(next))) {
 				failures.push(...items.slice(index + 1).map((unfinished) => ({
 					...unfinished,
-					error: "请先保存当前项目再重试",
+					error: "请先私存当前项目再重试",
 				})));
+				batchProgress.failed += items.length - nextIndex;
 				break;
 			}
-			completed++;
+			awaitingSave = false;
+			batchProgress.completed++;
 		}
-		status = completed ? `已私存 ${completed} 项` : "";
 	} catch (error) {
 		issue = (error as Error).message;
-		failures.push(...items.map((item) => ({ ...item, error: issue })));
+		failures.push(...items.slice(nextIndex).map((item) => ({
+			...item,
+			error: awaitingSave ? "请先私存当前项目再重试" : issue,
+		})));
+		batchProgress.failed += items.length - nextIndex;
 	} finally {
+		status = batchProgress.failed || awaitingSave
+			? `已私存 ${batchProgress.completed} 项，${batchProgress.failed} 项失败${awaitingSave ? "，当前项目待私存" : ""}`
+			: batchProgress.completed ? `已私存 ${batchProgress.completed} 项` : "";
+		batchProgress = null;
 		busy = false;
 	}
 }
@@ -554,8 +621,17 @@ async function download(row: Wallpaper) {
 	{:else if loadFailed}
 		<div class="lib-empty" role="alert">{issue}<button type="button" class="soft" onclick={() => void load()}>重新读取</button></div>
 	{:else}
-		{#if pendingPublication || dirty || status || saveState === "conflict" || issue || failures.length}
+		{#if pendingPublication || dirty || status || saveState === "conflict" || issue || failures.length || batchProgress}
 			<div class="collection-state">
+				{#if batchProgress}
+					<div class="batch-progress">
+						<div class="batch-progress-label" role="status">
+							<span>正在导入 {batchProgress.current} / {batchProgress.total} · {batchProgress.fileName}</span>
+							<small>已私存 {batchProgress.completed} · 失败 {batchProgress.failed}</small>
+						</div>
+						<progress aria-label="批量导入进度" max={batchProgress.total} value={batchProgress.completed + batchProgress.failed}></progress>
+					</div>
+				{/if}
 				{#if status}<span role="status">{status}</span>{/if}
 				{#if issue}<span role="alert">{issue}</span>{/if}
 				{#if saveState === "conflict"}
@@ -564,17 +640,17 @@ async function download(row: Wallpaper) {
 					<button class="plain" type="button" onclick={() => void current()} disabled={busy}>使用当前站点配置</button>
 				{:else if saveState === "failed"}
 					<span role="alert">{apiMessage({ code: session?.error || "NETWORK" })}</span>
-					<button class="soft" type="button" onclick={() => void session?.save()} disabled={busy}>重试私存</button>
+					<button class="soft" type="button" onclick={() => void retrySave()} disabled={busy}>重试私存</button>
 				{:else if pendingPublication}
 					<span>已私存 · 发布后对访客生效</span>
 					<button type="button" class="primary" disabled={blocked} onclick={() => { if (session) onpublish(session.detail); }}>发布更改</button>
 				{/if}
-				{#if undo && status && undo.removed}
-					<button class="soft" type="button" disabled={blocked} onclick={() => { if (undo) void setRemoved(undo, false); }}>撤销</button>
+				{#if failures.length}
+					<button class="soft" type="button" disabled={blocked} onclick={() => void upload(failures)}>重试全部失败项（{failures.length}）</button>
 				{/if}
 				{#each failures as item (item.id)}
 					<div class="import-error">
-						<span>{item.file.name} · {item.error}</span>
+						<span>{item.file.name} · {item.error === "请先私存当前项目再重试" && saveState === "saved" ? "尚未导入，可重试" : item.error}</span>
 						<button class="soft" type="button" disabled={blocked} onclick={() => void upload([item])}>重试</button>
 						<button class="icon" type="button" aria-label={`关闭 ${item.file.name} 的错误`} onclick={() => { failures = failures.filter(({ id }) => id !== item.id); }}><Icon name="close" /></button>
 					</div>

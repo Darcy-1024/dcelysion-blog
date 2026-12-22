@@ -75,6 +75,7 @@ import {
 	saveOfflineDraft,
 } from "./studio-offline";
 import { ApiFailure } from "./request";
+import { beginNavigationProgress } from "./workspace-state";
 import type {
 	BilibiliCardSnapshot,
 	PublishPlan,
@@ -172,6 +173,9 @@ let jobPollTimer: ReturnType<typeof setInterval> | undefined;
 let liveUser: StudioSessionUser | null = null;
 let liveAuthChecked = mockMode || embedded;
 let liveLoading = !mockMode && !embedded;
+let hasLoadedDynamics = mockMode;
+let dynamicsLoadError = "";
+const lastJobStates = new Map<string, string>();
 let liveRequireTotp = false;
 let loginIdentity = "";
 let loginPassword = "";
@@ -180,6 +184,12 @@ let loginError = "";
 let loginBusy = false;
 let editingBaseRev: number | null = null;
 let composerDirty = false;
+let editSessionId = 0;
+let draftRevisionSeq = 0;
+let accountEpoch = 0;
+let inFlightSaveCount = 0;
+let saveFailed = false;
+let offlineWrites = Promise.resolve();
 let liveOperationCount = 0;
 let syncedEmbeddedUserId: number | null = null;
 
@@ -229,10 +239,12 @@ const uploader = createUploadSimulator({
 	concurrency: 4,
 	failIds,
 	onUpdate: (itemId, patch) => {
+		if (!draft.media.some((m) => m.id === itemId)) return;
 		draft = {
 			...draft,
 			media: draft.media.map((m) => (m.id === itemId ? { ...m, ...patch } : m)),
 		};
+		if (patch.uploadState === "uploaded" || patch.uploadState === "failed") handleDraftChange(draft);
 	},
 	onCompleteOrder: (itemId, order) => {
 		const hit = draft.media.find((m) => m.id === itemId);
@@ -240,25 +252,35 @@ const uploader = createUploadSimulator({
 	},
 });
 
-const liveUploader = createLiveMediaUploader({
-	concurrency: 4,
-	onUpdate: (itemId, patch) => {
-		draft = {
-			...draft,
-			media: draft.media.map((m) => (m.id === itemId ? { ...m, ...patch } : m)),
-		};
-	},
-	onDuplicate: (itemId, matches) => {
-		const hit = draft.media.find((m) => m.id === itemId);
-		if (hit) {
-			toast(`检测到重复图片「${hit.fileName}」（已有 ${matches.length} 条相同文件记录，可保留并分别编辑描述）`);
-		}
-	},
-	onCompleteOrder: (itemId, order) => {
-		const hit = draft.media.find((m) => m.id === itemId);
-		if (hit) lastCompletionTrace = [...lastCompletionTrace, `#${order}:${hit.fileName}`].slice(-8);
-	},
-});
+function createLiveUploader() {
+	const epoch = accountEpoch;
+	return createLiveMediaUploader({
+		concurrency: 4,
+		onUpdate: (itemId, patch) => {
+			if (epoch !== accountEpoch || !draft.media.some((m) => m.id === itemId)) return;
+			draft = {
+				...draft,
+				media: draft.media.map((m) => (m.id === itemId ? { ...m, ...patch } : m)),
+			};
+			if (patch.uploadState === "uploaded" || patch.uploadState === "failed") {
+				handleDraftChange(draft);
+			}
+		},
+		onDuplicate: (itemId, matches) => {
+			if (epoch !== accountEpoch) return;
+			const hit = draft.media.find((m) => m.id === itemId);
+			if (hit) {
+				toast(`检测到重复图片「${hit.fileName}」（已有 ${matches.length} 条相同文件记录，可保留并分别编辑描述）`);
+			}
+		},
+		onCompleteOrder: (itemId, order) => {
+			if (epoch !== accountEpoch) return;
+			const hit = draft.media.find((m) => m.id === itemId);
+			if (hit) lastCompletionTrace = [...lastCompletionTrace, `#${order}:${hit.fileName}`].slice(-8);
+		},
+	});
+}
+let liveUploader = createLiveUploader();
 
 function upsertLocalRecord(record: StudioDynamic) {
 	const exists = dynamics.some((d) => d.id === record.id);
@@ -269,23 +291,46 @@ function upsertLocalRecord(record: StudioDynamic) {
 }
 
 async function refreshLiveDynamics() {
+	const epoch = accountEpoch;
+	const endProgress = beginNavigationProgress();
 	liveLoading = true;
 	try {
-		dynamics = await fetchAllStudioDynamics();
+		const records = await fetchAllStudioDynamics();
+		if (epoch !== accountEpoch) return;
+		dynamics = records;
+		hasLoadedDynamics = true;
+		dynamicsLoadError = "";
 	} catch (cause) {
-		toast(cause instanceof ApiFailure ? `加载动态失败（${cause.code}）` : "加载动态失败");
+		if (epoch !== accountEpoch) return;
+		const message = cause instanceof ApiFailure ? `加载动态失败（${cause.code}）` : "加载动态失败";
+		if (!hasLoadedDynamics) dynamicsLoadError = message;
+		toast(message);
 	} finally {
-		liveLoading = false;
+		if (epoch === accountEpoch) liveLoading = false;
+		endProgress();
 	}
 }
 
+let jobsRefreshSeq = 0;
+let jobsRefreshCount = 0;
 async function refreshLiveJobsAndCleanup() {
 	if (mockMode || !liveUser) return;
+	const epoch = accountEpoch;
+	const refreshSeq = ++jobsRefreshSeq;
+	jobsRefreshCount++;
 	try {
 		const [jobList, cleanup] = await Promise.all([
 			fetchStudioJobs(),
 			fetchStudioCleanup().catch(() => [] as StudioCleanupItem[]),
 		]);
+		if (epoch !== accountEpoch || refreshSeq !== jobsRefreshSeq) return;
+		const changedIds = new Set<string>();
+		for (const job of jobList) {
+			const previous = lastJobStates.get(job.id);
+			if (previous !== undefined && previous !== job.state) changedIds.add(job.dynamicId);
+		}
+		lastJobStates.clear();
+		for (const job of jobList) lastJobStates.set(job.id, job.state);
 		jobs = jobList;
 		cleanupItems = cleanup;
 		if (dialogJob) {
@@ -297,33 +342,48 @@ async function refreshLiveJobsAndCleanup() {
 		);
 		if (hasActive && !jobPollTimer) {
 			jobPollTimer = setInterval(() => {
-				void refreshLiveDynamics();
-				void refreshLiveJobsAndCleanup();
+				if (!jobsRefreshCount) void refreshLiveJobsAndCleanup();
 			}, 2500);
 		} else if (!hasActive && jobPollTimer) {
 			clearInterval(jobPollTimer);
 			jobPollTimer = undefined;
 		}
+		await Promise.all([...changedIds].map(async (id) => {
+			try {
+				const record = await fetchStudioDynamicDetail(id);
+				if (epoch === accountEpoch) upsertLocalRecord(record);
+			} catch {
+				// A single unavailable detail must not interrupt job polling.
+			}
+		}));
 	} catch {
 		// Ignore transient polling failures; user can retry or refresh.
+	} finally {
+		jobsRefreshCount--;
 	}
 }
 
-async function persistOfflineSnapshot(nextDraft = draft, syncState = nextDraft.deviceSync) {
+function persistOfflineSnapshot(nextDraft = draft, syncState = nextDraft.deviceSync, baseRev = editingBaseRev) {
 	if (mockMode || !liveUser) return;
-	await saveOfflineDraft(offlineStore, {
+	const params = {
 		origin: location.origin,
 		accountId: liveUser.id,
 		draftId: "active",
-		draft: nextDraft,
+		draft: structuredClone(nextDraft),
 		deviceSync: syncState,
-		files: localFiles,
+		editingBaseRev: baseRev,
+		files: new Map(localFiles),
 		pendingPublishRequestId,
-	});
+	};
+	offlineWrites = saveOfflineDraft(offlineStore, params).then(() => {}, () => {});
+	return offlineWrites;
 }
 
 async function restoreAccountOfflineDraft(accountId: number) {
 	if (mockMode) return;
+	const epochBefore = accountEpoch;
+	const sessionBefore = editSessionId;
+	const seqBefore = draftRevisionSeq;
 	const restored = await restoreOfflineDraft(
 		offlineStore,
 		location.origin,
@@ -336,14 +396,13 @@ async function restoreAccountOfflineDraft(accountId: number) {
 		},
 	);
 	if (!restored) return;
-	const hasContent =
-		Boolean(restored.draft.content.trim()) ||
-		restored.draft.media.length > 0 ||
-		Boolean(restored.draft.bilibili);
-	if (!hasContent) return;
-	draft = restored.draft;
-	editingBaseRev = null;
-	composerDirty = false;
+	if (epochBefore !== accountEpoch || sessionBefore !== editSessionId || seqBefore !== draftRevisionSeq) return;
+	if (!hasComposerPayload(restored.draft) && !restored.draft.editingId) return;
+	resetDraftSession(
+		restored.draft,
+		restored.draft.editingId ? restored.editingBaseRev ?? null : null,
+		restored.deviceSync !== "synced",
+	);
 	pendingPublishRequestId = restored.pendingPublishRequestId;
 	for (const entry of restored.recoveredFiles) {
 		localFiles.set(entry.item.id, entry.file);
@@ -358,18 +417,21 @@ async function restoreAccountOfflineDraft(accountId: number) {
 async function completeLiveAuth(user: StudioSessionUser) {
 	const lastKey = "dc-studio-last-account";
 	const prevAccount = localStorage.getItem(lastKey);
+	if (liveUser?.id !== user.id) {
+		resetEmbeddedSession();
+	}
+	const epoch = accountEpoch;
+	await offlineWrites;
+	if (epoch !== accountEpoch) return;
 	if (prevAccount && prevAccount !== String(user.id)) {
 		await clearAccountOfflineDrafts(offlineStore, location.origin, prevAccount);
 		notifyServiceWorkerSessionCleared();
-		localFiles.clear();
-		draft = createEmptyDraft();
-		editingBaseRev = null;
-		composerDirty = false;
 	}
 	if (lockedAccountId !== null && lockedAccountId !== user.id) {
 		await clearAccountOfflineDrafts(offlineStore, location.origin, lockedAccountId);
 		notifyServiceWorkerSessionCleared();
 	}
+	if (epoch !== accountEpoch) return;
 	localStorage.setItem(lastKey, String(user.id));
 	liveUser = user;
 	sessionLocked = false;
@@ -383,46 +445,46 @@ async function completeLiveAuth(user: StudioSessionUser) {
 
 async function executeLiveLogout() {
 	const oldId = liveUser?.id ?? lockedAccountId;
+	resetEmbeddedSession();
+	loginBusy = true;
+	sessionLocked = false;
+	lockedAccountId = null;
 	try {
 		await logoutStudio();
 	} catch {
 		// Always clear local readable private state even if logout request fails.
 	}
+	await offlineWrites;
 	if (oldId !== null) {
 		await clearAccountOfflineDrafts(offlineStore, location.origin, oldId);
 	}
 	notifyServiceWorkerSessionCleared();
 	localStorage.removeItem("dc-studio-last-account");
-	liveUploader.cancel();
-	localFiles.clear();
-	liveUser = null;
-	sessionLocked = false;
-	lockedAccountId = null;
-	dynamics = [];
-	jobs = [];
-	cleanupItems = [];
-	draft = createEmptyDraft();
-	editingBaseRev = null;
-	composerDirty = false;
-	pendingPublishRequestId = undefined;
-	dialogKind = "none";
-	clearInterval(jobPollTimer);
-	jobPollTimer = undefined;
+	loginBusy = false;
 	toast("已安全退出并清除本机私有草稿缓存");
 }
 
 function resetEmbeddedSession() {
+	accountEpoch++;
 	liveUploader.cancel();
+	liveUploader = createLiveUploader();
 	localFiles.clear();
 	liveUser = null;
 	dynamics = [];
 	jobs = [];
+	lastJobStates.clear();
+	hasLoadedDynamics = mockMode;
+	dynamicsLoadError = "";
+	liveLoading = false;
 	cleanupItems = [];
-	draft = createEmptyDraft();
-	editingBaseRev = null;
-	composerDirty = false;
-	pendingPublishRequestId = undefined;
+	resetDraftSession(createEmptyDraft(), null);
 	dialogKind = "none";
+	dialogTarget = null;
+	dialogJob = null;
+	dialogArticle = null;
+	organizerOpen = false;
+	selectedIds = new Set();
+	toastUndo = null;
 	clearInterval(jobPollTimer);
 	jobPollTimer = undefined;
 }
@@ -498,7 +560,7 @@ $: if (embedded) {
 	if (nextEmbeddedId !== syncedEmbeddedUserId) {
 		syncedEmbeddedUserId = nextEmbeddedId;
 		if (embeddedUser) void completeLiveAuth(embeddedUser);
-		else if (liveUser) resetEmbeddedSession();
+		else resetEmbeddedSession();
 	}
 }
 
@@ -538,6 +600,13 @@ $: pageTitle =
 							: "发布记录"
 					: "我的动态";
 $: syncMeta = deviceSyncMeta(draft.deviceSync);
+$: composerSaveState = (
+	inFlightSaveCount > 0 || draft.autosaving ? "saving"
+		: saveFailed ? "failed"
+		: !hasComposerPayload(draft) && !composerDirty && !draft.editingId ? "idle"
+		: draft.deviceSync === "synced" && !composerDirty ? "saved"
+		: "local"
+) as "idle" | "saving" | "saved" | "local" | "failed";
 
 function toast(text: string, undo: (() => void) | null = null) {
 	toastText = text;
@@ -589,30 +658,47 @@ function collapseComposer() {
 	}
 }
 
+function resetDraftSession(nextDraft: StudioComposerDraft, nextBaseRev: number | null, dirty = false) {
+	clearTimeout(autosaveTimer);
+	saveFailed = false;
+	pendingPublishRequestId = undefined;
+	editSessionId++;
+	draftRevisionSeq++;
+	draft = { ...nextDraft, autosaving: false };
+	editingBaseRev = nextBaseRev;
+	composerDirty = dirty;
+}
+
 function handleDraftChange(next: StudioComposerDraft) {
+	draftRevisionSeq++;
 	composerDirty = true;
+	saveFailed = false;
 	draft = { ...next, deviceSync: "local_only", autosaving: true };
 	clearTimeout(autosaveTimer);
-	void persistOfflineSnapshot(draft, "local_only");
+	void persistOfflineSnapshot(draft, "local_only", editingBaseRev);
+	const sid = editSessionId;
+	const seq = draftRevisionSeq;
+	const epoch = accountEpoch;
 	autosaveTimer = setTimeout(() => {
-		const nextSync = !isOnline
-			? "local_only"
-			: getMediaLeaveStatus(draft.media).blocking
-				? "local_only"
-				: mockMode
-					? "synced"
-					: "local_only";
+		if (sid !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
+		const nextSync = mockMode && isOnline && !getMediaLeaveStatus(draft.media).blocking ? "synced" : "local_only";
 		draft = {
 			...draft,
 			autosaving: false,
 			deviceSync: nextSync,
 			lastSavedAt: new Date().toISOString(),
 		};
-		void persistOfflineSnapshot(draft, nextSync);
+		void persistOfflineSnapshot(draft, nextSync, editingBaseRev);
 	}, 450);
 }
 
+function handleBilibiliResult(loading: BilibiliCardSnapshot, result: BilibiliCardSnapshot) {
+	if (draft.bilibili === loading) handleDraftChange({ ...draft, bilibili: result });
+}
+
 async function handleAddFiles(files: FileList | File[]) {
+	const session = editSessionId;
+	const epoch = accountEpoch;
 	const list = Array.from(files);
 	const startIndex = draft.media.length;
 	const created: Array<{ item: StudioMediaItem; file: File }> = [];
@@ -623,19 +709,18 @@ async function handleAddFiles(files: FileList | File[]) {
 		const item = await createLocalMediaFromFile(file, startIndex + i, url);
 		created.push({ item, file });
 	}
+	if (session !== editSessionId || epoch !== accountEpoch || !created.length) return;
 	const items = created.map((c) => c.item);
 	const nextMedia = [...draft.media, ...items];
 	const nextInitial = draft.initialMediaOrder.length
 		? [...draft.initialMediaOrder, ...items.map((c) => c.id)]
 		: nextMedia.map((m) => m.id);
-	draft = { ...draft, media: nextMedia, initialMediaOrder: nextInitial, deviceSync: "local_only" };
-	composerDirty = true;
+	if (!mockMode) for (const entry of created) localFiles.set(entry.item.id, entry.file);
+	handleDraftChange({ ...draft, media: nextMedia, initialMediaOrder: nextInitial });
 	if (mockMode) {
 		uploader.enqueue(items);
 		toast(`已添加 ${items.length} 张图片，本地缩略图已就绪，后台乱序模拟上传中`);
 	} else {
-		for (const entry of created) localFiles.set(entry.item.id, entry.file);
-		void persistOfflineSnapshot(draft, "local_only");
 		if (isOnline) {
 			liveUploader.enqueueFiles(created);
 			toast(`已添加 ${items.length} 张图片，正在排队上传并异步转码双档 AVIF`);
@@ -647,7 +732,10 @@ async function handleAddFiles(files: FileList | File[]) {
 
 async function handleAddSimulatedBatch() {
 	if (!mockMode) {
+		const session = editSessionId;
+		const epoch = accountEpoch;
 		const files = await createRealTestBatchFiles(32);
+		if (session !== editSessionId || epoch !== accountEpoch) return;
 		lastCompletionTrace = [];
 		await handleAddFiles(files);
 		return;
@@ -661,8 +749,7 @@ async function handleAddSimulatedBatch() {
 	const nextInitial = draft.initialMediaOrder.length
 		? [...draft.initialMediaOrder, ...batch.map((c) => c.id)]
 		: nextMedia.map((m) => m.id);
-	draft = { ...draft, media: nextMedia, initialMediaOrder: nextInitial, deviceSync: "local_only" };
-	composerDirty = true;
+	handleDraftChange({ ...draft, media: nextMedia, initialMediaOrder: nextInitial });
 	lastCompletionTrace = [];
 	uploader.enqueue(batch);
 	toast("已注入 32 张模拟图（含 1 组重复图、1 张待重试失败图、乱序上传完成中）");
@@ -676,7 +763,9 @@ function handleRetryMedia(item: StudioMediaItem) {
 }
 
 async function handleReplaceItem(itemId: string, file?: File) {
-	const idx = draft.media.findIndex((m) => m.id === itemId);
+	const session = editSessionId;
+	const epoch = accountEpoch;
+	let idx = draft.media.findIndex((m) => m.id === itemId);
 	if (idx < 0) return;
 	const prev = draft.media[idx];
 	let replacement: StudioMediaItem;
@@ -684,7 +773,10 @@ async function handleReplaceItem(itemId: string, file?: File) {
 		const url = URL.createObjectURL(file);
 		objectUrls.add(url);
 		replacement = await createLocalMediaFromFile(file, prev.selectedIndex, url);
-		replacement.alt = prev.alt;
+		if (session !== editSessionId || epoch !== accountEpoch) return;
+		idx = draft.media.findIndex((m) => m.id === itemId);
+		if (idx < 0) return;
+		replacement.alt = draft.media[idx].alt;
 	} else {
 		replacement = {
 			...prev,
@@ -699,16 +791,14 @@ async function handleReplaceItem(itemId: string, file?: File) {
 	}
 	const nextMedia = [...draft.media];
 	nextMedia[idx] = replacement;
-	draft = {
+	if (!mockMode && file) localFiles.set(replacement.id, file);
+	handleDraftChange({
 		...draft,
 		media: nextMedia,
 		initialMediaOrder: draft.initialMediaOrder.map((id) => (id === itemId ? replacement.id : id)),
-	};
-	composerDirty = true;
+	});
 	if (mockMode) uploader.enqueue([replacement]);
 	else if (file) {
-		localFiles.set(replacement.id, file);
-		void persistOfflineSnapshot(draft, "local_only");
 		if (isOnline) liveUploader.enqueueFiles([{ item: replacement, file }]);
 	}
 	toast(`已原位替换第 ${idx + 1} 张图片，位置顺序保持不变`);
@@ -716,23 +806,21 @@ async function handleReplaceItem(itemId: string, file?: File) {
 
 function handleCommitOrder(next: StudioMediaItem[], label: string) {
 	const withSnapshot = pushSortSnapshot(draft, label);
-	draft = { ...withSnapshot, media: next };
-	composerDirty = true;
+	const current = new Map(draft.media.map((item) => [item.id, item]));
+	handleDraftChange({ ...withSnapshot, media: next.map((item) => current.get(item.id) ?? item) });
 	toast(`已执行：${label}`);
 }
 
 function handleUndoSort() {
-	draft = undoLastSort(draft);
-	composerDirty = true;
+	handleDraftChange(undoLastSort(draft));
 	toast("已撤销上一次排序");
 }
 
 function handleUpdateAlt(itemId: string, alt: string) {
-	draft = {
+	handleDraftChange({
 		...draft,
 		media: draft.media.map((m) => (m.id === itemId ? { ...m, alt } : m)),
-	};
-	composerDirty = true;
+	});
 }
 
 function handleRemoveMedia(itemId: string) {
@@ -741,16 +829,22 @@ function handleRemoveMedia(itemId: string) {
 
 function handleRemoveSelectedMedia(ids: Set<string>) {
 	const before = draft.media;
-	const editingId = draft.editingId;
-	draft = { ...draft, media: before.filter((item) => !ids.has(item.id)) };
-	composerDirty = true;
+	const capturedSessionId = editSessionId;
+	const capturedEpoch = accountEpoch;
+	handleDraftChange({ ...draft, media: before.filter((item) => !ids.has(item.id)) });
 	toast("已移除 " + ids.size + " 张图片", () => {
-		if (draft.editingId !== editingId) return;
+		if (capturedSessionId !== editSessionId || capturedEpoch !== accountEpoch) return;
 		const current = new Map(draft.media.map((item) => [item.id, item]));
 		const restored = before.filter((item) => ids.has(item.id) || current.has(item.id)).map((item) => current.get(item.id) ?? item);
 		const originalIds = new Set(before.map((item) => item.id));
-		draft = { ...draft, media: [...restored, ...draft.media.filter((item) => !originalIds.has(item.id))] };
-		for (const item of restored) if (ids.has(item.id) && item.uploadState !== "uploaded") uploader.retry(item);
+		handleDraftChange({ ...draft, media: [...restored, ...draft.media.filter((item) => !originalIds.has(item.id))] });
+		for (const item of restored) {
+			if (!ids.has(item.id) || item.uploadState === "uploaded") continue;
+			if (mockMode) uploader.retry(item);
+			else if (isOnline && !item.mediaId && !item.isHistoricalLocal && localFiles.has(item.id)) {
+				liveUploader.enqueueFiles([{ item, file: localFiles.get(item.id)! }]);
+			}
+		}
 		toast("已恢复移除的图片");
 	});
 }
@@ -855,63 +949,91 @@ function upsertDynamicFromDraft(
 }
 
 async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null> {
+	if (!liveUser || inFlightSaveCount > 0) return null;
+	const sessionAtStart = editSessionId;
+	const seqAtStart = draftRevisionSeq;
+	const epochAtStart = accountEpoch;
+	const snapshotDraft = structuredClone(draft);
+	const cardAtStart = draft.bilibili;
+	const baseRevAtStart = editingBaseRev;
+	inFlightSaveCount++;
+	saveFailed = false;
 	liveOperationCount++;
 	try {
-		if (draft.bilibili?.manual && draft.bilibili.title.trim() && /^BV[0-9A-Za-z]{10}$/.test(draft.bilibili.bvid)) {
-			const savedCard = await saveStudioManualBilibili(draft.bilibili);
-			draft = { ...draft, bilibili: savedCard };
-		}
-		const displayTime = resolveDisplayTime(draft);
-		let existing = draft.editingId ? dynamics.find((d) => d.id === draft.editingId) : undefined;
-		if (draft.editingId && !existing) {
-			try {
-				existing = await fetchStudioDynamicDetail(draft.editingId);
-				upsertLocalRecord(existing);
-			} catch (cause) {
-				toast(
-					cause instanceof ApiFailure
-						? `加载待编辑动态失败（${cause.code}），未创建新动态`
-						: "加载待编辑动态失败，未创建新动态",
-				);
-				return null;
+		if (snapshotDraft.bilibili?.manual && snapshotDraft.bilibili.title.trim() && /^BV[0-9A-Za-z]{10}$/.test(snapshotDraft.bilibili.bvid)) {
+			const savedCard = await saveStudioManualBilibili(snapshotDraft.bilibili);
+			if (epochAtStart !== accountEpoch || sessionAtStart !== editSessionId) return null;
+			if (draft.bilibili?.bvid === snapshotDraft.bilibili.bvid && draft.bilibili === cardAtStart) {
+				draft = { ...draft, bilibili: savedCard };
 			}
+			snapshotDraft.bilibili = savedCard;
 		}
+		const displayTime = resolveDisplayTime(snapshotDraft);
+		let existing = snapshotDraft.editingId ? dynamics.find((d) => d.id === snapshotDraft.editingId) : undefined;
+		if (snapshotDraft.editingId && !existing) {
+			existing = await fetchStudioDynamicDetail(snapshotDraft.editingId);
+			if (epochAtStart !== accountEpoch) return null;
+			upsertLocalRecord(existing);
+		}
+		if (epochAtStart !== accountEpoch || sessionAtStart !== editSessionId) return null;
 		const saved = existing
-			? await saveStudioDynamic(existing.id, editingBaseRev ?? existing.currentRev, draft, displayTime, autosave)
-			: await createStudioDynamic(draft, displayTime);
+			? await saveStudioDynamic(existing.id, baseRevAtStart ?? existing.currentRev, snapshotDraft, displayTime, autosave)
+			: await createStudioDynamic(snapshotDraft, displayTime);
+		if (epochAtStart !== accountEpoch) return null;
 		upsertLocalRecord(saved);
+		if (sessionAtStart !== editSessionId) return null;
 		editingBaseRev = saved.currentRev;
-		composerDirty = false;
+		const unchanged = seqAtStart === draftRevisionSeq;
+		if (unchanged) {
+			clearTimeout(autosaveTimer);
+			composerDirty = false;
+			saveFailed = false;
+		} else {
+			composerDirty = true;
+		}
 		draft = {
 			...draft,
-			editingId: saved.id,
-			deviceSync: getMediaLeaveStatus(draft.media).blocking ? "local_only" : "synced",
+			editingId: draft.editingId ?? saved.id,
+			autosaving: unchanged ? false : draft.autosaving,
+			deviceSync: unchanged && !getMediaLeaveStatus(draft.media).blocking ? "synced" : "local_only",
 			lastSavedAt: saved.updatedAt,
 		};
-		void persistOfflineSnapshot(draft, draft.deviceSync);
+		void persistOfflineSnapshot(draft, draft.deviceSync, editingBaseRev);
 		return saved;
 	} catch (cause) {
-		toast(cause instanceof ApiFailure ? `保存失败（${cause.code}）` : "保存草稿失败");
+		if (epochAtStart === accountEpoch && sessionAtStart === editSessionId) {
+			saveFailed = true;
+			toast(cause instanceof ApiFailure && cause.code.includes("CONFLICT")
+				? "保存冲突：服务器上的动态已更新，请核对最新修订后重试"
+				: cause instanceof ApiFailure ? `保存失败（${cause.code}），可重试` : "保存草稿失败，可重试");
+		}
 		return null;
 	} finally {
+		inFlightSaveCount--;
 		liveOperationCount--;
 	}
 }
 
 async function handleSaveDraft() {
+	const sessionAtStart = editSessionId;
+	const seqAtStart = draftRevisionSeq;
 	if (!mockMode) {
 		const saved = await persistLiveDraft(false);
-		if (saved) toast("草稿已保存至服务端");
+		if (saved && sessionAtStart === editSessionId && seqAtStart === draftRevisionSeq) toast("已保存至服务器");
 		return;
 	}
 	const saved = upsertDynamicFromDraft(
 		draft.displayTimeMode === "scheduled" ? "scheduled" : "immediate",
 		"unpublished",
 	);
-	editingBaseRev = saved.currentRev;
-	composerDirty = false;
-	draft = { ...draft, editingId: saved.id, deviceSync: "synced", lastSavedAt: saved.updatedAt };
-	toast("草稿已保存");
+	if (sessionAtStart === editSessionId && seqAtStart === draftRevisionSeq) {
+		editingBaseRev = saved.currentRev;
+		clearTimeout(autosaveTimer);
+		composerDirty = false;
+		saveFailed = false;
+		draft = { ...draft, editingId: saved.id, autosaving: false, deviceSync: getMediaLeaveStatus(draft.media).blocking ? "local_only" : "synced", lastSavedAt: saved.updatedAt };
+		toast("已保存至服务器");
+	}
 }
 
 async function handlePublish(plan: PublishPlan) {
@@ -930,24 +1052,29 @@ async function handlePublish(plan: PublishPlan) {
 		const existing = draft.editingId ? dynamics.find((d) => d.id === draft.editingId) : undefined;
 		if (!mockMode) {
 			if (draft.visibility === "private") {
+				const session = editSessionId;
+				const seq = draftRevisionSeq;
+				const epoch = accountEpoch;
 				const saved = await persistLiveDraft(false);
-				if (!saved) return;
+				if (!saved || session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
 				let stateResult: StudioDynamic | null = null;
 				if (saved.visibility === "public") {
 					try {
 						const res = await updateStudioDynamicState(saved.id, { action: "visibility", visibility: "private" });
+						if (epoch !== accountEpoch) return;
 						if (!("deleted" in res)) {
 							upsertLocalRecord(res);
 							stateResult = res;
 						}
 					} catch (cause) {
+						if (epoch !== accountEpoch || session !== editSessionId) return;
 						toast(cause instanceof ApiFailure ? `转为仅自己可见失败（${cause.code}）` : "转为仅自己可见失败");
 						return;
 					}
 				}
-				draft = createEmptyDraft();
-				editingBaseRev = null;
-				composerDirty = false;
+				if (session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
+				resetDraftSession(createEmptyDraft(), null);
+				void persistOfflineSnapshot();
 				collapseComposer();
 				toast(
 					stateResult && ["withdrawing", "partial_withdrawn"].includes(stateResult.publishState)
@@ -979,18 +1106,14 @@ async function handlePublish(plan: PublishPlan) {
 				openConfirm({ title: "转为仅自己可见？", body: "保存修改并撤回公开版本，双源确认下线后才转为私密。", label: "确认撤回", danger: true, action: () => {
 					const saved = upsertDynamicFromDraft(plan, "unpublished");
 					startWithdrawal(saved);
-					draft = createEmptyDraft();
-					editingBaseRev = null;
-					composerDirty = false;
+					resetDraftSession(createEmptyDraft(), null);
 					collapseComposer();
 				} });
 			} else {
 				const saved = upsertDynamicFromDraft(plan, "unpublished");
 				cancelJobs(saved.id);
 				dynamics = dynamics.map((item) => item.id === saved.id ? { ...item, visibility: "private", publishState: "unpublished", pendingRev: undefined } : item);
-				draft = createEmptyDraft();
-				editingBaseRev = null;
-				composerDirty = false;
+				resetDraftSession(createEmptyDraft(), null);
 				collapseComposer();
 				toast("已保存为仅自己可见");
 			}
@@ -1015,10 +1138,14 @@ async function handlePublish(plan: PublishPlan) {
 }
 
 async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
+	const session = editSessionId;
+	const seq = draftRevisionSeq;
+	const epoch = accountEpoch;
+	const scheduledAt = draft.scheduledAt;
 	liveOperationCount++;
 	try {
 		const saved = await persistLiveDraft(false);
-		if (!saved) return;
+		if (!saved || session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
 		let current = saved;
 		const requestId = pendingPublishRequestId || crypto.randomUUID();
 		pendingPublishRequestId = requestId;
@@ -1030,21 +1157,31 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 					visibility: "public",
 					confirm: true,
 				});
+				if (epoch !== accountEpoch) return;
 				if (!("deleted" in res)) {
 					current = res;
 					upsertLocalRecord(res);
 				}
 			}
+			if (session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
 			const queued = await queueStudioPublishSnapshot(
 				current.id,
 				current.currentRev,
 				plan,
-				plan === "scheduled" ? draft.scheduledAt : undefined,
+				plan === "scheduled" ? scheduledAt : undefined,
 				requestId,
 			);
-			pendingPublishRequestId = undefined;
+			if (epoch !== accountEpoch) return;
+			if (session === editSessionId) pendingPublishRequestId = undefined;
 			upsertLocalRecord(queued);
 			await refreshLiveJobsAndCleanup();
+			if (epoch !== accountEpoch || session !== editSessionId) return;
+			if (seq !== draftRevisionSeq) {
+				editingBaseRev = queued.currentRev;
+				void persistOfflineSnapshot(draft, "local_only", editingBaseRev);
+				toast("已入队，编辑器中的新修改仍保留在本机");
+				return;
+			}
 			const matchedJob = jobs.find((j) => j.dynamicId === queued.id);
 			const now = new Date().toISOString();
 			const job: StudioPublishJob = matchedJob || {
@@ -1069,16 +1206,15 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 			dialogTarget = queued;
 			dialogJob = job;
 			dialogKind = "publish";
-			draft = createEmptyDraft();
-			editingBaseRev = null;
-			composerDirty = false;
+			resetDraftSession(createEmptyDraft(), null);
 			localFiles.clear();
-			if (liveUser) await offlineStore.delete(`${location.origin}::${liveUser.id}::active`);
+			void persistOfflineSnapshot();
 			lastCompletionTrace = [];
 			composerExpanded = false;
 			section = "feed";
 			toast(plan === "scheduled" ? "定时发布已预约并锁定快照" : "已接管并入队，可安全离开本页");
 		} catch (cause) {
+			if (epoch !== accountEpoch || session !== editSessionId) return;
 			if (!(cause instanceof ApiFailure)) {
 				toast("提交回执丢失：已保留请求标识，恢复网络后将按原标识核对，不会重复发布");
 			} else {
@@ -1118,9 +1254,7 @@ function executePublish(plan: PublishPlan) {
 	dialogTarget = saved;
 	dialogJob = job;
 	dialogKind = "publish";
-	draft = createEmptyDraft();
-	editingBaseRev = null;
-	composerDirty = false;
+	resetDraftSession(createEmptyDraft(), null);
 	lastCompletionTrace = [];
 	composerExpanded = false;
 	section = "feed";
@@ -1280,9 +1414,8 @@ function openConfirm(opts: {
 }
 
 function handleEditItem(item: StudioDynamic) {
-	draft = createDraftFromDynamic(item);
-	editingBaseRev = item.currentRev;
-	composerDirty = false;
+	resetDraftSession(createDraftFromDynamic(item), item.currentRev);
+	void persistOfflineSnapshot();
 	expandComposer();
 	if (item.isLegacyMixed) toast("图文混排历史动态已默认以 Markdown 模式打开");
 }
@@ -1631,17 +1764,17 @@ function handleBeforeUnload(event: BeforeUnloadEvent) {
 	}
 }
 
-function hasComposerPayload(): boolean {
+function hasComposerPayload(nextDraft = draft): boolean {
 	return Boolean(
-		draft.content.trim() ||
-			draft.media.length > 0 ||
-			draft.bilibili ||
-			draft.location.trim() ||
-			draft.pinned ||
-			draft.topics.length > 0 ||
-			draft.refs.length > 0 ||
-			draft.customDisplayTime ||
-			draft.scheduledAt,
+		nextDraft.content.trim() ||
+			nextDraft.media.length > 0 ||
+			nextDraft.bilibili ||
+			nextDraft.location.trim() ||
+			nextDraft.pinned ||
+			nextDraft.topics.length > 0 ||
+			nextDraft.refs.length > 0 ||
+			nextDraft.customDisplayTime ||
+			nextDraft.scheduledAt,
 	);
 }
 
@@ -1719,21 +1852,13 @@ onMount(() => {
 	const onSessionExpired = () => {
 		if (mockMode) return;
 		if (embedded) {
+			resetEmbeddedSession();
 			onexpired();
 			return;
 		}
 		lockedAccountId = liveUser?.id ?? lockedAccountId;
 		sessionLocked = true;
-		liveUser = null;
-		dynamics = [];
-		jobs = [];
-		cleanupItems = [];
-		draft = createEmptyDraft();
-		editingBaseRev = null;
-		composerDirty = false;
-		dialogKind = "none";
-		clearInterval(jobPollTimer);
-		jobPollTimer = undefined;
+		resetEmbeddedSession();
 	};
 	window.addEventListener("beforeunload", handleBeforeUnload);
 	window.addEventListener("online", onOnline);
@@ -1767,6 +1892,8 @@ onMount(() => {
 });
 
 onDestroy(() => {
+	accountEpoch++;
+	editSessionId++;
 	uploader.cancel();
 	liveUploader.cancel();
 	clearTimeout(toastTimer);
@@ -1956,17 +2083,19 @@ onDestroy(() => {
 					demoForceFail={demoBiliFailure}
 					mobileShell={mobileViewport}
 					onFetchBilibili={mockMode ? null : handleLiveBilibiliFetch}
+					onBilibiliResult={handleBilibiliResult}
 					onDraftChange={handleDraftChange}
 					onExpand={expandComposer}
 					onOpenOrganizer={() => (organizerOpen = true)}
 					onAddFiles={handleAddFiles}
 					onRetryMedia={handleRetryMedia}
+					saveState={composerSaveState}
+					onRetrySave={() => void handleSaveDraft()}
 					onSaveDraft={handleSaveDraft}
 					onPublish={handlePublish}
 					onCancelEdit={() => {
-						draft = createEmptyDraft();
-						editingBaseRev = null;
-						composerDirty = false;
+						resetDraftSession(createEmptyDraft(), null);
+						void persistOfflineSnapshot();
 						lastCompletionTrace = [];
 						collapseComposer();
 					}}
@@ -2068,18 +2197,20 @@ onDestroy(() => {
 						demoForceFail={demoBiliFailure}
 						mobileShell={mobileViewport}
 						onFetchBilibili={mockMode ? null : handleLiveBilibiliFetch}
+						onBilibiliResult={handleBilibiliResult}
 						onDraftChange={handleDraftChange}
 						onExpand={expandComposer}
 						onOpenOrganizer={() => (organizerOpen = true)}
 						onAddFiles={handleAddFiles}
 						onQuickFocusChange={(focused) => (quickFocused = focused)}
 						onRetryMedia={handleRetryMedia}
+						saveState={composerSaveState}
+						onRetrySave={() => void handleSaveDraft()}
 						onSaveDraft={handleSaveDraft}
 						onPublish={handlePublish}
 						onCancelEdit={() => {
-							draft = createEmptyDraft();
-							editingBaseRev = null;
-							composerDirty = false;
+							resetDraftSession(createEmptyDraft(), null);
+							void persistOfflineSnapshot();
 							composerExpanded = false;
 						}}
 					/>
@@ -2113,7 +2244,18 @@ onDestroy(() => {
 					{/if}
 				</div>
 
-				{#if filteredDynamics.length > 0}
+				{#if !mockMode && !hasLoadedDynamics && liveLoading}
+					<section class="ds-feed-list" role="status" aria-label="正在加载动态">
+						{#each [1, 2, 3] as row (row)}
+							<div class="ds-surface ds-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+						{/each}
+					</section>
+				{:else if !mockMode && !hasLoadedDynamics && dynamicsLoadError}
+					<div class="ds-surface ds-empty" role="status">
+						<strong>{dynamicsLoadError}</strong>
+						<button type="button" class="ds-btn ds-btn-outline" onclick={() => void refreshLiveDynamics()}>重试</button>
+					</div>
+				{:else if filteredDynamics.length > 0}
 					<section class="ds-feed-list" aria-label="动态列表">
 						{#each filteredDynamics as item (item.id)}
 							<StudioCard
@@ -2132,7 +2274,7 @@ onDestroy(() => {
 							/>
 						{/each}
 					</section>
-				{:else}
+				{:else if hasLoadedDynamics || mockMode}
 					<div class="ds-surface ds-empty">
 						<Icon name="messages-square" size={38} />
 						<strong>没有符合条件的动态</strong>
@@ -2228,26 +2370,29 @@ onDestroy(() => {
 	}}
 	onRestoreRevision={(item, rev) => {
 		if (!mockMode) {
+			const epoch = accountEpoch;
+			const session = editSessionId;
+			const seq = draftRevisionSeq;
 			void restoreStudioRevision(item.id, item.currentRev, rev)
 				.then((restored) => {
+					if (epoch !== accountEpoch) return;
 					upsertLocalRecord(restored);
-					draft = createDraftFromDynamic(restored);
-					editingBaseRev = restored.currentRev;
-					composerDirty = false;
+					if (session !== editSessionId || seq !== draftRevisionSeq) return;
+					resetDraftSession(createDraftFromDynamic(restored), restored.currentRev);
+					void persistOfflineSnapshot();
 					dialogKind = "none";
 					expandComposer();
 					toast(`已从 r${rev} 恢复为新修订 r${restored.currentRev}`);
 				})
 				.catch((cause) => {
+					if (epoch !== accountEpoch || session !== editSessionId) return;
 					toast(cause instanceof ApiFailure ? `恢复失败（${cause.code}）` : "恢复修订失败");
 				});
 			return;
 		}
 		const hit = item.revisions.find((r) => r.rev === rev);
 		if (!hit) return;
-		draft = { ...createDraftFromDynamic(item), content: hit.content, mode: hit.mode };
-		editingBaseRev = item.currentRev;
-		composerDirty = false;
+		resetDraftSession({ ...createDraftFromDynamic(item), content: hit.content, mode: hit.mode, deviceSync: "local_only" }, item.currentRev, true);
 		dialogKind = "none";
 		expandComposer();
 		toast(`已载入 r${rev} 到编辑器`);
@@ -2263,9 +2408,8 @@ onDestroy(() => {
 	}}
 	onContinueCompose={() => {
 		dialogKind = "none";
-		draft = createEmptyDraft();
-		editingBaseRev = null;
-		composerDirty = false;
+		resetDraftSession(createEmptyDraft(), null);
+		void persistOfflineSnapshot();
 		lastCompletionTrace = [];
 		composerExpanded = true;
 		section = "compose";

@@ -1,3 +1,6 @@
+<script context="module" lang="ts">
+export type PrimaryActionState = { disabled: boolean; reason?: string };
+</script>
 <script lang="ts">
 import { onMount, tick } from "svelte";
 import logoLight from "../../cache/admin-assets/logo-light.webp";
@@ -20,7 +23,10 @@ import Writing from "./Writing.svelte";
 import PublishPanel from "./PublishPanel.svelte";
 import LazyPage from "./LazyPage.svelte";
 import type { Job } from "../shared/publishing";
-import { jobStatus, running } from "./publication";
+import { clearSwr, setCacheOwner, getSwr, setSwr } from "./swr-cache";
+import { jobs, hydrateTasks, upsertTask, resetTaskCenter, setTaskNavigation, retainTaskCenter } from "./task-center";
+import { normalizeRouteHash, saveRouteScroll, getRouteScroll, clearWorkspaceState, startRouteHistory, pushRouteHistory, replaceRouteHistory, trustedRouteHistory } from "./workspace-state";
+import CommandPalette from "./CommandPalette.svelte";
 type User = { id: number; name: string };
 let user: User | null = null;
 let state:
@@ -39,28 +45,29 @@ function toggle() {
 	dark = !dark;
 	localStorage.setItem("desk-theme", dark ? "dark" : "light");
 }
-let hash = location.hash;
+let hash = normalizeRouteHash(location.hash);
 let address = hash;
-let poll: ReturnType<typeof setTimeout>;
-let receiptError = "";
+let routeHistory = startRouteHistory(hash);
+let skipNextBackGuard = false;
+let restoringScroll = false;
+let writeSeq = 0;
+let writeKey = "";
+let palette: CommandPalette;
+let shell: Shell;
+let releaseTaskCenter: (() => void) | undefined;
+let primaryAction: PrimaryActionState = { disabled: false };
+function syncPrimaryAction(action: PrimaryActionState) { primaryAction = action; }
+$: primaryDisabled = primaryAction.disabled || ((page === "wallpapers" || page === "music") && !collection);
+$: primaryTitle = primaryAction.reason || (primaryDisabled ? "正在加载…" : "");
 function receive(next: Job) {
-	clearTimeout(poll);
 	job = next;
-	receiptError = "";
-	if (running(next)) poll = setTimeout(() => void refreshReceipt(next.id), 1600);
+	upsertTask(next);
 }
-async function refreshReceipt(id: string) {
-	try {
-		const next = await request<Job>("/api/jobs/" + id);
-		if (job?.id === id) receive(next);
-	} catch (cause) {
-		if (job?.id === id) receiptError = message(cause);
-	}
-}
+$: if (job) job = $jobs.find(item => item.id === job?.id) ?? job;
 $: current = route(hash);
 $: page = current.page;
 let editor: { canLeave(): boolean; afterLogin(): void } | undefined;
-let management: { canLeave(): boolean } | undefined;
+let management: { canLeave(proceed?: () => void): boolean } | undefined;
 let studio: { canLeave(): boolean; afterLogin(): void } | undefined;
 let collection: { canLeave(): boolean; addFiles(): void } | undefined;
 let settings: { canLeave(): boolean; afterLogin():void } | undefined;
@@ -81,33 +88,85 @@ let job: Job | null = null;
 let waiting: number | null = null;
 let reauth: HTMLDialogElement;
 let serial = 0;
-function canLeave() {
+function canLeave(proceed?: () => void) {
 	return [editor, management, studio, collection, settings].every(
-		(view) => !view || view.canLeave(),
+		(view) => !view || (view === management ? management.canLeave(proceed) : view.canLeave()),
 	);
 }
-function go(target: string) {
-	if (!canLeave()) return;
-	history.pushState(null, "", "#" + target);
-	commitRoute();
+function documentKey(raw: string) {
+	const { params } = route(raw);
+	return params.get("draft") || params.get("path") || "new:" + ++writeSeq;
 }
-function commitRoute() {
-	clearTimeout(poll);
-	address = hash = location.hash;
-	error = receiptError = "";
+if (route(hash).page === "write") writeKey = documentKey(hash);
+function onaddress(value: string) {
+	address = normalizeRouteHash(value);
+	if (route(address).page !== "write") hash = address;
+	replaceRouteHistory(routeHistory, address);
+	history.replaceState(routeHistory, "", address);
+}
+function go(target: string): boolean {
+	let next = normalizeRouteHash(target);
+	const destination = route(next);
+	if (destination.page === "write" && !destination.params.has("from") && ["home", "posts"].includes(route(address).page)) {
+		destination.params.set("from", address.slice(1));
+		next = normalizeRouteHash("write?" + destination.params);
+	}
+	if (next === address) return true;
+	if (!canLeave(() => { go(target); })) return false;
+	saveRouteScroll(address, window.scrollY);
+	if (route(address).page === "write" && routeHistory.dcIdx > 0 &&
+		routeHistory.dcFrom === next && normalizeRouteHash(route(address).params.get("from") || "home") === next) {
+		skipNextBackGuard = true;
+		history.back();
+		return true;
+	}
+	routeHistory = pushRouteHistory(routeHistory, address, next);
+	history.pushState(routeHistory, "", next);
+	commitRoute(next, false);
+	return true;
+}
+function commitRoute(next: string, restore: boolean) {
+	const oldPage = route(address).page;
+	const nextPage = route(next).page;
+	if (nextPage === "write") writeKey = documentKey(next);
+	address = hash = next;
+	error = "";
 	revision = null;
-	job = null;
-	window.scrollTo(0, 0);
+	syncPrimaryAction({ disabled: false });
+	restoringScroll = restore;
+	if (oldPage === "write" && nextPage !== "write") void hydrateTasks();
+	const y = restore ? getRouteScroll(next) : undefined;
+	if (oldPage !== nextPage || restore) void tick().then(() => {
+		if (address === next && !(restore && (nextPage === "posts" || nextPage === "home"))) window.scrollTo(0, y ?? 0);
+	});
 }
 function back() {
-	if (canLeave()) commitRoute();
-	else history.replaceState(null, "", location.pathname + location.search + address);
+	const next = normalizeRouteHash(location.hash);
+	if (next === address) return;
+	const pendingState = history.state;
+	if (!skipNextBackGuard && !canLeave(() => {
+		history.replaceState(pendingState, "", next);
+		back();
+	})) {
+		history.replaceState(routeHistory, "", address);
+		return;
+	}
+	skipNextBackGuard = false;
+	saveRouteScroll(address, window.scrollY);
+	routeHistory = trustedRouteHistory(history.state, next) ?? startRouteHistory(next);
+	history.replaceState(routeHistory, "", next);
+	commitRoute(next, true);
 }
 async function count() {
 	const token = serial;
 	try {
+		const cached = getSwr<Overview>("/api/overview");
+		if (cached) waiting = cached.data.comments.data?.waiting ?? null;
 		const report = await request<Overview>("/api/overview");
-		if (token === serial) waiting = report.comments.data?.waiting ?? null;
+		if (token === serial) {
+			setSwr("/api/overview", report);
+			waiting = report.comments.data?.waiting ?? null;
+		}
 	} catch {
 		if (token === serial) waiting = null;
 	}
@@ -142,6 +201,10 @@ async function login(me: User) {
 		return;
 	}
 	user = me;
+	releaseTaskCenter ||= retainTaskCenter();
+	setCacheOwner(me.id);
+	setTaskNavigation(go);
+	void hydrateTasks();
 	serial++;
 	expired = false;
 	reauth?.close();
@@ -158,7 +221,10 @@ function clear(skipStudioOfflineCleanup = false) {
 	} catch {
 		/* No receipt storage available. */
 	}
-	clearTimeout(poll);
+	clearSwr();
+	clearWorkspaceState();
+	resetTaskCenter();
+	releaseTaskCenter = undefined;
 	serial++;
 	user = null;
 	expired = false;
@@ -170,13 +236,16 @@ function clear(skipStudioOfflineCleanup = false) {
 	if (!skipStudioOfflineCleanup) void clearStudioOfflineDrafts(previousId);
 }
 async function logout() {
-	if (!canLeave()) return;
+	if (!canLeave(() => void logout())) return;
 	const previousId = user?.id;
 	clear(true);
 	void clearStudioOfflineDrafts(previousId);
 	loading = true;
 	history.replaceState(null, "", "#home");
 	hash = "#home";
+	address = hash;
+	routeHistory = startRouteHistory(hash);
+	history.replaceState(routeHistory, "", hash);
 	try {
 		await request("/api/logout", {});
 	} catch {
@@ -186,51 +255,54 @@ async function logout() {
 	}
 }
 onMount(() => {
+	history.replaceState(routeHistory, "", hash);
+	const previousRestoration = history.scrollRestoration;
+	history.scrollRestoration = "manual";
 	void init();
 	window.addEventListener("admin:expired", expire);
 	return () => {
-		clearTimeout(poll);
+		history.scrollRestoration = previousRestoration;
+		releaseTaskCenter?.();
 		window.removeEventListener("admin:expired", expire);
 	};
 });
 </script>
-<svelte:window onhashchange={back}/>
+<svelte:window onhashchange={back} onpopstate={back}/>
 {#if loading}<div class="empty" role="status">正在加载…</div>
 {:else if !user}
  {#if error}<div class="empty" role="alert">{error}<button class="soft" onclick={error.includes("撤销")?logout:init}>重试</button></div>
  {:else}<Login {dark} {logo} {toggle} requireTotp={state?.requireTotp} onlogin={login}/>{/if}
 {:else}
  {#if page==="write"}
- {#key hash}<Writing bind:this={editor} {go} {dark} {toggle} params={current.params} onaddress={v=>address=v}/>{/key}
+ {#key writeKey}<Writing bind:this={editor} {go} {dark} {toggle} params={current.params} {onaddress}/>{/key}
  {:else}
- <Shell {page} {logo} {dark} {toggle} {go} {user} {logout} {waiting} blogOrigin={state?.blogOrigin||""} add={()=>collection?.addFiles()}>
- {#key hash}
- {#if page==="home"||page==="posts"}<Articles home={page==="home"} {go} params={current.params} blogOrigin={state?.blogOrigin||""} onaddress={v=>address=v} bind:waiting/>
+ <Shell bind:this={shell} {page} {logo} {dark} {toggle} {go} {user} {logout} {waiting} {primaryDisabled} {primaryTitle} openPalette={()=>palette?.open()} blogOrigin={state?.blogOrigin||""} add={()=>collection?.addFiles()}>
+ {#key page}
+ {#if page==="home"||page==="posts"}<Articles home={page==="home"} {go} params={current.params} ownerId={user.id} restoreScroll={restoringScroll} blogOrigin={state?.blogOrigin||""} {onaddress} bind:waiting/>
  {:else if page==="music"||page==="wallpapers"}
- <LazyPage loader={()=>import("./CollectionDesk.svelte")} let:value>
- <svelte:component this={value.default} bind:this={collection} mode={page} receipt={job} onexpired={expire} blogOrigin={state?.blogOrigin||""} onpublish={(v:DraftDetail)=>revision=v}/>
+ <LazyPage variant="cards" loader={()=>import("./CollectionDesk.svelte")} let:value>
+ <svelte:component this={value.default} bind:this={collection} mode={page} receipt={job} onexpired={expire} blogOrigin={state?.blogOrigin||""} onpublish={(v:DraftDetail)=>revision=v} onactionstate={syncPrimaryAction}/>
  </LazyPage>
  {:else if page==="notes"}
- <LazyPage loader={()=>import("./DynamicStudio.svelte")} let:value><svelte:component this={value.default} bind:this={studio} embedded={true} embeddedUser={user} embeddedDark={dark} onexpired={expire}/></LazyPage>
+ <LazyPage variant="studio" loader={()=>import("./DynamicStudio.svelte")} let:value><svelte:component this={value.default} bind:this={studio} embedded={true} embeddedUser={user} embeddedDark={dark} onexpired={expire}/></LazyPage>
  {:else if page==="account"||page==="sessions"||page==="users"||page==="comments"}
- <LazyPage loader={()=>import("./Management.svelte")} let:value>
+ <LazyPage variant="list" loader={()=>import("./Management.svelte")} let:value>
  <svelte:component this={value.default} bind:this={management} mode={page==="sessions"?"account":page} accountView={page==="sessions"?"sessions":"profile"} onexpired={expire} onsignout={clear} onmoderated={count} blogOrigin={state?.blogOrigin||""} initialStatus={page==="comments"?"waiting":"all"}/>
  </LazyPage>
  {:else if page==="settings"}
- <LazyPage loader={()=>import("./SiteDesk.svelte")} let:value><svelte:component this={value.default} bind:this={settings} initial={current.params.get("tab")} receipt={job} onjob={receive} {go}/></LazyPage>
+ <LazyPage variant="settings" loader={()=>import("./SiteDesk.svelte")} let:value><svelte:component this={value.default} bind:this={settings} initial={current.params.get("tab")} receipt={job} onjob={receive} {go}/></LazyPage>
  {:else if page==="analytics"}
- <LazyPage loader={()=>import("./Insights.svelte")} let:value><svelte:component this={value.default} params={current.params} {go}/></LazyPage>
+ <LazyPage variant="analytics" loader={()=>import("./Insights.svelte")} let:value><svelte:component this={value.default} params={current.params} {go}/></LazyPage>
  {:else}
  <div class="compat">
- {#if page==="history"}<LazyPage loader={()=>import("./Publishing.svelte")} let:value><svelte:component this={value.default} onexpired={expire} initialJobId={current.params.get("job")}/></LazyPage>{/if}
+ {#if page==="history"}<LazyPage variant="history" loader={()=>import("./Publishing.svelte")} let:value><svelte:component this={value.default} onexpired={expire} initialJobId={current.params.get("job")}/></LazyPage>{/if}
  </div>
  {/if}
  {/key}
- {#if job&&(page!=="settings"||receiptError)}<div class="receipt" role="status"><button class="soft" onclick={()=>go("history?job="+job?.id)}>{jobStatus(job)} · 查看记录</button>
- {#if receiptError}<button class="text" onclick={()=>job&&refreshReceipt(job.id)}>{receiptError} · 重新查询</button>{/if}</div>{/if}
  </Shell>
  {#if revision}<PublishPanel detail={revision} kind="publish" onclose={()=>revision=null} onjob={receive}/>{/if}
  {/if}
+ {#if !expired}<CommandPalette bind:this={palette} {go} {toggle} {dark} blogOrigin={state?.blogOrigin||""} openTasks={page==="write"?undefined:()=>shell?.openTasks()}/>{/if}
  {#if expired}<dialog bind:this={reauth} class="reauth" oncancel={e=>e.preventDefault()}><Login {logo} {dark} {toggle} expired requireTotp={state?.requireTotp} onlogin={login}/></dialog>{/if}
 {/if}
 {#if state?.testEnvironment}<small class="isolation">{state.testEnvironment}</small>{/if}

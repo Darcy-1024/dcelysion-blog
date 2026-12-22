@@ -14,6 +14,7 @@ import type { EditorView, WritingLayout } from "./compose";
 import { ApiFailure, request, remove, decode, privateImage, message } from "./request";
 import { apiMessage } from "./i18n";
 import { jobStatus, running } from "./publication";
+import { pushSnackbar, upsertTask, snackbars, dismissSnackbar } from "./task-center";
 import Icon from "./Icon.svelte";
 import ThemeButton from "./ThemeButton.svelte";
 import ArticleSettings from "./ArticleSettings.svelte";
@@ -87,6 +88,12 @@ let panel: Job["kind"] | null = null,
 let latestPreviewJob: Job | null = null;
 let previewLookup: AbortController | undefined;
 let retryPreviewLookup = false;
+let dismissedJobId: string | undefined;
+let previewMenuOpen = false, viewMenuOpen = false;
+let previewMenuWrap: HTMLDivElement, viewMenuWrap: HTMLDivElement;
+let previewButton: HTMLButtonElement, viewButton: HTMLButtonElement;
+let wordCount = 0;
+let countTimer: ReturnType<typeof setTimeout> | undefined;
 let title: HTMLTextAreaElement, manuscript: HTMLDivElement;
 let instantContent: HTMLDivElement | undefined;
 let syntaxButton: HTMLButtonElement;
@@ -104,16 +111,16 @@ type Upload = {
 let queue: Upload[] = [];
 const tools = [
 	["heading", "heading-2", "二级标题"],
-	["bold", "bold", "加粗"],
-	["italic", "italic", "斜体"],
+	["bold", "bold", "加粗", "加粗 (Ctrl/Cmd+B)"],
+	["italic", "italic", "斜体", "斜体 (Ctrl/Cmd+I)"],
 	["quote", "blockquote", "引用"],
-	["link", "link", "链接"],
+	["link", "link", "链接", "链接 (Ctrl/Cmd+K)"],
 	["image", "pic", "插图"],
 ];
 const layouts = [
-	["focus", "专注写作", "专注"],
-	["split", "双栏对照", "对照"],
-	["preview", "完整预览", "完整预览"],
+	["focus", "编辑"],
+	["split", "对照"],
+	["preview", "预览"],
 ] as const;
 const views = [
 	["blocks", "分段"],
@@ -125,7 +132,6 @@ $: fm = frontmatter(source);
 $: bodyStart = fm?.bodyStart ?? 0;
 $: bodyAvailable = !!fm && meta.editable.includes("title");
 $: parts = chunks(source, editorView);
-$: body = source.slice(bodyStart);
 $: syncEnabled = layout === "split" && !narrow && syncScroll;
 $: if (syncEnabled && !composing) queueSync("caret", caret, source);
 $: if (!syncEnabled) clearSync();
@@ -140,7 +146,10 @@ $: path =
 	suggestedName(String(meta.values.title || ""), id);
 $: dirty = source !== (detail?.draft.source ?? empty) || !!pending || !!session?.pending;
 $: conflict = session?.conflict;
-$: synced = !dirty && latestPreviewJob?.revision === detail?.draft.revision;
+$: synced = !!latestPreviewJob && !dirty && latestPreviewJob.revision === detail?.draft.revision;
+$: previewBusy = job?.kind === "preview" && running(job);
+$: previewFailed = job?.kind === "preview" && job.status === "failed";
+$: previewStatus = previewBusy ? "生成中…" : previewFailed ? "预览失败" : synced ? "已同步" : latestPreviewJob ? "预览待更新" : "未预览";
 $: taskDisabled = saving || composing || !!conflict || (!!job && running(job)) || !!panel;
 $: time = detail
 	? new Date(detail.draft.updatedAt).toLocaleTimeString("zh-CN", {
@@ -173,10 +182,12 @@ function attach(value: DraftDetail, replace = false) {
 	clearTimeout(poll);
 	job = latestPreviewJob = null;
 	jobError = "";
+	dismissedJobId = undefined;
 	retryPreviewLookup = false;
 	detail = value;
 	if (replace) {
 		source = value.draft.source;
+		updateWordCount();
 		editorView = /\.mdx$/i.test(value.draft.path) || !canUseBodyView(source) ? "source" : "blocks";
 	}
 	session = new EditorSession(
@@ -228,9 +239,15 @@ async function restorePreview(draftId: string) {
 			.filter((task) => task.draftId === draftId && task.kind === "preview")
 			.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 		const ready = previews.find((task) => task.status === "succeeded");
-		if (ready) keepPreview(ready);
-		const current = previews.find(running) ?? (!ready && previews[0]?.status === "failed" ? previews[0] : undefined);
-		if (current && !job && !panel) trackJob(current);
+		if (ready) {
+			keepPreview(ready);
+			upsertTask(ready);
+		}
+		const current = previews.find(running) ?? (previews[0]?.status === "failed" ? previews[0] : undefined);
+		if (current) {
+			if (!job && !panel) trackJob(current);
+			else upsertTask(current);
+		}
 	} catch (cause) {
 		if (active && !signal.aborted && cause instanceof ApiFailure && cause.code === "UNAUTHORIZED")
 			retryPreviewLookup = true;
@@ -254,12 +271,25 @@ async function load() {
 			attach(value, true);
 		}
 	} catch (cause) {
-		loadError = message(cause);
+		if (active) loadError = message(cause);
 	} finally {
-		loading = false;
-		await tick();
-		if (!initialId && !initialPath) title?.focus();
+		if (active) {
+			loading = false;
+			await tick();
+			if (active && !initialId && !initialPath) title?.focus();
+		}
 	}
+}
+function computeWordCount(text: string) {
+	return text.replace(/!\[[^\]]*\]\([^)]*\)|\s/g, "").length;
+}
+function updateWordCount() {
+	clearTimeout(countTimer);
+	if (!composing) wordCount = computeWordCount(source.slice(frontmatter(source)?.bodyStart ?? 0));
+}
+function scheduleWordCount() {
+	clearTimeout(countTimer);
+	if (!composing) countTimer = setTimeout(updateWordCount, 280);
 }
 function schedule() {
 	clearTimeout(timer);
@@ -274,6 +304,7 @@ function edit(next: string) {
 		end = shiftAnchor(source, next, end);
 	}
 	source = next;
+	scheduleWordCount();
 	session?.edit(next);
 	error = "";
 	panel = null;
@@ -309,13 +340,16 @@ async function save() {
 		}
 		return source === current.savedSource;
 	} catch (cause) {
+		if (!active) return false;
 		if (cause instanceof ApiFailure && ["PATH", "PATH_COLLISION", "INPUT"].includes(cause.code))
 			pending = null;
 		error = message(cause);
 		return false;
 	} finally {
-		saving = false;
-		if (active && !error && source !== detail?.draft.source && source !== empty) schedule();
+		if (active) {
+			saving = false;
+			if (!error && source !== detail?.draft.source && source !== empty) schedule();
+		}
 	}
 }
 export function afterLogin() {
@@ -338,21 +372,23 @@ export function canLeave() {
 }
 async function deleteDraft() {
 	if (!detail || deleting) return;
+	const draftId = detail.draft.id;
 	deleting = true;
 	deleteError = "";
 	try {
 		clearTimeout(timer);
 		await remove<{ id: string; deleted: true }>(
-			"/api/drafts/" + encodeURIComponent(detail.draft.id),
+			"/api/drafts/" + encodeURIComponent(draftId),
 		);
+		if (!active || detail?.draft.id !== draftId) return;
 		session?.dispose();
 		deleted = true;
 		deleteDialog?.close();
 		go(from);
 	} catch (cause) {
-		deleteError = message(cause);
+		if (active) deleteError = message(cause);
 	} finally {
-		deleting = false;
+		if (active) deleting = false;
 	}
 }
 async function copy() {
@@ -368,10 +404,12 @@ async function copy() {
 			comparing = false;
 		}
 	} catch (cause) {
-		error = message(cause);
+		if (active) error = message(cause);
 	} finally {
-		saving = false;
-		if (source !== detail?.draft.source && !error) schedule();
+		if (active) {
+			saving = false;
+			if (source !== detail?.draft.source && !error) schedule();
+		}
 	}
 }
 function remember(el: HTMLTextAreaElement, part: (typeof parts)[number]) {
@@ -422,6 +460,7 @@ function setLayout(next: WritingLayout) {
 	if (next === "focus" && editorView === "body")
 		editorView = resolveEditorView(source, focusPreferredView);
 	if (next === "preview") syntaxOpen = false;
+	viewMenuOpen = previewMenuOpen = false;
 	layout = next;
 	if (next !== "preview") void restorePanelPosition(range);
 }
@@ -629,6 +668,7 @@ function addSnippet(item: SyntaxSnippet) {
 function beginComposition() {
 	composing = true;
 	clearTimeout(timer);
+	clearTimeout(countTimer);
 }
 function inComposition(event: Event) {
 	return composing || (event instanceof InputEvent && event.isComposing);
@@ -639,6 +679,7 @@ function finishComposition(commit: () => void) {
 		if (!active) return;
 		composing = false;
 		commit();
+		updateWordCount();
 		updateNarrow();
 		releaseUpload?.();
 		releaseUpload = undefined;
@@ -682,6 +723,81 @@ function format(action: string) {
 	)[action];
 	edit(source.slice(0, at) + left + selected + right + source.slice(stop));
 	void focusAt(at + left.length, at + left.length + selected.length);
+}
+function closeMenus(returnFocus = false) {
+	const focused = document.activeElement;
+	if (returnFocus && previewMenuOpen && previewMenuWrap?.contains(focused))
+		previewButton?.focus({ preventScroll: true });
+	if (returnFocus && viewMenuOpen && viewMenuWrap?.contains(focused))
+		viewButton?.focus({ preventScroll: true });
+	previewMenuOpen = viewMenuOpen = false;
+}
+async function toggleMenu(menu: "preview" | "view", event: MouseEvent) {
+	const open = menu === "preview" ? previewMenuOpen : viewMenuOpen;
+	closeMenus();
+	if (open) return;
+	if (menu === "preview") previewMenuOpen = true;
+	else viewMenuOpen = true;
+	if (event.detail === 0) {
+		await tick();
+		if (active) (menu === "preview" ? previewMenuWrap : viewMenuWrap)
+			?.querySelector<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)')?.focus();
+	}
+}
+function menuOutside(event: PointerEvent) {
+	if (event.target instanceof Node &&
+		!previewMenuWrap?.contains(event.target) && !viewMenuWrap?.contains(event.target))
+		closeMenus();
+}
+function menuKeys(event: KeyboardEvent) {
+	if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+	const menu = event.currentTarget as HTMLElement;
+	const items = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)'));
+	if (!items.length) return;
+	event.preventDefault();
+	const index = items.indexOf(document.activeElement as HTMLButtonElement);
+	const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 :
+		(index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+	items[next]?.focus();
+}
+async function handleKeydown(event: KeyboardEvent) {
+	if (event.key === "Escape") {
+		if (!document.querySelector("dialog[open]") && (previewMenuOpen || viewMenuOpen)) {
+			event.preventDefault();
+			closeMenus(true);
+		}
+		return;
+	}
+	if (!active || composing || event.isComposing || event.altKey || event.shiftKey ||
+		document.querySelector("dialog[open]") || !(event.ctrlKey || event.metaKey)) return;
+	const key = event.key.toLowerCase();
+	if (key === "s") {
+		event.preventDefault();
+		if (saving) return;
+		if (conflict) {
+			pushSnackbar({ tone: "error", text: "版本冲突，保存已暂停" });
+			return;
+		}
+		if (!dirty && detail) {
+			pushSnackbar({ tone: "info", text: "已是最新草稿" });
+			return;
+		}
+		const ok = await save();
+		if (active) {
+			if (ok) pushSnackbar({ tone: "success", text: "已保存草稿" });
+			else if (error) pushSnackbar({ tone: "error", text: error });
+		}
+		return;
+	}
+	const action = key === "b" ? "bold" : key === "i" ? "italic" : key === "k" ? "link" : undefined;
+	const el = document.activeElement;
+	if (!action || !(el instanceof HTMLTextAreaElement) || !manuscript?.contains(el) || el.dataset.part === undefined) return;
+	const part = parts[Number(el.dataset.part)];
+	if (!part) return;
+	event.preventDefault();
+	event.stopPropagation();
+	remember(el, part);
+	format(action);
 }
 function choose(url: string, cover: boolean, at = caret < 0 ? bodyStart : caret) {
 	if (composing) return;
@@ -783,6 +899,7 @@ async function follow(jobId: string) {
 		const next = await request<Job>("/api/jobs/" + jobId);
 		if (!active || job?.id !== jobId) return;
 		job = next;
+		upsertTask(next);
 		keepPreview(next);
 		if (running(next)) poll = setTimeout(() => void follow(jobId), 1600);
 	} catch (cause) {
@@ -792,7 +909,9 @@ async function follow(jobId: string) {
 function trackJob(next: Job) {
 	clearTimeout(poll);
 	jobError = "";
+	dismissedJobId = undefined;
 	job = next;
+	upsertTask(next);
 	keepPreview(next);
 	if (running(next)) void follow(next.id);
 }
@@ -834,6 +953,7 @@ function updateNarrow() {
 	if (!narrow && layout === "split" && editorView === "blocks") setView("body");
 }
 onMount(() => {
+	updateWordCount();
 	updateNarrow();
 	narrowQuery.addEventListener("change", updateNarrow);
 	void load();
@@ -841,6 +961,7 @@ onMount(() => {
 		active = false;
 		narrowQuery.removeEventListener("change", updateNarrow);
 		clearTimeout(timer);
+		clearTimeout(countTimer);
 		clearTimeout(poll);
 		clearSync();
 		previewLookup?.abort();
@@ -849,20 +970,84 @@ onMount(() => {
 	};
 });
 </script>
-<svelte:window onbeforeunload={event=>{if(dirty||queue.length||saving){event.preventDefault();event.returnValue=true;}}}/>
+<svelte:window onkeydown={handleKeydown} onpointerdown={menuOutside} onbeforeunload={event=>{if(dirty||queue.length||saving){event.preventDefault();event.returnValue=true;}}}/>
 <main class="writing">
- <header class="top"><div class="left"><button class="plain return" aria-label="返回" onclick={()=>go(from)}><Icon name="arrow-left"/><span>{from==="home"?"首页":"文章"}</span></button><i class="sep"></i><small id="save" role="status"><Icon name={error?"cloud-alert":saving||dirty?"time":detail?"cloud-check":"lock"} size={16}/>{state}</small></div>
+ <header class="top"><div class="left"><button class="plain return" aria-label="返回" onclick={()=>go(from)}><Icon name="arrow-left"/><span>{from==="home"?"首页":"文章"}</span></button><i class="sep"></i><small id="save" role="status" title={state}><Icon name={error?"cloud-alert":saving||dirty?"time":detail?"cloud-check":"lock"} size={16}/><span class="writing-save-text">{state}</span></small></div>
  <div class="actions"><ThemeButton {dark} {toggle}/>
+ <div class="writing-layout-switch" role="group" aria-label="写作布局">
+  {#each layouts as [value, label]}
+   <button type="button" class="plain" class:writing-split-option={value === "split"} aria-pressed={layout === value} disabled={loading || !!loadError} onmousedown={e => e.preventDefault()} onclick={() => setLayout(value)}>{label}</button>
+  {/each}
+ </div>
+ <div class="writing-menu-wrap writing-preview-wrap" bind:this={previewMenuWrap}>
+  <button bind:this={previewButton} type="button" class="writing-preview-status" class:is-busy={previewBusy} class:is-failed={previewFailed} class:is-stale={!previewBusy && !previewFailed && !!latestPreviewJob && !synced}
+   aria-label={previewStatus} title={previewStatus} aria-haspopup="menu" aria-expanded={previewMenuOpen} disabled={loading || !!loadError} onmousedown={e => e.preventDefault()} onclick={e => toggleMenu("preview", e)}>
+   <Icon name={previewBusy ? "time" : previewFailed || (latestPreviewJob && !synced) ? "warning" : synced ? "check-circle" : "lock"} size={16}/><span>{previewStatus}</span><Icon name="down" size={12}/>
+  </button>
+  {#if previewMenuOpen}
+   <div class="writing-menu" role="menu" aria-label="私有预览" tabindex="-1" onkeydown={menuKeys}>
+    <div class="writing-menu-status" role="presentation">
+     <p>当前草稿第 {detail?.draft.revision ?? "0（未保存）"} 版</p>
+     <p>{#if latestPreviewJob}私有预览第 {latestPreviewJob.revision} 版（{synced ? "已同步" : "已有新改动"}）{:else}尚未生成私有预览{/if}</p>
+     {#if latestPreviewJob?.effects.buildMode === "fixture"}<p class="writing-fixture">隔离测试页，非正式排版</p>{/if}
+     {#if previewFailed}<p class="error">预览失败：{job?.error ? apiMessage({code: job.error}) : "请重新生成预览。"}</p>{/if}
+    </div>
+    <button type="button" role="menuitem" disabled={taskDisabled} onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); void publish("preview");}}><Icon name="refresh-1" size={16}/>{latestPreviewJob ? "重新生成预览" : "生成私有预览"}</button>
+    {#if layout !== "preview"}<button type="button" role="menuitem" onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); setLayout("preview");}}><Icon name="eye" size={16}/>查看完整预览</button>{/if}
+    {#if job}<button type="button" role="menuitem" onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); go("history?job=" + job?.id);}}><Icon name="time" size={16}/>查看记录</button>{/if}
+   </div>
+  {/if}
+ </div>
  <button class="plain editor-action" aria-label="文章设置" disabled={loading||!!loadError} onclick={()=>{if(!detail)clearTimeout(timer);settings=true;blocked=false}}><Icon name="settings-horizontal"/><span>文章设置</span></button>
  <button class="primary" disabled={loading||!!loadError||taskDisabled} onclick={()=>publish("publish")}>{live?"更新文章":"发布"}</button></div>
  </header>
  {#if loading}<div class="empty">正在打开…</div>
  {:else if loadError}<div class="empty error" role="alert">{loadError}<button class="soft" onclick={load}>重试</button></div>
  {:else}
- {#if job}
+ {#if layout !== "preview"}
+  <div class="tools">
+   <div class="writing-tools-scroll">
+    {#if layout === "split" && narrow}
+     <div class="writing-switch" role="group" aria-label="对照面板">
+      <button type="button" class="plain" aria-pressed={splitPane === "edit"} onmousedown={e => e.preventDefault()} onclick={() => setPane("edit")}>编辑</button>
+      <button type="button" class="plain" aria-pressed={splitPane === "preview"} onmousedown={e => e.preventDefault()} onclick={() => setPane("preview")}>即时预览</button>
+     </div>
+    {/if}
+    <div class="writing-format" role="group" aria-label="正文格式">
+     {#each tools as [action, icon, label, shortcut]}
+      <button type="button" class="tool" data-a={action} aria-label={label} title={shortcut ?? label} disabled={layout === "split" && narrow && splitPane === "preview"} onmousedown={e => e.preventDefault()} onclick={() => format(action)}><Icon name={icon} size={18}/>{#if action === "image"}<span>{label}</span>{/if}</button>
+     {/each}
+    </div>
+   </div>
+   <div class="writing-tools-end">
+    <button bind:this={syntaxButton} type="button" class="tool syntax-toggle" aria-expanded={syntaxOpen} aria-controls={syntaxOpen ? "syntax-drawer" : undefined} disabled={layout === "split" && narrow && splitPane === "preview"} onmousedown={e => e.preventDefault()} onclick={toggleSyntax}><Icon name="book-open-text" size={18}/><span>语法</span></button>
+    <div class="writing-menu-wrap" bind:this={viewMenuWrap}>
+     <button bind:this={viewButton} type="button" class="writing-view-btn plain" aria-haspopup="menu" aria-expanded={viewMenuOpen} onmousedown={e => e.preventDefault()} onclick={e => toggleMenu("view", e)}>视图<Icon name="down" size={14}/></button>
+     {#if viewMenuOpen}
+      <div class="writing-menu writing-view-menu" role="menu" aria-label="编辑视图" tabindex="-1" onkeydown={menuKeys}>
+       {#each views as [value, label]}
+        {#if layout !== "split" || narrow || value !== "blocks"}
+         <button type="button" role="menuitemradio" aria-checked={editorView === value} disabled={value !== "source" && !bodyAvailable} onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); setView(value);}}><span class="writing-menu-check">{#if editorView === value}<Icon name="check" size={16}/>{/if}</span>{label}</button>
+        {/if}
+       {/each}
+       {#if layout === "split" && !narrow}
+        <button type="button" role="menuitemcheckbox" aria-checked={syncScroll} onmousedown={e => e.preventDefault()} onclick={() => {syncScroll = !syncScroll; closeMenus(true);}}><span class="writing-menu-check">{#if syncScroll}<Icon name="check" size={16}/>{/if}</span>联动滚动</button>
+       {/if}
+       {#if narrow}
+        <button type="button" role="menuitem" onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); setLayout("split");}}><Icon name="layout-grid" size={16}/>双栏对照</button>
+       {/if}
+      </div>
+     {/if}
+    </div>
+    <small id="count" class="writing-count">{wordCount} 字</small>
+   </div>
+  </div>
+ {/if}
+ {#if job && (running(job) || job.status === "failed" || !!jobError) && dismissedJobId !== job.id}
  <div id="progress" role="status"><span class:error={job.status==="failed"}>{jobStatus(job)}{job.error?" · "+apiMessage({code:job.error}):""}</span>
  {#if jobError}<button class="text" onclick={()=>job&&follow(job.id)}>{jobError} · 重新查询</button>{/if}
- <button class="text" onclick={()=>go("history?job="+job?.id)}>查看记录</button></div>
+ <button class="text" onclick={()=>go("history?job="+job?.id)}>查看记录</button>
+ {#if job.status === "failed"}<button type="button" class="icon" aria-label="关闭任务提示" onclick={() => dismissedJobId = job?.id}><Icon name="close" size={16}/></button>{/if}</div>
  {/if}
  {#if conflict||error||queue.length}
  <section class="editor-notice card">
@@ -872,54 +1057,10 @@ onMount(() => {
  {#each queue as item}<p>{item.file.name} · {item.error||(item.busy?"正在上传":"等待上传")}{#if item.error}<button class="text" onclick={()=>{item.error="";void upload()}}>重试此图片</button><button class="text" onclick={()=>queue=queue.filter(v=>v!==item)}>取消</button>{/if}</p>{/each}
  </section>
  {/if}
- <div class="writing-layoutbar">
-  <div class="writing-switch" role="group" aria-label="写作布局">
-   {#each layouts as [value, label, shortLabel]}
-    <button type="button" class="plain" aria-pressed={layout === value} onmousedown={e => e.preventDefault()} onclick={() => setLayout(value)}>
-     {#if label === shortLabel}{label}{:else}<span class="writing-label-full">{label}</span><span class="writing-label-short">{shortLabel}</span>{/if}
-    </button>
-   {/each}
-  </div>
-  {#if layout === "split" && narrow}
-   <div class="writing-switch" role="group" aria-label="对照面板">
-    <button type="button" class="plain" aria-pressed={splitPane === "edit"} onmousedown={e => e.preventDefault()} onclick={() => setPane("edit")}>编辑</button>
-    <button type="button" class="plain" aria-pressed={splitPane === "preview"} onmousedown={e => e.preventDefault()} onclick={() => setPane("preview")}>即时预览</button>
-   </div>
-  {/if}
- </div>
-
- {#snippet versionStatus(inPreview: boolean)}
-  <div class:previewbar={inPreview} class="writing-version">
-   {#if inPreview}<Icon name="lock" size={16}/>{/if}
-   <span aria-live="polite">
-    当前草稿第 {detail?.draft.revision ?? "0（未保存）"} 版 ｜ {#if latestPreviewJob}私有预览第 {latestPreviewJob.revision} 版（{synced ? "已同步" : "已有新改动"}）{:else}尚未生成私有预览{/if}
-   </span>
-   {#if latestPreviewJob?.effects.buildMode === "fixture"}<small>隔离测试页，非正式排版</small>{/if}
-   {#if !inPreview || latestPreviewJob}<button type="button" class="text" disabled={taskDisabled} onclick={() => publish("preview")}>{latestPreviewJob ? "重新生成预览" : "生成私有预览"}</button>{/if}
-  </div>
- {/snippet}
-
  <div class="writing-stage">
   <div class="writing-workspace" class:with-syntax={syntaxOpen} hidden={layout === "preview"}>
    <div class="writing-columns" class:split={layout === "split"} class:segmented={editorView === "blocks"}>
     <section class="sheet card writing-editor" aria-label="文章编辑" hidden={narrow && layout === "split" && splitPane === "preview"}>
-     {@render versionStatus(false)}
-     <div class="tools">
-      <div class="writing-format" role="group" aria-label="正文格式">
-       {#each tools as [action, icon, label]}
-        <button type="button" class="tool" data-a={action} aria-label={label} title={label} onmousedown={e => e.preventDefault()} onclick={() => format(action)}><Icon name={icon} size={18}/>{#if action === "image"}<span>{label}</span>{/if}</button>
-       {/each}
-      </div>
-      <div class="writing-switch" role="group" aria-label="编辑视图">
-       {#each views as [value, label]}
-        {#if layout !== "split" || narrow || value !== "blocks"}
-         <button type="button" class="plain" aria-pressed={editorView === value} disabled={value !== "source" && !bodyAvailable} onmousedown={e => e.preventDefault()} onclick={() => setView(value)}>{label}</button>
-        {/if}
-       {/each}
-      </div>
-      <button bind:this={syntaxButton} type="button" class="tool syntax-toggle" aria-expanded={syntaxOpen} aria-controls={syntaxOpen ? "syntax-drawer" : undefined} onmousedown={e => e.preventDefault()} onclick={toggleSyntax}><Icon name="book-open-text" size={18}/><span>语法<span class="writing-label-full">速查</span></span></button>
-      <small id="count">{body.replace(/!\[[^\]]*\]\([^)]*\)|\s/g, "").length} 字</small>
-     </div>
      <div class="manuscript" bind:this={manuscript}>
       {#if editorView === "source"}
        <small>Markdown 源码 · {path}</small>
@@ -944,6 +1085,7 @@ onMount(() => {
           oncompositionstart={beginComposition}
           oncompositionend={e => { const el = e.currentTarget; finishComposition(() => writePart(el, part, i)); }}
           oninput={e => { if (!inComposition(e)) writePart(e.currentTarget, part, i); }}
+          onkeydown={e => { if (e.key.toLowerCase() === "k") void handleKeydown(e); }}
           onselect={e => remember(e.currentTarget, part)} onclick={e => remember(e.currentTarget, part)} onkeyup={e => remember(e.currentTarget, part)} onblur={e => remember(e.currentTarget, part)}
           onscroll={() => queueSync("editor")}
           onpaste={e => { const list = Array.from(e.clipboardData?.files ?? []); if (list.length) { e.preventDefault(); remember(e.currentTarget, part); files(list); } }}
@@ -954,11 +1096,7 @@ onMount(() => {
      </div>
     </section>
     {#if layout === "split"}
-     <section class="card writing-instant" aria-labelledby="writing-instant-heading" hidden={narrow && splitPane === "edit"}>
-      <div class="writing-instant-toolbar">
-       <h2 id="writing-instant-heading"><Icon name="eye" size={18}/>即时预览</h2>
-       {#if !narrow}<label><input type="checkbox" bind:checked={syncScroll}/>联动滚动</label>{/if}
-      </div>
+     <section class="card writing-instant" aria-label="即时预览" hidden={narrow && splitPane === "edit"}>
       <LivePreview {source} activeOffset={caret} bind:container={instantContent}
        onscroll={() => queueSync("preview")} onjump={narrow ? undefined : jumpToBlock} onrender={previewRendered}/>
      </section>
@@ -968,7 +1106,12 @@ onMount(() => {
   </div>
   {#if layout === "preview"}
    <section class="card writing-preview" aria-label="完整预览">
-    {@render versionStatus(true)}
+    {#if latestPreviewJob?.effects.buildMode === "fixture" || previewFailed}
+     <div class="writing-preview-notice" class:is-failed={previewFailed} role="status">
+      {#if latestPreviewJob?.effects.buildMode === "fixture"}<span>隔离测试页，非正式排版</span>{/if}
+      {#if previewFailed}<span>预览失败：{job?.error ? apiMessage({code: job.error}) : "请重新生成预览。"}</span>{/if}
+     </div>
+    {/if}
     {#if latestPreviewJob}
      {#key `${latestPreviewJob.id}:${dark}:${previewRefreshKey}`}
       <iframe title="受保护预览" sandbox="" src={`/api/previews/${latestPreviewJob.id}/posts/${latestPreviewJob.snapshot.contentId}/index.html?theme=${dark ? "dark" : "light"}`} onload={checkPreviewSession}></iframe>
@@ -976,21 +1119,24 @@ onMount(() => {
     {:else}
      <div class="writing-preview-empty">
       <Icon name="lock" size={28}/>
-      {#if job?.kind === "preview" && job.status === "failed"}
-       <h2>预览生成失败</h2>
-       <p>{job.error ? apiMessage({ code: job.error }) : "请重新生成预览。"}</p>
-       <button type="button" class="primary" disabled={taskDisabled} onclick={() => publish("preview")}>重新生成预览</button>
-      {:else}
        <h2>受保护预览</h2>
        <p>生成后可在这里核对文章的完整排版与附件。预览仅自己可见。</p>
-       <button type="button" class="primary" disabled={taskDisabled} onclick={() => publish("preview")}>生成受保护预览</button>
-      {/if}
+       <button type="button" class="primary" disabled={taskDisabled} onclick={() => publish("preview")}>{previewFailed ? "重新生成预览" : "生成受保护预览"}</button>
      </div>
     {/if}
    </section>
   {/if}
  </div>
  {/if}
+ <div class="snackbar-region" aria-live="polite">
+  {#each $snackbars.slice(0, 1) as snack (snack.id)}
+   <div class="desk-snackbar" class:snack-error={snack.tone === "error"}>
+    <span>{snack.text}</span>
+    {#if snack.onAction}<button onclick={() => {snack.onAction?.(); dismissSnackbar(snack.id);}}>{snack.actionLabel}</button>{/if}
+    <button type="button" aria-label="关闭" onclick={() => dismissSnackbar(snack.id)}><Icon name="close" size={18}/></button>
+   </div>
+  {/each}
+ </div>
 </main>
 {#if settings}<ArticleSettings {source} {blocked} {path} fixed={!!detail||!!pending} deletable={!!detail} deleteLabel={detail?.draft.snapshot?"删除副本":live?"放弃未发布修改":"删除草稿"} ondelete={()=>{settings=false;deleteError="";deleteDialog?.showModal()}} onpath={v=>custom=v} onfield={edit} oncover={()=>picker="cover"} onclose={()=>{settings=false;if(dirty)schedule()}}/>{/if}
 <dialog bind:this={deleteDialog} oncancel={e=>{if(deleting)e.preventDefault()}}>
@@ -999,7 +1145,7 @@ onMount(() => {
   <p>{detail?.draft.snapshot?"确定删除此草稿副本吗？原文章不受影响，此操作无法撤销。":live?"确定放弃尚未发布的草稿修改吗？线上已公开版本和历史发布记录均会保留。":"确定删除这篇草稿吗？此操作无法撤销。"}</p>
   {#if deleteError}<p class="error" role="alert"><Icon name="warning" size={16}/>{deleteError}</p>{/if}
  </div>
- <footer><button type="button" class="plain" disabled={deleting} onclick={()=>deleteDialog.close()}>取消</button><button type="button" class="primary" style="background:var(--red);color:#fff" disabled={deleting} onclick={deleteDraft}>{deleting?"处理中…":detail?.draft.snapshot?"删除副本":live?"放弃修改":"确认删除"}</button></footer>
+ <footer><button type="button" class="plain" disabled={deleting} onclick={()=>deleteDialog.close()}>取消</button><button type="button" class="primary danger-btn" disabled={deleting} onclick={deleteDraft}>{deleting?"处理中…":detail?.draft.snapshot?"删除副本":live?"放弃修改":"确认删除"}</button></footer>
 </dialog>
 {#if picker}<ArticlePicker cover={picker==="cover"} onpick={url=>choose(url,picker==="cover")} onfiles={list=>files(list,picker==="cover")} onclose={()=>picker=null}/>{/if}
 {#if panel&&detail}<PublishPanel {detail} {live} kind={panel} onclose={()=>panel=null} onjob={trackJob}/>{/if}

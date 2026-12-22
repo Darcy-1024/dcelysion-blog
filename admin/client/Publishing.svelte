@@ -10,6 +10,8 @@ import type {
 	Release,
 } from "../shared/publishing.js";
 import { apiMessage, publishWords as words } from "./i18n.js";
+import { jobs, syncTaskList, upsertTask, lastCompletedPublishAt, retainTaskCenter, retryTaskPoll, pollError } from "./task-center";
+import { beginNavigationProgress } from "./workspace-state";
 
 let {
 	draft = null,
@@ -107,20 +109,56 @@ async function call<T>(path: string, input?: unknown): Promise<T> {
 	}
 	return result.data;
 }
-async function load() {
+let loadSerial = 0;
+let selectSerial = 0;
+let releaseSerial = 0;
+let active = false;
+let refreshing = false;
+let selectedId = "";
+let lastInitialJobId: string | null = null;
+async function refreshReleases() {
+	const serial = ++releaseSerial;
+	const id = targetId;
+	if (!target?.deploy) { versions = []; return; }
 	try {
-		info = await call<PublishingInfo>("/api/publishing");
-		targetId ||= info.targets[0]?.id || "";
-		tasks = await call<Job[]>("/api/jobs");
-		if (selected) selected = await call<Job>(`/api/jobs/${selected.id}`);
-		if (target?.deploy)
-			versions = await call<Release[]>(
-				`/api/releases?targetId=${encodeURIComponent(targetId)}`,
-			);
-		else versions = [];
+		const next = await call<Release[]>(`/api/releases?targetId=${encodeURIComponent(id)}`);
+		if (active && serial === releaseSerial && id === targetId) versions = next;
 	} catch (cause) {
-		error = (cause as Error).message;
+		if (active && serial === releaseSerial && id === targetId) error = (cause as Error).message;
 	}
+}
+async function loadAll() {
+	const serial = ++loadSerial;
+	const done = beginNavigationProgress();
+	refreshing = true;
+	++releaseSerial;
+	error = "";
+	try {
+		const [config, list] = await Promise.all([
+			call<PublishingInfo>("/api/publishing"), call<Job[]>("/api/jobs"),
+		]);
+		if (!active || serial !== loadSerial) return;
+		info = config;
+		targetId ||= info.targets[0]?.id || "";
+		tasks = list;
+		syncTaskList(list);
+		await Promise.all([refreshReleases(), selectedId ? choose(selectedId) : Promise.resolve()]);
+	} catch (cause) {
+		if (active && serial === loadSerial) error = (cause as Error).message;
+	} finally {
+		done();
+		if (serial === loadSerial) {
+			refreshing = false;
+			mergeTasks($jobs);
+		}
+	}
+}
+function mergeTasks(list: Job[]) {
+	if (!active) return;
+	const byId = new Map(tasks.map(task => [task.id, task]));
+	for (const job of list) byId.set(job.id, job);
+	tasks = [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+	if (selected?.id === selectedId && selected) selected = list.find(job => job.id === selectedId) ?? selected;
 }
 async function inspect() {
 	if (!draft || !target) return;
@@ -170,9 +208,13 @@ async function submit(input: Record<string, unknown>) {
 	busy = true;
 	error = "";
 	try {
-		selected = await call("/api/jobs", input);
+		const next = await call<Job>("/api/jobs", input);
+		if (!active) return;
+		upsertTask(next);
+		selected = next;
+		selectedId = next.id;
 		pending = null;
-		await load();
+		await loadAll();
 	} catch (cause) {
 		error = (cause as Error).message;
 	} finally {
@@ -180,11 +222,16 @@ async function submit(input: Record<string, unknown>) {
 	}
 }
 async function choose(id: string) {
+	const serial = ++selectSerial;
+	selectedId = id;
 	error = "";
 	try {
-		selected = await call<Job>(`/api/jobs/${id}`);
+		const detail = await retryTaskPoll(id);
+		if (!active || serial !== selectSerial) return;
+		if (detail) selected = detail;
+		else error = $pollError[id] || "无法读取任务";
 	} catch (cause) {
-		error = (cause as Error).message;
+		if (active && serial === selectSerial) error = (cause as Error).message;
 	}
 }
 async function retry() {
@@ -192,8 +239,11 @@ async function retry() {
 	busy = true;
 	error = "";
 	try {
-		selected = await call<Job>(`/api/jobs/${selected.id}/retry`, {});
-		await load();
+		const next = await call<Job>(`/api/jobs/${selected.id}/retry`, {});
+		if (!active) return;
+		upsertTask(next);
+		if (selectedId === next.id) selected = next;
+		await loadAll();
 	} catch (cause) {
 		error = (cause as Error).message;
 	} finally {
@@ -225,30 +275,45 @@ async function performRollback(input: Record<string, unknown>) {
 	}
 }
 onMount(() => {
-	void load().then(() => {
-		if (initialJobId) void choose(initialJobId);
+	active = true;
+	const release = retainTaskCenter();
+	const unsubscribe = jobs.subscribe(list => { if (!refreshing) mergeTasks(list); });
+	let completion = $lastCompletedPublishAt?.serial;
+	const stopCompletion = lastCompletedPublishAt.subscribe(event => {
+		if (event && event.serial !== completion) {
+			completion = event.serial;
+			if (event.job.target.id === targetId && target?.deploy) void refreshReleases();
+		}
 	});
-	const timer = setInterval(() => {
-		if (
-			tasks.some(
-				(task) => task.status === "queued" || task.status === "running",
-			)
-		)
-			void load();
-	}, 2000);
+	lastInitialJobId = initialJobId;
+	selectedId = initialJobId || "";
+	void loadAll();
 	return () => {
-		clearInterval(timer);
+		active = false;
+		loadSerial++;
+		selectSerial++;
+		releaseSerial++;
+		unsubscribe();
+		stopCompletion();
+		release();
 		confirmDialog?.close();
 	};
 });
+$effect(() => {
+	const id = initialJobId;
+	if (id !== lastInitialJobId) {
+		lastInitialJobId = id;
+		if (id) untrack(() => void choose(id));
+	}
+});
 </script>
 <section class="publishing panel">
- <div class="publish-heading"><h2>{draft?words.title:words.queue}</h2><button disabled={busy} onclick={()=>void load()}>{words.refresh}</button></div>
+ <div class="publish-heading"><h2>{draft?words.title:words.queue}</h2><button disabled={busy} onclick={()=>void loadAll()}>{words.refresh}</button></div>
  {#if error}<p class="error" role="alert">{error}</p>{/if}
 
  {#if info}
   <p class="muted">保存只进私有区。候选提交、Git 推送、release 安装分别记录。{#if draft && !isConfiguration(draft.kind)}仅自己可见的文章不能发布。{/if}</p>
-  {#if !info.targets.length}<p>尚未配置真实目标。</p>{:else}<label>执行目标<select bind:value={targetId} disabled={busy} onchange={()=>{plan=null;pending=null;void load();}}>{#each info.targets as value}<option value={value.id}>{value.label} · {value.branch}</option>{/each}</select></label>{/if}
+  {#if !info.targets.length}<p>尚未配置真实目标。</p>{:else}<label>执行目标<select bind:value={targetId} disabled={busy} onchange={()=>{plan=null;pending=null;versions=[];void loadAll();}}>{#each info.targets as value}<option value={value.id}>{value.label} · {value.branch}</option>{/each}</select></label>{/if}
   {#if target}<p>{target.mode==='local-fixture'?'仅隔离验收：本地 bare remote + 临时 release 目录。':target.label}{target.pages?' '+words.pushDeploy:''}</p>{/if}
   <p>构建：{info.buildMode==='fixture'?'fixture（不代表真实 Astro 渲染）':info.buildMode==='github-actions'?words.cloudBuild:'受限容器中的真实 Astro 管线'}{!info.available?' · '+apiMessage({code:info.reason||'BUILD_UNAVAILABLE'}):''}</p>
   {#if draft}<div class="editor-actions"><button disabled={busy||locked||!target} onclick={()=>void inspect()}>{words.diff} · r{draft.revision}</button><button disabled={busy||locked||!plan||!info.available} onclick={()=>void create('preview')}>{words.preview}</button><button class="primary" disabled={busy||locked||!plan||!info.available} onclick={()=>void create('publish')}>{words.publish}</button></div>{#if locked}<p>先完成当前私有保存，再固定预览或发布快照。</p>{/if}{/if}

@@ -33,6 +33,7 @@ import Icon from "./Icon.svelte";
 import PublishPanel from "./PublishPanel.svelte";
 import { jobStatus, running } from "./publication";
 import { ApiFailure, decode, message, privateImage, request } from "./request";
+import { beginNavigationProgress } from "./workspace-state";
 export let initial: string | null = null;
 export let receipt: Job | null;
 export let onjob: (j: Job) => void;
@@ -83,6 +84,17 @@ const widgetNames = {
 	stats: "站点统计",
 	siteInfo: "站点信息",
 	calendar: "日历",
+};
+const widgetDescriptions: Record<keyof typeof widgetNames, string> = {
+	profile: "头像、昵称与个人链接",
+	dynamic: "展示近期动态",
+	announcement: "展示已启用且在有效时段内的公告",
+	music: "侧栏音乐播放器",
+	categories: "按文章分类浏览",
+	tags: "按文章标签浏览",
+	stats: "展示站点统计数据",
+	siteInfo: "展示站点基本信息",
+	calendar: "按日期浏览文章",
 };
 let tab: Tab = tabs.find((t) => t === initial) || "basic";
 let options: SiteDefaults;
@@ -169,15 +181,20 @@ function show(source: string) {
 	keywords = model.keywords?.join("，") || "";
 }
 async function init(fresh = false) {
+	const endProgress = beginNavigationProgress();
 	loading = true;
 	error = "";
-	if (fresh) pendingCreate = crypto.randomUUID();
 	try {
-		options = await request<SiteDefaults>("/api/settings/defaults");
+		if (fresh) pendingCreate = crypto.randomUUID();
+		const [defaults, list] = await Promise.all([
+			request<SiteDefaults>("/api/settings/defaults"),
+			request<{ items: { id: string; snapshot: boolean }[] }>(
+				"/api/drafts?kind=settings&page=1",
+			),
+		]);
+		if (!active) return;
+		options = defaults;
 		inflateDefaults = inflate('{"version":1}').desk;
-		const list = await request<{ items: { id: string; snapshot: boolean }[] }>(
-			"/api/drafts?kind=settings&page=1",
-		);
 		const id = fresh ? undefined : list.items.find((v) => !v.snapshot)?.id;
 		const detail = await request<DraftDetail>(
 			id ? "/api/drafts/" + id : "/api/drafts",
@@ -230,9 +247,10 @@ async function init(fresh = false) {
 		sync();
 		if (tab === "history") void historyList();
 	} catch (e) {
-		error = message(e);
+		if (active) error = message(e);
 	} finally {
-		loading = false;
+		if (active) loading = false;
+		endProgress();
 	}
 }
 function sync() {
@@ -320,6 +338,50 @@ function move<T>(arr: T[], i: number, j: number) {
 	arr.splice(j, 0, ...arr.splice(i, 1));
 	model = { ...model };
 	change();
+}
+let dragState: { list: unknown[]; from: number; over: number; after: boolean } | null = null;
+function startDrag(event: DragEvent, list: unknown[], index: number) {
+	dragState = { list, from: index, over: -1, after: false };
+	if (event.dataTransfer) {
+		event.dataTransfer.effectAllowed = "move";
+		event.dataTransfer.setData("text/plain", String(index));
+		const rowEl = (event.currentTarget as HTMLElement).closest<HTMLElement>("[data-sort-row]");
+		if (rowEl) event.dataTransfer.setDragImage?.(rowEl, 16, 16);
+	}
+}
+function dragOver(event: DragEvent, list: unknown[], index: number) {
+	if (!dragState) return;
+	event.preventDefault();
+	event.stopPropagation();
+	if (dragState.list !== list) {
+		if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+		if (dragState.over !== -1) dragState = { ...dragState, over: -1 };
+		return;
+	}
+	if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+	const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+	dragState = { ...dragState, over: index, after: event.clientY > rect.top + rect.height / 2 };
+}
+function dragLeave(event: DragEvent, list: unknown[], index: number) {
+	if (dragState?.list !== list || dragState.over !== index) return;
+	if (event.relatedTarget instanceof Node && (event.currentTarget as HTMLElement).contains(event.relatedTarget)) return;
+	dragState = { ...dragState, over: -1 };
+}
+function drop(event: DragEvent, list: unknown[], index: number) {
+	if (!dragState) return;
+	event.preventDefault();
+	event.stopPropagation();
+	try {
+		if (dragState.list !== list) return;
+		const { from } = dragState;
+		const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		const insertion = index + Number(event.clientY > rect.top + rect.height / 2);
+		const target = insertion - Number(from < insertion);
+		if (from >= 0 && from < list.length && target >= 0 && target < list.length && from !== target)
+			move(list, from, target);
+	} finally {
+		dragState = null;
+	}
 }
 function remove(arr: unknown[], i: number) {
 	arr.splice(i, 1);
@@ -423,7 +485,10 @@ onMount(() => {
  {/each}
  <button class="soft" onclick={()=>{model.desk.profile.links=[...model.desk.profile.links,{name:"链接",url:"/",icon:"fa7-solid:link",showName:true}];change()}}>添加社交链接</button>
  {:else if tab==="announcement"}
- <label class="line wide"><input type="checkbox" bind:checked={model.desk.announcement.enabled}/>启用公告</label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>启用公告</b><small>在侧栏显示有效时段内的公告</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.announcement.enabled}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
  <label class="field wide"><span>公告标题</span><input bind:value={model.desk.announcement.title}/></label>
  <label class="field wide"><span>公告内容</span><textarea rows="5" bind:value={model.desk.announcement.content}></textarea></label>
  <label class="field"><span>跳转地址</span><input bind:value={model.desk.announcement.url}/></label>
@@ -434,18 +499,42 @@ onMount(() => {
  {:else if tab==="friends"}
  <div class="wide"><FriendDesk bind:rows={model.desk.friends} {options} {change}/></div>
  {:else if tab==="pages"}
+ <div class="settings-list wide">
  {#each deskPages as key}
- <label class="line option"><span class="grow">{labels[key]}<small>{pageRegistry[key].path}</small></span><input type="checkbox" bind:checked={model.desk.pages[key]}/></label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>{labels[key]}</b><small>{pageRegistry[key].path}</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.pages[key]}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
  {/each}
+ </div>
  <small class="wide">关闭后同步隐藏导航入口，停用页面并移出站点地图。构建环境指定的开关优先。</small>
  {:else if tab==="navigation"}
- {#each model.desk.navigation as row,i}
- <div class="wide block">
- <div class="line"><input aria-label="显示导航" type="checkbox" bind:checked={row.enabled}/><input aria-label="导航名称" bind:value={row.name}/>
- {#if !row.children}<input aria-label="导航链接" bind:value={row.url}/>{/if}
- {@render order(model.desk.navigation,i)}<button class="text" onclick={()=>remove(model.desk.navigation,i)}>移除</button></div>
+ {#each model.desk.navigation as row,i (row)}
+ <div class="wide block sort-row" data-sort-row role="group" aria-label={row.name}
+  class:is-dragging={dragState?.list===model.desk.navigation&&dragState.from===i}
+  class:drop-before={dragState?.list===model.desk.navigation&&dragState.over===i&&!dragState.after}
+  class:drop-after={dragState?.list===model.desk.navigation&&dragState.over===i&&dragState.after}
+  ondragover={e=>dragOver(e,model.desk.navigation,i)} ondragleave={e=>dragLeave(e,model.desk.navigation,i)} ondrop={e=>drop(e,model.desk.navigation,i)}>
+ <div class="nav-row">
+  {@render dragHandle(model.desk.navigation,i)}
+  <label class="m3-switch compact-switch"><input aria-label="显示导航" type="checkbox" role="switch" bind:checked={row.enabled}/><span class="switch-track" aria-hidden="true"></span></label>
+  <div class="nav-inputs"><input aria-label="导航名称" bind:value={row.name}/>
+  {#if !row.children}<input aria-label="导航链接" bind:value={row.url}/>{/if}</div>
+  <div class="nav-actions">{@render order(model.desk.navigation,i)}<button class="text" onclick={()=>remove(model.desk.navigation,i)}>移除</button></div>
+ </div>
  {#if row.children}
- {#each row.children as child,j}<div class="line child"><input aria-label="显示子链接" type="checkbox" bind:checked={child.enabled}/><input aria-label="子链接名称" bind:value={child.name}/><input aria-label="子链接" bind:value={child.url}/>{@render order(row.children,j)}<button class="text" onclick={()=>remove(row.children!,j)}>移除</button></div>{/each}
+ {#each row.children as child,j (child)}
+ <div class="nav-row child sort-row" data-sort-row role="group" aria-label={child.name}
+  class:is-dragging={dragState?.list===row.children&&dragState.from===j}
+  class:drop-before={dragState?.list===row.children&&dragState.over===j&&!dragState.after}
+  class:drop-after={dragState?.list===row.children&&dragState.over===j&&dragState.after}
+  ondragover={e=>dragOver(e,row.children!,j)} ondragleave={e=>dragLeave(e,row.children!,j)} ondrop={e=>drop(e,row.children!,j)}>
+  {@render dragHandle(row.children,j)}
+  <label class="m3-switch compact-switch"><input aria-label="显示子链接" type="checkbox" role="switch" bind:checked={child.enabled}/><span class="switch-track" aria-hidden="true"></span></label>
+  <div class="nav-inputs"><input aria-label="子链接名称" bind:value={child.name}/><input aria-label="子链接" bind:value={child.url}/></div>
+  <div class="nav-actions">{@render order(row.children,j)}<button class="text" onclick={()=>remove(row.children!,j)}>移除</button></div>
+ </div>
+ {/each}
  <button class="text child" onclick={()=>{row.children=[...row.children||[],{name:"新链接",url:"/",enabled:true}];change()}}>添加子链接</button>
  {/if}</div>
  {/each}
@@ -456,25 +545,67 @@ onMount(() => {
  <label class="field"><span>默认模式</span><select bind:value={model.desk.appearance.mode}><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
  <label class="field"><span>壁纸模式</span><select bind:value={model.desk.appearance.wallpaper}><option value="banner">横幅</option><option value="fullscreen">全屏</option><option value="overlay">覆盖</option><option value="none">纯色</option></select></label>
  {#each ["layout","mobileLayout"] as key}<label class="field"><span>{key==="layout"?"桌面":"手机"}文章布局</span><select bind:value={model.desk.appearance[key as "layout"|"mobileLayout"]}><option value="list">列表</option><option value="grid">网格</option></select></label>{/each}
- <label class="line option"><input type="checkbox" bind:checked={model.desk.appearance.border}/>卡片边框</label>
- <label class="line option"><input type="checkbox" bind:checked={model.desk.appearance.followTheme}/>卡片跟随主题色</label>
- <label class="line option"><input type="checkbox" bind:checked={model.desk.appearance.sakura}/>樱花效果</label>
- <label class="line option"><input type="checkbox" bind:checked={model.desk.appearance.banner}/>首页横幅文字</label>
+ <div class="settings-list wide">
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>卡片边框</b><small>为卡片显示轮廓边框</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.appearance.border}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>卡片跟随主题色</b><small>让卡片背景随主题色变化</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.appearance.followTheme}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>樱花效果</b><small>显示飘落的樱花动画</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.appearance.sakura}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>首页横幅文字</b><small>显示首页横幅的文字</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.appearance.banner}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ </div>
  <label class="field wide"><span>横幅标题</span><input bind:value={model.desk.appearance.bannerTitle}/></label>
  <small class="wide">访客已保存的个人显示偏好优先于默认值。</small>
  {:else if tab==="sidebar"}
- {#each model.desk.sidebar as widget,i}
- <div class="line wide option"><label class="grow line"><input type="checkbox" bind:checked={widget.enabled}/>{widgetNames[widget.type]}</label>{@render order(model.desk.sidebar,i)}</div>
+ <div class="settings-list wide">
+ {#each model.desk.sidebar as widget,i (widget)}
+ <div class="setting-row wide widget-row sort-row" data-sort-row role="group" aria-label={widgetNames[widget.type]}
+  class:is-dragging={dragState?.list===model.desk.sidebar&&dragState.from===i}
+  class:drop-before={dragState?.list===model.desk.sidebar&&dragState.over===i&&!dragState.after}
+  class:drop-after={dragState?.list===model.desk.sidebar&&dragState.over===i&&dragState.after}
+  ondragover={e=>dragOver(e,model.desk.sidebar,i)} ondragleave={e=>dragLeave(e,model.desk.sidebar,i)} ondrop={e=>drop(e,model.desk.sidebar,i)}>
+  {@render dragHandle(model.desk.sidebar,i)}
+  <span class="setting-copy"><b>{widgetNames[widget.type]}</b><small>{widgetDescriptions[widget.type]}</small></span>
+  <label class="m3-switch"><input type="checkbox" role="switch" aria-label={widgetNames[widget.type]} bind:checked={widget.enabled}/><span class="switch-track" aria-hidden="true"></span></label>
+  {@render order(model.desk.sidebar,i)}
+ </div>
  {/each}
+ </div>
  <small class="wide">移动端音乐由播放器承接。文章目录在阅读设置中管理。</small>
  {:else if tab==="reading"}
- <label class="line option"><input type="checkbox" bind:checked={model.desk.reading.toc}/>文章目录</label>
- <label class="line option"><input type="checkbox" bind:checked={model.desk.reading.immersive}/>沉浸阅读</label>
- <label class="line option"><input type="checkbox" bind:checked={model.desk.reading.related}/>相关文章</label>
- <label class="line option"><input type="checkbox" bind:checked={model.desk.reading.minutes}/>预计阅读时长</label>
+ <div class="settings-list wide">
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>文章目录</b><small>显示文章标题层级导航</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.reading.toc}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>沉浸阅读</b><small>提供沉浸阅读入口</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.reading.immersive}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>相关文章</b><small>在文章末尾推荐相关内容</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.reading.related}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>预计阅读时长</b><small>显示文章预计阅读时间</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.reading.minutes}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ </div>
  <label class="field wide"><span>过期提醒 · 更新后天数（0 仅按单篇设置）</span><input type="number" min="0" max="3650" bind:value={model.desk.reading.outdated}/></label>
  {:else if tab==="comments"}
- <label class="line option wide"><input type="checkbox" bind:checked={model.desk.comments}/>在博客显示评论</label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>在博客显示评论</b><small>显示博客评论入口</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.comments}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
  {#each ["评论审核","回复通知","敏感词过滤"] as text}<div class="line wide option"><b class="grow">{text}</b><small>由评论服务管理 · 当前策略未读取</small></div>{/each}
  <small class="wide">关闭评论入口不会删除历史评论。单条评论仍可在评论管理中审核。</small>
  {:else if tab==="footer"}
@@ -484,8 +615,16 @@ onMount(() => {
  {#each model.desk.footer.links as link,i}<div class="line wide"><input aria-label="页脚名称" bind:value={link.name}/><input aria-label="页脚网址" bind:value={link.url}/><button class="text" onclick={()=>remove(model.desk.footer.links,i)}>移除</button></div>{/each}
  <button class="soft" onclick={()=>{model.desk.footer.links=[...model.desk.footer.links,{name:"新链接",url:"/"}];change()}}>添加链接</button>
  {:else if tab==="sharing"}
- <label class="line option"><input type="checkbox" bind:checked={model.desk.sharing.rss}/>发布 RSS 条目</label>
- <label class="line option"><input type="checkbox" bind:checked={model.desk.sharing.share}/>文章分享</label>
+ <div class="settings-list wide">
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>发布 RSS 条目</b><small>向 RSS 订阅源发布文章</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.sharing.rss}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ <label class="setting-row wide">
+  <span class="setting-copy"><b>文章分享</b><small>显示文章分享入口</small></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.sharing.share}/><span class="switch-track" aria-hidden="true"></span></span>
+ </label>
+ </div>
  <label class="field wide"><span>RSS 与 Atom 内容</span><select bind:value={model.desk.sharing.mode}><option value="full">全文</option><option value="summary">摘要</option></select></label>
  <small class="wide">关闭 RSS 将隐藏入口并保留空订阅源，不影响 Atom。</small>
  <div class="line wide"><b class="grow">默认分享封面</b>{#if model.desk.sharing.cover}<button class="plain" onclick={()=>{model.desk.sharing.cover="";change()}}>移除</button>{/if}<button class="soft" onclick={()=>picker="cover"}>选择图片</button></div>
@@ -503,6 +642,15 @@ onMount(() => {
  </section>
 </div>
 {/if}
+{#snippet dragHandle(items:unknown[],i:number)}
+ <span class="drag-handle" role="img" draggable="true" title="拖拽排序" aria-label="拖拽排序" ondragstart={e=>startDrag(e,items,i)} ondragend={()=>dragState=null}>
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+   <circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/>
+   <circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/>
+   <circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/>
+  </svg>
+ </span>
+{/snippet}
 {#snippet order(items:unknown[],i:number)}
  <div class="moves"><button class="icon" disabled={!i} aria-label="上移" onclick={()=>move(items,i,i-1)}><Icon name="up"/></button>
  <button class="icon" disabled={i===items.length-1} aria-label="下移" onclick={()=>move(items,i,i+1)}><Icon name="down"/></button></div>
@@ -525,8 +673,137 @@ nav button{justify-content:start;gap:12px;padding:11px 14px;border-radius:10px;c
 .panel h2,.grow{flex:1;text-align:left}.compact{display:none}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;margin:26px 0 34px}.field{margin:0}
 .line{flex-wrap:wrap}.line>input:not([type=checkbox]),.line>select{flex:1;min-width:105px}
-.line input[type=checkbox]{width:18px;height:18px;cursor:pointer}.option{padding:13px 0;border-bottom:1px solid var(--line)}.child{margin:10px 0 0 22px}.block{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.option{padding:13px 0;border-bottom:1px solid var(--line)}.child{margin:8px 0 0 22px}.block{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.settings-list {
+ display: grid;
+ min-width: 0;
+}
+.setting-row {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+ min-height: 62px;
+ min-width: 0;
+ padding: 6px 4px;
+ border-bottom: 1px solid var(--line);
+}
+.setting-row:last-child {border-bottom: 0}
+label.setting-row {cursor: pointer}
+.setting-copy {flex: 1; min-width: 0; overflow-wrap: anywhere}
+.setting-copy b {display: block}
+.setting-copy small {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.m3-switch {
+ position: relative;
+ display: inline-flex;
+ flex: none;
+ align-items: center;
+ justify-content: center;
+ padding: 6px 4px;
+ min-height: 44px;
+ cursor: pointer;
+}
+.m3-switch.compact-switch {padding-inline: 0}
+.m3-switch input {
+ position: absolute;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ margin: 0;
+ opacity: 0;
+ cursor: pointer;
+ z-index: 1;
+}
+.switch-track {
+ position: relative;
+ display: block;
+ width: 52px;
+ height: 32px;
+ border: 2px solid var(--muted);
+ border-radius: 999px;
+ background: color-mix(in srgb, var(--card) 88%, var(--muted));
+ transition: background 180ms ease, border-color 180ms ease;
+}
+.switch-track::before {
+ content: "";
+ position: absolute;
+ top: 50%;
+ left: 4px;
+ width: 16px;
+ height: 16px;
+ border-radius: 50%;
+ background: var(--muted);
+ transform: translateY(-50%);
+ transition: transform 180ms ease, width 180ms ease, height 180ms ease, background 180ms ease;
+}
+.m3-switch input:checked + .switch-track {
+ background: var(--primary);
+ border-color: var(--primary);
+}
+.m3-switch input:checked + .switch-track::before {
+ width: 24px;
+ height: 24px;
+ background: var(--on);
+ transform: translate(18px, -50%);
+}
+.m3-switch input:focus-visible + .switch-track {outline: 2px solid var(--primary); outline-offset: 3px}
+.m3-switch input:active + .switch-track::before {scale: 1.08}
+.sort-row {position: relative; border-radius: 8px}
+.sort-row.is-dragging {opacity: .65; background: var(--active)}
+.sort-row.drop-before::before,.sort-row.drop-after::after {
+ content: "";
+ position: absolute;
+ inset-inline: 0;
+ height: 2px;
+ border-radius: 2px;
+ background: var(--primary);
+ pointer-events: none;
+ z-index: 2;
+}
+.sort-row.drop-before::before {top: 0}
+.sort-row.drop-after::after {bottom: 0}
+.drag-handle {
+ display: inline-flex;
+ flex: none;
+ align-items: center;
+ justify-content: center;
+ width: 44px;
+ height: 44px;
+ color: var(--muted);
+ border-radius: 8px;
+ cursor: grab;
+ user-select: none;
+}
+.drag-handle:hover {color: var(--primary); background: var(--hover)}
+.drag-handle:active {cursor: grabbing}
+.drag-handle svg {pointer-events: none}
+.nav-row,.nav-inputs,.nav-actions {display: flex; align-items: center; gap: 6px; min-width: 0}
+.nav-row {flex-wrap: wrap; padding-block: 4px}
+.nav-inputs {flex: 1 1 180px; flex-wrap: wrap}
+.nav-inputs input {flex: 1 1 80px; width: 0; min-width: 0}
+.nav-actions {flex: none; margin-left: auto; gap: 0}
+.nav-actions button,.widget-row .moves button {min-width: 44px; min-height: 44px}
 small{display:block;font-size:13px;color:var(--muted);line-height:1.65}footer small,.notice{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.wide{grid-column:1/-1;min-width:0}.badgepic{width:60px;height:60px;object-fit:cover;border-radius:16px}.moves{gap:0}pre{overflow:auto;font-size:13px;max-height:340px;padding:12px;background:var(--hover)}dialog{width:min(96vw,1440px);max-height:96dvh}.previewline{padding:10px 24px;justify-content:space-between}.previewline select{width:auto}iframe{width:100%;height:70dvh;display:block;border:0;margin:auto;background:white}iframe.phone{width:min(390px,100%)}.error{overflow-wrap:anywhere}
 @media(max-width:1050px){.site-desk{grid-template-columns:165px minmax(0,1fr);gap:12px}.panel{padding:0 20px}nav button{padding:11px 8px}}
-@media(max-width:760px){.site-desk{display:block}.site-desk nav,.panel h2{display:none}.compact{display:block;width:auto;flex:1;font-weight:650;font-size:15px;padding:8px 2px;border:none}.panel{padding:0 14px}.panel header{min-height:64px;gap:4px}.panel header button{padding:8px;font-size:13px;gap:3px}.fields{grid-template-columns:1fr;gap:16px;margin:20px 0}.panel footer{flex-wrap:wrap;padding:12px 0}.line>input:not([type=checkbox]){min-width:90px}.child{margin-left:10px}.badgepic{width:44px;height:44px}.previewline{padding:10px}}
+@media(max-width:760px){
+ .site-desk{display:block}.site-desk nav,.panel h2{display:none}
+ .compact{display:block;width:0;flex:1 1 100px;min-width:0;min-height:44px;font-weight:650;font-size:15px;padding:8px 2px;border:none}
+ .panel{padding:0 14px}.panel header{min-height:64px;gap:4px;flex-wrap:wrap;padding-block:8px}
+ .panel header button{min-height:44px;padding:8px;font-size:13px;gap:3px}
+ .fields{grid-template-columns:minmax(0,1fr);gap:16px;margin:20px 0}.panel footer{flex-wrap:wrap;padding:12px 0}
+ .line>input:not([type=checkbox]){min-width:90px}.child{margin-left:10px}.badgepic{width:44px;height:44px}.previewline{padding:10px}
+ .setting-row{gap:8px;padding-inline:0}
+ .setting-copy small{white-space:normal;overflow-wrap:anywhere}
+ .widget-row{gap:4px}
+ .widget-row .drag-handle{width:32px;min-width:32px}
+ .widget-row .moves button{width:36px;min-width:36px}
+ .widget-row .m3-switch{padding-inline:0}
+ .nav-row{gap:4px}
+ .nav-inputs{order:1;flex-basis:100%}
+ .nav-inputs input{min-height:44px}
+ .block>button.child{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .switch-track,.switch-track::before{transition:none}
+ .m3-switch input:active + .switch-track::before{scale:1}
+}
 </style>

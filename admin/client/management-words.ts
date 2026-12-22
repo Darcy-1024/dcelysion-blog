@@ -107,4 +107,38 @@ export const words = {
 	deleteCount: "当前预计删除",
 	reconcile: "核对操作结果",
 	leave: "当前输入或操作结果尚未确认。确认离开？",
+	writing: "正在提交操作，请稍候再离开",
+	discardTitle: "放弃当前输入？",
+	stay: "留在此页",
+	discard: "放弃并离开",
+	selectPage: "全选本页",
+	selectComment: (id: string) => "选择评论 #" + id,
+	bulkActions: "批量审核",
+	selected: (count: number) => "已选 " + count + " 条",
+	bulkApprove: "批量通过",
+	bulkSpam: "标为垃圾",
+	clearSelection: "取消选择",
+	processing: (current: number, total: number) => "正在处理 " + current + " / " + total,
+	bulkResult: (success: number, failed: number, uncertain: number, skipped: number) => {
+		if (!failed && !uncertain && !skipped) return "已处理 " + success + " 条评论";
+		const parts = ["成功 " + success];
+		if (failed) parts.push("失败或冲突 " + failed);
+		if (uncertain) parts.push("待核对 " + uncertain);
+		if (skipped) parts.push("未执行 " + skipped);
+		return "审核完成：" + parts.join("，");
+	},
+	undoResult: (success: number, failed: number, uncertain: number, skipped: number) => {
+		if (!failed && !uncertain && !skipped) return "已撤销 " + success + " 条审核操作";
+		const parts = ["成功 " + success];
+		if (failed) parts.push("失败或冲突 " + failed);
+		if (uncertain) parts.push("待核对 " + uncertain);
+		if (skipped) parts.push("未执行 " + skipped);
+		return "撤销完成：" + parts.join("，");
+	},
+	approvedNotice: "评论已通过",
+	undo: "撤销",
+	undoUnavailable: "已离开管理页面，请返回评论列表调整审核状态。",
+	undoBlocked: "当前有操作正在提交，请稍候重试撤销。",
+	undoAfterReconcile: "核对完待确认的操作后，将撤销已成功的审核。",
+	backToComment: "返回评论",
 };
