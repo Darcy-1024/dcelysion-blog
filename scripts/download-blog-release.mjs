@@ -289,7 +289,7 @@ export async function downloadBlogRelease(platform = "cloudflare") {
 			write(chunk, _encoding, done) {
 				expanded += chunk.length;
 				done(
-					expanded > 512 * 1024 * 1024
+					expanded > 1024 ** 3
 						? new Error("RELEASE_EXPANDED_SIZE_LIMIT")
 						: null,
 				);
