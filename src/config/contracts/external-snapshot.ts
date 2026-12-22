@@ -25,7 +25,7 @@ export type ExternalSnapshot<S extends ExternalSource = ExternalSource> = {
 const cover = (source: ExternalSource) =>
 	z
 		.string()
-		.regex(new RegExp("^/images/external/" + source + "/[a-f0-9]{64}\\.webp$"));
+		.regex(new RegExp(`^/images/external/${source}/[a-f0-9]{64}\\.webp$`));
 const named = z.object({ name: z.string() });
 const bangumiCover = cover("bangumi").optional();
 const bangumiItem = z.object({
@@ -169,6 +169,6 @@ export function parseExternalSnapshot<S extends ExternalSource>(
 			throw new Error("Snapshot source does not match the file");
 		return snapshot as ExternalSnapshot<S>;
 	} catch (cause) {
-		throw new Error(path + ": " + (cause as Error).message, { cause });
+		throw new Error(`${path}: ${(cause as Error).message}`, { cause });
 	}
 }

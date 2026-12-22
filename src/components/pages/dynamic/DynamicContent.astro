@@ -9,7 +9,10 @@ import type { DynamicAcgRelation } from "@/types/dynamic";
 import { dynamicBilibiliDetailHtml } from "@/utils/bilibili-card-utils";
 import { compactStandaloneAcgLinks } from "@/utils/content-relations";
 import { dynamicImageHtml } from "@/utils/dynamic-image-html";
-import { isDynamicRemoteSource, resolveDynamicRemoteImage } from "@/utils/dynamic-server";
+import {
+	isDynamicRemoteSource,
+	resolveDynamicRemoteImage,
+} from "@/utils/dynamic-server";
 
 interface Props {
 	detail?: boolean;
@@ -41,45 +44,53 @@ if (!acg && !acgTemplate) {
 			const image = resolveDynamicRemoteImage(source);
 			if (!image && isDynamicRemoteSource(source)) return "";
 			if (!image) return tag;
-			const escaped = image.src.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+			const escaped = image.src
+				.replaceAll("&", "&amp;")
+				.replaceAll('"', "&quot;");
 			if (!image.preview)
 				return tag
-					.replace(/\s(?:src|srcset|data-media-src|data-media-srcset|data-original-src)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-					.replace(/^<img\b/i, `<img src="${escaped}" data-original-src="${escaped}"`);
-			return tag.replace(/^<img\b/i, `<img data-dynamic-image-source="${escaped}"`);
+					.replace(
+						/\s(?:src|srcset|data-media-src|data-media-srcset|data-original-src)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+						"",
+					)
+					.replace(
+						/^<img\b/i,
+						`<img src="${escaped}" data-original-src="${escaped}"`,
+					);
+			return tag.replace(
+				/^<img\b/i,
+				`<img data-dynamic-image-source="${escaped}"`,
+			);
 		},
 	);
-	const imageResolvedHtml = await dynamicImageHtml(
-		marked,
-		async (source) => {
-			const remote = resolveDynamicRemoteImage(source);
-			if (remote?.preview)
-				return {
-					src: remote.preview.src,
-					srcset: remote.preview.srcSet,
-					width: remote.preview.width,
-					height: remote.preview.height,
-					originalSrc: remote.src,
-				};
-			const metadata = images[`/src/content/dynamic/${source.slice(2)}`];
-			if (!metadata || metadata.format === "svg" || metadata.format === "gif")
-				return;
-			const preview = await getImage({
-				src: metadata,
-				width: Math.min(960, metadata.width),
-				widths: [320, 640, 960],
-				format: "webp",
-				quality: 80,
-			});
+	const imageResolvedHtml = await dynamicImageHtml(marked, async (source) => {
+		const remote = resolveDynamicRemoteImage(source);
+		if (remote?.preview)
 			return {
-				src: preview.src,
-				srcset: preview.srcSet.attribute || undefined,
-				width: Number(preview.attributes.width),
-				height: Number(preview.attributes.height),
-				originalSrc: metadata.src,
+				src: remote.preview.src,
+				srcset: remote.preview.srcSet,
+				width: remote.preview.width,
+				height: remote.preview.height,
+				originalSrc: remote.src,
 			};
-		},
-	);
+		const metadata = images[`/src/content/dynamic/${source.slice(2)}`];
+		if (!metadata || metadata.format === "svg" || metadata.format === "gif")
+			return;
+		const preview = await getImage({
+			src: metadata,
+			width: Math.min(960, metadata.width),
+			widths: [320, 640, 960],
+			format: "webp",
+			quality: 80,
+		});
+		return {
+			src: preview.src,
+			srcset: preview.srcSet.attribute || undefined,
+			width: Number(preview.attributes.width),
+			height: Number(preview.attributes.height),
+			originalSrc: metadata.src,
+		};
+	});
 	html = detail
 		? dynamicBilibiliDetailHtml(imageResolvedHtml)
 		: imageResolvedHtml;

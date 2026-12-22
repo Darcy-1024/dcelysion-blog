@@ -49,8 +49,7 @@ const staticSideBarShown =
 		Boolean(sidebarLayoutConfig.showBothSidebarsOnPostPage));
 const staticSideBarSide =
 	side === "left"
-		? effectiveIsBothSidebars ||
-			Boolean(sidebarLayoutConfig.showBothSidebarsOnPostPage)
+		? effectiveIsBothSidebars || sidebarLayoutConfig.showBothSidebarsOnPostPage
 			? "left"
 			: undefined
 		: ("right" as const);

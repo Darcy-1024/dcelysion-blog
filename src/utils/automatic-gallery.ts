@@ -118,7 +118,7 @@ export async function publicGallery(): Promise<
 	const album: GalleryAlbum = {
 		id: "automatic",
 		name: i18n(I18nKey.galleryAutomatic),
-		photos: photos.map(({ src }, i) => ({ id: "auto-" + i, original: src })),
+		photos: photos.map(({ src }, i) => ({ id: `auto-${i}`, original: src })),
 	};
 	if (galleryConfig.albums.some((a) => a.id === album.id))
 		throw new Error(

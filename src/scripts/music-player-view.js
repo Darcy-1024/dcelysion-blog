@@ -247,9 +247,9 @@ import { ensureMusicManager } from "./music-manager.js";
 
 		function updateTrackUI(track) {
 			if (!track) return;
-			ui.title.innerText = track.name;
+			ui.title.textContent = track.name;
 			ui.title.title = track.name;
-			ui.artist.innerText = track.artist;
+			ui.artist.textContent = track.artist;
 			ui.artist.title = track.artist;
 
 			if (track.pic) {
@@ -272,8 +272,8 @@ import { ensureMusicManager } from "./music-manager.js";
 			ui.progressBar.style.width = "0%";
 			ui.progressThumb.style.left = "0%";
 			ui.progressContainer.setAttribute("aria-valuenow", "0");
-			ui.currentTime.innerText = "--:--";
-			ui.totalTime.innerText = "--:--";
+			ui.currentTime.textContent = "--:--";
+			ui.totalTime.textContent = "--:--";
 		}
 
 		// ── Virtual scroll helpers (absolute-position based) ──────
@@ -324,8 +324,8 @@ import { ensureMusicManager } from "./music-manager.js";
 
 			assignMedia(img, track.pic || "");
 			img.alt = `${track.name} - ${track.artist}`;
-			title.innerText = track.name;
-			artist.innerText = track.artist;
+			title.textContent = track.name;
+			artist.textContent = track.artist;
 
 			itemEl.dataset.index = idx;
 			itemEl.setAttribute("role", "option");
@@ -485,7 +485,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				var lineEl = document.createElement("div");
 				lineEl.className =
 					"lrc-line transition-all duration-300 text-sm text-neutral-400 py-1 cursor-pointer hover:text-(--primary)";
-				lineEl.innerText = line.text;
+				lineEl.textContent = line.text;
 				lineEl.dataset.index = index;
 				lineEl.setAttribute("role", "option");
 				lineEl.setAttribute("aria-label", line.text);
@@ -535,7 +535,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			setLoading(false);
 
 			if (s.playlist.length === 0) {
-				ui.title.innerText = s.error || cfg.i18n.noSongs;
+				ui.title.textContent = s.error || cfg.i18n.noSongs;
 				return;
 			}
 
@@ -555,8 +555,8 @@ import { ensureMusicManager } from "./music-manager.js";
 					"aria-valuenow",
 					Math.round(s.progress).toString(),
 				);
-				ui.currentTime.innerText = s.currentTimeStr;
-				ui.totalTime.innerText = s.durationStr;
+				ui.currentTime.textContent = s.currentTimeStr;
+				ui.totalTime.textContent = s.durationStr;
 			}
 
 			// Lyrics
@@ -593,7 +593,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				updateModeUI(d.playMode);
 				updateVolumeUI(d.volume, d.isMuted);
 			} else {
-				ui.title.innerText = cfg.i18n.noSongs;
+				ui.title.textContent = cfg.i18n.noSongs;
 			}
 		});
 
@@ -619,8 +619,8 @@ import { ensureMusicManager } from "./music-manager.js";
 				"aria-valuenow",
 				Math.round(d.progress).toString(),
 			);
-			ui.currentTime.innerText = d.currentTimeStr;
-			ui.totalTime.innerText = d.durationStr;
+			ui.currentTime.textContent = d.currentTimeStr;
+			ui.totalTime.textContent = d.durationStr;
 		});
 
 		on("fm:volume", (e) => {
@@ -640,7 +640,7 @@ import { ensureMusicManager } from "./music-manager.js";
 		});
 
 		on("fm:error", (e) => {
-			ui.title.innerText = e.detail.message || cfg.i18n.error;
+			ui.title.textContent = e.detail.message || cfg.i18n.error;
 		});
 
 		// ── Button click delegates ───────────────────────────────

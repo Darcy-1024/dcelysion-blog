@@ -195,7 +195,7 @@ export async function getSeriesList(): Promise<Series[]> {
 	for (const [name, posts] of await getSeriesGroups()) {
 		const latestTime = posts.reduce((max, p) => {
 			const t = (p.data.updated ?? p.data.published).getTime();
-			return t > max ? t : max;
+			return Number.isNaN(t) ? max : Math.max(t, max);
 		}, 0);
 		const firstDesc = posts.find(
 			(p) => !p.data.draft && !p.data.encrypted && p.data.description.trim(),

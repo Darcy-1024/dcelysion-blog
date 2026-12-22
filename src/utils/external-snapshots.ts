@@ -16,7 +16,7 @@ const files = import.meta.glob<string>("/src/data/external/*.json", {
 export function readExternalSnapshot<S extends ExternalSource>(
 	source: S,
 ): { status: "missing" } | { status: "ready"; snapshot: ExternalSnapshot<S> } {
-	const path = "/src/data/external/" + source + ".json";
+	const path = `/src/data/external/${source}.json`;
 	if (!Object.hasOwn(files, path)) return { status: "missing" };
 	const snapshot = parseExternalSnapshot(source, files[path], path);
 	return snapshot.account === externalAccount(source)

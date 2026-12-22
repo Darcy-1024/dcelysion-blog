@@ -59,7 +59,6 @@ export function ensureBackgroundPlayer() {
 	var preloadCheckTimer = null;
 	var preloadIdleId = null;
 	var preloadIdleKind = null;
-	var standbyRequestId = 0;
 	var lastStallAt = 0;
 	var randomAdvanceOnNextPlay = false;
 	var destroyed = false;
@@ -170,7 +169,6 @@ export function ensureBackgroundPlayer() {
 
 	function cancelStandby() {
 		clearPreloadScheduling();
-		standbyRequestId++;
 		nextIndex = -1;
 		standbyVideo.pause();
 		standbyVideo.removeAttribute("src");
@@ -192,7 +190,6 @@ export function ensureBackgroundPlayer() {
 		standbyVideo = oldActive;
 		activeIndex = index;
 		nextIndex = -1;
-		standbyRequestId++;
 		activeVideo.classList.remove("opacity-0");
 		activeVideo.classList.add("opacity-100");
 		standbyVideo.classList.remove("opacity-100");
@@ -452,9 +449,7 @@ export function ensureBackgroundPlayer() {
 			origin = new URL(urlList[index], window.location.href).origin;
 			if (
 				origin === window.location.origin ||
-				document.querySelector(
-					'link[data-bg-video-preconnect="' + origin + '"]',
-				)
+				document.querySelector(`link[data-bg-video-preconnect="${origin}"]`)
 			)
 				return;
 			link = document.createElement("link");
@@ -480,7 +475,6 @@ export function ensureBackgroundPlayer() {
 			return;
 		var candidate = pickIndex(currentIndex);
 		if (candidate === currentIndex) return;
-		standbyRequestId++;
 		nextIndex = candidate;
 		preconnectSource(candidate);
 		standbyVideo.pause();
@@ -537,7 +531,7 @@ export function ensureBackgroundPlayer() {
 	}
 
 	function handleWallpaperModeChange(event) {
-		var mode = event.detail && event.detail.mode;
+		var mode = event.detail?.mode;
 		if (mode === "none") {
 			cancelStandby();
 			if (transitionTimer) {
@@ -580,7 +574,7 @@ export function ensureBackgroundPlayer() {
 	if (nextBtn) nextBtn.addEventListener("click", onNextClick);
 	window.addEventListener("wallpaperModeChange", handleWallpaperModeChange);
 	document.addEventListener("visibilitychange", handlePreloadConditionChange);
-	if (connection && connection.addEventListener)
+	if (connection?.addEventListener)
 		connection.addEventListener("change", handlePreloadConditionChange);
 
 	function onPrevClick() {
@@ -634,7 +628,7 @@ export function ensureBackgroundPlayer() {
 		videoB.removeEventListener("stalled", handleStall);
 		if (prevBtn) prevBtn.removeEventListener("click", onPrevClick);
 		if (nextBtn) nextBtn.removeEventListener("click", onNextClick);
-		if (connection && connection.removeEventListener)
+		if (connection?.removeEventListener)
 			connection.removeEventListener("change", handlePreloadConditionChange);
 		if (desktopQuery.removeEventListener)
 			desktopQuery.removeEventListener("change", onViewportChange);

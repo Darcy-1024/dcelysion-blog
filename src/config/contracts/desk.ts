@@ -331,7 +331,7 @@ export function announcementActive(
 	now: number = Date.now(),
 ): boolean {
 	return (
-		(!start || Date.parse(start + "+08:00") <= now) &&
-		(!end || now < Date.parse(end + "+08:00"))
+		(!start || Date.parse(`${start}+08:00`) <= now) &&
+		(!end || now < Date.parse(`${end}+08:00`))
 	);
 }

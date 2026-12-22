@@ -41,8 +41,8 @@ export function isRouteEnabled(
 	flags: PageFlags,
 	commentState?: CommentState,
 ): boolean {
-	const path = pathname.endsWith("/") ? pathname : pathname + "/";
-	if (path === pageRegistry.dynamic.path + "comments/") {
+	const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
+	if (path === `${pageRegistry.dynamic.path}comments/`) {
 		return (
 			flags.dynamic &&
 			commentState?.showComment !== false &&
