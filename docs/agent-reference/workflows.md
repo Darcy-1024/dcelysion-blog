@@ -10,6 +10,7 @@
 2. 新字段先更新 schema 和数据类型，再更新消费组件。
 3. 检查列表卡片、文章详情、RSS、OG、搜索/API 是否也需要该字段。
 4. 参与内容处理的本地图片变更后运行完整构建并检查 LQIP 差异。LQIP 按图片路径缓存，同路径替换不会自动刷新：应使用新文件名并更新引用，或定向刷新对应缓存条目后重新生成；不能仅凭构建成功判断占位图已更新。
+5. 文章文末落款由 `siteConfig.post.colophon` 统一控制：普通文章默认单印，`category` 命中 `pairCategories`（默认 `["公告"]`）的文章自动启用白文 + 朱文双印并置；单篇文章可用 frontmatter `colophon.stampPair: true / false` 显式覆写，或用 `secondaryStampImage` / `secondaryStampImageDark` 自定义第二印。
 
 ### 新增或修改 Markdown 正文
 

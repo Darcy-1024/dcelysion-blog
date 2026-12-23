@@ -31,8 +31,11 @@ export type PostColophonConfig = {
 	location?: string;
 	note?: string;
 	stamp?: string;
+	stampPair?: boolean;
 	stampImage?: string;
 	stampImageDark?: string;
+	secondaryStampImage?: string;
+	secondaryStampImageDark?: string;
 };
 
 type Colophon = boolean | PostColophonConfig | undefined;
@@ -78,16 +81,21 @@ export function isSafeSealImageUrl(value?: string): value is string {
 
 export function resolveColophonDisplay({
 	colophon,
+	category,
 	siteColophon,
 	typeLabels,
 	typeStamps,
 }: {
 	colophon: Colophon;
+	category?: string | null;
 	siteColophon?: {
 		enable?: boolean;
 		defaultStamp?: string;
 		defaultStampImage?: string;
 		defaultStampImageDark?: string;
+		secondaryStampImage?: string;
+		secondaryStampImageDark?: string;
+		pairCategories?: string[];
 	};
 	typeLabels: Record<PostColophonType, string>;
 	typeStamps: Record<PostColophonType, string>;
@@ -98,6 +106,8 @@ export function resolveColophonDisplay({
 	stampText: string;
 	stampImage?: string;
 	stampImageDark?: string;
+	secondaryStampImage?: string;
+	secondaryStampImageDark?: string;
 } {
 	const config = typeof colophon === "object" ? colophon : undefined;
 	const creationType = getExplicitCreationType(colophon);
@@ -113,6 +123,36 @@ export function resolveColophonDisplay({
 				config?.stampImageDark?.trim(),
 				siteColophon?.defaultStampImageDark?.trim(),
 			].find(isSafeSealImageUrl);
+
+	const normalizedCategory = category?.trim();
+	const categoryMatchesPair = Boolean(
+		normalizedCategory &&
+			siteColophon?.pairCategories?.some(
+				(item) => item.trim() === normalizedCategory,
+			),
+	);
+	const customSecondaryStampImage = [config?.secondaryStampImage?.trim()].find(
+		isSafeSealImageUrl,
+	);
+	const usePair =
+		Boolean(stampImage) &&
+		config?.stampPair !== false &&
+		(config?.stampPair === true ||
+			Boolean(customSecondaryStampImage) ||
+			categoryMatchesPair);
+	const secondaryStampImage = usePair
+		? (customSecondaryStampImage ??
+			[siteColophon?.secondaryStampImage?.trim()].find(isSafeSealImageUrl))
+		: undefined;
+	const secondaryStampImageDark = secondaryStampImage
+		? customSecondaryStampImage
+			? [config?.secondaryStampImageDark?.trim()].find(isSafeSealImageUrl)
+			: [
+					config?.secondaryStampImageDark?.trim(),
+					siteColophon?.secondaryStampImageDark?.trim(),
+				].find(isSafeSealImageUrl)
+		: undefined;
+
 	return {
 		show:
 			siteColophon?.enable !== false &&
@@ -128,6 +168,8 @@ export function resolveColophonDisplay({
 			(creationType ? typeStamps[creationType] : "东方未晞"),
 		stampImage,
 		stampImageDark,
+		secondaryStampImage,
+		secondaryStampImageDark,
 	};
 }
 

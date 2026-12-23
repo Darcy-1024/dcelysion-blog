@@ -234,6 +234,11 @@ const defaults: SiteConfig = {
 			defaultStamp: "東方未晞",
 			defaultStampImage: "/assets/images/seals/han-jade-optical-light.svg",
 			defaultStampImageDark: "/assets/images/seals/han-jade-optical-dark.svg",
+			secondaryStampImage:
+				"/assets/images/seals/light-jiudie-optical-light.svg",
+			secondaryStampImageDark:
+				"/assets/images/seals/light-jiudie-optical-dark.svg",
+			pairCategories: ["公告"],
 		},
 	},
 

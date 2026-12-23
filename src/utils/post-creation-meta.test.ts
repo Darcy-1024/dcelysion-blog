@@ -36,6 +36,8 @@ test("未标注创作类型时只展示个人印章或指定标签", () => {
 			stampText: "东方未晞",
 			stampImage: undefined,
 			stampImageDark: undefined,
+			secondaryStampImage: undefined,
+			secondaryStampImageDark: undefined,
 		});
 	}
 	const result = resolveColophonDisplay({
@@ -75,6 +77,61 @@ test("显式创作类型使用对应标签与印章，支持独立覆写", () =>
 	});
 	assert.equal(fallback.stampText, "博客署名");
 	assert.equal(fallback.stampImage, "/seal.svg");
+});
+
+test("公告分类默认启用双印，支持单篇覆写开启或关闭", () => {
+	const siteColophon = {
+		defaultStampImage: "/han-light.svg",
+		defaultStampImageDark: "/han-dark.svg",
+		secondaryStampImage: "/jiudie-light.svg",
+		secondaryStampImageDark: "/jiudie-dark.svg",
+		pairCategories: ["公告"],
+	};
+	const announcement = resolveColophonDisplay({
+		...copy,
+		colophon: undefined,
+		category: "公告",
+		siteColophon,
+	});
+	assert.equal(announcement.stampImage, "/han-light.svg");
+	assert.equal(announcement.secondaryStampImage, "/jiudie-light.svg");
+	assert.equal(announcement.secondaryStampImageDark, "/jiudie-dark.svg");
+
+	const normal = resolveColophonDisplay({
+		...copy,
+		colophon: undefined,
+		category: "随笔",
+		siteColophon,
+	});
+	assert.equal(normal.secondaryStampImage, undefined);
+
+	const forcedPair = resolveColophonDisplay({
+		...copy,
+		colophon: { stampPair: true },
+		category: "随笔",
+		siteColophon,
+	});
+	assert.equal(forcedPair.secondaryStampImage, "/jiudie-light.svg");
+
+	const forcedSingle = resolveColophonDisplay({
+		...copy,
+		colophon: { stampPair: false },
+		category: "公告",
+		siteColophon,
+	});
+	assert.equal(forcedSingle.secondaryStampImage, undefined);
+
+	const customSecondary = resolveColophonDisplay({
+		...copy,
+		colophon: { secondaryStampImage: " https://example.org/seal2.svg " },
+		category: "随笔",
+		siteColophon,
+	});
+	assert.equal(
+		customSecondary.secondaryStampImage,
+		"https://example.org/seal2.svg",
+	);
+	assert.equal(customSecondary.secondaryStampImageDark, undefined);
 });
 
 test("任一关闭设置都隐藏落款", () => {

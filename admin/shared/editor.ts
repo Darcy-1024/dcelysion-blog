@@ -58,6 +58,8 @@ const colophonTextFields = [
 	"stamp",
 	"stampImage",
 	"stampImageDark",
+	"secondaryStampImage",
+	"secondaryStampImageDark",
 ];
 
 function isCreationEnumField(field: string): field is ArticleCreationEnumField {
@@ -420,6 +422,11 @@ export function inspect(source: string, kind: DraftKind): Metadata {
 			if (isMap(colophon)) {
 				if (colophon.has("show") && typeof colophon.get("show") !== "boolean")
 					errors.push("colophon.show 需要布尔值");
+				if (
+					colophon.has("stampPair") &&
+					typeof colophon.get("stampPair") !== "boolean"
+				)
+					errors.push("colophon.stampPair 需要布尔值");
 				for (const name of colophonTextFields) {
 					if (colophon.has(name) && typeof colophon.get(name) !== "string")
 						errors.push(`colophon.${name} 需要文字`);

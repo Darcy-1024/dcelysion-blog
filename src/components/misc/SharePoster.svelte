@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
-import { profileConfig, siteConfig } from "@/config";
+import { siteConfig } from "@/config";
 import iconsData from "@/constants/icons-data.json";
 import { assignMedia, managedMedia } from "@/utils/media-client";
 import { url as withBase } from "@/utils/url-utils";
@@ -283,12 +283,8 @@ async function generatePoster() {
 		);
 		const resolvedAvatar = resolveImageSource(avatar, avatarSelector);
 		const resolvedSiteLogo = resolveSiteLogoSource(headerTextColor, logoBox);
-		const profileAuthor = (profileConfig.name || "").trim();
-		const posterAuthor = (author || "").trim();
 		const shouldDrawPersonalSeal =
-			!dynamicMode &&
-			siteConfig.post.colophon?.enable !== false &&
-			(!posterAuthor || !profileAuthor || posterAuthor === profileAuthor);
+			!dynamicMode && siteConfig.post.colophon?.enable !== false;
 		const sealUrl = withBase(
 			"/assets/images/seals/han-jade-optical-light-64.png",
 		);

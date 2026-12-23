@@ -115,8 +115,11 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 						location: z.string().optional(),
 						note: z.string().optional(),
 						stamp: z.string().optional(),
+						stampPair: z.boolean().optional(),
 						stampImage: z.string().optional(),
 						stampImageDark: z.string().optional(),
+						secondaryStampImage: z.string().optional(),
+						secondaryStampImageDark: z.string().optional(),
 					}),
 				])
 				.optional(),

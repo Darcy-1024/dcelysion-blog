@@ -168,6 +168,9 @@ export type SiteConfig = {
 			defaultStamp?: string;
 			defaultStampImage?: string;
 			defaultStampImageDark?: string;
+			secondaryStampImage?: string;
+			secondaryStampImageDark?: string;
+			pairCategories?: string[];
 			defaultNote?: string;
 		};
 	};
