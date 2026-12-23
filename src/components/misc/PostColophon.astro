@@ -36,12 +36,13 @@ const typeStamps: Record<PostColophonType, string> = {
 	notes: i18n(I18nKey.colophonStampNotes),
 };
 
-const { show, typeLabel, stampText, stampImage } = resolveColophonDisplay({
-	colophon: rawColophon,
-	siteColophon,
-	typeLabels,
-	typeStamps,
-});
+const { show, typeLabel, stampText, stampImage, stampImageDark } =
+	resolveColophonDisplay({
+		colophon: rawColophon,
+		siteColophon,
+		typeLabels,
+		typeStamps,
+	});
 const writingStatus = {
 	ongoing: i18n(I18nKey.writingStatusOngoing),
 	completed: i18n(I18nKey.writingStatusCompleted),
@@ -96,15 +97,41 @@ const isFourCjkSeal =
 			<p class="post-colophon-note">{note}</p>
 		</div>
 
-		<div class="post-colophon-seal" aria-hidden="true" title={stampText}>
+		<div
+			class:list={[
+				"post-colophon-seal",
+				{ "post-colophon-seal--custom": Boolean(stampImage) },
+			]}
+			aria-hidden="true"
+			title={stampText}
+		>
 			{stampImage ? (
-				<img
-					class="post-colophon-seal-image"
-					src={stampImage}
-					alt=""
-					loading="lazy"
-					referrerpolicy="no-referrer"
-				/>
+				stampImageDark ? (
+					<>
+						<img
+							class="post-colophon-seal-image post-colophon-seal-image--light"
+							src={stampImage}
+							alt=""
+							decoding="async"
+							referrerpolicy="no-referrer"
+						/>
+						<img
+							class="post-colophon-seal-image post-colophon-seal-image--dark"
+							src={stampImageDark}
+							alt=""
+							decoding="async"
+							referrerpolicy="no-referrer"
+						/>
+					</>
+				) : (
+					<img
+						class="post-colophon-seal-image"
+						src={stampImage}
+						alt=""
+						decoding="async"
+						referrerpolicy="no-referrer"
+					/>
+				)
 			) : (
 				<>
 					<svg class="post-colophon-seal-frame" viewBox="0 0 56 56" fill="none">
@@ -234,15 +261,33 @@ const isFourCjkSeal =
 			opacity 0.2s ease;
 	}
 
+	.post-colophon-seal--custom {
+		width: 3.5rem;
+		height: 3.5rem;
+		opacity: 0.94;
+		transform: rotate(-1.5deg);
+	}
+
 	:global(:root.dark) .post-colophon-seal {
 		color: #ed786b;
 		opacity: 0.84;
+	}
+
+	:global(:root.dark) .post-colophon-seal--custom {
+		opacity: 0.94;
 	}
 
 	@media (hover: hover) {
 		.post-colophon:hover .post-colophon-seal {
 			transform: rotate(0deg) scale(1.03);
 			opacity: 1;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.post-colophon-seal--custom {
+			width: 3rem;
+			height: 3rem;
 		}
 	}
 
@@ -258,6 +303,18 @@ const isFourCjkSeal =
 		width: 100%;
 		height: 100%;
 		object-fit: contain;
+	}
+
+	.post-colophon-seal-image--dark {
+		display: none;
+	}
+
+	:global(:root.dark) .post-colophon-seal-image--light {
+		display: none;
+	}
+
+	:global(:root.dark) .post-colophon-seal-image--dark {
+		display: block;
 	}
 
 	.post-colophon-seal-grid {

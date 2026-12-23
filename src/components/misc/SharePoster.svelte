@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
-import { siteConfig } from "@/config";
+import { profileConfig, siteConfig } from "@/config";
 import iconsData from "@/constants/icons-data.json";
 import { assignMedia, managedMedia } from "@/utils/media-client";
 import { url as withBase } from "@/utils/url-utils";
@@ -74,7 +74,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 				finish(null);
 				return;
 			}
-			if (!src.includes("images.weserv.nl")) {
+			if (!src.startsWith("/") && !src.includes("images.weserv.nl")) {
 				const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(src)}&output=png`;
 				const proxyImg = new Image();
 				proxyImg.crossOrigin = "anonymous";
@@ -283,13 +283,23 @@ async function generatePoster() {
 		);
 		const resolvedAvatar = resolveImageSource(avatar, avatarSelector);
 		const resolvedSiteLogo = resolveSiteLogoSource(headerTextColor, logoBox);
-		const [qrImg, coverImg, avatarImg, logoImg] = await Promise.all([
+		const profileAuthor = (profileConfig.name || "").trim();
+		const posterAuthor = (author || "").trim();
+		const shouldDrawPersonalSeal =
+			!dynamicMode &&
+			siteConfig.post.colophon?.enable !== false &&
+			(!posterAuthor || !profileAuthor || posterAuthor === profileAuthor);
+		const sealUrl = withBase(
+			"/assets/images/seals/han-jade-optical-light-64.png",
+		);
+		const [qrImg, coverImg, avatarImg, logoImg, sealImg] = await Promise.all([
 			loadImage(qrCodeUrl),
 			resolvedCoverImage
 				? loadImage(resolvedCoverImage)
 				: Promise.resolve(null),
 			resolvedAvatar ? loadImage(resolvedAvatar) : Promise.resolve(null),
 			resolvedSiteLogo ? loadImage(resolvedSiteLogo) : Promise.resolve(null),
+			shouldDrawPersonalSeal ? loadImage(sealUrl) : Promise.resolve(null),
 		]);
 
 		// 2. Setup Canvas for measuring
@@ -591,9 +601,11 @@ async function generatePoster() {
 			ctx.stroke();
 		}
 
+		const sealSize = 33 * scale;
+		const sealGap = 10 * scale;
 		const authorTextX =
 			padding + (resolvedAvatar ? 64 * scale + 16 * scale : 0);
-		const authorMaxWidth = qrX - 24 * scale - authorTextX;
+		const authorMaxWidth = Math.max(64 * scale, qrX - 24 * scale - authorTextX);
 		const textCenterY = authorY + 32 * scale;
 
 		ctx.textAlign = "left";
@@ -604,11 +616,30 @@ async function generatePoster() {
 
 		ctx.fillStyle = "#1f2937";
 		ctx.font = posterFont(20, 700);
-		ctx.fillText(
-			fitText(ctx, author, authorMaxWidth),
-			authorTextX,
-			textCenterY + 4 * scale,
-		);
+		const fittedAuthor = fitText(ctx, author, authorMaxWidth);
+		ctx.fillText(fittedAuthor, authorTextX, textCenterY + 4 * scale);
+
+		// Seal stamp right after author signature ("名后钤印"); hide if author name leaves insufficient room
+		if (sealImg) {
+			const authorWidth = ctx.measureText(fittedAuthor).width;
+			const sealX = authorTextX + authorWidth + sealGap;
+			if (sealX + sealSize <= qrX - 16 * scale) {
+				const sealCenterX = sealX + sealSize / 2;
+				const sealCenterY = textCenterY + 11 * scale;
+				ctx.save();
+				ctx.translate(sealCenterX, sealCenterY);
+				ctx.rotate((-1.5 * Math.PI) / 180);
+				ctx.globalAlpha = 0.93;
+				ctx.drawImage(
+					sealImg,
+					-sealSize / 2,
+					-sealSize / 2,
+					sealSize,
+					sealSize,
+				);
+				ctx.restore();
+			}
+		}
 
 		// Right: QR Code
 		// QR Background/Shadow effect (simplified as border)

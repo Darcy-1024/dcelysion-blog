@@ -167,6 +167,7 @@ export type SiteConfig = {
 			enable?: boolean;
 			defaultStamp?: string;
 			defaultStampImage?: string;
+			defaultStampImageDark?: string;
 			defaultNote?: string;
 		};
 	};

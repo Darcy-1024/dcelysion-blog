@@ -32,6 +32,7 @@ export type PostColophonConfig = {
 	note?: string;
 	stamp?: string;
 	stampImage?: string;
+	stampImageDark?: string;
 };
 
 type Colophon = boolean | PostColophonConfig | undefined;
@@ -86,6 +87,7 @@ export function resolveColophonDisplay({
 		enable?: boolean;
 		defaultStamp?: string;
 		defaultStampImage?: string;
+		defaultStampImageDark?: string;
 	};
 	typeLabels: Record<PostColophonType, string>;
 	typeStamps: Record<PostColophonType, string>;
@@ -95,9 +97,22 @@ export function resolveColophonDisplay({
 	typeLabel?: string;
 	stampText: string;
 	stampImage?: string;
+	stampImageDark?: string;
 } {
 	const config = typeof colophon === "object" ? colophon : undefined;
 	const creationType = getExplicitCreationType(colophon);
+	const customStampImage = [config?.stampImage?.trim()].find(
+		isSafeSealImageUrl,
+	);
+	const stampImage =
+		customStampImage ??
+		[siteColophon?.defaultStampImage?.trim()].find(isSafeSealImageUrl);
+	const stampImageDark = customStampImage
+		? [config?.stampImageDark?.trim()].find(isSafeSealImageUrl)
+		: [
+				config?.stampImageDark?.trim(),
+				siteColophon?.defaultStampImageDark?.trim(),
+			].find(isSafeSealImageUrl);
 	return {
 		show:
 			siteColophon?.enable !== false &&
@@ -111,10 +126,8 @@ export function resolveColophonDisplay({
 			config?.stamp?.trim() ||
 			siteColophon?.defaultStamp?.trim() ||
 			(creationType ? typeStamps[creationType] : "东方未晞"),
-		stampImage: [
-			config?.stampImage?.trim(),
-			siteColophon?.defaultStampImage?.trim(),
-		].find(isSafeSealImageUrl),
+		stampImage,
+		stampImageDark,
 	};
 }
 

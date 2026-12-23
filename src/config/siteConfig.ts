@@ -231,6 +231,9 @@ const defaults: SiteConfig = {
 		// 文末创作落款印章（默认开启，单篇文章可通过 colophon: false 关闭或自定义）
 		colophon: {
 			enable: true,
+			defaultStamp: "東方未晞",
+			defaultStampImage: "/assets/images/seals/han-jade-optical-light.svg",
+			defaultStampImageDark: "/assets/images/seals/han-jade-optical-dark.svg",
 		},
 	},
 

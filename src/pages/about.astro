@@ -9,6 +9,7 @@ import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { getAuthorAvatarUrl } from "@/utils/schema-image";
 import { buildProfilePage } from "@/utils/schema-utils";
+import { url } from "@/utils/url-utils";
 
 const aboutPost = await getEntry("spec", "about");
 
@@ -34,6 +35,131 @@ const jsonLd = buildProfilePage({
             <Markdown class="mt-2 about-content">
                 <Content />
             </Markdown>
+
+            <aside class="about-seals" aria-label="「東方未晞」对章落款">
+                <div class="about-seals-title">「東方未晞」</div>
+                <div class="about-seals-pair">
+                    <div
+                        class="about-seal-item"
+                        title="「東方未晞」· 汉玉印白文"
+                    >
+                        <img
+                            class="about-seal-img about-seal-img--light"
+                            src={url("/assets/images/seals/han-jade-textured-light.svg")}
+                            alt="東方未晞 汉玉印白文"
+                            decoding="async"
+                        />
+                        <img
+                            class="about-seal-img about-seal-img--dark"
+                            src={url("/assets/images/seals/han-jade-textured-dark.svg")}
+                            alt="東方未晞 汉玉印白文"
+                            decoding="async"
+                        />
+                    </div>
+                    <div
+                        class="about-seal-item"
+                        title="「東方未晞」· 轻九叠篆朱文"
+                    >
+                        <img
+                            class="about-seal-img about-seal-img--light"
+                            src={url("/assets/images/seals/light-jiudie-textured-light.svg")}
+                            alt="東方未晞 轻九叠篆朱文"
+                            decoding="async"
+                        />
+                        <img
+                            class="about-seal-img about-seal-img--dark"
+                            src={url("/assets/images/seals/light-jiudie-textured-dark.svg")}
+                            alt="東方未晞 轻九叠篆朱文"
+                            decoding="async"
+                        />
+                    </div>
+                </div>
+            </aside>
         </div>
     </div>
 </MainGridLayout>
+
+<style>
+    .about-seals {
+        margin-top: 2.25rem;
+        padding-top: 1.5rem;
+        border-top: 1px dashed var(--line-divider);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+    }
+
+    .about-seals-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: var(--deep-text);
+    }
+
+    :global(:root.dark) .about-seals-title {
+        color: rgba(255, 255, 255, 0.88);
+    }
+
+    .about-seals-pair {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        user-select: none;
+    }
+
+    .about-seal-item {
+        width: 5.25rem;
+        height: 5.25rem;
+        opacity: 0.94;
+        transition:
+            transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.2s ease;
+    }
+
+    @media (hover: hover) {
+        .about-seal-item:hover {
+            transform: scale(1.04);
+            opacity: 1;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .about-seal-item,
+        .about-seal-item:hover {
+            transition: none;
+            transform: none;
+        }
+    }
+
+    .about-seal-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .about-seal-img--dark {
+        display: none;
+    }
+
+    :global(:root.dark) .about-seal-img--light {
+        display: none;
+    }
+
+    :global(:root.dark) .about-seal-img--dark {
+        display: block;
+    }
+
+    @media (max-width: 640px) {
+        .about-seals {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .about-seal-item {
+            width: 4rem;
+            height: 4rem;
+        }
+    }
+</style>

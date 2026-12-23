@@ -51,7 +51,14 @@ const optionalArticleFields = [
 	"outdatedThreshold",
 ];
 const booleanFields = new Set(["draft", "pinned", "spoiler", "outdated"]);
-const colophonTextFields = ["label", "location", "note", "stamp", "stampImage"];
+const colophonTextFields = [
+	"label",
+	"location",
+	"note",
+	"stamp",
+	"stampImage",
+	"stampImageDark",
+];
 
 function isCreationEnumField(field: string): field is ArticleCreationEnumField {
 	return Object.hasOwn(articleCreationOptions, field);

@@ -48,7 +48,7 @@
 <td width="50%"><img src="docs/images/dcelysion/reading.webp" alt="开启沉浸阅读后：收起横幅与侧栏，专注正文" /></td>
 </tr></table>
 
-文章末尾可以接着读同系列或相关的内容。
+文章末尾带有「東方未晞」个人印章落款，支持深浅色主题，也可以接着读同系列或相关的内容。
 
 ![文章页尾的题记与后续阅读入口](docs/images/dcelysion/article-end.webp)
 
@@ -101,7 +101,7 @@
 
 ## 认识我，或者留下脚印
 
-想知道屏幕另一边是谁，可以从 **[关于页](https://blog.dcelysion.cn/about/)** 认识我。博客之外，我还搭了一个延续同套视觉风格、能换壁纸听歌的独立 **[个人主页](https://dcelysion.cn/)**，作为整张个人网络名片的门面。
+想知道屏幕另一边是谁，可以从 **[关于页](https://blog.dcelysion.cn/about/)** 认识我，页末有我的一对个人印章。博客之外，我还搭了一个延续同套视觉风格、能换壁纸听歌的独立 **[个人主页](https://dcelysion.cn/)**，作为整张个人网络名片的门面。
 
 ![博客关于页](docs/images/dcelysion/about.webp)
 

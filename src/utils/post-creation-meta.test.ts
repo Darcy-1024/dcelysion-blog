@@ -35,6 +35,7 @@ test("未标注创作类型时只展示个人印章或指定标签", () => {
 			typeLabel: undefined,
 			stampText: "东方未晞",
 			stampImage: undefined,
+			stampImageDark: undefined,
 		});
 	}
 	const result = resolveColophonDisplay({
