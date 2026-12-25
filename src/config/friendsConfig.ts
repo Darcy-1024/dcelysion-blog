@@ -104,6 +104,17 @@ export const baseFriends: FriendLink[] = [
 		enabled: true,
 	},
 	{
+		title: "Replow的小站",
+		imgurl:
+			"https://cdn.replow.org/media/site/258cdcb7507847d5b1ebf3d9542c7775.png",
+		desc: "一个个人网站",
+		siteurl: "https://www.replow.org/",
+		feed: "https://www.replow.org/rss.xml",
+		tags: ["Blog"],
+		weight: 12,
+		enabled: true,
+	},
+	{
 		title: "夏夜流萤",
 		imgurl:
 			"https://weavatar.com/avatar/d252655d40d6874417a720bad0a6c5f77f8f6a1fd2f882f8f338402dc37e4190?s=640",
