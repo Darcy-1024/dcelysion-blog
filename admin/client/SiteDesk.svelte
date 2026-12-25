@@ -67,6 +67,8 @@ const labels = {
 	guestbook: "留言板",
 	dynamic: "动态",
 	projects: "项目",
+	music: "我的歌单",
+	footprint: "年度足迹",
 	gallery: "相册",
 	booknav: "书签导航",
 	bilibili: "哔哩哔哩",
