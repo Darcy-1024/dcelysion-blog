@@ -1,0 +1,237 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import type { FriendLink } from "../src/types/friendsConfig";
+import {
+	extractLinksFromMarkdown,
+	formatMarkdownReport,
+	isSafePublicUrl,
+	type ProbeFetcher,
+	runHealthCheck,
+} from "./check-links";
+
+test("extractLinksFromMarkdown 跳过代码块与行内代码并准确保留行号", () => {
+	const md = [
+		"普通段落 [站内](/archive/) 和 [[target-post|别名]]",
+		"```md",
+		"[代码块中的假链接](/does-not-exist/) [[fake-wiki]]",
+		"```",
+		"行内代码 `[[ignored]]` 后接 ![图片](./images/pic.avif)",
+		'<a href="https://example.test/doc">外链</a>',
+	].join("\n");
+
+	const links = extractLinksFromMarkdown(md, 10);
+	assert.deepEqual(
+		links.map((l) => [l.kind, l.target, l.line]),
+		[
+			["wiki", "target-post", 10],
+			["markdown", "/archive/", 10],
+			["image", "./images/pic.avif", 14],
+			["html", "https://example.test/doc", 15],
+		],
+	);
+});
+
+test("isSafePublicUrl 拦截本地回环、私网 IP 与占位域名", async () => {
+	assert.equal((await isSafePublicUrl("http://127.0.0.1/test")).safe, false);
+	assert.equal((await isSafePublicUrl("http://192.168.1.1/admin")).safe, false);
+	assert.equal((await isSafePublicUrl("https://localhost:4321/")).safe, false);
+	assert.equal(
+		(await isSafePublicUrl("https://example.invalid/a")).safe,
+		false,
+	);
+	assert.equal(
+		(
+			await isSafePublicUrl("https://public.site/ok", async () => [
+				"93.184.216.34",
+			])
+		).safe,
+		true,
+	);
+	assert.equal(
+		(await isSafePublicUrl("https://rebind.site/ok", async () => ["10.0.0.5"]))
+			.safe,
+		false,
+	);
+});
+
+test("runHealthCheck 严格跳过草稿与加密文章，检查站内 Wiki/相对路径、外链与友链且不改变友链顺序", async () => {
+	const root = await mkdtemp(join(tmpdir(), "dc-links-test-"));
+	try {
+		await mkdir(join(root, "src/content/posts/images"), { recursive: true });
+		await mkdir(join(root, "src/content/dynamic/images"), { recursive: true });
+		await mkdir(join(root, "public/assets"), { recursive: true });
+
+		await writeFile(join(root, "src/content/posts/images/ok.avif"), "avif");
+		await writeFile(join(root, "public/assets/logo.png"), "png");
+
+		// Public target post with explicit slug
+		await writeFile(
+			join(root, "src/content/posts/target.md"),
+			[
+				"---",
+				'title: "目标文章"',
+				"slug: custom-target",
+				"published: 2026-10-01",
+				"draft: false",
+				"---",
+				"正文",
+			].join("\n"),
+		);
+
+		// Draft post — MUST be skipped from scanning AND flagged if linked from public post
+		await writeFile(
+			join(root, "src/content/posts/secret-draft.md"),
+			[
+				"---",
+				'title: "私密草稿"',
+				"published: 2026-10-02",
+				"draft: true",
+				"---",
+				"[绝不能被扫描或泄露的外链](https://secret-draft.test/leak) [[missing-inside-draft]]",
+			].join("\n"),
+		);
+
+		// Encrypted post — MUST be skipped from scanning (fail-closed)
+		await writeFile(
+			join(root, "src/content/posts/locked.md"),
+			[
+				"---",
+				'title: "加密文章"',
+				"published: 2026-10-03",
+				"draft: false",
+				"encrypted: true",
+				'password: "dummy"',
+				"---",
+				"[加密正文外链绝不能访问](https://secret-encrypted.test/leak)",
+			].join("\n"),
+		);
+
+		// Public post containing valid + broken internal links and external URLs
+		await writeFile(
+			join(root, "src/content/posts/main.md"),
+			[
+				"---",
+				'title: "主文章"',
+				"published: 2026-10-04",
+				"draft: false",
+				"---",
+				"有效 Wiki [[custom-target]] 和有效相对图 ![ok](./images/ok.avif) 和有效静态资源 [logo](/assets/logo.png)",
+				"坏 Wiki [[missing-post]] 和指向草稿 [[secret-draft]]",
+				"坏相对图 ![bad](./images/missing.avif) 和禁用路由 [赞助](/sponsor/)",
+				"外链 [ok](https://ok.test/page) [head405](https://fallback.test/page) [bot403](https://bot.test/page) [dead404](https://dead.test/page)",
+			].join("\n"),
+		);
+
+		// Public dynamic
+		await writeFile(
+			join(root, "src/content/dynamic/2026-12-01.md"),
+			[
+				"---",
+				"published: 2026-12-01",
+				"---",
+				"动态引用公开文章 [主文章](/posts/main/) 和去重外链 [ok](https://ok.test/page)",
+			].join("\n"),
+		);
+
+		const friends: FriendLink[] = [
+			{
+				title: "正常友链",
+				imgurl: "https://friend-ok.test/avatar.png",
+				desc: "ok",
+				siteurl: "https://friend-ok.test/",
+				feed: "https://friend-ok.test/rss.xml",
+				tags: ["Blog"],
+				weight: 10,
+				enabled: true,
+			},
+			{
+				title: "失效友链",
+				imgurl: "https://friend-dead.test/avatar.png",
+				desc: "dead",
+				siteurl: "https://friend-dead.test/",
+				tags: ["Blog"],
+				weight: 99,
+				enabled: true,
+			},
+			{
+				title: "停用友链",
+				imgurl: "https://friend-disabled.test/avatar.png",
+				desc: "disabled",
+				siteurl: "https://friend-disabled.test/",
+				tags: ["Blog"],
+				weight: 50,
+				enabled: false,
+			},
+		];
+
+		const seenUrls = new Set<string>();
+		let headFallbackCalls = 0;
+		const fetcher: ProbeFetcher = async (url, init) => {
+			seenUrls.add(url);
+			if (url === "https://fallback.test/page") {
+				headFallbackCalls++;
+				return { status: init.method === "HEAD" ? 405 : 200, url };
+			}
+			if (url === "https://bot.test/page") return { status: 403, url };
+			if (url === "https://dead.test/page") return { status: 404, url };
+			if (url.startsWith("https://friend-dead.test")) {
+				throw new Error("ECONNREFUSED");
+			}
+			return { status: 200, url };
+		};
+
+		const report = await runHealthCheck({
+			rootDir: root,
+			friends,
+			fetcher,
+			skipSafetyCheck: true,
+			concurrency: 3,
+			timeoutMs: 2_000,
+		});
+
+		// Privacy fail-closed: draft & encrypted URLs were never probed or leaked.
+		assert.equal(report.scanned.publicPosts, 2);
+		assert.equal(report.scanned.skippedPrivateOrDraftPosts, 2);
+		assert.equal(report.scanned.publicDynamics, 1);
+		assert.equal(report.scanned.enabledFriends, 2);
+		assert.ok(!seenUrls.has("https://secret-draft.test/leak"));
+		assert.ok(!seenUrls.has("https://secret-encrypted.test/leak"));
+		assert.ok(!seenUrls.has("https://friend-disabled.test/"));
+
+		// Internal link checks
+		const reasons = report.internalIssues.map((i) => i.reason).sort();
+		assert.deepEqual(reasons, [
+			"RELATIVE_FILE_NOT_FOUND",
+			"ROUTE_DISABLED_IN_REGISTRY",
+			"WIKI_TARGET_IS_DRAFT",
+			"WIKI_TARGET_NOT_FOUND",
+		]);
+
+		// External deduplication + HEAD->GET fallback + status classification
+		assert.equal(report.summary.externalTotal, 4);
+		assert.equal(report.summary.externalOk, 2);
+		assert.equal(report.summary.externalWarn, 1);
+		assert.equal(report.summary.externalBroken, 1);
+		assert.equal(headFallbackCalls, 2);
+
+		// Friend links preserve input order (do NOT sort by weight)
+		assert.deepEqual(
+			report.friendResults.map((f) => [f.title, f.status]),
+			[
+				["正常友链", "ok"],
+				["失效友链", "broken"],
+			],
+		);
+
+		// Markdown report contains summary without leaking skipped private URLs
+		const mdReport = formatMarkdownReport(report);
+		assert.ok(mdReport.includes("跳过草稿/加密 2 篇"));
+		assert.ok(!mdReport.includes("secret-draft.test"));
+		assert.ok(!mdReport.includes("secret-encrypted.test"));
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});

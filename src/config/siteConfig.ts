@@ -213,8 +213,8 @@ const defaults: SiteConfig = {
 		relatedPosts: true,
 		// 是否显示随机文章推荐
 		randomPosts: true,
-		// OpenGraph图片功能，注意开启后要渲染很长时间，不建议本地调试的时候开启
-		generateOgImages: false,
+		// OpenGraph图片功能（已启用基于内容哈希的 cache/build/og 磁盘缓存，未改动文章不会重复渲染）
+		generateOgImages: true,
 
 		// 沉浸阅读与文章阅读轨配置
 		immersiveReading: {

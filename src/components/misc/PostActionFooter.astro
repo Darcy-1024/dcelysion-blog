@@ -16,14 +16,28 @@ import { getPublicPostDescription } from "@/utils/content-utils";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { removeFileExtension, url } from "@/utils/url-utils";
 
+type ActionFooterEntryData = {
+	title: string;
+	published: Date;
+	description?: string;
+	author?: string;
+	sourceLink?: string;
+	licenseName?: string;
+	licenseUrl?: string;
+	encrypted?: boolean;
+};
+
 interface Props {
-	entry: CollectionEntry<"posts">;
+	entry: CollectionEntry<"posts"> | { id: string; data: ActionFooterEntryData };
 	processedImage?: string;
 	showPostCover: boolean;
 	shareUrl: string;
+	likePath?: string;
 }
 
-const { entry, processedImage, showPostCover, shareUrl } = Astro.props;
+const { entry, processedImage, showPostCover, shareUrl, likePath } =
+	Astro.props;
+const resolvedLikePath = likePath ?? `/posts/${removeFileExtension(entry.id)}`;
 
 const showSponsorButton =
 	sponsorConfig.showButtonInPost && siteConfig.pages.sponsor;
@@ -52,7 +66,13 @@ const posterAvatarSelector = profileConfig.avatar
 const posterProps = {
 	title: entry.data.title,
 	author: entry.data.author || profileConfig.name,
-	description: getPublicPostDescription(entry.data, entry.data.title),
+	description: getPublicPostDescription(
+		{
+			description: entry.data.description ?? "",
+			encrypted: Boolean(entry.data.encrypted),
+		},
+		entry.data.title,
+	),
 	pubDate: formatDateToYYYYMMDD(entry.data.published),
 	coverImage: posterCoverUrl,
 	coverImageSelector: posterCoverSelector,
@@ -63,7 +83,7 @@ const posterProps = {
 };
 ---
 
-<LikeButton path={`/posts/${removeFileExtension(entry.id)}`} />
+<LikeButton path={resolvedLikePath} />
 
 {/* 打赏按钮 & 分享按钮 */}
 {
@@ -123,10 +143,10 @@ const posterProps = {
 			title={entry.data.title}
 			id={entry.id}
 			pubDate={entry.data.published}
-			author={entry.data.author}
-			sourceLink={entry.data.sourceLink}
-			licenseName={entry.data.licenseName}
-			licenseUrl={entry.data.licenseUrl}
+			author={entry.data.author ?? ""}
+			sourceLink={entry.data.sourceLink ?? ""}
+			licenseName={entry.data.licenseName ?? ""}
+			licenseUrl={entry.data.licenseUrl ?? ""}
 			class="mb-6 rounded-xl license-container onload-animation"
 		/>
 	)

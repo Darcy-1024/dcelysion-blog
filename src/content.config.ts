@@ -79,6 +79,7 @@ type ProjectLink = {
 type ProjectData = {
 	title: string;
 	published: Date;
+	updated?: Date;
 	draft: boolean;
 	order?: number;
 	description: string;
@@ -87,7 +88,31 @@ type ProjectData = {
 	link: ProjectLink[];
 	status: string;
 	lang: string;
+	author: string;
+	sourceLink: string;
+	licenseName: string;
+	licenseUrl: string;
+	comment: boolean;
+	typography: boolean;
+	colophon?: boolean | PostColophonConfig;
 };
+
+const colophonSchema = z.union([
+	z.boolean(),
+	z.object({
+		show: z.boolean().optional(),
+		type: z.enum(postColophonTypes).optional(),
+		label: z.string().optional(),
+		location: z.string().optional(),
+		note: z.string().optional(),
+		stamp: z.string().optional(),
+		stampPair: z.boolean().optional(),
+		stampImage: z.string().optional(),
+		stampImageDark: z.string().optional(),
+		secondaryStampImage: z.string().optional(),
+		secondaryStampImageDark: z.string().optional(),
+	}),
+]);
 
 type ContentCollection<T> = CollectionConfig<
 	ZodType<T>,
@@ -105,24 +130,7 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 			description: z.string().optional().default(""),
 			summary: z.string().optional(),
 			sourceDynamics: z.array(z.string()).optional(),
-			colophon: z
-				.union([
-					z.boolean(),
-					z.object({
-						show: z.boolean().optional(),
-						type: z.enum(postColophonTypes).optional(),
-						label: z.string().optional(),
-						location: z.string().optional(),
-						note: z.string().optional(),
-						stamp: z.string().optional(),
-						stampPair: z.boolean().optional(),
-						stampImage: z.string().optional(),
-						stampImageDark: z.string().optional(),
-						secondaryStampImage: z.string().optional(),
-						secondaryStampImageDark: z.string().optional(),
-					}),
-				])
-				.optional(),
+			colophon: colophonSchema.optional(),
 			aiUsage: z.enum(postAiUsages).optional(),
 			contentKind: z.enum(postContentKinds).optional(),
 			spoiler: z.boolean().optional(),
@@ -210,6 +218,7 @@ const projectsCollection: ContentCollection<ProjectData> = defineCollection({
 	schema: z.object({
 		title: z.string(),
 		published: z.date(),
+		updated: z.date().optional(),
 		draft: z.boolean().optional().default(false),
 		order: z.number().optional(),
 		description: z.string().optional().default(""),
@@ -227,6 +236,13 @@ const projectsCollection: ContentCollection<ProjectData> = defineCollection({
 			.default([]),
 		status: z.string().optional().default(""),
 		lang: z.string().optional().default(""),
+		author: z.string().optional().default(""),
+		sourceLink: z.string().optional().default(""),
+		licenseName: z.string().optional().default(""),
+		licenseUrl: z.string().optional().default(""),
+		comment: z.boolean().optional().default(true),
+		typography: z.boolean().optional().default(true),
+		colophon: colophonSchema.optional(),
 	}),
 });
 

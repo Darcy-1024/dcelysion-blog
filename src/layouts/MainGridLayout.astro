@@ -35,6 +35,7 @@ interface Props {
 	lang?: string;
 	setOGTypeArticle?: boolean;
 	postSlug?: string;
+	isReadingPage?: boolean;
 	postCoverImage?: string;
 	ogImageWidth?: number;
 	ogImageHeight?: number;
@@ -62,6 +63,7 @@ const {
 	lang,
 	setOGTypeArticle,
 	postSlug,
+	isReadingPage = false,
 	postCoverImage,
 	ogImageWidth,
 	ogImageHeight,
@@ -74,7 +76,7 @@ const {
 } = Astro.props;
 
 const isHomePageCheck = isHomePage(Astro.url.pathname);
-const isPostPage = !!postSlug;
+const isPostPage = Boolean(postSlug || isReadingPage);
 const shouldRenderCategoryBar = !!siteConfig.categoryBar;
 const navbarWidthFull = siteConfig.navbar.widthFull ?? false;
 
@@ -103,7 +105,7 @@ const {
 } = sidebar;
 ---
 
-<Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} postSlug={postSlug} postCoverImage={postCoverImage} ogImageWidth={ogImageWidth} ogImageHeight={ogImageHeight} ogImageAlt={ogImageAlt} hasWallpaper={hasWallpaper}>
+<Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} postSlug={postSlug} isReadingPage={isPostPage} postCoverImage={postCoverImage} ogImageWidth={ogImageWidth} ogImageHeight={ogImageHeight} ogImageAlt={ogImageAlt} hasWallpaper={hasWallpaper}>
 
 <slot slot="head" name="head" />
 <HeaderTopRow navbarMode={navbarMode} navbarWidthFull={navbarWidthFull} />
@@ -124,6 +126,7 @@ const {
                 side="left"
                 position={sidebarLayoutConfig.position}
                 enable={sidebarLayoutConfig.enable}
+                isPostPage={isPostPage}
                 hideSidebarOnPostPage={hideSidebarOnPostPage}
                 effectiveIsBothSidebars={effectiveIsBothSidebars}
                 effectiveHasLeftComponents={effectiveHasLeftComponents}
@@ -156,6 +159,7 @@ const {
                 side="right"
                 position={sidebarLayoutConfig.position}
                 enable={sidebarLayoutConfig.enable}
+                isPostPage={isPostPage}
                 hideSidebarOnPostPage={hideSidebarOnPostPage}
                 effectiveIsBothSidebars={effectiveIsBothSidebars}
                 effectiveHasLeftComponents={effectiveHasLeftComponents}
@@ -168,7 +172,7 @@ const {
 
             {sidebarLayoutConfig.mobileBottomComponents && sidebarLayoutConfig.mobileBottomComponents.length > 0 && (
                 <div id="mobile-bottom-sidebar" class="col-span-1 block md:hidden mt-4">
-					<SideBar side="bottom" headings={headings} encrypted={encrypted}></SideBar>
+					<SideBar side="bottom" isPostPage={isPostPage} headings={headings} encrypted={encrypted}></SideBar>
                 </div>
             )}
 

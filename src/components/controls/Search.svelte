@@ -209,33 +209,6 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 
 // --- Initialization onMount ---
 onMount(() => {
-	const handleGlobalKeydown = (event: KeyboardEvent): void => {
-		if (event.isComposing || event.keyCode === 229) return;
-		if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-		if (event.key.toLowerCase() !== "k") return;
-
-		event.preventDefault();
-		requestPagefind();
-
-		if (window.matchMedia("(min-width: 1024px)").matches && desktopInput) {
-			desktopInput.focus();
-			desktopInput.select();
-			if (keywordDesktop) {
-				setPanelVisibility(true, true);
-			}
-			return;
-		}
-
-		const panel = document.getElementById("search-panel");
-		if (panel?.classList.contains("float-panel-closed")) {
-			document.getElementById("search-switch")?.click();
-		}
-		requestAnimationFrame(() => {
-			mobileInput?.focus();
-			mobileInput?.select();
-		});
-	};
-
 	const initializePagefind = () => {
 		initialized = true;
 		if (keywordDesktop) search(keywordDesktop, true);
@@ -256,12 +229,10 @@ onMount(() => {
 		if (window.pagefind) initializePagefind();
 	}
 
-	window.addEventListener("keydown", handleGlobalKeydown);
 	const panel = document.getElementById("search-panel");
 	panel?.addEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
 
 	return () => {
-		window.removeEventListener("keydown", handleGlobalKeydown);
 		panel?.removeEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
 		document.removeEventListener("pagefindready", initializePagefind);
 		document.removeEventListener("pagefindloaderror", initializePagefind);

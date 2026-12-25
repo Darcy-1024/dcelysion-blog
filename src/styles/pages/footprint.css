@@ -1,0 +1,527 @@
+/* 年度足迹回顾页样式：基于 tokens.css 语义变量，支持浅深色自适应 */
+
+.footprint-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.footprint-year-pills {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	grid-column: 1 / -1;
+	padding-top: 0.35rem;
+}
+
+.footprint-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.38rem 0.9rem;
+	border-radius: var(--radius-full);
+	font-size: 0.84rem;
+	font-weight: 600;
+	color: var(--on-surface-muted);
+	background: var(--btn-regular-bg);
+	border: 1px solid transparent;
+	cursor: pointer;
+	transition:
+		background-color 180ms var(--ease-standard),
+		color 180ms var(--ease-standard),
+		border-color 180ms var(--ease-standard);
+}
+
+.footprint-pill:hover {
+	background: var(--btn-regular-bg-hover);
+	color: var(--on-surface);
+}
+
+.footprint-pill[data-active="true"] {
+	background: var(--primary);
+	color: var(--on-primary);
+}
+
+/* KPI 网格 */
+.footprint-kpi-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.85rem;
+}
+
+.footprint-kpi-card {
+	padding: 1.25rem 1.35rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	position: relative;
+	overflow: hidden;
+}
+
+.footprint-kpi-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	color: var(--on-surface-muted);
+	font-size: 0.82rem;
+	font-weight: 600;
+}
+
+.footprint-kpi-icon {
+	width: 2rem;
+	height: 2rem;
+	border-radius: var(--radius-lg);
+	background: var(--primary-soft);
+	color: var(--primary);
+	display: grid;
+	place-items: center;
+	font-size: 1.15rem;
+}
+
+.footprint-kpi-value {
+	font-size: clamp(1.55rem, 2.2vw, 2rem);
+	font-weight: 800;
+	line-height: 1.15;
+	color: var(--on-surface);
+	font-variant-numeric: tabular-nums;
+}
+
+.footprint-kpi-sub {
+	font-size: 0.76rem;
+	color: var(--on-surface-muted);
+}
+
+/* 月度节奏图卡 */
+.footprint-section-card {
+	padding: 1.5rem 1.75rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.15rem;
+}
+
+.footprint-section-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.footprint-section-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+	margin: 0;
+	font-size: 1.12rem;
+	font-weight: 700;
+	color: var(--on-surface);
+}
+
+.footprint-legend {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.9rem;
+	font-size: 0.78rem;
+	color: var(--on-surface-muted);
+}
+
+.footprint-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.footprint-dot-post,
+.footprint-dot-dynamic {
+	width: 0.6rem;
+	height: 0.6rem;
+	border-radius: 3px;
+}
+
+.footprint-dot-post {
+	background: var(--primary);
+}
+
+.footprint-dot-dynamic {
+	background: color-mix(in oklch, var(--primary) 42%, var(--on-surface-muted));
+}
+
+.footprint-rhythm-chart {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 0.55rem;
+	align-items: end;
+	min-height: 11rem;
+	padding: 0.75rem 0.25rem 0.25rem;
+	border-bottom: 1px solid var(--line-divider);
+}
+
+.footprint-month-col {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+.footprint-bar-total {
+	font-size: 0.72rem;
+	font-weight: 600;
+	color: var(--on-surface-muted);
+	font-variant-numeric: tabular-nums;
+	min-height: 1rem;
+}
+
+.footprint-bar-slot {
+	width: 100%;
+	max-width: 2.25rem;
+	height: 7.5rem;
+	border-radius: 0.55rem;
+	background: color-mix(in oklch, var(--surface-container) 82%, transparent);
+	display: flex;
+	flex-direction: column-reverse;
+	overflow: hidden;
+	padding: 2px;
+	gap: 2px;
+}
+
+.footprint-bar-seg-post {
+	width: 100%;
+	border-radius: 0.35rem;
+	background: var(--primary);
+	transition: height 280ms var(--ease-standard);
+}
+
+.footprint-bar-seg-dynamic {
+	width: 100%;
+	border-radius: 0.35rem;
+	background: color-mix(in oklch, var(--primary) 42%, var(--on-surface-muted));
+	transition: height 280ms var(--ease-standard);
+}
+
+.footprint-month-label {
+	font-size: 0.75rem;
+	color: var(--on-surface-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.footprint-topics-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
+}
+
+.footprint-topics-label {
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: var(--on-surface-muted);
+	margin-right: 0.25rem;
+}
+
+.footprint-topic-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.24rem 0.65rem;
+	border-radius: var(--radius-full);
+	background: var(--surface-container);
+	color: var(--on-surface);
+	font-size: 0.76rem;
+}
+
+.footprint-topic-chip span {
+	color: var(--primary);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ACGN 与站内馆藏快照三列 */
+.footprint-snapshot-note {
+	margin: -0.4rem 0 0;
+	font-size: 0.82rem;
+	color: var(--on-surface-muted);
+}
+
+.footprint-snapshot-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.9rem;
+}
+
+.footprint-snap-card {
+	padding: 1.25rem;
+	border-radius: var(--radius-xl);
+	border: 1px solid var(--line-divider);
+	background: color-mix(in oklch, var(--surface-container) 54%, transparent);
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+}
+
+.footprint-snap-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.footprint-snap-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.98rem;
+	font-weight: 700;
+	color: var(--on-surface);
+	margin: 0;
+}
+
+.footprint-snap-date {
+	font-size: 0.72rem;
+	color: var(--on-surface-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.footprint-snap-big {
+	font-size: 1.7rem;
+	font-weight: 800;
+	line-height: 1.1;
+	color: var(--primary);
+	font-variant-numeric: tabular-nums;
+}
+
+.footprint-meter {
+	height: 0.5rem;
+	border-radius: var(--radius-full);
+	background: color-mix(in oklch, var(--on-surface-muted) 16%, transparent);
+	overflow: hidden;
+	display: flex;
+}
+
+.footprint-meter-a {
+	background: var(--primary);
+	height: 100%;
+}
+
+.footprint-meter-b {
+	background: color-mix(in oklch, var(--primary) 52%, transparent);
+	height: 100%;
+}
+
+.footprint-stat-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.5rem;
+}
+
+.footprint-stat-cell {
+	padding: 0.5rem 0.65rem;
+	border-radius: var(--radius-lg);
+	background: var(--card-bg);
+	border: 1px solid var(--line-divider);
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+}
+
+.footprint-stat-cell span {
+	font-size: 0.72rem;
+	color: var(--on-surface-muted);
+}
+
+.footprint-stat-cell strong {
+	font-size: 0.98rem;
+	font-weight: 700;
+	color: var(--on-surface);
+	font-variant-numeric: tabular-nums;
+}
+
+.footprint-era-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.footprint-era-title {
+	font-size: 0.74rem;
+	font-weight: 600;
+	color: var(--on-surface-muted);
+}
+
+.footprint-era-row {
+	display: grid;
+	grid-template-columns: 3.1rem minmax(0, 1fr) 2.2rem;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.74rem;
+	color: var(--on-surface-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.footprint-era-bar {
+	height: 0.4rem;
+	border-radius: var(--radius-full);
+	background: color-mix(in oklch, var(--on-surface-muted) 15%, transparent);
+	overflow: hidden;
+}
+
+.footprint-era-bar > span {
+	display: block;
+	height: 100%;
+	border-radius: var(--radius-full);
+	background: var(--primary);
+}
+
+.footprint-snap-links {
+	margin-top: auto;
+	padding-top: 0.35rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.55rem;
+}
+
+.footprint-snap-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: var(--primary);
+}
+
+.footprint-snap-link:hover {
+	text-decoration: underline;
+}
+
+/* 时间线 */
+.footprint-filter-group {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.footprint-timeline-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+}
+
+.footprint-entry {
+	display: grid;
+	grid-template-columns: 5.5rem auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.78rem 0.95rem;
+	border-radius: var(--radius-xl);
+	border: 1px solid var(--line-divider);
+	background: color-mix(in oklch, var(--surface-container) 38%, transparent);
+	text-decoration: none;
+	transition:
+		background-color 180ms var(--ease-standard),
+		border-color 180ms var(--ease-standard),
+		transform 180ms var(--ease-standard);
+}
+
+.footprint-entry:hover {
+	background: var(--btn-regular-bg);
+	border-color: color-mix(in oklch, var(--primary) 30%, transparent);
+	transform: translateX(2px);
+}
+
+.footprint-entry-date {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--on-surface-muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.footprint-entry-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.18rem 0.55rem;
+	border-radius: var(--radius-full);
+	font-size: 0.72rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.footprint-entry-badge[data-kind="post"] {
+	background: var(--primary-soft);
+	color: var(--primary);
+}
+
+.footprint-entry-badge[data-kind="dynamic"] {
+	background: var(--btn-regular-bg);
+	color: var(--on-surface-muted);
+}
+
+.footprint-entry-main {
+	min-width: 0;
+}
+
+.footprint-entry-title {
+	font-size: 0.93rem;
+	font-weight: 600;
+	color: var(--on-surface);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.footprint-entry:hover .footprint-entry-title {
+	color: var(--primary);
+}
+
+.footprint-entry-meta {
+	font-size: 0.75rem;
+	color: var(--on-surface-muted);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023px) {
+	.footprint-kpi-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.footprint-snapshot-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 640px) {
+	.footprint-section-card {
+		padding: 1.25rem;
+	}
+
+	.footprint-rhythm-chart {
+		gap: 0.25rem;
+	}
+
+	.footprint-entry {
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 0.45rem 0.65rem;
+	}
+
+	.footprint-entry-date {
+		grid-column: 1;
+	}
+
+	.footprint-entry-badge {
+		grid-column: 2;
+		justify-self: start;
+	}
+
+	.footprint-entry-main {
+		grid-column: 1 / -1;
+	}
+
+	.footprint-entry-meta {
+		grid-column: 1 / -1;
+	}
+}

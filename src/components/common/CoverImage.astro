@@ -256,7 +256,10 @@ const remoteReferrerPolicy =
 				}
 			};
 
-			if (img.complete) {
+			const pendingManagedMedia =
+				!img.getAttribute('src') && Boolean(img.dataset.mediaSrc);
+
+			if (!pendingManagedMedia && img.complete) {
 				if (img.naturalWidth > 0) {
 					hideLoading();
 				} else {

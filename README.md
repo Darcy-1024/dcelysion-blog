@@ -28,6 +28,9 @@
 | 📖 [文章](https://blog.dcelysion.cn/archive/) | 深度漫评、建站记录与日常随笔，支持按年份、分类或标签检索。 |
 | 🌸 [动态](https://blog.dcelysion.cn/dynamic/) | 介于日记与朋友圈之间的日常碎片、唱片开箱与生活近况。 |
 | 🖼️ [相册](https://blog.dcelysion.cn/gallery/) | 按主题收纳的摄影与画面，点进封面即可按原图比例浏览。 |
+| 🚀 [项目](https://blog.dcelysion.cn/projects/) | 个人作品与工程实践清单，含「東方未晞」电子印章、博客与独立管理后台等。 |
+| 💿 [我的歌单](https://blog.dcelysion.cn/music/) | 沉浸式大封面播放视图与随身歌单，复用跨页保活的全局音乐播放器。 |
+| 🐾 [年度足迹](https://blog.dcelysion.cn/footprint/) | 纯静态聚合每年的公开文章、日常动态、ACGN 离线收藏快照与站内馆藏。 |
 | 🎮 [Bangumi](https://blog.dcelysion.cn/bangumi/) · [VNDB](https://blog.dcelysion.cn/vndb/) | 我追过的动画番剧与推过的视觉小说，按观看与游玩状态归档。 |
 | 💬 [友链](https://blog.dcelysion.cn/friends/) · [留言板](https://blog.dcelysion.cn/guestbook/) | 去朋友的独立小站串门，或者在留言板打声招呼。 |
 
@@ -90,6 +93,10 @@
 
 ![音乐播放器与展开的歌单](docs/images/dcelysion/music.webp)
 
+如果只想单纯放首歌发呆，也可以点进独立的 **[我的歌单](https://blog.dcelysion.cn/music/)**——双栏沉浸式大封面播放视图与可切换的歌单/歌词面板直接复用全局保活的音频实例，切到其他页面时播放依然不会中断。
+
+![我的歌单双栏沉浸式播放视图](docs/images/dcelysion/music-vinyl.webp)
+
 如果你对阅读界面有自己的偏好，可以在显示设置里把首页文章从单列切换为网格、调整阅读字号与深浅色主题，或是拉动卡片透明度，让底下的背景壁纸多透出来一点。到了小屏手机上，首页也会自动换用竖幅壁纸与单列卡片。
 
 <table><tr>
@@ -104,6 +111,13 @@
 想知道屏幕另一边是谁，可以从 **[关于页](https://blog.dcelysion.cn/about/)** 认识我。页末有一对「東方未晞」电子印章，白文取法汉玉印，朱文是轻九叠篆，取宋元叠篆的回折笔意，重新调整了「方」字的笔势与留白。博客之外，我还搭了一个延续同套视觉风格、能换壁纸听歌的独立 **[个人主页](https://dcelysion.cn/)**，作为整张个人网络名片的门面。
 
 ![博客关于页](docs/images/dcelysion/about.webp)
+
+想集中翻看我做过的小项目和每一年的站内记录，可以逛逛 **[项目](https://blog.dcelysion.cn/projects/)** 与 **[年度足迹](https://blog.dcelysion.cn/footprint/)**——前者收纳了「東方未晞」电子印章、博客本体、独立管理后台与个人主页，后者在构建期静态聚合公开文章、日常动态与 Bangumi / VNDB / 朋友圈离线快照。
+
+<table><tr>
+<td width="50%"><img src="docs/images/dcelysion/projects.webp" alt="个人作品集页：项目卡片、状态筛选与搜索" /></td>
+<td width="50%"><img src="docs/images/dcelysion/footprint.webp" alt="年度足迹回顾页：月度创作节奏、公开时间线与离线收藏快照" /></td>
+</tr></table>
 
 **[友链](https://blog.dcelysion.cn/friends/)** 里收集了许多朋友的独立小站，挑一张卡片就能去串门；如果你也维护着自己的博客，页面下方附有本站资料，并支持通过交互式申请生成器实时预览卡片效果、一键复制留言。
 

@@ -22,6 +22,8 @@ const pageLabels: Record<PageKey, I18nKey> = {
 	guestbook: I18nKey.guestbook,
 	dynamic: I18nKey.dynamic,
 	projects: I18nKey.projects,
+	music: I18nKey.musicVinyl,
+	footprint: I18nKey.footprint,
 	gallery: I18nKey.gallery,
 	booknav: I18nKey.booknav,
 	bilibili: I18nKey.bilibili,

@@ -128,9 +128,10 @@ jobs:
           path: |
             cache/build/lqip-meta.json
             cache/build/github-card-meta.json
-          key: public-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/generate-lqips.ts', 'scripts/generate-github-card-data.ts') }}-${{ github.sha }}
+            cache/build/og
+          key: public-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/generate-lqips.ts', 'scripts/generate-github-card-data.ts', 'src/pages/og/[...slug].ts') }}-${{ github.sha }}
           restore-keys: |
-            public-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/generate-lqips.ts', 'scripts/generate-github-card-data.ts') }}-
+            public-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'scripts/generate-lqips.ts', 'scripts/generate-github-card-data.ts', 'src/pages/og/[...slug].ts') }}-
 
       - name: Run full project build
         if: matrix.node == 22

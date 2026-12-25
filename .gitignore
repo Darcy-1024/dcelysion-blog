@@ -2,6 +2,7 @@
 dist/
 playwright-report/
 test-results/
+.tmp/
 
 # generated vndb covers
 public/vndb-covers/

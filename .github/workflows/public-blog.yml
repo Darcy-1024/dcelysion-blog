@@ -67,6 +67,13 @@ jobs:
           key: public-github-cards-${{ runner.os }}-${{ hashFiles('scripts/generate-github-card-data.ts') }}-${{ github.sha }}
           restore-keys: |
             public-github-cards-${{ runner.os }}-${{ hashFiles('scripts/generate-github-card-data.ts') }}-
+      - name: Restore generated OG images
+        uses: actions/cache@v4
+        with:
+          path: cache/build/og
+          key: public-og-v2-${{ runner.os }}-${{ hashFiles('src/pages/og/[...slug].ts', 'public/assets/images/seals/han-jade-optical-dark.svg') }}-${{ github.sha }}
+          restore-keys: |
+            public-og-v2-${{ runner.os }}-${{ hashFiles('src/pages/og/[...slug].ts', 'public/assets/images/seals/han-jade-optical-dark.svg') }}-
       - name: Restore Astro image transforms
         id: astro-images-restore
         uses: actions/cache/restore@v4

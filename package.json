@@ -11,6 +11,7 @@
 		"start": "astro dev",
 		"check": "astro check",
 		"check:privacy": "tsx scripts/check-privacy-dist.ts",
+		"check:links": "tsx scripts/check-links.ts",
 		"check-fonts": "tsx scripts/check-fonts.ts",
 		"build": "tsx scripts/build/index.ts",
 		"test:unit": "node --import tsx --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
@@ -40,7 +41,8 @@
 		"admin:media-fixture": "tsx admin/tests/media-preview.ts",
 		"admin:migrate": "tsx admin/server/migrate.ts",
 		"admin:test": "node --import tsx --test admin/tests/*.test.ts",
-		"test:code-groups": "playwright test"
+		"test:code-groups": "playwright test",
+		"test:e2e": "playwright test --config playwright.e2e.config.ts"
 	},
 	"dependencies": {
 		"@astrojs/check": "^0.9.12",

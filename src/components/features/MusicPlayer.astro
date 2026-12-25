@@ -1,8 +1,11 @@
 ---
 import { Icon } from "astro-icon/components";
+import { siteConfig } from "@/config";
 import { musicPlayerConfig } from "@/config/musicConfig";
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import { url } from "@/utils/url-utils";
 
 interface Props {
 	class?: string;
@@ -12,6 +15,12 @@ interface Props {
 const { class: className, style, id } = Astro.props;
 
 const config = musicPlayerConfig;
+const currentPath = Astro.url.pathname.endsWith("/")
+	? Astro.url.pathname
+	: `${Astro.url.pathname}/`;
+const vinylPageEnabled =
+	isRouteEnabled(pageRegistry.music.path, siteConfig.pages) &&
+	currentPath !== pageRegistry.music.path;
 
 const widgetId =
 	id || `music-widget-${Math.random().toString(36).substring(2, 9)}`;
@@ -141,6 +150,19 @@ const widgetId =
         </div>
     </div>
 </div>
+
+{vinylPageEnabled && (
+    <div class="mt-2 pt-2 border-t border-(--line-divider) flex justify-end">
+        <a
+            href={url(pageRegistry.music.path)}
+            class="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-(--primary) transition-colors"
+        >
+            <Icon name="material-symbols:album" class="text-sm" aria-hidden="true" />
+            <span>{i18n(I18nKey.musicVinylOpenPage)}</span>
+            <Icon name="material-symbols:chevron-right-rounded" class="text-sm" aria-hidden="true" />
+        </a>
+    </div>
+)}
 
 <!-- Loading Overlay -->
     <div class="music-loading absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/60 dark:bg-[#1e1e1e]/60 backdrop-blur-[2px] transition-opacity duration-300 opacity-0 pointer-events-none rounded-xl" aria-busy="true" aria-hidden="true">

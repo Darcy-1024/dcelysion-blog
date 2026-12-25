@@ -1,14 +1,26 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { profileConfig, siteConfig } from "@/config";
-import type { PostColophonConfig, PostColophonType } from "@/content.config";
+import type {
+	PostColophonConfig,
+	PostColophonType,
+	PostWritingStatus,
+} from "@/content.config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { resolveColophonDisplay } from "@/utils/post-creation-meta";
 
+type ColophonEntryData = {
+	colophon?: boolean | PostColophonConfig;
+	category?: string | null;
+	published: Date;
+	author?: string;
+	writingStatus?: PostWritingStatus;
+};
+
 interface Props {
-	entry: CollectionEntry<"posts">;
+	entry: CollectionEntry<"posts"> | { data: ColophonEntryData };
 }
 
 const { entry } = Astro.props;

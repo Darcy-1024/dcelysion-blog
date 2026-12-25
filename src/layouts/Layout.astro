@@ -3,6 +3,9 @@ import GoogleAnalytics from "@components/analytics/GoogleAnalytics.astro";
 import La51Analytics from "@components/analytics/La51Analytics.astro";
 import MicrosoftClarity from "@components/analytics/MicrosoftClarity.astro";
 import UmamiAnalytics from "@components/analytics/UmamiAnalytics.astro";
+import CommandPalette, {
+	type PaletteNavItem,
+} from "@components/controls/CommandPalette.svelte";
 import CodeGroupManager from "@components/features/CodeGroupManager.astro";
 import FancyboxManager from "@components/features/FancyboxManager.astro";
 import FloatingLyrics from "@components/features/FloatingLyrics.astro";
@@ -28,6 +31,7 @@ import {
 	siteConfig,
 } from "@/config";
 import { desk } from "@/config/manifest-adapters";
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
 import {
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_HOME,
@@ -36,6 +40,8 @@ import {
 	PAGE_WIDTH,
 } from "@/constants/constants";
 import { defaultFavicons } from "@/constants/icon";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import type { Favicon } from "@/types/config";
 import {
 	DEFAULT_READING_FONT_PERCENT,
@@ -61,6 +67,7 @@ interface Props {
 	lang?: string;
 	setOGTypeArticle?: boolean;
 	postSlug?: string;
+	isReadingPage?: boolean;
 	postCoverImage?: string;
 	ogImageWidth?: number;
 	ogImageHeight?: number;
@@ -74,6 +81,7 @@ let {
 	lang,
 	setOGTypeArticle,
 	postSlug,
+	isReadingPage = false,
 	postCoverImage,
 	ogImageWidth: propsOgImageWidth,
 	ogImageHeight: propsOgImageHeight,
@@ -85,6 +93,7 @@ let {
 // Swup can update the body for each page visit, but it's after the page transition, causing a delay for banner height change
 // so use Swup hooks instead to change the height immediately when a link is clicked
 const isHomePageCheck = isHomePage(Astro.url.pathname);
+const isReadingPageCheck = Boolean(postSlug || isReadingPage);
 
 // defines global css variables
 // why doing this in Layout instead of GlobalStyles: https://github.com/withastro/astro/issues/6728#issuecomment-1502203757
@@ -169,6 +178,161 @@ if (isGeneratedOg) {
 }
 const ogImageAlt = propsOgImageAlt ?? pageTitle;
 
+const paletteNavItems: PaletteNavItem[] = [
+	{
+		id: "home",
+		label: i18n(I18nKey.home),
+		href: url("/"),
+		keywords: "home index 首页 主页",
+	},
+	{
+		id: "archive",
+		label: i18n(I18nKey.archive),
+		href: url("/archive/"),
+		keywords: "archive posts timeline 归档 文章",
+	},
+	{
+		id: "categories",
+		label: i18n(I18nKey.categories),
+		href: url("/categories/"),
+		keywords: "categories 分类",
+	},
+	{
+		id: "tags",
+		label: i18n(I18nKey.tags),
+		href: url("/tags/"),
+		keywords: "tags 标签",
+	},
+	...(isRouteEnabled(pageRegistry.series.path, siteConfig.pages)
+		? [
+				{
+					id: "series",
+					label: i18n(I18nKey.series),
+					href: url("/series/"),
+					keywords: "series 系列 专栏",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.dynamic.path, siteConfig.pages)
+		? [
+				{
+					id: "dynamic",
+					label: i18n(I18nKey.dynamic),
+					href: url("/dynamic/"),
+					keywords: "dynamic moments memos 动态 碎碎念",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.gallery.path, siteConfig.pages)
+		? [
+				{
+					id: "gallery",
+					label: i18n(I18nKey.gallery),
+					href: url("/gallery/"),
+					keywords: "gallery photos albums 相册 摄影",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.bangumi.path, siteConfig.pages)
+		? [
+				{
+					id: "bangumi",
+					label: i18n(I18nKey.bangumi),
+					href: url("/bangumi/"),
+					keywords: "bangumi anime 番剧 追番",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.vndb.path, siteConfig.pages)
+		? [
+				{
+					id: "vndb",
+					label: i18n(I18nKey.vndb),
+					href: url("/vndb/"),
+					keywords: "vndb galgame visual novel 视觉小说",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.friends.path, siteConfig.pages)
+		? [
+				{
+					id: "friends",
+					label: i18n(I18nKey.friends),
+					href: url("/friends/"),
+					keywords: "friends links 友链 朋友",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.circle.path, siteConfig.pages)
+		? [
+				{
+					id: "circle",
+					label: i18n(I18nKey.circle),
+					href: url("/circle/"),
+					keywords: "circle rss friends 朋友圈",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.guestbook.path, siteConfig.pages)
+		? [
+				{
+					id: "guestbook",
+					label: i18n(I18nKey.guestbook),
+					href: url("/guestbook/"),
+					keywords: "guestbook comment 留言板",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.projects.path, siteConfig.pages)
+		? [
+				{
+					id: "projects",
+					label: i18n(I18nKey.projects),
+					href: url("/projects/"),
+					keywords: "projects portfolio 项目 作品 作品集",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.music.path, siteConfig.pages)
+		? [
+				{
+					id: "music",
+					label: i18n(I18nKey.musicVinyl),
+					href: url("/music/"),
+					keywords: "music vinyl player tracks 音乐 黑胶 听歌 歌单",
+				},
+			]
+		: []),
+	...(isRouteEnabled(pageRegistry.footprint.path, siteConfig.pages)
+		? [
+				{
+					id: "footprint",
+					label: i18n(I18nKey.footprint),
+					href: url("/footprint/"),
+					keywords: "footprint annual year stats review 足迹 年度 回顾 总结",
+				},
+			]
+		: []),
+	{
+		id: "about",
+		label: i18n(I18nKey.about),
+		href: url("/about/"),
+		keywords: "about profile 关于 我",
+	},
+	{
+		id: "rss",
+		label: i18n(I18nKey.subscribe),
+		href: url("/rss/"),
+		keywords: "rss atom feed subscribe 订阅",
+	},
+	{
+		id: "search",
+		label: i18n(I18nKey.search),
+		href: url("/search/"),
+		keywords: "search find 搜索",
+	},
+];
+
 // 使用固定的banner偏移量，position配置用于图片定位
 ---
 
@@ -248,6 +412,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
 
     <meta name="generator" content={Astro.generator} />
     <meta name="theme-color" content={`hsl(${siteConfig.themeColor.hue} 12% 96%)`} />
+    <link rel="manifest" href={url("/site.webmanifest")} />
     {
       favicons.map((favicon) => (
         <link
@@ -578,7 +743,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
   </head>
   <body
     class="min-h-screen"
-    data-page-kind={postSlug ? "post" : isHomePageCheck ? "home" : "default"}
+    data-page-kind={isReadingPageCheck ? "post" : isHomePageCheck ? "home" : "default"}
     class:list={[
       {
         "is-home": isHomePageCheck,
@@ -657,6 +822,14 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
 
     <!-- GitHub 卡片客户端实时补全（forks/stars） -->
     <GithubCardManager />
+
+    <!-- 全局快捷命令面板（Ctrl/Cmd + K 或 / 唤起，跨 Swup 页面保活） -->
+    <CommandPalette
+      client:idle
+      navItems={paletteNavItems}
+      musicEnabled={Boolean(musicPlayerConfig.showInNavbar || musicPlayerConfig.showInSidebar !== false)}
+      immersiveEnabled={siteConfig.post.immersiveReading?.enable !== false}
+    />
   </body>
 </html>
 

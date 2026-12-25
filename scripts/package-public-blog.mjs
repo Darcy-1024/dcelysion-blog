@@ -59,6 +59,7 @@ const rootFiles = new Set([
 	"404.html",
 	"rss.xml",
 	"atom.xml",
+	"site.webmanifest",
 	"sitemap-0.xml",
 	"sitemap-index.xml",
 	"robots.txt",

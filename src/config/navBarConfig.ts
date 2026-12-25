@@ -73,6 +73,12 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			// 项目
 			LinkPresets.Projects,
 
+			// 我的歌单
+			LinkPresets.Music,
+
+			// 年度足迹
+			LinkPresets.Footprint,
+
 			// 书签导航
 			LinkPresets.Booknav,
 
@@ -213,6 +219,18 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		url: pageRegistry.projects.path,
 		icon: "material-symbols:rocket-launch",
 		pageKey: "projects",
+	},
+	Music: {
+		name: "我的歌单",
+		url: pageRegistry.music.path,
+		icon: "material-symbols:album",
+		pageKey: "music",
+	},
+	Footprint: {
+		name: "足迹",
+		url: pageRegistry.footprint.path,
+		icon: "material-symbols:footprint",
+		pageKey: "footprint",
 	},
 	Gallery: {
 		name: "相册",

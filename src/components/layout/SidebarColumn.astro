@@ -7,6 +7,7 @@ interface Props {
 	side: "left" | "right";
 	position: "left" | "right" | "both";
 	enable: boolean;
+	isPostPage?: boolean;
 	hideSidebarOnPostPage: boolean;
 	effectiveIsBothSidebars: boolean;
 	effectiveHasLeftComponents: boolean;
@@ -21,6 +22,7 @@ const {
 	side,
 	position,
 	enable,
+	isPostPage,
 	hideSidebarOnPostPage,
 	effectiveIsBothSidebars,
 	effectiveHasLeftComponents,
@@ -63,7 +65,7 @@ const staticSideBarSide =
 		style={side === "left" ? "contain: layout style paint;" : undefined}
 	>
 		{staticSideBarShown && (
-			<SideBar side={staticSideBarSide} class={sideClass} headings={headings} encrypted={encrypted} />
+			<SideBar side={staticSideBarSide} isPostPage={isPostPage} class={sideClass} headings={headings} encrypted={encrypted} />
 		)}
 	</div>
 ) : (

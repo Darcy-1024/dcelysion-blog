@@ -1,0 +1,627 @@
+---
+import { getCollection } from "astro:content";
+import { Icon } from "astro-icon/components";
+import { galleryConfig, siteConfig } from "@/config";
+import { externalSources } from "@/config/externalSources";
+import { musicPlayerConfig } from "@/config/musicConfig";
+import { isRouteEnabled, pageRegistry } from "@/config/pageRegistry";
+import initialCircleSnapshot from "@/data/external/circle.json";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import "@/styles/pages/common.css";
+import "@/styles/pages/footprint.css";
+import type { CircleSnapshot } from "@/types/circleConfig";
+import { dynamicDetailPath } from "@/utils/dynamic-share";
+import {
+	collectDynamicTopics,
+	dynamicPlainText,
+	dynamicSlug,
+} from "@/utils/dynamic-utils";
+import { readExternalSnapshot } from "@/utils/external-snapshots";
+import {
+	buildFootprintSummary,
+	type FootprintBangumiSnapshot,
+	type FootprintVndbSnapshot,
+} from "@/utils/footprint-utils";
+import { isBangumiNsfw, isVndbNsfw } from "@/utils/nsfw-utils";
+import { url } from "@/utils/url-utils";
+
+if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
+	return Astro.redirect("/404/");
+}
+
+const title = i18n(I18nKey.footprint);
+const description = i18n(I18nKey.footprintDescription);
+
+// 1. 公开文章（严格排除 draft: true 与加密文章）
+const rawPosts = await getCollection(
+	"posts",
+	({ data }) => data.draft !== true && data.encrypted !== true,
+);
+const publicPosts = rawPosts.map((post) => ({
+	id: post.id,
+	title: post.data.title,
+	published: post.data.published,
+	draft: post.data.draft,
+	encrypted: post.data.encrypted,
+	password: post.data.password,
+	description: post.data.description,
+	category: post.data.category,
+	tags: post.data.tags,
+	body: post.body,
+	href: url(`/posts/${post.id}/`),
+}));
+
+// 2. 公开动态（严格排除 draft: true）
+const rawDynamics = await getCollection(
+	"dynamic",
+	({ data }) => data.draft !== true,
+);
+const publicDynamics = rawDynamics.map((entry) => {
+	const slug = dynamicSlug(entry.id);
+	const topics = collectDynamicTopics(entry.body || "", entry.data.topics);
+	return {
+		id: slug,
+		published: entry.data.published,
+		draft: entry.data.draft,
+		summary: dynamicPlainText(entry),
+		topics,
+		href: url(dynamicDetailPath(slug)),
+	};
+});
+
+// 3. 离线外部快照（禁止直连外部 API，同时遵守 NSFW 过滤配置）
+const bangumiRead = isRouteEnabled(pageRegistry.bangumi.path, siteConfig.pages)
+	? readExternalSnapshot("bangumi")
+	: { status: "missing" as const };
+const bangumiSnapshot: FootprintBangumiSnapshot | null =
+	bangumiRead.status === "ready"
+		? {
+				fetchedAt: bangumiRead.snapshot.fetchedAt,
+				data: {
+					anime: (bangumiRead.snapshot.data.anime ?? []).filter(
+						(item) =>
+							externalSources.bangumi.nsfw !== "hide" || !isBangumiNsfw(item),
+					),
+					book: (bangumiRead.snapshot.data.book ?? []).filter(
+						(item) =>
+							externalSources.bangumi.nsfw !== "hide" || !isBangumiNsfw(item),
+					),
+					music: (bangumiRead.snapshot.data.music ?? []).filter(
+						(item) =>
+							externalSources.bangumi.nsfw !== "hide" || !isBangumiNsfw(item),
+					),
+					game: (bangumiRead.snapshot.data.game ?? []).filter(
+						(item) =>
+							externalSources.bangumi.nsfw !== "hide" || !isBangumiNsfw(item),
+					),
+				},
+			}
+		: null;
+
+const vndbRead = isRouteEnabled(pageRegistry.vndb.path, siteConfig.pages)
+	? readExternalSnapshot("vndb")
+	: { status: "missing" as const };
+const vndbSnapshot: FootprintVndbSnapshot | null =
+	vndbRead.status === "ready"
+		? {
+				fetchedAt: vndbRead.snapshot.fetchedAt,
+				data: vndbRead.snapshot.data.filter(
+					(item) => externalSources.vndb.nsfw !== "hide" || !isVndbNsfw(item),
+				),
+			}
+		: null;
+
+const circleSnapshot = isRouteEnabled(
+	pageRegistry.circle.path,
+	siteConfig.pages,
+)
+	? (initialCircleSnapshot as CircleSnapshot)
+	: null;
+
+// 4. 站内音乐曲目与公开相册数量（排除加密相册）
+const musicTrackCount = musicPlayerConfig.local?.playlist?.length ?? 0;
+const galleryAlbumCount = galleryConfig.albums.filter(
+	(album) => !album.password?.trim(),
+).length;
+
+const summary = buildFootprintSummary({
+	posts: publicPosts,
+	dynamics: publicDynamics,
+	bangumi: bangumiSnapshot,
+	vndb: vndbSnapshot,
+	circle: circleSnapshot,
+	musicTrackCount,
+	galleryAlbumCount,
+	siteStartDate: siteConfig.siteStartDate,
+	timeZone: siteConfig.timezone || "Asia/Shanghai",
+});
+
+const yearSuffix = i18n(I18nKey.footprintYearSuffix);
+const formatYear = (y: number) => (yearSuffix ? `${y} ${yearSuffix}` : `${y}`);
+const formatDateShort = (iso: string) => iso.slice(0, 10);
+const formatNumber = (n: number) => n.toLocaleString("zh-CN");
+
+const yearTabs =
+	summary.years.length > 1
+		? [
+				...summary.years.map((y) => ({
+					key: String(y),
+					label: formatYear(y),
+					data: summary.byYear[y],
+				})),
+				{
+					key: "all",
+					label: i18n(I18nKey.footprintAllYears),
+					data: summary.allYears,
+				},
+			]
+		: summary.defaultYear !== null
+			? [
+					{
+						key: String(summary.defaultYear),
+						label: formatYear(summary.defaultYear),
+						data: summary.byYear[summary.defaultYear],
+					},
+				]
+			: [
+					{
+						key: "all",
+						label: i18n(I18nKey.footprintAllYears),
+						data: summary.allYears,
+					},
+				];
+
+const activeKey = yearTabs[0].key;
+const bangumiTotal = summary.bangumi?.animeTotal ?? 0;
+const bangumiWatchedPct =
+	bangumiTotal > 0
+		? Math.round(((summary.bangumi?.animeWatched ?? 0) / bangumiTotal) * 100)
+		: 0;
+const vndbTotal = summary.vndb?.total ?? 0;
+const vndbFinishedPct =
+	vndbTotal > 0
+		? Math.round(((summary.vndb?.finished ?? 0) / vndbTotal) * 100)
+		: 0;
+const vndbPlayingPct =
+	vndbTotal > 0
+		? Math.round(((summary.vndb?.playing ?? 0) / vndbTotal) * 100)
+		: 0;
+---
+
+<MainGridLayout title={title} description={description}>
+	<section class="page-shell footprint-stack" data-footprint-page>
+		<!-- 页头 -->
+		<header class="card-base page-header">
+			<div class="page-heading">
+				<div class="page-icon" aria-hidden="true">
+					<Icon name="material-symbols:footprint" />
+				</div>
+				<div>
+					<h2>{title}</h2>
+					<p>{description}</p>
+				</div>
+			</div>
+			<div class="page-count" aria-label={i18n(I18nKey.footprintRunningDays)}>
+				<Icon name="material-symbols:calendar-month-rounded" />
+				<strong>{summary.runningDays}</strong>
+				<span>{i18n(I18nKey.day)}</span>
+			</div>
+
+			<div class="footprint-year-pills">
+				{yearTabs.map((tab) => (
+					<button
+						type="button"
+						class="footprint-pill"
+						data-footprint-year-btn
+						data-year={tab.key}
+						data-active={tab.key === activeKey ? "true" : "false"}
+					>
+						{tab.label}
+					</button>
+				))}
+			</div>
+		</header>
+
+		<!-- 按年份统计面板 -->
+		{yearTabs.map((tab) => {
+			const bucket = tab.data;
+			const maxMonthTotal = Math.max(
+				1,
+				...bucket.months.map((m) => m.total),
+			);
+			return (
+				<div
+					class:list={["footprint-stack", tab.key !== activeKey && "hidden"]}
+					data-footprint-year-panel
+					data-year={tab.key}
+				>
+					<!-- 4 项核心指标 -->
+					<div class="footprint-kpi-grid">
+						<div class="card-base footprint-kpi-card">
+							<div class="footprint-kpi-head">
+								<span>{i18n(I18nKey.footprintPosts)}</span>
+								<span class="footprint-kpi-icon" aria-hidden="true">
+									<Icon name="material-symbols:article" />
+								</span>
+							</div>
+							<div class="footprint-kpi-value">{formatNumber(bucket.postCount)}</div>
+							<div class="footprint-kpi-sub">{tab.label}</div>
+						</div>
+
+						<div class="card-base footprint-kpi-card">
+							<div class="footprint-kpi-head">
+								<span>{i18n(I18nKey.footprintDynamics)}</span>
+								<span class="footprint-kpi-icon" aria-hidden="true">
+									<Icon name="material-symbols:forum-rounded" />
+								</span>
+							</div>
+							<div class="footprint-kpi-value">{formatNumber(bucket.dynamicCount)}</div>
+							<div class="footprint-kpi-sub">{tab.label}</div>
+						</div>
+
+						<div class="card-base footprint-kpi-card">
+							<div class="footprint-kpi-head">
+								<span>{i18n(I18nKey.footprintWords)}</span>
+								<span class="footprint-kpi-icon" aria-hidden="true">
+									<Icon name="material-symbols:auto-awesome-rounded" />
+								</span>
+							</div>
+							<div class="footprint-kpi-value">{formatNumber(bucket.totalChars)}</div>
+							<div class="footprint-kpi-sub">{i18n(I18nKey.footprintPosts)}</div>
+						</div>
+
+						<div class="card-base footprint-kpi-card">
+							<div class="footprint-kpi-head">
+								<span>{i18n(I18nKey.footprintActiveMonths)}</span>
+								<span class="footprint-kpi-icon" aria-hidden="true">
+									<Icon name="material-symbols:timeline" />
+								</span>
+							</div>
+							<div class="footprint-kpi-value">{bucket.activeMonths} / 12</div>
+							<div class="footprint-kpi-sub">
+								{bucket.peakMonth
+									? `${i18n(I18nKey.footprintPeakMonth)}: ${bucket.peakMonth.month}月 (${bucket.peakMonth.total})`
+									: tab.label}
+							</div>
+						</div>
+					</div>
+
+					<!-- 月度创作节奏图 -->
+					<section class="card-base footprint-section-card">
+						<div class="footprint-section-head">
+							<h3 class="footprint-section-title">
+								<Icon name="material-symbols:equalizer-rounded" class="text-xl text-(--primary)" />
+								<span>{i18n(I18nKey.footprintMonthlyRhythm)}</span>
+							</h3>
+							<div class="footprint-legend">
+								<span class="footprint-legend-item">
+									<span class="footprint-dot-post" aria-hidden="true"></span>
+									{i18n(I18nKey.footprintMonthlyLegendPosts)}
+								</span>
+								<span class="footprint-legend-item">
+									<span class="footprint-dot-dynamic" aria-hidden="true"></span>
+									{i18n(I18nKey.footprintMonthlyLegendDynamics)}
+								</span>
+							</div>
+						</div>
+
+						<div class="footprint-rhythm-chart" role="img" aria-label={i18n(I18nKey.footprintMonthlyRhythm)}>
+							{bucket.months.map((m) => {
+								const postPct = m.posts > 0 ? Math.max(8, Math.round((m.posts / maxMonthTotal) * 100)) : 0;
+								const dynPct = m.dynamics > 0 ? Math.max(8, Math.round((m.dynamics / maxMonthTotal) * 100)) : 0;
+								const scale = postPct + dynPct > 100 ? 100 / (postPct + dynPct) : 1;
+								return (
+									<div
+										class="footprint-month-col"
+										title={`${m.month}月 · ${i18n(I18nKey.footprintMonthlyLegendPosts)} ${m.posts} / ${i18n(I18nKey.footprintMonthlyLegendDynamics)} ${m.dynamics}`}
+									>
+										<span class="footprint-bar-total">{m.total > 0 ? m.total : ""}</span>
+										<div class="footprint-bar-slot">
+											{m.posts > 0 && (
+												<div
+													class="footprint-bar-seg-post"
+													style={`height: ${Math.round(postPct * scale)}%`}
+												></div>
+											)}
+											{m.dynamics > 0 && (
+												<div
+													class="footprint-bar-seg-dynamic"
+													style={`height: ${Math.round(dynPct * scale)}%`}
+												></div>
+											)}
+										</div>
+										<span class="footprint-month-label">{m.month}月</span>
+									</div>
+								);
+							})}
+						</div>
+
+						{bucket.topTopics.length > 0 && (
+							<div class="footprint-topics-row">
+								<span class="footprint-topics-label">{i18n(I18nKey.footprintTopicsTitle)}:</span>
+								{bucket.topTopics.map((item) => (
+									<span class="footprint-topic-chip">
+										#{item.topic}
+										<span>{item.count}</span>
+									</span>
+								))}
+							</div>
+						)}
+					</section>
+
+					<!-- 公开创作时间线 -->
+					<section class="card-base footprint-section-card">
+						<div class="footprint-section-head">
+							<h3 class="footprint-section-title">
+								<Icon name="material-symbols:history-rounded" class="text-xl text-(--primary)" />
+								<span>{i18n(I18nKey.footprintTimeline)}</span>
+							</h3>
+							<div class="footprint-filter-group">
+								<button
+									type="button"
+									class="footprint-pill"
+									data-footprint-kind-btn
+									data-kind="all"
+									data-active="true"
+								>
+									{i18n(I18nKey.footprintFilterAll)} ({bucket.timeline.length})
+								</button>
+								<button
+									type="button"
+									class="footprint-pill"
+									data-footprint-kind-btn
+									data-kind="post"
+									data-active="false"
+								>
+									{i18n(I18nKey.footprintTypePost)} ({bucket.postCount})
+								</button>
+								<button
+									type="button"
+									class="footprint-pill"
+									data-footprint-kind-btn
+									data-kind="dynamic"
+									data-active="false"
+								>
+									{i18n(I18nKey.footprintTypeDynamic)} ({bucket.dynamicCount})
+								</button>
+							</div>
+						</div>
+
+						{bucket.timeline.length > 0 ? (
+							<div class="footprint-timeline-list">
+								{bucket.timeline.map((entry) => (
+									<a
+										href={entry.href}
+										class="footprint-entry"
+										data-footprint-entry
+										data-kind={entry.kind}
+									>
+										<time class="footprint-entry-date">{entry.dateStr}</time>
+										<span class="footprint-entry-badge" data-kind={entry.kind}>
+											{entry.kind === "post"
+												? i18n(I18nKey.footprintTypePost)
+												: i18n(I18nKey.footprintTypeDynamic)}
+										</span>
+										<div class="footprint-entry-main">
+											<div class="footprint-entry-title">{entry.title}</div>
+										</div>
+										<div class="footprint-entry-meta">
+											{entry.kind === "post"
+												? [
+														entry.category,
+														entry.chars ? `${formatNumber(entry.chars)} 字` : "",
+													]
+														.filter(Boolean)
+														.join(" · ")
+												: entry.topics
+														.slice(0, 2)
+														.map((t) => `#${t}`)
+														.join(" ")}
+										</div>
+									</a>
+								))}
+							</div>
+						) : (
+							<p class="text-sm text-neutral-500 dark:text-neutral-400 py-6 text-center">
+								{i18n(I18nKey.footprintNoEntries)}
+							</p>
+						)}
+
+						<p
+							class="hidden text-sm text-neutral-500 dark:text-neutral-400 py-6 text-center"
+							data-footprint-empty
+						>
+							{i18n(I18nKey.footprintNoEntries)}
+						</p>
+					</section>
+				</div>
+			);
+		})}
+
+		<!-- ACGN 与站内馆藏离线快照 -->
+		<section class="card-base footprint-section-card">
+			<div class="footprint-section-head">
+				<h3 class="footprint-section-title">
+					<Icon name="material-symbols:explore-rounded" class="text-xl text-(--primary)" />
+					<span>{i18n(I18nKey.footprintAcgSnapshot)}</span>
+				</h3>
+			</div>
+			<p class="footprint-snapshot-note">{i18n(I18nKey.footprintAcgSnapshotNote)}</p>
+
+			<div class="footprint-snapshot-grid">
+				<!-- Bangumi -->
+				{summary.bangumi && (
+					<article class="footprint-snap-card">
+						<div class="footprint-snap-head">
+							<h4 class="footprint-snap-title">
+								<Icon name="material-symbols:movie" class="text-lg text-(--primary)" />
+								<span>{i18n(I18nKey.bangumi)}</span>
+							</h4>
+							<span class="footprint-snap-date">
+								{i18n(I18nKey.footprintSnapshotDate)} {formatDateShort(summary.bangumi.fetchedAt)}
+							</span>
+						</div>
+
+						<div class="footprint-snap-big">
+							{formatNumber(summary.bangumi.animeTotal)}
+							<span class="text-xs font-medium text-neutral-500 dark:text-neutral-400 ml-1">
+								{i18n(I18nKey.bangumiCategoryAnime)}
+							</span>
+						</div>
+
+						<div class="footprint-meter" aria-hidden="true">
+							<div class="footprint-meter-a" style={`width: ${bangumiWatchedPct}%`}></div>
+						</div>
+
+						<div class="footprint-stat-list">
+							<div class="footprint-stat-cell">
+								<span>{i18n(I18nKey.footprintBangumiWatched)}</span>
+								<strong>{formatNumber(summary.bangumi.animeWatched)}</strong>
+							</div>
+							<div class="footprint-stat-cell">
+								<span>{i18n(I18nKey.footprintBangumiWish)}</span>
+								<strong>{formatNumber(summary.bangumi.animeWish)}</strong>
+							</div>
+						</div>
+
+						<div class="footprint-era-list">
+							<span class="footprint-era-title">{i18n(I18nKey.footprintReleaseEra)}</span>
+							{summary.bangumi.releaseEras.map((era) => (
+								<div class="footprint-era-row">
+									<span>{era.label}</span>
+									<div class="footprint-era-bar">
+										<span style={`width: ${era.percent}%`}></span>
+									</div>
+									<span class="text-right">{era.count}</span>
+								</div>
+							))}
+						</div>
+
+						<div class="footprint-snap-links">
+							<a href={url(pageRegistry.bangumi.path)} class="footprint-snap-link">
+								<span>{i18n(I18nKey.footprintExploreMore)}</span>
+								<Icon name="material-symbols:chevron-right-rounded" class="text-base" />
+							</a>
+						</div>
+					</article>
+				)}
+
+				<!-- VNDB -->
+				{summary.vndb && (
+					<article class="footprint-snap-card">
+						<div class="footprint-snap-head">
+							<h4 class="footprint-snap-title">
+								<Icon name="material-symbols:chrome-reader-mode-rounded" class="text-lg text-(--primary)" />
+								<span>{i18n(I18nKey.vndb)}</span>
+							</h4>
+							<span class="footprint-snap-date">
+								{i18n(I18nKey.footprintSnapshotDate)} {formatDateShort(summary.vndb.fetchedAt)}
+							</span>
+						</div>
+
+						<div class="footprint-snap-big">
+							{formatNumber(summary.vndb.total)}
+							<span class="text-xs font-medium text-neutral-500 dark:text-neutral-400 ml-1">VN</span>
+						</div>
+
+						<div class="footprint-meter" aria-hidden="true">
+							<div class="footprint-meter-a" style={`width: ${vndbFinishedPct}%`}></div>
+							<div class="footprint-meter-b" style={`width: ${vndbPlayingPct}%`}></div>
+						</div>
+
+						<div class="footprint-stat-list">
+							<div class="footprint-stat-cell">
+								<span>{i18n(I18nKey.footprintVndbFinished)}</span>
+								<strong>{formatNumber(summary.vndb.finished)}</strong>
+							</div>
+							<div class="footprint-stat-cell">
+								<span>{i18n(I18nKey.footprintVndbPlaying)}</span>
+								<strong>{formatNumber(summary.vndb.playing)}</strong>
+							</div>
+							<div class="footprint-stat-cell">
+								<span>{i18n(I18nKey.footprintVndbWishlist)}</span>
+								<strong>{formatNumber(summary.vndb.wishlist)}</strong>
+							</div>
+							<div class="footprint-stat-cell">
+								<span>{i18n(I18nKey.footprintVndbVoted)}</span>
+								<strong>{formatNumber(summary.vndb.voted)}</strong>
+							</div>
+						</div>
+
+						<div class="footprint-snap-links">
+							<a href={url(pageRegistry.vndb.path)} class="footprint-snap-link">
+								<span>{i18n(I18nKey.footprintExploreMore)}</span>
+								<Icon name="material-symbols:chevron-right-rounded" class="text-base" />
+							</a>
+						</div>
+					</article>
+				)}
+
+				<!-- 友链圈与站内馆藏 -->
+				<article class="footprint-snap-card">
+					<div class="footprint-snap-head">
+						<h4 class="footprint-snap-title">
+							<Icon name="material-symbols:dynamic-feed-rounded" class="text-lg text-(--primary)" />
+							<span>{i18n(I18nKey.footprintSiteCollections)}</span>
+						</h4>
+						{summary.circle && (
+							<span class="footprint-snap-date">
+								{i18n(I18nKey.footprintSnapshotDate)} {formatDateShort(summary.circle.generatedAt)}
+							</span>
+						)}
+					</div>
+
+					<div class="footprint-stat-list">
+						{summary.circle && (
+							<>
+								<div class="footprint-stat-cell">
+									<span>{`${i18n(I18nKey.footprintCircleFriends)} · ${summary.circle.active} ${i18n(I18nKey.footprintCircleActive)}`}</span>
+									<strong>{formatNumber(summary.circle.friends)}</strong>
+								</div>
+								<div class="footprint-stat-cell">
+									<span>{i18n(I18nKey.footprintCircleArticles)}</span>
+									<strong>{formatNumber(summary.circle.articles)}</strong>
+								</div>
+							</>
+						)}
+						<div class="footprint-stat-cell">
+							<span>{i18n(I18nKey.footprintMusicTracks)}</span>
+							<strong>{formatNumber(summary.musicTrackCount)}</strong>
+						</div>
+						<div class="footprint-stat-cell">
+							<span>{i18n(I18nKey.footprintGalleryAlbums)}</span>
+							<strong>{formatNumber(summary.galleryAlbumCount)}</strong>
+						</div>
+					</div>
+
+					<div class="footprint-snap-links">
+						{isRouteEnabled(pageRegistry.circle.path, siteConfig.pages) && (
+							<a href={url(pageRegistry.circle.path)} class="footprint-snap-link">
+								<span>{i18n(I18nKey.circle)}</span>
+								<Icon name="material-symbols:chevron-right-rounded" class="text-base" />
+							</a>
+						)}
+						{isRouteEnabled(pageRegistry.music.path, siteConfig.pages) && (
+							<a href={url(pageRegistry.music.path)} class="footprint-snap-link">
+								<span>{i18n(I18nKey.musicVinyl)}</span>
+								<Icon name="material-symbols:chevron-right-rounded" class="text-base" />
+							</a>
+						)}
+						{isRouteEnabled(pageRegistry.gallery.path, siteConfig.pages) && (
+							<a href={url(pageRegistry.gallery.path)} class="footprint-snap-link">
+								<span>{i18n(I18nKey.gallery)}</span>
+								<Icon name="material-symbols:chevron-right-rounded" class="text-base" />
+							</a>
+						)}
+					</div>
+				</article>
+			</div>
+		</section>
+	</section>
+
+	<script>
+		import "@/scripts/footprint-page";
+	</script>
+</MainGridLayout>

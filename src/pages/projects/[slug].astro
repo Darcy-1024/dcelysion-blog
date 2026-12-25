@@ -1,13 +1,19 @@
 ---
 import { render } from "astro:content";
+import Comment from "@components/comment/index.astro";
 import Markdown from "@components/common/Markdown.astro";
+import KatexManager from "@components/features/KatexManager.astro";
+import PostActionFooter from "@components/misc/PostActionFooter.astro";
+import PostColophon from "@components/misc/PostColophon.astro";
 import { Icon } from "astro-icon/components";
 import CoverImage from "@/components/common/CoverImage.astro";
-import { siteConfig } from "@/config";
+import { profileConfig, siteConfig } from "@/config";
+import { desk } from "@/config/manifest-adapters";
 import { isRouteEnabled } from "@/config/pageRegistry";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import "@/styles/banner-post.css";
 import { getSortedProjects } from "@/utils/content-utils";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import {
@@ -29,16 +35,58 @@ if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
 
 export async function getStaticPaths() {
 	const projects = await getSortedProjects();
-	return projects.map((entry) => ({
-		params: { slug: removeFileExtension(entry.id) },
-		props: { entry },
-	}));
+	return projects.map((entry, index) => {
+		const prev = index > 0 ? projects[index - 1] : undefined;
+		const next = index < projects.length - 1 ? projects[index + 1] : undefined;
+		return {
+			params: { slug: removeFileExtension(entry.id) },
+			props: {
+				entry,
+				neighbors: {
+					prevSlug: prev ? removeFileExtension(prev.id) : undefined,
+					prevTitle: prev?.data.title,
+					nextSlug: next ? removeFileExtension(next.id) : undefined,
+					nextTitle: next?.data.title,
+				},
+			},
+		};
+	});
 }
 
-const { entry } = Astro.props;
-const { Content, headings } = await render(entry);
+const { entry, neighbors } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 
-const { title, description, published, tags, link, status } = entry.data;
+const slug = removeFileExtension(entry.id);
+const {
+	title,
+	description,
+	published,
+	updated,
+	tags,
+	link,
+	status,
+	author,
+	comment,
+	typography,
+} = entry.data;
+
+const wordCount =
+	typeof remarkPluginFrontmatter.words === "number"
+		? remarkPluginFrontmatter.words
+		: undefined;
+const readingMinutes =
+	typeof remarkPluginFrontmatter.minutes === "number"
+		? remarkPluginFrontmatter.minutes
+		: undefined;
+
+const bannerPostMeta = {
+	title,
+	description: description || undefined,
+	published,
+	updated,
+	words: wordCount,
+	minutes: readingMinutes,
+};
 
 // OG 元数据用绝对 URL；页面内封面由 <CoverImage> 用原始 src + basePath 解析（同文章页）
 const coverOg = await resolveProjectImageAbsolute(
@@ -52,12 +100,16 @@ const coverLightboxSrc = await resolveProjectImage(
 );
 // 封面 basePath：封面本体走 <CoverImage>（astro:assets 才会真正产出资源）
 const coverBasePath = getFileDirFromPath(entry.filePath || "");
+const showCover = Boolean(entry.data.image);
 
 // 状态元数据（标准 key → 本地化 + 配色）
 const statusMeta = status ? getProjectStatusMeta(status) : null;
 
 // 标签：详情页完整显示所有标签（不折叠成 +N）
 const visibleTags = tags || [];
+const showProjectNavigation =
+	siteConfig.post.postNavigation &&
+	Boolean(neighbors?.prevSlug || neighbors?.nextSlug);
 ---
 
 <MainGridLayout
@@ -65,41 +117,96 @@ const visibleTags = tags || [];
   description={description || title}
   lang={entry.data.lang || undefined}
   setOGTypeArticle={true}
+  isReadingPage={true}
   headings={headings}
   postCoverImage={coverOg}
+  bannerPostMeta={bannerPostMeta}
 >
+  <KatexManager slot="head" />
+
+  <meta slot="head" property="article:published_time" content={published.toISOString()} />
+  {updated && (
+    <meta slot="head" property="article:modified_time" content={updated.toISOString()} />
+  )}
+  <meta slot="head" property="article:author" content={author || profileConfig.name} />
+  <meta slot="head" property="article:section" content={i18n(I18nKey.projects)} />
+  {visibleTags.map((tag) => (
+    <meta slot="head" property="article:tag" content={tag.trim()} />
+  ))}
+
   <div class="flex w-full rounded-(--radius-large) overflow-hidden relative mb-4">
     <div id="post-container" class="card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full">
-      <!-- 返回列表 -->
-      <a
-        href={url("/projects/")}
-        class="inline-flex items-center gap-1.5 text-sm text-(--primary) hover:underline mb-4"
+      <!-- 面包屑导航（同文章阅读页） -->
+      <nav
+        aria-label="Breadcrumb"
+        class="flex items-center gap-1.5 text-xs font-medium text-(--on-surface-muted) mb-2.5 transition onload-animation"
       >
-        <Icon name="material-symbols:arrow-back" class="text-base" />
-        {i18n(I18nKey.projectBack)}
-      </a>
+        <span class="w-[3px] h-3.5 rounded-full bg-(--primary) shrink-0" aria-hidden="true"></span>
+        <a href={url("/")} class="hover:text-(--primary) transition">
+          {i18n(I18nKey.home)}
+        </a>
+        <Icon name="fa7-solid:chevron-right" class="text-[0.6rem] opacity-55 shrink-0" />
+        <a
+          href={url("/projects/")}
+          class="text-(--primary) hover:underline underline-offset-4 transition truncate"
+        >
+          {i18n(I18nKey.projects)}
+        </a>
+      </nav>
 
-      <!-- 项目头部：封面在上，信息在下（单栏） -->
-      <div class="mb-6">
-        <!-- 状态（名称前）+ 名称 -->
-        <div class="flex items-center gap-3 flex-wrap">
-          <div
-            data-pagefind-weight="10"
-            data-pagefind-meta="title"
-            class="text-3xl md:text-[2.25rem]/[2.75rem] font-bold leading-tight text-neutral-900 dark:text-neutral-100"
-          >
-            {title}
-          </div>
-          {statusMeta && (
-            <span class={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-lg ${statusMeta.className}`}>
-              {statusMeta.icon && <Icon name={statusMeta.icon} class="text-xl" />}
-              {statusMeta.label}
-            </span>
+      <!-- 字数与阅读时间 -->
+      {(wordCount !== undefined || (desk.reading.minutes && readingMinutes !== undefined)) && (
+        <div class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation">
+          {wordCount !== undefined && (
+            <div class="flex flex-row items-center">
+              <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
+                <Icon name="material-symbols:notes-rounded" />
+              </div>
+              <div class="text-sm">
+                {wordCount}
+                {" " + i18n(wordCount === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
+              </div>
+            </div>
+          )}
+          {desk.reading.minutes && readingMinutes !== undefined && (
+            <div class="flex flex-row items-center">
+              <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
+                <Icon name="material-symbols:schedule-outline-rounded" />
+              </div>
+              <div class="text-sm">
+                {readingMinutes}
+                {" " + i18n(readingMinutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
+              </div>
+            </div>
           )}
         </div>
+      )}
 
-        <!-- 日期 + 标签-->
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
+      <!-- 项目标题与状态 -->
+      <div class="relative onload-animation flex items-center gap-3 flex-wrap mb-3">
+        <h1
+          data-pagefind-body
+          data-pagefind-weight="10"
+          data-pagefind-meta="title"
+          class="transition font-bold
+                 text-3xl md:text-[2.25rem]/[2.75rem]
+                 text-black/90 dark:text-white/90
+                 md:before:w-1 before:h-5 before:rounded-md before:bg-(--primary)
+                 before:absolute before:top-3 before:-left-4.5"
+        >
+          {title}
+        </h1>
+        {statusMeta && (
+          <span class={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${statusMeta.className}`}>
+            {statusMeta.icon && <Icon name={statusMeta.icon} class="text-base" />}
+            {statusMeta.label}
+          </span>
+        )}
+      </div>
+
+      <!-- 元信息 + 简介 + 外链 + 封面 -->
+      <div class="mb-6 onload-animation">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div class="flex items-center">
             <div class="meta-icon">
               <Icon name="material-symbols:calendar-today-outline-rounded" class="text-xl" />
@@ -108,6 +215,16 @@ const visibleTags = tags || [];
               {formatDateToYYYYMMDD(published)}
             </time>
           </div>
+          {updated && updated.getTime() !== published.getTime() && (
+            <div class="flex items-center">
+              <div class="meta-icon">
+                <Icon name="material-symbols:edit-calendar-outline-rounded" class="text-xl" />
+              </div>
+              <time datetime={updated.toISOString()} class="text-50 text-sm font-medium">
+                {formatDateToYYYYMMDD(updated)}
+              </time>
+            </div>
+          )}
           {visibleTags.length > 0 && (
             <div class="flex items-center">
               <div class="meta-icon">
@@ -128,12 +245,11 @@ const visibleTags = tags || [];
         </div>
 
         {description && (
-          <p class="mt-2 text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-4">
+          <p class="mt-3 text-neutral-600 dark:text-neutral-400 leading-relaxed">
             {description}
           </p>
         )}
 
-        <!-- 外链按钮-->
         {link.length > 0 && (
           <div class="flex flex-wrap items-center gap-2.5 mt-4">
             {link.map((r, i) => {
@@ -171,9 +287,12 @@ const visibleTags = tags || [];
           </div>
         )}
 
-        <!-- 封面（在元数据与链接下方，完整显示、灯箱放大；未配置则不显示） -->
-        {entry.data.image && (
-          <div class="mt-4">
+        {!showCover && (
+          <div class="border-(--line-divider) border-dashed border-b mt-5 mb-2" />
+        )}
+
+        {showCover && (
+          <div class="mt-5">
             <div
               data-fancybox="project-cover"
               data-src={coverLightboxSrc}
@@ -181,6 +300,7 @@ const visibleTags = tags || [];
               class="relative block w-full cursor-pointer overflow-hidden rounded-xl"
             >
               <CoverImage
+                id="post-cover"
                 src={entry.data.image}
                 basePath={coverBasePath}
                 alt={title}
@@ -193,12 +313,47 @@ const visibleTags = tags || [];
         )}
       </div>
 
-      <!-- README 正文 -->
-      <div data-pagefind-body>
-        <Markdown class="mb-6 markdown-content">
-          <Content />
-        </Markdown>
-      </div>
+      <!-- 项目说明正文 -->
+      <Markdown typography={typography} class="mb-6 markdown-content onload-animation">
+        <Content />
+      </Markdown>
+
+      <!-- 创作落款与印鉴（同文章页，支持单项目 colophon 覆写或关闭） -->
+      <PostColophon entry={entry} />
+
+      <!-- 点赞、分享海报与版权协议 -->
+      <PostActionFooter
+        entry={entry}
+        processedImage={coverLightboxSrc}
+        showPostCover={showCover}
+        shareUrl={Astro.url.href}
+        likePath={`/projects/${slug}`}
+      />
     </div>
   </div>
+
+  {showProjectNavigation && (
+    <nav class="flex flex-col md:flex-row mb-4 gap-3" data-pagefind-ignore>
+      {neighbors?.prevSlug && (
+        <a
+          href={url(`/projects/${neighbors.prevSlug}/`)}
+          class="btn-card flex min-w-0 flex-1 items-center justify-start! gap-2 rounded-2xl px-3 py-3 font-bold text-(--on-surface)"
+        >
+          <Icon name="material-symbols:chevron-left-rounded" class="shrink-0 text-2xl text-(--primary)" aria-hidden="true" />
+          <span class="min-w-0 wrap-anywhere">{neighbors.prevTitle}</span>
+        </a>
+      )}
+      {neighbors?.nextSlug && (
+        <a
+          href={url(`/projects/${neighbors.nextSlug}/`)}
+          class="btn-card flex min-w-0 flex-1 items-center justify-end! gap-2 rounded-2xl px-3 py-3 text-right font-bold text-(--on-surface)"
+        >
+          <span class="min-w-0 wrap-anywhere">{neighbors.nextTitle}</span>
+          <Icon name="material-symbols:chevron-right-rounded" class="shrink-0 text-2xl text-(--primary)" aria-hidden="true" />
+        </a>
+      )}
+    </nav>
+  )}
+
+  {comment && <Comment customPath={`/projects/${slug}`} title={title} />}
 </MainGridLayout>
