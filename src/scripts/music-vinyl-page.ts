@@ -63,6 +63,10 @@ interface VinylI18n {
 	pause: string;
 	noCover: string;
 	noSongs: string;
+	instrumental: string;
+	noLyrics: string;
+	loadingLyrics: string;
+	failedLyrics: string;
 	error: string;
 }
 
@@ -176,14 +180,7 @@ function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
 	const { signal } = controller;
 	cleanups.push(() => controller.abort());
 
-	const lyricButton = root.querySelector<HTMLButtonElement>(
-		'[data-am-tab="lyrics"]',
-	);
-	let preferred = "closed";
-	const display = (requested: string, remember = true) => {
-		preferred = requested;
-		const tab =
-			requested === "lyrics" && lyricButton?.disabled ? "queue" : requested;
+	const display = (tab: string, remember = true) => {
 		const closed = tab === "closed";
 		if (closed && side.contains(document.activeElement)) {
 			root
@@ -208,7 +205,7 @@ function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
 		}
 		if (remember) {
 			try {
-				localStorage.setItem(key, preferred);
+				localStorage.setItem(key, tab);
 			} catch {
 				// The controls also work with storage disabled.
 			}
@@ -246,30 +243,12 @@ function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
 		},
 		{ signal },
 	);
-
-	return (available: boolean) => {
-		if (!lyricButton) return;
-		if (
-			!available &&
-			(lyricButton === document.activeElement ||
-				side
-					.querySelector('[data-am-panel="lyrics"]')
-					?.contains(document.activeElement))
-		) {
-			root
-				.querySelector<HTMLButtonElement>('[data-am-tab="queue"]')
-				?.focus({ preventScroll: true });
-		}
-		lyricButton.disabled = !available;
-		if (preferred === "lyrics") display(preferred, false);
-	};
 }
 
 function attachVinylController(
 	root: HTMLElement,
 	labels: VinylI18n,
 	mgr: MusicManagerApi,
-	setLyricsAvailable: ReturnType<typeof bindPanels>,
 	cleanups: Array<() => void>,
 ): void {
 	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
@@ -291,6 +270,8 @@ function attachVinylController(
 	const titleEl = root.querySelector<HTMLElement>("[data-vinyl-title]");
 	const artistEl = root.querySelector<HTMLElement>("[data-vinyl-artist]");
 	const lyricsBox = root.querySelector<HTMLElement>("[data-vinyl-lyrics]");
+	const lyricLines = root.querySelector<HTMLElement>("[data-am-lines]");
+	const message = root.querySelector<HTMLElement>("[data-am-lyrics-message]");
 	const progressWrap = root.querySelector<HTMLElement>(
 		"[data-vinyl-progress-wrap]",
 	);
@@ -499,13 +480,25 @@ function attachVinylController(
 		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck, true);
 	}
 
-	function syncLyrics(lyrics: LyricLine[], activeIndex: number) {
-		if (!lyricsBox) return;
-		lyricsBox.replaceChildren();
+	function syncLyrics(
+		lyrics: LyricLine[],
+		activeIndex: number,
+		status?: string,
+	) {
+		if (!lyricsBox || !lyricLines || !message) return;
+		lyricLines.replaceChildren();
+		lyricsBox.scrollTop = 0;
 		const available = !isInstrumentalOnly(lyrics);
 		lyricsBox.dataset.hasLines = String(available);
-		setLyricsAvailable?.(available);
-		if (!available) return;
+		if (!available) {
+			if (status === "loading") message.textContent = labels.loadingLyrics;
+			else if (status === "failed") message.textContent = labels.failedLyrics;
+			else
+				message.textContent = lyrics.some((line) => line.text.trim())
+					? labels.instrumental
+					: labels.noLyrics;
+			return;
+		}
 		for (let i = 0; i < lyrics.length; i++) {
 			const line = lyrics[i];
 			const btn = document.createElement("button");
@@ -517,7 +510,7 @@ function attachVinylController(
 			btn.dataset.near =
 				activeIndex >= 0 && Math.abs(i - activeIndex) === 1 ? "true" : "false";
 			btn.addEventListener("click", () => mgr.seekToTime(line.time));
-			lyricsBox.appendChild(btn);
+			lyricLines.appendChild(btn);
 		}
 	}
 
@@ -632,8 +625,9 @@ function attachVinylController(
 		syncMode(d.playMode);
 	});
 	onWindowEvent("fm:lyrics", (e: Event) => {
-		const d = (e as CustomEvent<{ lyrics: LyricLine[] }>).detail;
-		syncLyrics(d.lyrics, -1);
+		const d = (e as CustomEvent<{ lyrics: LyricLine[]; status?: string }>)
+			.detail;
+		syncLyrics(d.lyrics, -1, d.status);
 		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck);
 	});
 	onWindowEvent("fm:lrc-index", (e: Event) => {
@@ -717,27 +711,15 @@ function mountVinylPage(): (() => void) | undefined {
 	const labels: VinylI18n = JSON.parse(rawI18n);
 
 	const cleanups: Array<() => void> = [];
-	const setLyricsAvailable = bindPanels(root, cleanups);
+	bindPanels(root, cleanups);
 	const win = window as VinylWindow;
 
 	if (win.__fireflyMusic) {
-		attachVinylController(
-			root,
-			labels,
-			win.__fireflyMusic,
-			setLyricsAvailable,
-			cleanups,
-		);
+		attachVinylController(root, labels, win.__fireflyMusic, cleanups);
 	} else {
 		const onReady = () => {
 			if (win.__fireflyMusic) {
-				attachVinylController(
-					root,
-					labels,
-					win.__fireflyMusic,
-					setLyricsAvailable,
-					cleanups,
-				);
+				attachVinylController(root, labels, win.__fireflyMusic, cleanups);
 			}
 		};
 		window.addEventListener("fm:ready", onReady, { once: true });

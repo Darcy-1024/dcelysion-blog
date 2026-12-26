@@ -533,19 +533,26 @@ async function updateLyrics(page: Page, lines: string[]) {
 	}, lines);
 }
 
-test("没有有效歌词时自动回到歌单", async ({ page }) => {
+test("歌词入口常驻，纯音乐和无歌词时保留面板", async ({ page }) => {
 	await page.goto("/music/");
 	await waitForSwup(page);
-	const tabs = page.locator('[data-am-tab="lyrics"]');
-	await expect(tabs).toBeHidden();
+	const lyrics = page.locator('[data-am-tab="lyrics"]');
+	const message = page.locator("[data-am-lyrics-message]");
+	await lyrics.click();
+	await expect(message).toHaveText("纯音乐，请欣赏");
+	await expect(message).toBeVisible();
+	await expect(page.locator(".am-queue-list")).toBeHidden();
 	await updateLyrics(page, ["第一行", "第二行"]);
-	await expect(tabs).toBeVisible();
-	await page.locator('[data-am-tab="lyrics"]').click();
+	await expect(message).toBeHidden();
 	await expect(page.locator(".am-lyric-line")).toHaveCount(2);
+	await updateLyrics(page, []);
+	await expect(message).toHaveText("暂无歌词");
 	await updateLyrics(page, ["纯音乐"]);
-	await expect(tabs).toBeHidden();
+	await expect(message).toHaveText("纯音乐，请欣赏");
+	await expect(lyrics).toHaveAttribute("aria-expanded", "true");
+	await expect(page.locator(".am-lyric-line")).toHaveCount(0);
+	await page.locator('[data-am-tab="queue"]').click();
 	await expect(page.locator(".am-queue-list")).toBeVisible();
-	await expect(page.locator(".am-queue-title")).toBeVisible();
 });
 
 test("年度足迹按内容类型筛选，最长文章指向公开文章", async ({ page }) => {

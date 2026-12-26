@@ -46,6 +46,10 @@ const vinylI18n = JSON.stringify({
 	pause: i18n(I18nKey.musicPause),
 	noCover: i18n(I18nKey.musicNoCover),
 	noSongs: i18n(I18nKey.musicNoSongs),
+	instrumental: i18n(I18nKey.musicVinylInstrumental),
+	noLyrics: i18n(I18nKey.musicNoLyrics),
+	loadingLyrics: i18n(I18nKey.musicLoadingLyrics),
+	failedLyrics: i18n(I18nKey.musicFailedLyrics),
 	error: i18n(I18nKey.musicError),
 });
 ---
@@ -81,10 +85,6 @@ const vinylI18n = JSON.stringify({
 						<Icon name="material-symbols:arrow-back-rounded" class="text-lg am-back-icon" aria-hidden="true" />
 						<span>{i18n(I18nKey.backToHome)}</span>
 					</a>
-					<h1 class="am-page-title">
-						<Icon name="material-symbols:music-note-rounded" class="text-xl" aria-hidden="true" />
-						{title}
-					</h1>
 					{tracks.length > 0 && (
 						<div class="am-status-pill" aria-live="polite">
 							<span class="am-status-dot" aria-hidden="true"></span>
@@ -242,7 +242,6 @@ const vinylI18n = JSON.stringify({
 										type="button"
 										class="am-icon-btn"
 										data-am-tab="lyrics"
-										disabled
 										aria-controls="am-lyrics"
 										aria-expanded="false"
 										aria-label={i18n(I18nKey.musicLyrics)}
@@ -356,7 +355,13 @@ const vinylI18n = JSON.stringify({
 								data-am-panel="lyrics"
 								data-vinyl-lyrics
 								data-has-lines="false"
-							></div>
+							>
+								<div class="am-lyrics-status" role="status">
+									<Icon name="material-symbols:music-note-rounded" class="text-4xl" aria-hidden="true" />
+									<span data-am-lyrics-message>{i18n(I18nKey.musicNoLyrics)}</span>
+								</div>
+								<div class="am-lyrics-lines" data-am-lines></div>
+							</div>
 						</aside>
 					</div>
 				) : (

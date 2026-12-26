@@ -29,7 +29,7 @@
 | 🌸 [动态](https://blog.dcelysion.cn/dynamic/) | 介于日记与朋友圈之间的日常碎片、唱片开箱与生活近况。 |
 | 🖼️ [相册](https://blog.dcelysion.cn/gallery/) | 按主题收纳的摄影与画面，点进封面即可按原图比例浏览。 |
 | 🚀 [项目](https://blog.dcelysion.cn/projects/) | 个人作品与工程实践清单，含「東方未晞」电子印章、博客与独立管理后台等。 |
-| 💿 [我的歌单](https://blog.dcelysion.cn/music/) | 沉浸式大封面播放视图与随身歌单，复用跨页保活的全局音乐播放器。 |
+| 🎵 [我的歌单](https://blog.dcelysion.cn/music/) | 沉浸式大封面播放视图与随身歌单，复用跨页保活的全局音乐播放器。 |
 | 🐾 [年度足迹](https://blog.dcelysion.cn/footprint/) | 纯静态聚合每年的公开文章、日常动态、ACGN 离线收藏快照与站内馆藏。 |
 | 🎮 [Bangumi](https://blog.dcelysion.cn/bangumi/) · [VNDB](https://blog.dcelysion.cn/vndb/) | 我追过的动画番剧与推过的视觉小说，按观看与游玩状态归档。 |
 | 💬 [友链](https://blog.dcelysion.cn/friends/) · [留言板](https://blog.dcelysion.cn/guestbook/) | 去朋友的独立小站串门，或者在留言板打声招呼。 |
@@ -100,7 +100,7 @@
 
 ![音乐播放器与展开的歌单](docs/images/dcelysion/music.webp)
 
-想专心听歌，可以点进 **[我的歌单](https://blog.dcelysion.cn/music/)**。轻点底部的歌单按钮就能展开或收起列表，有逐行歌词时还可以切换到歌词面板。浏览器会记住上次的选择。电脑上收起面板后，封面会移到中央。手机上展开歌单时，封面缩到曲名旁，播放键和进度条留在原位。切到其他页面后，音乐会继续播放。
+想专心听歌，可以点进 **[我的歌单](https://blog.dcelysion.cn/music/)**。底栏从左到右依次是歌词、播放模式和歌单。轻点歌词或歌单按钮就能展开或收起对应面板。有逐行歌词时，点击某一句可以跳到对应位置。纯音乐会显示「纯音乐，请欣赏」。浏览器会记住上次的选择。电脑上收起面板后，封面会移到中央。手机上展开歌单时，封面缩到曲名旁，播放键和进度条留在原位。切到其他页面后，音乐会继续播放。
 
 ![我的歌单双栏沉浸式播放视图](docs/images/dcelysion/music-vinyl.webp)
 

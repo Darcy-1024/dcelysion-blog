@@ -223,7 +223,7 @@ export const LinkPresets: Record<string, NavBarLink> = {
 	Music: {
 		name: "我的歌单",
 		url: pageRegistry.music.path,
-		icon: "material-symbols:album",
+		icon: "material-symbols:music-note-rounded",
 		pageKey: "music",
 	},
 	Footprint: {

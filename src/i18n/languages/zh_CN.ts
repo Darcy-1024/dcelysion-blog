@@ -747,7 +747,7 @@ export const zh_CN: Translation = {
 	[Key.musicVinylHidePanel]: "收起歌单与歌词",
 	[Key.musicVinylQueue]: "播放歌单",
 	[Key.musicVinylTrackUnit]: "首曲目",
-	[Key.musicVinylInstrumental]: "纯音乐 · 静心聆听",
+	[Key.musicVinylInstrumental]: "纯音乐，请欣赏",
 	[Key.musicVinylModeList]: "列表循环",
 	[Key.musicVinylModeOne]: "单曲循环",
 	[Key.musicVinylModeRandom]: "随机播放",
