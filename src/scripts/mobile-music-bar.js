@@ -1,4 +1,5 @@
 import { assignMedia } from "../utils/media-client";
+import { registerPageFeature } from "../utils/page-lifecycle";
 import { ensureMusicManager } from "./music-manager.js";
 
 (() => {
@@ -81,6 +82,7 @@ import { ensureMusicManager } from "./music-manager.js";
 		let wasPlaying = false;
 		let hasTrack = false;
 		let barVisible = false;
+		let mainPlayerVisible = false;
 
 		function readNavPanelOpen() {
 			const navPanel = document.getElementById("music-nav-panel");
@@ -93,6 +95,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			const shouldShow =
 				isMobileViewport() &&
 				armed &&
+				!mainPlayerVisible &&
 				!sheetOpen &&
 				!navPanelOpen &&
 				(hasTrack || isPlaying || isBuffering);
@@ -384,6 +387,26 @@ import { ensureMusicManager } from "./music-manager.js";
 				passive: true,
 			});
 		}
+
+		// 主播放键离开视口后再显示迷你条，跨页时保留 armed 和播放状态。
+		registerPageFeature("mobile-music-main-controls", () => {
+			const play = document.querySelector("[data-vinyl-play]");
+			if (!play) return;
+			const rect = play.getBoundingClientRect();
+			mainPlayerVisible = rect.bottom > 0 && rect.top < window.innerHeight;
+			syncBarVisibility();
+			const observer = new IntersectionObserver(([entry]) => {
+				if (!play.isConnected) return;
+				mainPlayerVisible = entry.isIntersecting;
+				syncBarVisibility();
+			});
+			observer.observe(play);
+			return () => {
+				observer.disconnect();
+				mainPlayerVisible = false;
+				syncBarVisibility();
+			};
+		});
 
 		// ── Initial sync from manager state ─────────────────────
 		const state = mgr.getState();

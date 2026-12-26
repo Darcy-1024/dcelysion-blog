@@ -1445,9 +1445,6 @@ body.wallpaper-transparent .page-entry:not([data-detail="true"]) .dynamic-action
 		margin-left: -0.5rem;
 	}
 
-	.dynamic-actions .dynamic-share-button {
-		margin-right: -0.5rem;
-	}
 }
 .dynamic-relations {
 	margin: 0.75rem 0 0;
@@ -1680,4 +1677,44 @@ body.wallpaper-transparent .dynamic-acg-card {
 	border-radius: 0;
 	box-shadow: none;
 	object-fit: contain;
+}
+
+.dynamic-header.page-header {
+	container: dynamic-header / inline-size;
+	grid-template-columns: auto auto minmax(0, 1fr);
+	align-items: center;
+	gap: .75rem;
+	padding: 1rem 1.25rem;
+}
+.dynamic-header .page-heading { gap: .625rem; }
+.dynamic-header .page-heading h2 { font-size: 1.25rem; }
+.dynamic-header .page-icon { flex-basis: 2.75rem; width: 2.75rem; height: 2.75rem; font-size: 1.5rem; }
+.dynamic-header .page-count {
+	background: var(--btn-regular-bg);
+	border-radius: 999px;
+	padding: .2rem .625rem;
+}
+.dynamic-header .page-count strong { font-size: 1rem; }
+.dynamic-header .page-filter { grid-column: 3; min-width: 0; gap: .5rem; flex-direction: row; }
+.dynamic-header .page-search { min-width: 0; }
+.dynamic-header .page-filter-reset { padding-inline: .75rem; align-self: stretch; }
+.dynamic-header .page-filter-reset span { display: none; }
+.dynamic-header :is(input, select, .page-filter-reset) { min-height: 44px; }
+@media (max-width: 767px) {
+	.dynamic-header.page-header { padding: .875rem 1rem; }
+}
+@container dynamic-header (width < 36rem) {
+	.dynamic-header .page-filter { grid-column: 1 / -1; }
+	.dynamic-header .page-year-select select { min-width: 0; padding-inline: .75rem 1.8rem; }
+	.dynamic-header .page-year-select svg:first-child { display: none; }
+	.dynamic-header .page-search input { font-size: 16px; }
+}
+@media (max-width: 1023px) {
+	.dynamic-actions :is([data-like-toggle], .page-comment-toggle, .dynamic-share-button) {
+		min-height: 44px;
+	}
+	/* 右侧为常驻悬浮按钮留出独立触控区。 */
+	.dynamic-actions .dynamic-share-button {
+		margin-right: 3rem;
+	}
 }

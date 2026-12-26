@@ -4,6 +4,7 @@ slug: dcelysion-blog
 published: 2026-12-25
 draft: false
 order: 90
+summary: "把文章、动态与音乐放在一起。阅读长文时可以收起侧栏，切换页面时音乐继续。"
 description: "基于 Firefly 深度定制的 Astro 7 + Svelte 5 + Tailwind v4 静态个人博客，集沉浸阅读、Swup 跨页音乐保活、多元离线快照、Fail-Closed 加密与单次构建多端分发链路于一体。"
 image: "/assets/images/projects/dcelysion-blog.webp"
 status: "published"

@@ -276,6 +276,7 @@ test("恢复联网只续传草稿、同步草稿并核对丢失回执，autoPubl
 		},
 		async reconcilePublish(id) {
 			reconciled.push(id);
+			return true;
 		},
 	});
 	assert.equal(resumeCalls, 1);

@@ -33,7 +33,7 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
   name={i18n(I18nKey.tableOfContents)}
   showTitle={showTitle}
   id="sidebar-toc"
-  class={[className, items.length === 0 ? "hidden" : ""].filter(Boolean).join(" ")}
+  class={className}
   style={style}
 >
   <div class="toc-scroll-container custom-scrollbar">
@@ -74,7 +74,10 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
 </WidgetLayout>
 
 <style>
-/* SidebarTOC 特定样式 */
+/* 独立于布局脚本切换的 hidden，目录重建或清空时连同标题一起显隐。 */
+:global(widget-layout[data-id="sidebar-toc"]:not(:has(.toc-item))) {
+  display: none;
+}
 .toc-scroll-container {
 	max-height: calc(100vh - 25rem);
 	/* 滚动条与内容之间的小间隙（从共享样式挪入，避免影响浮动目录的对称内边距） */
@@ -130,13 +133,6 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
       });
 
       window.SidebarTOC.manager.attach();
-      const sidebarWidget = document.getElementById("sidebar-toc");
-      if (sidebarWidget) {
-        sidebarWidget.classList.toggle(
-          "hidden",
-          !window.SidebarTOC.manager.hasItems(),
-        );
-      }
     } catch (error) {
       console.error("Failed to load TOCManager for SidebarTOC:", error);
     }

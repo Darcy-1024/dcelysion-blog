@@ -4,6 +4,7 @@ slug: seal-dongfang-weixi
 published: 2026-12-25
 draft: false
 order: 100
+summary: "一白一朱两枚对章，记录「東方未晞」从篆字考据到博客落款的设计过程。"
 description: "取意《诗经·齐风·东方未明》的 1:1 正方一白一朱对章（汉玉印白文 + 轻九叠篆朱文），考据《说文》正篆与故宫传世真迹，以纯封闭轮廓与视觉重心联动三档磨损交付 100 份冻结资产。"
 image: "/assets/images/projects/seal-dongfang-weixi.webp"
 status: "published"

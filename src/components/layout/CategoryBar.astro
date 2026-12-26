@@ -158,6 +158,10 @@ function initialActive(categoryName: string): {
   :global(body.wallpaper-transparent) .scroll-fade {
     display: none;
   }
+  @media (max-width: 480px) {
+    .scroll-fade { width: 1rem; }
+    .category-bar .category-pill { padding-inline: .625rem; min-height: 2.5rem; }
+  }
   .category-scroll {
     scrollbar-width: none;
     -ms-overflow-style: none;

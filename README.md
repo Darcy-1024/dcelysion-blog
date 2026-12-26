@@ -44,14 +44,14 @@
 
 对于一个博客而言，最重要的终究还是阅读本身的体验。因此我在文章排版、本地字体与章节导航上做了不少减法——开启**沉浸阅读**后，可以一键收起顶部横幅、导航栏与两侧边栏，剥离多余的视觉干扰，让视线与注意力重新回到文字本身；退出时也会稳稳回到刚才读到的位置。
 
-在 iPad 等以触摸为主要输入的设备上，普通文章页的顶部导航在滚动时保持可见。
+有章节的文章会显示目录，短文没有小标题时会自动收起目录卡片。滚动时，右下角会显示阅读进度，停下来后恢复为返回顶部的箭头。在 iPad 等以触摸为主要输入的设备上，普通文章页的顶部导航在滚动时保持可见。
 
 <table><tr>
-<td width="50%"><img src="docs/images/dcelysion/article.webp" alt="常规文章阅读页：封面、正文与右侧章节目录" /></td>
+<td width="50%"><img src="docs/images/dcelysion/article.webp" alt="常规文章阅读页：封面、正文与章节目录" /></td>
 <td width="50%"><img src="docs/images/dcelysion/reading.webp" alt="开启沉浸阅读后：收起横幅与侧栏，专注正文" /></td>
 </tr></table>
 
-文章末尾带有「東方未晞」个人印章落款，支持深浅色主题，也可以接着读同系列或相关的内容。
+文章末尾的「東方未晞」印章会随深浅色主题切换。落款下方可以直接点赞、分享海报，或接着阅读同系列文章。
 
 ![文章页尾的题记与后续阅读入口](docs/images/dcelysion/article-end.webp)
 
@@ -62,11 +62,18 @@
 <td width="50%"><img src="docs/images/dcelysion/search.webp" alt="全文搜索与命中片段预览" /></td>
 </tr></table>
 
+<details>
+<summary>手机归档将十二个月排成两行，点亮的月份可以直接跳转到当月文章。</summary>
+
+<img src="docs/images/dcelysion/archive-mobile.webp" width="320" alt="手机归档的月份按钮和两行文章标题" />
+
+</details>
+
 ## 动态与相册，收纳日常的碎片
 
 那些不足以铺陈成万字长文的转瞬即逝，都落在了这两个角落：
 
-我会把 **[动态](https://blog.dcelysion.cn/dynamic/)** 看作“日记与朋友圈的结合体”。无论是刚收到的《绝区零》原声黑胶开箱照，还是周末碰上台风时的几句碎碎念，都可以随手记录下来。翻找旧动态时可以搜索或按话题筛选，也能顺着相关内容继续看。打开动态详情页，就能按顺序看到全部配图，还可以在评论区留言，或一键生成带配图的海报卡片分享。
+我会把 **[动态](https://blog.dcelysion.cn/dynamic/)** 看作“日记与朋友圈的结合体”。无论是刚收到的《绝区零》原声黑胶开箱照，还是周末碰上台风时的几句碎碎念，都可以随手记录下来。翻找旧动态时，可以按关键词、年份和话题筛选。打开动态详情页，就能按顺序看到全部配图，还可以在评论区留言，或生成海报分享。竖版配图会完整放进海报，手机横过来时，预览和操作按钮左右分开。
 
 ![图文动态与互动分享入口](docs/images/dcelysion/dynamic.webp)
 
@@ -93,7 +100,7 @@
 
 ![音乐播放器与展开的歌单](docs/images/dcelysion/music.webp)
 
-如果只想单纯放首歌发呆，也可以点进独立的 **[我的歌单](https://blog.dcelysion.cn/music/)**——双栏沉浸式大封面播放视图与可切换的歌单/歌词面板直接复用全局保活的音频实例，切到其他页面时播放依然不会中断。
+想专心听歌，可以点进 **[我的歌单](https://blog.dcelysion.cn/music/)**。轻点底部的歌单按钮就能展开或收起列表，有逐行歌词时还可以切换到歌词面板。浏览器会记住上次的选择。电脑上收起面板后，封面会移到中央。手机上展开歌单时，封面缩到曲名旁，播放键和进度条留在原位。切到其他页面后，音乐会继续播放。
 
 ![我的歌单双栏沉浸式播放视图](docs/images/dcelysion/music-vinyl.webp)
 
@@ -108,14 +115,16 @@
 
 ## 认识我，或者留下脚印
 
-想知道屏幕另一边是谁，可以从 **[关于页](https://blog.dcelysion.cn/about/)** 认识我。页末有一对「東方未晞」电子印章，白文取法汉玉印，朱文是轻九叠篆，取宋元叠篆的回折笔意，重新调整了「方」字的笔势与留白。博客之外，我还搭了一个延续同套视觉风格、能换壁纸听歌的独立 **[个人主页](https://dcelysion.cn/)**，作为整张个人网络名片的门面。
+想知道屏幕另一边是谁，可以从 **[关于页](https://blog.dcelysion.cn/about/)** 认识我。页末的署名旁有一对「東方未晞」电子印章，白文取法汉玉印，朱文是轻九叠篆，取宋元叠篆的回折笔意，重新调整了「方」字的笔势与留白。博客之外，我还搭了一个延续同套视觉风格、能换壁纸听歌的独立 **[个人主页](https://dcelysion.cn/)**，作为整张个人网络名片的门面。
 
 ![博客关于页](docs/images/dcelysion/about.webp)
 
-想集中翻看我做过的小项目和每一年的站内记录，可以逛逛 **[项目](https://blog.dcelysion.cn/projects/)** 与 **[年度足迹](https://blog.dcelysion.cn/footprint/)**——前者收纳了「東方未晞」电子印章、博客本体、独立管理后台与个人主页，后者在构建期静态聚合公开文章、日常动态与 Bangumi / VNDB / 朋友圈离线快照。
+**[项目](https://blog.dcelysion.cn/projects/)** 收录了「東方未晞」电子印章、博客、独立管理后台和个人主页。每张卡片用一两句话介绍作品，点进详情就能看到设计过程、截图和技术细节。
+
+在 **[年度足迹](https://blog.dcelysion.cn/footprint/)** 里，可以按月回看文章和动态，重读当年写得最长的一篇文章，也可以翻看 Bangumi、VNDB 与朋友圈的离线快照。
 
 <table><tr>
-<td width="50%"><img src="docs/images/dcelysion/projects.webp" alt="个人作品集页：项目卡片、状态筛选与搜索" /></td>
+<td width="50%"><img src="docs/images/dcelysion/projects.webp" alt="个人作品集的双列卡片、简介与访问入口" /></td>
 <td width="50%"><img src="docs/images/dcelysion/footprint.webp" alt="年度足迹回顾页：月度创作节奏、公开时间线与离线收藏快照" /></td>
 </tr></table>
 
@@ -139,7 +148,7 @@
 <details>
 <summary>查看编辑器、站点设置和访问分析（本地隔离环境实拍）</summary>
 
-写作时可以边编辑边看即时预览，查阅 Markdown 语法，也可以从已有的公开动态带入素材。
+用手机写动态时，表情面板从底部展开，选好后光标回到正文。桌面上写作时可以边编辑边看即时预览，查阅 Markdown 语法，也可以从已有的公开动态带入素材。
 
 ![文章编辑、即时预览与自动保存状态](docs/images/dcelysion/admin-editor.jpg)
 

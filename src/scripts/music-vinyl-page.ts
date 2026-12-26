@@ -1,4 +1,5 @@
 import { assignMedia } from "@/utils/media-client";
+import { formatTime } from "@/utils/media-text";
 import { registerPageFeature } from "@/utils/page-lifecycle";
 
 interface MusicTrack {
@@ -26,8 +27,6 @@ interface MusicManagerState {
 	currentTime: number;
 	duration: number;
 	progress: number;
-	currentTimeStr: string;
-	durationStr: string;
 	lyrics: LyricLine[];
 	currentLrcIndex: number;
 	initialized: boolean;
@@ -57,7 +56,6 @@ interface VinylI18n {
 	paused: string;
 	ready: string;
 	buffering: string;
-	instrumental: string;
 	modeList: string;
 	modeOne: string;
 	modeRandom: string;
@@ -69,11 +67,10 @@ interface VinylI18n {
 }
 
 function isInstrumentalOnly(lyrics: LyricLine[]): boolean {
-	if (!lyrics || lyrics.length === 0) return true;
-	if (lyrics.length === 1 && /纯音乐|instrumental/i.test(lyrics[0].text)) {
-		return true;
-	}
-	return false;
+	return !lyrics?.some(
+		({ text }) =>
+			text.trim() && !/^(?:纯音乐.*|instrumental)$/i.test(text.trim()),
+	);
 }
 
 function bindSlider(
@@ -82,6 +79,7 @@ function bindSlider(
 	read: () => number,
 	write: (ratio: number) => void,
 	cleanups: Array<() => void>,
+	preview?: (ratio: number) => void,
 ): void {
 	let pointerId: number | null = null;
 	const setScrubbing = (active: boolean) => {
@@ -91,7 +89,9 @@ function bindSlider(
 	const update = (event: PointerEvent) => {
 		const { left, width } = slider.getBoundingClientRect();
 		if (width > 0) {
-			write(Math.max(0, Math.min(1, (event.clientX - left) / width)));
+			const ratio = Math.max(0, Math.min(1, (event.clientX - left) / width));
+			if (preview && event.type !== "pointerup") preview(ratio);
+			else write(ratio);
 		}
 	};
 
@@ -111,6 +111,7 @@ function bindSlider(
 	const onLostCapture = () => {
 		pointerId = null;
 		setScrubbing(false);
+		preview?.(read());
 	};
 	const onKeyDown = (event: KeyboardEvent) => {
 		const stepMap: Record<string, number> = {
@@ -144,10 +145,131 @@ function bindSlider(
 	});
 }
 
+// Only scroll the inner list. scrollIntoView can also move the whole player.
+function revealCurrent(deck: HTMLElement, smooth = false) {
+	const tab = deck.dataset.activeTab;
+	if (tab !== "queue" && tab !== "lyrics") return;
+	const panel = deck.querySelector<HTMLElement>(`[data-am-panel="${tab}"]`);
+	const item = panel?.querySelector<HTMLElement>(
+		tab === "queue" ? '[aria-current="true"]' : '[data-active="true"]',
+	);
+	if (!panel || !item) return;
+	const top = item.offsetTop - (panel.clientHeight - item.offsetHeight) / 2;
+	panel.scrollTo({
+		top,
+		behavior:
+			smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches
+				? "smooth"
+				: "instant",
+	});
+}
+
+function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
+	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
+	const side = root.querySelector<HTMLElement>("[data-am-side]");
+	const close = root.querySelector<HTMLButtonElement>("[data-am-close]");
+	if (!deck || !side || !close) return;
+	const buttons = root.querySelectorAll<HTMLButtonElement>("[data-am-tab]");
+	const panels = side.querySelectorAll<HTMLElement>("[data-am-panel]");
+	const key = "music-vinyl-panel";
+	const controller = new AbortController();
+	const { signal } = controller;
+	cleanups.push(() => controller.abort());
+
+	const lyricButton = root.querySelector<HTMLButtonElement>(
+		'[data-am-tab="lyrics"]',
+	);
+	let preferred = "closed";
+	const display = (requested: string, remember = true) => {
+		preferred = requested;
+		const tab =
+			requested === "lyrics" && lyricButton?.disabled ? "queue" : requested;
+		const closed = tab === "closed";
+		if (closed && side.contains(document.activeElement)) {
+			root
+				.querySelector<HTMLButtonElement>('[data-am-tab][aria-expanded="true"]')
+				?.focus({ preventScroll: true });
+		}
+		if (remember) deck.dataset.panelChanged = "true";
+		deck.dataset.activeTab = tab;
+		side.inert = closed;
+		for (const button of buttons) {
+			button.setAttribute(
+				"aria-expanded",
+				String(button.dataset.amTab === tab),
+			);
+		}
+		// Keep the outgoing content visible until the fade finishes.
+		if (!closed) {
+			for (const panel of panels) {
+				panel.classList.toggle("hidden", panel.dataset.amPanel !== tab);
+			}
+			revealCurrent(deck);
+		}
+		if (remember) {
+			try {
+				localStorage.setItem(key, preferred);
+			} catch {
+				// The controls also work with storage disabled.
+			}
+		}
+	};
+
+	let initial = matchMedia("(max-width: 760px)").matches ? "closed" : "queue";
+	try {
+		const saved = localStorage.getItem(key);
+		if (saved === "queue" || saved === "lyrics" || saved === "closed")
+			initial = saved;
+	} catch {
+		// Fall back to the default for this viewport.
+	}
+	display(initial, false);
+
+	for (const button of buttons) {
+		const tab = button.dataset.amTab;
+		if (!tab) continue;
+		button.addEventListener(
+			"click",
+			() => {
+				display(deck.dataset.activeTab === tab ? "closed" : tab);
+			},
+			{ signal },
+		);
+	}
+	close.addEventListener("click", () => display("closed"), { signal });
+	document.addEventListener(
+		"keydown",
+		(event) => {
+			if (event.key === "Escape" && !event.defaultPrevented && !side.inert) {
+				display("closed");
+			}
+		},
+		{ signal },
+	);
+
+	return (available: boolean) => {
+		if (!lyricButton) return;
+		if (
+			!available &&
+			(lyricButton === document.activeElement ||
+				side
+					.querySelector('[data-am-panel="lyrics"]')
+					?.contains(document.activeElement))
+		) {
+			root
+				.querySelector<HTMLButtonElement>('[data-am-tab="queue"]')
+				?.focus({ preventScroll: true });
+		}
+		lyricButton.disabled = !available;
+		if (preferred === "lyrics") display(preferred, false);
+	};
+}
+
 function attachVinylController(
 	root: HTMLElement,
 	labels: VinylI18n,
 	mgr: MusicManagerApi,
+	setLyricsAvailable: ReturnType<typeof bindPanels>,
 	cleanups: Array<() => void>,
 ): void {
 	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
@@ -164,12 +286,6 @@ function attachVinylController(
 	const flacBadge = root.querySelector<HTMLElement>("[data-vinyl-flac-badge]");
 	const trackIndexEl = root.querySelector<HTMLElement>(
 		"[data-vinyl-track-index]",
-	);
-	const tabButtons = Array.from(
-		root.querySelectorAll<HTMLButtonElement>("[data-am-tab]"),
-	);
-	const tabPanels = Array.from(
-		root.querySelectorAll<HTMLElement>("[data-am-panel]"),
 	);
 	const coverImg = root.querySelector<HTMLImageElement>("[data-vinyl-cover]");
 	const titleEl = root.querySelector<HTMLElement>("[data-vinyl-title]");
@@ -272,12 +388,17 @@ function attachVinylController(
 
 	function triggerTrackCrossfade() {
 		if (switchTimer !== null) window.clearTimeout(switchTimer);
-		artworkFrame?.classList.add("is-switching");
+		if (artworkFrame && el.coverImg.currentSrc) {
+			artworkFrame.style.setProperty(
+				"--old-cover",
+				`url("${el.coverImg.currentSrc}")`,
+			);
+			artworkFrame.classList.add("is-switching");
+		}
 		metaRow?.classList.add("is-switching");
 		ambient?.classList.add("is-switching");
 		ambientSecondary?.classList.add("is-switching");
 		switchTimer = window.setTimeout(() => {
-			artworkFrame?.classList.remove("is-switching");
 			metaRow?.classList.remove("is-switching");
 			ambient?.classList.remove("is-switching");
 			ambientSecondary?.classList.remove("is-switching");
@@ -350,7 +471,16 @@ function attachVinylController(
 		iconVolMute?.classList.toggle("hidden", !muted);
 	}
 
-	function syncProgress(pct: number, currentStr: string, durationStr: string) {
+	function syncProgress(pct: number, currentTime: number, duration: number) {
+		const currentStr = formatTime(currentTime);
+		const durationStr =
+			duration > 0
+				? `−${formatTime(Math.max(0, duration - currentTime))}`
+				: "--:--";
+		el.progressTrack.setAttribute(
+			"aria-valuetext",
+			`${currentStr} / ${formatTime(duration)}`,
+		);
 		const clamped = Math.max(0, Math.min(100, pct));
 		el.progressFill.style.width = `${clamped}%`;
 		el.progressTrack.setAttribute("aria-valuenow", String(Math.round(clamped)));
@@ -366,32 +496,16 @@ function attachVinylController(
 			line.dataset.near =
 				index >= 0 && Math.abs(i - index) === 1 ? "true" : "false";
 		});
-		const activeEl = lyricsBox.querySelector<HTMLElement>(
-			`.am-lyric-line[data-index="${index}"]`,
-		);
-		if (activeEl) {
-			activeEl.scrollIntoView({ block: "center", behavior: "smooth" });
-		}
+		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck, true);
 	}
 
 	function syncLyrics(lyrics: LyricLine[], activeIndex: number) {
 		if (!lyricsBox) return;
-		lyricsBox.innerHTML = "";
-		if (isInstrumentalOnly(lyrics)) {
-			lyricsBox.dataset.hasLines = "false";
-			const note = document.createElement("div");
-			note.className = "am-instrumental-empty";
-			const dot = document.createElement("span");
-			dot.className = "text-2xl text-(--primary)";
-			dot.setAttribute("aria-hidden", "true");
-			dot.textContent = "♪";
-			const text = document.createElement("span");
-			text.textContent = labels.instrumental;
-			note.append(dot, text);
-			lyricsBox.appendChild(note);
-			return;
-		}
-		lyricsBox.dataset.hasLines = "true";
+		lyricsBox.replaceChildren();
+		const available = !isInstrumentalOnly(lyrics);
+		lyricsBox.dataset.hasLines = String(available);
+		setLyricsAvailable?.(available);
+		if (!available) return;
 		for (let i = 0; i < lyrics.length; i++) {
 			const line = lyrics[i];
 			const btn = document.createElement("button");
@@ -439,6 +553,7 @@ function attachVinylController(
 			el.coverImg.classList.remove("opacity-0");
 			applyAmbientBg(`url("${el.coverImg.currentSrc || track.pic}")`);
 		} else {
+			artworkFrame?.classList.remove("is-switching");
 			el.coverImg.src = "";
 			el.coverImg.alt = labels.noCover;
 			el.coverImg.classList.add("opacity-0");
@@ -446,6 +561,7 @@ function attachVinylController(
 		}
 
 		syncQueueActive();
+		if (el.deck.dataset.activeTab === "queue") revealCurrent(el.deck, changed);
 	}
 
 	function syncAll() {
@@ -465,11 +581,12 @@ function attachVinylController(
 		syncMode(s.playMode);
 		syncVolume(s.volume, s.isMuted);
 		if (s.duration > 0) {
-			syncProgress(s.progress, s.currentTimeStr, s.durationStr);
+			syncProgress(s.progress, s.currentTime, s.duration);
 		} else {
-			syncProgress(0, "00:00", "--:--");
+			syncProgress(0, 0, 0);
 		}
 		syncLyrics(s.lyrics, s.currentLrcIndex);
+		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck);
 	}
 
 	const onWindowEvent = (name: string, listener: (e: Event) => void) => {
@@ -483,7 +600,7 @@ function attachVinylController(
 			.detail;
 		const total = mgr.getState().playlist.length || queueRows.length;
 		syncTrack(detail.index, detail.track, total, true);
-		syncProgress(0, "00:00", "--:--");
+		syncProgress(0, 0, 0);
 	});
 	onWindowEvent("fm:play-state", (e: Event) => {
 		isPlaying = Boolean(
@@ -498,14 +615,13 @@ function attachVinylController(
 		syncPlaybackState();
 	});
 	onWindowEvent("fm:time", (e: Event) => {
+		if (el.progressTrack.dataset.dragging === "true") return;
 		const d = (
-			e as CustomEvent<{
-				progress: number;
-				currentTimeStr: string;
-				durationStr: string;
-			}>
+			e as CustomEvent<
+				Pick<MusicManagerState, "progress" | "currentTime" | "duration">
+			>
 		).detail;
-		syncProgress(d.progress, d.currentTimeStr, d.durationStr);
+		syncProgress(d.progress, d.currentTime, d.duration);
 	});
 	onWindowEvent("fm:volume", (e: Event) => {
 		const d = (e as CustomEvent<{ volume: number; isMuted: boolean }>).detail;
@@ -518,6 +634,7 @@ function attachVinylController(
 	onWindowEvent("fm:lyrics", (e: Event) => {
 		const d = (e as CustomEvent<{ lyrics: LyricLine[] }>).detail;
 		syncLyrics(d.lyrics, -1);
+		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck);
 	});
 	onWindowEvent("fm:lrc-index", (e: Event) => {
 		const d = (e as CustomEvent<{ index: number }>).detail;
@@ -529,10 +646,14 @@ function attachVinylController(
 	});
 
 	const onCoverLoad = () => {
+		artworkFrame?.classList.remove("is-switching");
 		if (el.coverImg.currentSrc) {
 			applyAmbientBg(`url("${el.coverImg.currentSrc}")`);
 		}
 	};
+	const onCoverError = () => artworkFrame?.classList.remove("is-switching");
+	el.coverImg.addEventListener("error", onCoverError);
+	cleanups.push(() => el.coverImg.removeEventListener("error", onCoverError));
 	el.coverImg.addEventListener("load", onCoverLoad);
 	cleanups.push(() => el.coverImg.removeEventListener("load", onCoverLoad));
 
@@ -540,25 +661,6 @@ function attachVinylController(
 		target.addEventListener("click", fn);
 		cleanups.push(() => target.removeEventListener("click", fn));
 	};
-
-	const setActiveTab = (tabName: string) => {
-		el.deck.dataset.activeTab = tabName;
-		for (const btn of tabButtons) {
-			btn.setAttribute(
-				"aria-selected",
-				btn.dataset.amTab === tabName ? "true" : "false",
-			);
-		}
-		for (const panel of tabPanels) {
-			panel.classList.toggle("hidden", panel.dataset.amPanel !== tabName);
-		}
-	};
-	for (const btn of tabButtons) {
-		const target = btn.dataset.amTab;
-		if (target) {
-			bindClick(btn, () => setActiveTab(target));
-		}
-	}
 
 	bindClick(el.btnPlay, () => mgr.togglePlay());
 	bindClick(el.btnPrev, () => mgr.playPrev());
@@ -583,6 +685,10 @@ function attachVinylController(
 		() => mgr.getState().progress / 100,
 		(ratio) => mgr.seek(ratio),
 		cleanups,
+		(ratio) => {
+			const { duration } = mgr.getState();
+			if (duration > 0) syncProgress(ratio * 100, ratio * duration, duration);
+		},
 	);
 	bindSlider(
 		el.volumeTrack,
@@ -611,14 +717,27 @@ function mountVinylPage(): (() => void) | undefined {
 	const labels: VinylI18n = JSON.parse(rawI18n);
 
 	const cleanups: Array<() => void> = [];
+	const setLyricsAvailable = bindPanels(root, cleanups);
 	const win = window as VinylWindow;
 
 	if (win.__fireflyMusic) {
-		attachVinylController(root, labels, win.__fireflyMusic, cleanups);
+		attachVinylController(
+			root,
+			labels,
+			win.__fireflyMusic,
+			setLyricsAvailable,
+			cleanups,
+		);
 	} else {
 		const onReady = () => {
 			if (win.__fireflyMusic) {
-				attachVinylController(root, labels, win.__fireflyMusic, cleanups);
+				attachVinylController(
+					root,
+					labels,
+					win.__fireflyMusic,
+					setLyricsAvailable,
+					cleanups,
+				);
 			}
 		};
 		window.addEventListener("fm:ready", onReady, { once: true });

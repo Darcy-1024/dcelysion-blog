@@ -8,10 +8,7 @@ import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import { getSortedProjects } from "@/utils/content-utils";
-import {
-	getProjectStatusMeta,
-	PROJECT_STATUS_KEYS,
-} from "@/utils/projects-utils";
+import { getProjectStatusMeta } from "@/utils/projects-utils";
 import { getFileDirFromPath, removeFileExtension } from "@/utils/url-utils";
 import "@/styles/pages/card-grid.css";
 
@@ -27,24 +24,27 @@ const projects = await getSortedProjects();
 const projectMeta = projects.map((p) => ({
 	id: removeFileExtension(p.id),
 	title: p.data.title,
-	description: p.data.description,
+	description: p.data.summary?.trim() || p.data.description,
 	image: p.data.image,
+	cardImage: p.data.cardImage?.trim(),
 	basePath: getFileDirFromPath(p.filePath || ""),
 	tags: p.data.tags,
-	published: p.data.published,
 	link: p.data.link,
 	status: p.data.status,
 }));
 
-// 筛选：显示全部已知状态（带图标）
-const statusFilters = PROJECT_STATUS_KEYS.map((key) => {
+// 小型作品集优先展示作品。超过三行双列卡片再提供搜索。
+const showSearch = projectMeta.length > 6;
+const statuses = new Set(projectMeta.map((project) => project.status));
+const allPublished = statuses.size === 1 && statuses.has("published");
+const statusFilters = [...statuses].filter(Boolean).map((key) => {
 	const meta = getProjectStatusMeta(key);
 	return { key, label: meta.label, icon: meta.icon };
 });
 ---
 
 <MainGridLayout title={title} description={description}>
-	<section class="page-shell">
+	<section class="page-shell projects-page">
 		<!-- 标题面板 -->
 		<header class="card-base page-header">
 			<div class="page-heading">
@@ -56,58 +56,51 @@ const statusFilters = PROJECT_STATUS_KEYS.map((key) => {
 					{description && <p>{description}</p>}
 				</div>
 			</div>
-			<div class="page-count" aria-label={title}>
-				<Icon name="material-symbols:rocket-launch" />
-				<strong>{projectMeta.length}</strong>
-				<span>{title}</span>
+			<div class="page-count">
+				<strong>{i18n(I18nKey.projectCount).replace("{count}", String(projectMeta.length))}</strong>
 			</div>
-		<!-- 搜索 + 状态筛选（标题面板内，整行；搜索与筛选分两行） -->
-		<project-filter style="grid-column: 1 / -1">
-			<div class="relative mb-3">
-				<Icon
-					name="material-symbols:search"
-					class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500 text-lg pointer-events-none"
-				/>
-				<input
-					type="text"
-					data-search
-					placeholder={i18n(I18nKey.projectSearch)}
-					class="w-full pl-10 pr-4 py-2 rounded-xl border border-(--line-divider) bg-transparent text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-500 focus:border-(--primary) focus:ring-1 focus:ring-(--primary) outline-none transition-all duration-200 text-sm"
-				/>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
-				<button
-					data-status="all"
-					class="category-pill px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-200"
-					data-active
-				>
-					{i18n(I18nKey.all)}
-				</button>
-				{statusFilters.map((s) => (
-					<button
-						data-status={s.key}
-						class="category-pill px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-200 inline-flex items-center gap-1.5"
-					>
-						{s.icon && <Icon name={s.icon} class="text-base" />}
-						{s.label}
-					</button>
-				))}
-			</div>
-		</project-filter>
+			{(showSearch || statusFilters.length > 1) && (
+				<project-filter class="col-span-full grid gap-3">
+					{showSearch && (
+						<label class="relative">
+							<Icon name="material-symbols:search" class="absolute left-3 top-1/2 -translate-y-1/2 text-(--content-meta) text-lg pointer-events-none" />
+							<input type="search" data-search
+								aria-label={i18n(I18nKey.projectSearch)}
+								placeholder={i18n(I18nKey.projectSearch)}
+								class="w-full pl-10 pr-4 py-2 rounded-xl border border-(--line-divider) bg-transparent focus:border-(--primary) text-sm"
+							/>
+						</label>
+					)}
+					{statusFilters.length > 1 && (
+						<div class="flex flex-wrap gap-2">
+							<button data-status="all" data-active aria-pressed="true" class="category-pill px-3 py-1.5 rounded-full text-sm font-medium">
+								{i18n(I18nKey.all)}
+							</button>
+							{statusFilters.map((s) => (
+								<button data-status={s.key} aria-pressed="false" class="category-pill px-3 py-1.5 rounded-full text-sm font-medium inline-flex items-center gap-1.5">
+									{s.icon && <Icon name={s.icon} class="text-base" />}
+									{s.label}
+								</button>
+							))}
+						</div>
+					)}
+				</project-filter>
+			)}
 		</header>
 
 		<!-- 内容面板：项目卡片网格 -->
 		{projectMeta.length > 0 ? (
-			<div class="card-grid" style="--card-grid-min-width: 320px">
+			<div class="card-grid" style="--card-grid-min-width: min(100%, 320px)">
 				{projectMeta.map((p) => (
 					<ProjectCard
 						id={p.id}
 						title={p.title}
 						description={p.description}
 						image={p.image}
+						cardImage={p.cardImage}
 						basePath={p.basePath}
 						tags={p.tags}
-						published={p.published}
+						showStatus={!allPublished}
 						link={p.link}
 						status={p.status}
 					/>
@@ -143,10 +136,10 @@ const statusFilters = PROJECT_STATUS_KEYS.map((key) => {
 					const button = e.target.closest("button");
 					if (!button) return;
 					this.selectedStatus = button.dataset.status;
-					this.querySelectorAll("button").forEach((b) =>
-						b.removeAttribute("data-active"),
-					);
-					button.setAttribute("data-active", "");
+					this.querySelectorAll("button").forEach((b) => {
+						b.toggleAttribute("data-active", b === button);
+						b.setAttribute("aria-pressed", String(b === button));
+					});
 					this.applyFilters();
 				}
 				handleInput() {
@@ -194,3 +187,33 @@ const statusFilters = PROJECT_STATUS_KEYS.map((key) => {
 	</script>
 
 </MainGridLayout>
+
+<style>
+	.projects-page .page-header {
+		padding: 1.2rem 1.35rem;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.projects-page .page-heading { flex-wrap: nowrap; }
+	.projects-page .page-icon { flex-basis: 3rem; height: 3rem; font-size: 2rem; }
+	.projects-page .page-heading h2 { font-size: 1.35rem; }
+	.projects-page .page-count strong { font-size: 0.95rem; }
+	@media (max-width: 360px) {
+		.page-heading p { display: none; }
+	}
+
+	/* 平板横向空间优先留给两列作品，侧栏内容排在作品之后。 */
+	@media (768px <= width < 1024px) {
+		:global(#main-grid:has(.projects-page)) {
+			--main-grid-active-cols: minmax(0, 1fr);
+			--main-grid-active-content-column: 1;
+			grid-template-rows: auto;
+		}
+		:global(#main-grid:has(.projects-page) #main-content-column) { grid-row: 1; }
+		:global(#main-grid:has(.projects-page) :is(#left-sidebar, #right-sidebar)) {
+			grid-column: 1;
+			grid-row: auto;
+			max-width: none;
+		}
+	}
+</style>

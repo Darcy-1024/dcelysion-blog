@@ -306,7 +306,7 @@ const isFourCjkSeal =
 	}
 
 	.post-colophon-date {
-		font-size: 0.78rem;
+		font-size: max(12px, 0.78rem);
 		color: var(--on-surface-muted);
 	}
 
@@ -318,7 +318,7 @@ const isFourCjkSeal =
 
 	.post-colophon-note {
 		margin: 0;
-		font-size: 0.84rem;
+		font-size: max(13px, 0.84rem);
 		line-height: 1.6;
 		color: var(--on-surface-muted);
 	}
@@ -391,7 +391,11 @@ const isFourCjkSeal =
 	}
 
 	@media (max-width: 640px) {
+		.post-colophon { flex-wrap: wrap; }
+		.post-colophon-main { flex-basis: 11rem; }
+
 		.post-colophon-seals {
+			margin-inline-start: auto;
 			gap: 0.4rem;
 		}
 

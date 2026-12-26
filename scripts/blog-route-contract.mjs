@@ -8,7 +8,8 @@ export const origins = Object.freeze({
 export const probePath = "/__route/probe-v1.bin";
 export const versionPath = "/__route/version.json";
 export const probeBytes = 32 * 1024;
-export const maximumReleaseArchiveBytes = 512 * 1024 * 1024;
+export const maximumReleaseArchiveBytes = 1024 ** 3;
+export const maximumReleaseExpandedBytes = 2 * 1024 ** 3;
 export const sha256 = (bytes) =>
 	createHash("sha256").update(bytes).digest("hex");
 

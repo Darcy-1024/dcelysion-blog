@@ -66,13 +66,44 @@ async function swupNavigate(page: Page, href: string): Promise<void> {
 		link.href = targetHref;
 		link.textContent = "E2E Nav";
 		link.style.position = "fixed";
-		link.style.top = "0";
-		link.style.left = "0";
+		// 避开移动端固定导航栏和底部迷你播放器。
+		link.style.top = "50%";
+		link.style.left = "50%";
 		link.style.zIndex = "99999";
 		document.querySelector("main")?.append(link);
 	}, href);
 	await page.locator("#__e2e-swup-link").click();
 }
+
+test.beforeEach(async ({ page }) => {
+	await mockMusicMedia(page);
+	// 离线验证文章页，避免访问真实评论和浏览量接口。
+	await page.route("**/@waline/emojis@*/**/info.json", (route) =>
+		route.fulfill({ json: { name: "test", items: [] } }),
+	);
+	await page.route(/\/api\/comment(?:\?|$)/, (route) =>
+		route.fulfill({
+			json: { errno: 0, data: { count: 0, totalPages: 0, data: [] } },
+		}),
+	);
+	await page.route(/\/api\/article(?:\?|$)/, (route) =>
+		route.fulfill({ json: { errno: 0, data: [{ time: 0 }] } }),
+	);
+	await page.route(/\/api\/content-like(?:\?|$)/, (route) =>
+		route.fulfill({
+			json: {
+				errno: 0,
+				data: {
+					count: 0,
+					liked: false,
+					users: [],
+					hasMore: false,
+					nextOffset: null,
+				},
+			},
+		}),
+	);
+});
 
 test("Swup 跨页导航保持运行时上下文并更新标题与内容", async ({ page }) => {
 	const pageErrors: string[] = [];
@@ -92,7 +123,10 @@ test("Swup 跨页导航保持运行时上下文并更新标题与内容", async 
 
 	await firstPostLink.click();
 	await expect(page).toHaveURL(/\/posts\/.+/);
-	await expect(page.locator("h1").first()).toBeVisible();
+	await expect(
+		page.locator('#post-container [data-pagefind-meta="title"]'),
+	).toBeVisible();
+	await expect(page.locator("#post-container .post-actions")).toBeVisible();
 	await expect(page).not.toHaveTitle(homeTitle);
 	expect(
 		await page.evaluate(() => Reflect.get(window, "__e2eSwupMarker")),
@@ -111,7 +145,6 @@ test("Swup 跨页导航保持运行时上下文并更新标题与内容", async 
 test("音乐播放器在 Swup 跨页导航前后保活同一实例与播放状态", async ({
 	page,
 }) => {
-	await mockMusicMedia(page);
 	await page.goto("/");
 	await waitForSwup(page);
 
@@ -323,7 +356,8 @@ test("全局命令面板支持 Ctrl+K、/ 唤起、Pagefind 实时搜索与 Swup
 	await expect(input).toHaveValue("a/");
 
 	// Pagefind 实时搜索并回车跳转到文章页
-	await input.fill("博客");
+	// “博客”也会匹配项目，使用文章标题验证阅读快捷项。
+	await input.fill("当知识不再");
 	const searchArrows = dialog.locator(".cp-item-arrow");
 	await expect(searchArrows.first()).toBeVisible({ timeout: 15000 });
 	expect(await searchArrows.count()).toBeGreaterThan(0);
@@ -341,7 +375,9 @@ test("全局命令面板支持 Ctrl+K、/ 唤起、Pagefind 实时搜索与 Swup
 
 	await expect(dialog).toHaveCount(0);
 	await expect(page).toHaveURL(/\/posts\/.+/);
-	await expect(page.locator("h1").first()).toBeVisible();
+	await expect(
+		page.locator('#post-container [data-pagefind-meta="title"]'),
+	).toBeVisible();
 	expect(
 		await page.evaluate(() => Reflect.get(window, "__e2ePaletteMarker")),
 	).toBe("alive");
@@ -431,4 +467,185 @@ test("动态页支持关键词搜索、年份下拉、话题筛选与一键重�
 			.poll(async () => (await countEl.textContent())?.trim() ?? "")
 			.toBe(String(initialCount));
 	}
+});
+
+test("项目卡片适配窄屏，平板优先展示两列作品", async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto("/projects/");
+	const cards = page.locator(".project-card");
+	await expect(cards.first()).toBeVisible();
+	expect(
+		await cards.evaluateAll((items) =>
+			items.every((item) => {
+				const rect = item.getBoundingClientRect();
+				return rect.left >= 0 && rect.right <= window.innerWidth;
+			}),
+		),
+	).toBe(true);
+	await page.setViewportSize({ width: 768, height: 1024 });
+	await expect
+		.poll(() =>
+			cards.evaluateAll(
+				(items) =>
+					items[0].getBoundingClientRect().top ===
+					items[1].getBoundingClientRect().top,
+			),
+		)
+		.toBe(true);
+});
+
+test("歌单主控与移动迷你条互斥，跨页后恢复", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/music/");
+	await waitForSwup(page);
+	const play = page.locator("[data-vinyl-play]");
+	const mini = page.locator("#mobile-music-bar");
+	await play.click();
+	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
+		"data-playing",
+		"true",
+	);
+	await expect(mini).toHaveAttribute("aria-hidden", "true");
+	await page.locator('[data-am-tab="queue"]').click();
+	const last = page.locator("[data-vinyl-track-row]").last();
+	await last.scrollIntoViewIfNeeded();
+	await expect(last).toBeInViewport({ ratio: 1 });
+	await expect(play).toBeInViewport();
+	expect(
+		await last.evaluate((el) => el.getBoundingClientRect().bottom),
+	).toBeLessThan(await play.evaluate((el) => el.getBoundingClientRect().top));
+	await expect(mini).toHaveAttribute("aria-hidden", "true");
+	await swupNavigate(page, "/projects/");
+	await expect(page.locator(".project-card").first()).toBeVisible();
+	await expect(mini).toHaveAttribute("aria-hidden", "false");
+	await swupNavigate(page, "/music/");
+	await expect(play).toBeInViewport();
+	await expect(mini).toHaveAttribute("aria-hidden", "true");
+});
+
+async function updateLyrics(page: Page, lines: string[]) {
+	await page.evaluate((texts) => {
+		window.dispatchEvent(
+			new CustomEvent("fm:lyrics", {
+				detail: { lyrics: texts.map((text, time) => ({ time, text })) },
+			}),
+		);
+	}, lines);
+}
+
+test("没有有效歌词时自动回到歌单", async ({ page }) => {
+	await page.goto("/music/");
+	await waitForSwup(page);
+	const tabs = page.locator('[data-am-tab="lyrics"]');
+	await expect(tabs).toBeHidden();
+	await updateLyrics(page, ["第一行", "第二行"]);
+	await expect(tabs).toBeVisible();
+	await page.locator('[data-am-tab="lyrics"]').click();
+	await expect(page.locator(".am-lyric-line")).toHaveCount(2);
+	await updateLyrics(page, ["纯音乐"]);
+	await expect(tabs).toBeHidden();
+	await expect(page.locator(".am-queue-list")).toBeVisible();
+	await expect(page.locator(".am-queue-title")).toBeVisible();
+});
+
+test("年度足迹按内容类型筛选，最长文章指向公开文章", async ({ page }) => {
+	await page.goto("/footprint/");
+	const panel = page.locator("[data-footprint-year-panel]:visible");
+	await expect(panel).toHaveCount(1);
+	const longest = panel.locator(".footprint-longest");
+	const posts = panel.locator('[data-footprint-entry][data-kind="post"]');
+	const dynamics = panel.locator('[data-footprint-entry][data-kind="dynamic"]');
+	if (await longest.count()) {
+		const href = await longest.getAttribute("href");
+		expect(
+			await posts.evaluateAll((rows) =>
+				rows.map((entry) => entry.getAttribute("href")),
+			),
+		).toContain(href);
+	}
+	await panel.locator('[data-footprint-kind-btn][data-kind="post"]').click();
+	await expect(dynamics.filter({ visible: true })).toHaveCount(0);
+	await expect(posts.filter({ visible: true })).toHaveCount(
+		await posts.count(),
+	);
+	await panel.locator('[data-footprint-kind-btn][data-kind="all"]').click();
+	await expect(dynamics.filter({ visible: true })).toHaveCount(
+		await dynamics.count(),
+	);
+});
+
+test("我的歌单可以独立收起，Swup 返回后保留选择", async ({ page }) => {
+	await page.goto("/music/");
+	await waitForSwup(page);
+	const side = page.locator("[data-am-side]");
+	const queue = page.locator('[data-am-tab="queue"]');
+	const lyrics = page.locator('[data-am-tab="lyrics"]');
+	await expect(queue).toHaveAttribute("aria-expanded", "true");
+	await page.locator("[data-vinyl-track-row]").nth(1).click();
+	const deck = page.locator("[data-vinyl-deck]");
+	await expect(deck).toHaveAttribute("data-playing", "true");
+	await queue.click();
+	await expect(side).toBeHidden();
+	await expect(deck).toHaveAttribute("data-playing", "true");
+	await expect(page.locator("[data-vinyl-track-row]").nth(1)).toHaveAttribute(
+		"aria-current",
+		"true",
+	);
+	await updateLyrics(page, ["第一行", "第二行"]);
+	await lyrics.click();
+	await expect(page.locator('[data-am-panel="lyrics"]')).toBeVisible();
+	await expect(queue).toHaveAttribute("aria-expanded", "false");
+	await page.keyboard.press("Escape");
+	await expect(side).toBeHidden();
+	await page.locator(".am-back-btn").click();
+	await expect(deck).toHaveCount(0);
+	await swupNavigate(page, "/music/");
+	await expect(queue).toHaveAttribute("aria-expanded", "false");
+	await queue.click();
+	await expect(side).toBeVisible();
+	await page.locator("[data-am-close]").click();
+	await expect(queue).toBeFocused();
+	await expect(side).toBeHidden();
+});
+
+test("手机歌单展开和切换歌词不移动播放键", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/music/");
+	const queue = page.locator('[data-am-tab="queue"]');
+	await expect(queue).toHaveAttribute("aria-expanded", "false");
+	const play = page.locator("[data-vinyl-play]");
+	await play.click();
+	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
+		"data-playing",
+		"true",
+	);
+	await expect(page.locator("#mobile-music-bar")).toHaveAttribute(
+		"aria-hidden",
+		"true",
+	);
+	// Leave the play button before measuring so its hover scale is excluded.
+	await page.mouse.move(0, 0);
+	const centers = await page
+		.locator("[data-vinyl-play], [data-vinyl-mode], [data-vinyl-volume-track]")
+		.evaluateAll((controls) =>
+			controls.map((control) => {
+				const { x, width } = control.getBoundingClientRect();
+				return x + width / 2;
+			}),
+		);
+	expect(centers).toHaveLength(3);
+	for (const center of centers) expect(center).toBeCloseTo(195, 0);
+	const position = await play.boundingBox();
+	await queue.click();
+	await expect(page.locator('[data-am-panel="queue"]')).toBeVisible();
+	await expect(play).toBeInViewport();
+	expect(await play.boundingBox()).toEqual(position);
+	const lyrics = page.locator('[data-am-tab="lyrics"]');
+	await updateLyrics(page, ["第一行", "第二行"]);
+	await lyrics.click();
+	await expect(page.locator('[data-am-panel="lyrics"]')).toBeVisible();
+	expect(await play.boundingBox()).toEqual(position);
+	await lyrics.click();
+	await expect(page.locator("[data-am-side]")).toBeHidden();
 });

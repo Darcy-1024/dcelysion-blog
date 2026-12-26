@@ -623,6 +623,10 @@ test("动态发布闭环：转码后立即发布，共享产物与双源核验�
 		await env.jobs.idle();
 
 		const jobs = await env.coordinator.list(7);
+		assert.equal(jobs[0].title, "发布闭环 #测试");
+		assert.equal("logs" in jobs[0], false);
+		assert.equal("snapshot" in jobs[0], false);
+		assert.equal("studioMeta" in jobs[0], false);
 		const job = jobs.find((entry) => entry.draftId === created.id);
 		assert.ok(job);
 		assert.equal(job.status, "succeeded", job.error || "publish failed");
@@ -970,6 +974,9 @@ test("远端已含提交时重试跳过重复推送，同 requestId 幂等不重
 		assert.equal(first.id, created.id);
 		assert.equal(first.publishState, "queued");
 		await env.jobs.idle();
+		assert.equal((await env.studio.publishReceipt(7, created.id, requestId))?.id, created.id);
+		assert.equal(await env.studio.publishReceipt(8, created.id, requestId), null);
+		assert.equal(await env.studio.publishReceipt(7, created.id, randomUUID()), null);
 
 		let job = await env.jobs.get(7, requestId);
 		assert.equal(job.status, "failed");

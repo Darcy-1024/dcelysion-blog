@@ -1,5 +1,7 @@
 ---
 import FloatingButton from "@/components/common/FloatingButton.astro";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 ---
 
 <!-- There can't be a filter on parent element, or it will break `fixed` -->
@@ -7,7 +9,7 @@ import FloatingButton from "@/components/common/FloatingButton.astro";
   id="back-to-top-btn"
   fabId="back-to-top"
   icon="material-symbols:keyboard-arrow-up-rounded"
-  ariaLabel="Back to Top"
+  ariaLabel={i18n(I18nKey.backToTop)}
   onclick="backToTop()"
   progressRing={true}
   class="hide"
@@ -23,6 +25,7 @@ import FloatingButton from "@/components/common/FloatingButton.astro";
     window.BackToTopManager = class BackToTopManager {
       constructor() {
         this.button = document.getElementById("back-to-top-btn");
+        this.label = this.button?.querySelector("button")?.getAttribute("aria-label") || "";
         this.rafPending = false;
         this.init();
       }
@@ -49,7 +52,7 @@ import FloatingButton from "@/components/common/FloatingButton.astro";
 
         this.button.style.setProperty("--scroll-progress", progress.toFixed(4));
         this.button.setAttribute("data-scroll-percent", String(percent));
-        this.button.setAttribute("title", `Back to Top (${percent}%)`);
+        this.button.setAttribute("title", `${this.label} (${percent}%)`);
         const percentEl = this.button.querySelector(".fab-progress-percent");
         if (percentEl) {
           percentEl.textContent = `${percent}%`;

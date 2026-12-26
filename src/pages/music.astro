@@ -39,7 +39,6 @@ const vinylI18n = JSON.stringify({
 	paused: i18n(I18nKey.musicVinylPaused),
 	ready: i18n(I18nKey.musicVinylReady),
 	buffering: i18n(I18nKey.musicVinylBuffering),
-	instrumental: i18n(I18nKey.musicVinylInstrumental),
 	modeList: i18n(I18nKey.musicVinylModeList),
 	modeOne: i18n(I18nKey.musicVinylModeOne),
 	modeRandom: i18n(I18nKey.musicVinylModeRandom),
@@ -58,7 +57,6 @@ const vinylI18n = JSON.stringify({
 			data-vinyl-deck
 			data-playing="false"
 			data-buffering="false"
-			data-active-tab="queue"
 			aria-label={title}
 		>
 			<!-- 全视口双层反向漂移 Apple Music 流体氛围背景 -->
@@ -83,6 +81,10 @@ const vinylI18n = JSON.stringify({
 						<Icon name="material-symbols:arrow-back-rounded" class="text-lg am-back-icon" aria-hidden="true" />
 						<span>{i18n(I18nKey.backToHome)}</span>
 					</a>
+					<h1 class="am-page-title">
+						<Icon name="material-symbols:music-note-rounded" class="text-xl" aria-hidden="true" />
+						{title}
+					</h1>
 					{tracks.length > 0 && (
 						<div class="am-status-pill" aria-live="polite">
 							<span class="am-status-dot" aria-hidden="true"></span>
@@ -96,41 +98,46 @@ const vinylI18n = JSON.stringify({
 						<!-- 左侧：Apple Music 正在播放主舞台 -->
 						<div class="am-deck">
 							<div class="am-deck-center">
-								<!-- 大圆角方形封面 + 同色弥散柔光投影 -->
-								<div class="am-artwork-wrap">
-									<div
-										class="am-artwork-glow"
-										data-vinyl-cover-glow
-										style={firstTrack?.cover ? `background-image: url("${firstTrack.cover}")` : undefined}
-										aria-hidden="true"
-									></div>
-									<div class="am-artwork-frame" data-vinyl-artwork-frame>
-										<img
-											data-vinyl-cover
-											class="am-artwork-img"
-											src={firstTrack?.cover || ""}
-											alt={firstTrack ? `${firstTrack.name} - ${firstTrack.artist}` : i18n(I18nKey.musicNoCover)}
-											decoding="async"
-										/>
+								<div class="am-now">
+									<!-- 大圆角方形封面 + 同色弥散柔光投影 -->
+									<div class="am-artwork-wrap">
+										<div
+											class="am-artwork-glow"
+											data-vinyl-cover-glow
+											style={firstTrack?.cover ? `background-image: url("${firstTrack.cover}")` : undefined}
+											aria-hidden="true"
+										></div>
+										<div class="am-artwork-frame" data-vinyl-artwork-frame>
+											<img
+												data-vinyl-cover
+												class="am-artwork-img"
+												src={firstTrack?.cover || ""}
+												alt={firstTrack ? `${firstTrack.name} - ${firstTrack.artist}` : i18n(I18nKey.musicNoCover)}
+												decoding="async"
+											/>
+										</div>
 									</div>
-								</div>
 
-								<!-- 曲名、作者与无损标 -->
-								<div class="am-meta-row" data-vinyl-meta-row>
-									<div class="am-meta-text">
-										<h2 class="am-track-title" data-vinyl-title>
-											{firstTrack?.name ?? i18n(I18nKey.music)}
-										</h2>
-										<p class="am-track-artist" data-vinyl-artist>
-											{firstTrack?.artist ?? i18n(I18nKey.musicNoPlaying)}
-										</p>
+									<!-- 曲名、作者与无损标 -->
+									<div class="am-meta-row" data-vinyl-meta-row>
+										<div class="am-meta-text">
+											<h2 class="am-track-title" data-vinyl-title>
+												{firstTrack?.name ?? i18n(I18nKey.music)}
+											</h2>
+											<p class="am-track-artist" data-vinyl-artist>
+												{firstTrack?.artist ?? i18n(I18nKey.musicNoPlaying)}
+											</p>
+										</div>
+										<span
+											class:list={["am-lossless-badge", { hidden: !firstTrack?.isFlac }]}
+											data-vinyl-flac-badge
+										>
+											<svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+												<path d="M2 6v2m3-4v6m3-8v10m3-8v6m3-4v2" />
+											</svg>
+											{i18n(I18nKey.musicVinylLosslessBadge)}
+										</span>
 									</div>
-									<span
-										class:list={["am-lossless-badge", { hidden: !firstTrack?.isFlac }]}
-										data-vinyl-flac-badge
-									>
-										{i18n(I18nKey.musicVinylLosslessBadge)}
-									</span>
 								</div>
 
 								<!-- Apple Music 风格无圆点弹性膨胀进度条 -->
@@ -157,64 +164,47 @@ const vinylI18n = JSON.stringify({
 								</div>
 
 								<!-- 居中播放控制 -->
-								<div class="am-transport-row">
+								<div class="am-transport-main">
 									<button
 										type="button"
-										class="am-icon-btn am-mode-btn"
-										data-vinyl-mode
-										data-active="false"
-										title={i18n(I18nKey.musicVinylModeList)}
-										aria-label={i18n(I18nKey.musicVinylModeList)}
+										class="am-icon-btn am-skip-btn am-skip-prev"
+										data-vinyl-prev
+										title={i18n(I18nKey.musicPrev)}
+										aria-label={i18n(I18nKey.musicPrev)}
 									>
-										<Icon name="material-symbols:repeat-rounded" class="text-xl" data-vinyl-mode-list aria-hidden="true" />
-										<Icon name="material-symbols:repeat-one-rounded" class="text-xl hidden" data-vinyl-mode-one aria-hidden="true" />
-										<Icon name="material-symbols:shuffle-rounded" class="text-xl hidden" data-vinyl-mode-random aria-hidden="true" />
+										<Icon name="material-symbols:fast-rewind-rounded" class="text-3xl" aria-hidden="true" />
 									</button>
 
-									<div class="am-transport-main">
-										<button
-											type="button"
-											class="am-icon-btn am-skip-btn am-skip-prev"
-											data-vinyl-prev
-											title={i18n(I18nKey.musicPrev)}
-											aria-label={i18n(I18nKey.musicPrev)}
-										>
-											<Icon name="material-symbols:skip-previous-rounded" class="text-3xl" aria-hidden="true" />
-										</button>
+									<button
+										type="button"
+										class="am-play-btn"
+										data-vinyl-play
+										title={i18n(I18nKey.musicPlay)}
+										aria-label={i18n(I18nKey.musicPlay)}
+									>
+										<span class="am-play-glyph am-glyph-play" data-vinyl-icon-play aria-hidden="true">
+											<Icon name="material-symbols:play-arrow-rounded" class="text-4xl ml-0.5" />
+										</span>
+										<span class="am-play-glyph am-glyph-pause" data-vinyl-icon-pause aria-hidden="true">
+											<Icon name="material-symbols:pause-rounded" class="text-4xl" />
+										</span>
+										<span class="am-play-glyph am-glyph-buffering" data-vinyl-icon-buffering aria-hidden="true">
+											<svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24" fill="none">
+												<circle class="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" />
+												<path class="opacity-95" fill="currentColor" d="M12 3a9 9 0 0 1 9 9h-2.5a6.5 6.5 0 0 0-6.5-6.5V3Z" />
+											</svg>
+										</span>
+									</button>
 
-										<button
-											type="button"
-											class="am-play-btn"
-											data-vinyl-play
-											title={i18n(I18nKey.musicPlay)}
-											aria-label={i18n(I18nKey.musicPlay)}
-										>
-											<span class="am-play-glyph am-glyph-play" data-vinyl-icon-play aria-hidden="true">
-												<Icon name="material-symbols:play-arrow-rounded" class="text-4xl ml-0.5" />
-											</span>
-											<span class="am-play-glyph am-glyph-pause" data-vinyl-icon-pause aria-hidden="true">
-												<Icon name="material-symbols:pause-rounded" class="text-4xl" />
-											</span>
-											<span class="am-play-glyph am-glyph-buffering" data-vinyl-icon-buffering aria-hidden="true">
-												<svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24" fill="none">
-													<circle class="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" />
-													<path class="opacity-95" fill="currentColor" d="M12 3a9 9 0 0 1 9 9h-2.5a6.5 6.5 0 0 0-6.5-6.5V3Z" />
-												</svg>
-											</span>
-										</button>
-
-										<button
-											type="button"
-											class="am-icon-btn am-skip-btn am-skip-next"
-											data-vinyl-next
-											title={i18n(I18nKey.musicNext)}
-											aria-label={i18n(I18nKey.musicNext)}
-										>
-											<Icon name="material-symbols:skip-next-rounded" class="text-3xl" aria-hidden="true" />
-										</button>
-									</div>
-
-									<span class="am-transport-spacer" aria-hidden="true"></span>
+									<button
+										type="button"
+										class="am-icon-btn am-skip-btn am-skip-next"
+										data-vinyl-next
+										title={i18n(I18nKey.musicNext)}
+										aria-label={i18n(I18nKey.musicNext)}
+									>
+										<Icon name="material-symbols:fast-forward-rounded" class="text-3xl" aria-hidden="true" />
+									</button>
 								</div>
 
 								<!-- Apple Music 风格无圆点弹性膨胀音量条 -->
@@ -246,44 +236,78 @@ const vinylI18n = JSON.stringify({
 									</div>
 									<Icon name="material-symbols:volume-up-rounded" class="text-lg am-vol-max-icon" aria-hidden="true" />
 								</div>
+
+								<div class="am-tools">
+									<button
+										type="button"
+										class="am-icon-btn"
+										data-am-tab="lyrics"
+										disabled
+										aria-controls="am-lyrics"
+										aria-expanded="false"
+										aria-label={i18n(I18nKey.musicLyrics)}
+										title={i18n(I18nKey.musicLyrics)}
+									>
+										<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+											<path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 4v-4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" />
+											<path d="M8 9h2v2l-1 2m5-4h2v2l-1 2" stroke-linecap="round" />
+										</svg>
+									</button>
+									<button
+										type="button"
+										class="am-icon-btn am-mode-btn"
+										data-vinyl-mode
+										data-active="false"
+										title={i18n(I18nKey.musicVinylModeList)}
+										aria-label={i18n(I18nKey.musicVinylModeList)}
+									>
+										<Icon name="material-symbols:repeat-rounded" class="text-xl" data-vinyl-mode-list aria-hidden="true" />
+										<Icon name="material-symbols:repeat-one-rounded" class="text-xl hidden" data-vinyl-mode-one aria-hidden="true" />
+										<Icon name="material-symbols:shuffle-rounded" class="text-xl hidden" data-vinyl-mode-random aria-hidden="true" />
+									</button>
+									<button
+										type="button"
+										class="am-icon-btn"
+										data-am-tab="queue"
+										aria-controls="am-queue"
+										aria-expanded="true"
+										aria-label={i18n(I18nKey.musicVinylQueue)}
+										title={i18n(I18nKey.musicVinylQueue)}
+									>
+										<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+											<path d="M9 6h12M9 12h12M9 18h12" stroke-width="2" />
+											<path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke-width="3" />
+										</svg>
+									</button>
+								</div>
 							</div>
 						</div>
 
-						<!-- 右侧：带滑动胶囊指示器的歌单 / 景深歌词面板 -->
-						<aside class="am-side-panel" aria-label={i18n(I18nKey.musicVinylQueue)}>
+						<aside class="am-side-panel" data-am-side aria-labelledby="am-panel-title">
 							<div class="am-side-head">
-								<div class="am-segmented" role="tablist" aria-label={title}>
-									<span class="am-seg-indicator" aria-hidden="true"></span>
-									<button
-										type="button"
-										role="tab"
-										class="am-seg-btn"
-										data-am-tab="queue"
-										aria-selected="true"
-									>
-										<Icon name="material-symbols:queue-music-rounded" class="text-base" aria-hidden="true" />
-										<span>{i18n(I18nKey.musicVinylQueue)}</span>
-									</button>
-									<button
-										type="button"
-										role="tab"
-										class="am-seg-btn"
-										data-am-tab="lyrics"
-										aria-selected="false"
-									>
-										<Icon name="material-symbols:lyrics-rounded" class="text-base" aria-hidden="true" />
-										<span>{i18n(I18nKey.musicLyrics)}</span>
-									</button>
-								</div>
+								<h2 id="am-panel-title">
+									<span class="am-queue-title">{i18n(I18nKey.musicVinylQueue)}</span>
+									<span class="am-lyrics-title">{i18n(I18nKey.musicLyrics)}</span>
+								</h2>
 								<span class="am-track-counter" data-vinyl-track-index>{`${pad2(1)} / ${pad2(tracks.length)}`}</span>
+								<button
+									type="button"
+									class="am-icon-btn am-panel-close"
+									data-am-close
+									aria-label={i18n(I18nKey.musicVinylHidePanel)}
+									title={i18n(I18nKey.musicVinylHidePanel)}
+								>
+									<Icon name="material-symbols:close-rounded" class="text-xl" aria-hidden="true" />
+								</button>
 							</div>
 
 							<!-- 歌单面板 -->
 							<div
 								class="am-queue-list custom-scrollbar"
-								data-am-panel="queue"
-								role="listbox"
+								id="am-queue"
+								role="region"
 								aria-label={i18n(I18nKey.musicVinylQueue)}
+								data-am-panel="queue"
 							>
 								{tracks.map((track) => (
 									<button
@@ -326,15 +350,13 @@ const vinylI18n = JSON.stringify({
 							<!-- 景深歌词面板 -->
 							<div
 								class="am-lyrics-panel custom-scrollbar hidden"
+								id="am-lyrics"
+								role="region"
+								aria-label={i18n(I18nKey.musicLyrics)}
 								data-am-panel="lyrics"
 								data-vinyl-lyrics
 								data-has-lines="false"
-							>
-								<div class="am-instrumental-empty">
-									<Icon name="material-symbols:music-note-rounded" class="text-2xl text-(--primary)" aria-hidden="true" />
-									<span>{i18n(I18nKey.musicVinylInstrumental)}</span>
-								</div>
-							</div>
+							></div>
 						</aside>
 					</div>
 				) : (

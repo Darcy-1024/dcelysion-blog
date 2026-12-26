@@ -12,6 +12,7 @@ import {
 } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import "@/styles/share-poster.css";
 import { getPublicPostDescription } from "@/utils/content-utils";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { removeFileExtension, url } from "@/utils/url-utils";
@@ -41,7 +42,6 @@ const resolvedLikePath = likePath ?? `/posts/${removeFileExtension(entry.id)}`;
 
 const showSponsorButton =
 	sponsorConfig.showButtonInPost && siteConfig.pages.sponsor;
-const showPostActionCard = siteConfig.post.share || showSponsorButton;
 
 const getDirectImageUrl = (src: string | undefined): string | null => {
 	if (!src) return null;
@@ -83,59 +83,20 @@ const posterProps = {
 };
 ---
 
-<LikeButton path={resolvedLikePath} />
-
-{/* 打赏按钮 & 分享按钮 */}
-{
-	showPostActionCard && (
-		<div class="mb-6 rounded-xl onload-animation">
-			<div class="p-6 bg-(--license-block-bg) rounded-xl">
-				<div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-					<div class="flex items-center gap-3 flex-1">
-						<div class="h-12 w-12 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70 shrink-0">
-							<Icon
-								name={
-									showSponsorButton
-										? "material-symbols:favorite"
-										: "material-symbols:share"
-								}
-								class="text-2xl"
-							/>
-						</div>
-						<div>
-							<h3 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-1">
-								{showSponsorButton
-									? i18n(I18nKey.sponsorButton)
-									: i18n(I18nKey.shareOnSocial)}
-							</h3>
-							<p class="text-sm text-neutral-600 dark:text-neutral-400">
-								{showSponsorButton
-									? i18n(I18nKey.sponsorButtonText)
-									: i18n(I18nKey.shareOnSocialDescription)}
-							</p>
-						</div>
-					</div>
-					<div class="flex items-center gap-3">
-						{siteConfig.post.share && (entry.data.encrypted ? (
-							<SharePoster client:load {...posterProps} />
-						) : (
-							<SharePoster client:visible {...posterProps} />
-						))}
-						{showSponsorButton && (
-							<a
-								href={url("/sponsor/")}
-								class="inline-flex items-center gap-2 px-6 py-3 bg-(--primary) text-white dark:text-black/70 rounded-lg font-medium hover:bg-(--primary)/80 hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
-							>
-								<span>{i18n(I18nKey.sponsor)}</span>
-								<Icon name="fa7-solid:arrow-right" class="text-sm" />
-							</a>
-						)}
-					</div>
-				</div>
-			</div>
-		</div>
-	)
-}
+<div class="post-actions">
+	<LikeButton path={resolvedLikePath} />
+	{siteConfig.post.share && (entry.data.encrypted ? (
+		<SharePoster client:load {...posterProps} />
+	) : (
+		<SharePoster client:visible {...posterProps} />
+	))}
+	{showSponsorButton && (
+		<a href={url("/sponsor/")} class="btn-regular h-12 px-5 gap-2 rounded-lg" title={i18n(I18nKey.sponsorButtonText)}>
+			<Icon name="material-symbols:favorite" />
+			{i18n(I18nKey.sponsor)}
+		</a>
+	)}
+</div>
 
 {
 	licenseConfig.enable && (
@@ -151,3 +112,20 @@ const posterProps = {
 		/>
 	)
 }
+
+<style>
+	.post-actions {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-block: 1.25rem;
+	}
+	.post-actions:empty { display: none; }
+	.post-actions :global(content-like) {
+		margin: 0;
+		flex: 1 1 8rem;
+		min-width: 0;
+	}
+	.post-actions :global(.like-status:empty) { display: none; }
+</style>

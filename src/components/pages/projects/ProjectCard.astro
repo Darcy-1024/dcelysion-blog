@@ -6,7 +6,6 @@ import Card from "@/components/ui/Card.astro";
 import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
-import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { getProjectStatusMeta, resolveLinkIcon } from "@/utils/projects-utils";
 import { url } from "@/utils/url-utils";
 
@@ -15,9 +14,10 @@ interface Props {
 	title: string;
 	description?: string;
 	image: string;
+	cardImage?: string;
 	basePath?: string;
 	tags?: string[];
-	published?: Date;
+	showStatus: boolean;
 	status?: string;
 	link?: { label: string; icon: string; value: string }[];
 }
@@ -27,9 +27,10 @@ const {
 	title,
 	description,
 	image,
+	cardImage,
 	basePath = "/",
 	tags,
-	published,
+	showStatus,
 	status,
 	link = [],
 } = Astro.props;
@@ -61,12 +62,13 @@ const coverClass = gridCoverFullWidth
 >
   <!-- 封面（在上） -->
   <a href={detailUrl} aria-label={title} class={coverClass}>
-    {image ? (
+    {(cardImage || image) ? (
       <CoverImage
-        src={image}
+        src={cardImage || image}
+        position={cardImage ? "top" : "center"}
         basePath={basePath}
         alt={title}
-        class="w-full h-full transition-transform duration-300 group-hover:scale-110"
+        class={`w-full h-full transition-transform duration-300 group-hover:scale-110 ${cardImage ? "origin-top-left scale-105" : ""}`}
         preview={false}
       />
     ) : (
@@ -83,7 +85,7 @@ const coverClass = gridCoverFullWidth
       />
     </div>
     <!-- 状态徽标覆盖在封面右上角 -->
-    {statusMeta && (
+    {showStatus && statusMeta && (
       <span
         class={`absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium backdrop-blur-md ${statusMeta.coverClassName}`}
       >
@@ -97,51 +99,26 @@ const coverClass = gridCoverFullWidth
   <div class="post-card-content p-4 flex flex-col flex-1 min-h-0">
     <a
       href={detailUrl}
-      class="post-card-title font-bold text-[1.35rem] leading-[1.75rem] text-black/90 dark:text-white/90 line-clamp-1 hover:text-(--primary) transition-colors flex-1 min-w-0"
+      class="post-card-title font-bold text-[1.35rem] leading-[1.75rem] text-black/90 dark:text-white/90 line-clamp-1 hover:text-(--primary) transition-colors min-w-0"
     >
       {title}
     </a>
 
-    <!-- 时间 + 标签-->
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-1">
-      {published && (
-        <div class="flex items-center">
-          <div class="meta-icon">
-            <Icon name="material-symbols:calendar-today-outline-rounded" class="text-xl" />
-          </div>
-          <span class="text-50 text-sm font-medium">{formatDateToYYYYMMDD(published)}</span>
-        </div>
-      )}
-      {visibleTags.length > 0 && (
-        <div class="flex items-center">
-          <div class="meta-icon">
-            <Icon name="material-symbols:tag-rounded" class="text-xl" />
-          </div>
-          <span class="flex flex-row flex-nowrap items-center">
-            {visibleTags.map((tag, i) => (
-              <span class="flex items-center">
-                {i !== 0 && (
-                  <span class="mx-1.5 text-sm font-medium text-(--meta-divider)">/</span>
-                )}
-                <span class="text-50 text-sm font-medium whitespace-nowrap">{tag}</span>
-              </span>
-            ))}
-            {hiddenTagCount > 0 && (
-              <span class="ml-1.5 text-50 text-sm font-medium">+{hiddenTagCount}</span>
-            )}
-          </span>
-        </div>
-      )}
-    </div>
-
     {description && (
-      <p class="description text-sm text-neutral-600 dark:text-neutral-400 line-clamp-2 leading-relaxed mt-2" title={description}>
+      <p class="description text-[0.97rem] text-(--on-surface) line-clamp-2 leading-relaxed mt-2" title={description}>
         {description}
       </p>
     )}
 
-    <!-- 底部：link 按钮 + 查看详情（右下角，底对齐不随描述高度） -->
-    <div class="mt-auto pt-4 flex flex-wrap items-center gap-2">
+    {visibleTags.length > 0 && (
+      <div class="mt-3 text-sm text-(--on-surface-muted) wrap-anywhere">
+        {visibleTags.join("  /  ")}
+        {hiddenTagCount > 0 && <span class="ml-1.5">+{hiddenTagCount}</span>}
+      </div>
+    )}
+
+    <!-- 窄屏将操作靠左排列，避开右下角浮动按钮。 -->
+    <div class="mt-auto pt-4 flex flex-wrap items-center gap-2 project-links">
         {link.map((r) => {
           const resolvedIcon = resolveLinkIcon(r.icon, r.label);
           return (
@@ -149,9 +126,9 @@ const coverClass = gridCoverFullWidth
               href={r.value}
               external={true}
               variant="regular"
-              size="xs"
+              size="sm"
               rounded="lg"
-              class="bg-(--primary)/10 text-(--primary) hover:bg-(--primary)/20"
+              class="min-h-10 bg-(--primary)/10 text-(--primary) hover:bg-(--primary)/20"
             >
               {resolvedIcon.kind === "icon" && (
                 <Icon name={resolvedIcon.value} class="text-sm" />
@@ -175,8 +152,8 @@ const coverClass = gridCoverFullWidth
         <Button
           href={detailUrl}
           variant="ghost"
-          size="xs"
-          class="ml-auto px-1.5 text-neutral-500 dark:text-neutral-400"
+          size="sm"
+          class="min-h-10 px-1.5 text-(--primary)"
         >
           {i18n(I18nKey.projectDetails)}
           <Icon name="material-symbols:chevron-right-rounded" class="text-sm" />
@@ -184,3 +161,13 @@ const coverClass = gridCoverFullWidth
       </div>
   </div>
 </Card>
+
+<style>
+  .project-links :global(a) { padding-inline: 0.6rem; }
+  @media (pointer: coarse) {
+    .project-links :global(a) { min-height: 44px; }
+  }
+  @media (min-width: 1024px) {
+    .project-links :global(a:last-child) { margin-inline-start: auto; }
+  }
+</style>

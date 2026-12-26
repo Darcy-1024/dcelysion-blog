@@ -1,3 +1,5 @@
+import type { PendingWrite } from "./draft-session";
+import type { PublishIntent } from "./publish-controller";
 /**
  * Offline & weak-network draft recovery with strict site + account + draft isolation (Plan §2.6).
  *
@@ -32,6 +34,8 @@ export interface OfflineDraftRecord {
 	deviceSync: DeviceSyncState;
 	editingBaseRev?: number | null;
 	pendingPublishRequestId?: string;
+	pendingWrite?: PendingWrite;
+	publishIntent?: PublishIntent;
 	draft: Omit<StudioComposerDraft, "media"> & {
 		media: StudioMediaItem[];
 	};
@@ -118,100 +122,7 @@ function cloneRecord(record: OfflineDraftRecord): OfflineDraftRecord {
 	};
 }
 
-const IDB_NAME = "dc_studio_offline_v1";
-const IDB_STORE = "drafts";
-
-export function createIndexedDbOfflineStore(): OfflineDraftStore {
-	let dbPromise: Promise<IDBDatabase> | null = null;
-	function openDb(): Promise<IDBDatabase> {
-		if (dbPromise) return dbPromise;
-		dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-			if (typeof indexedDB === "undefined") {
-				reject(new Error("INDEXEDDB_UNAVAILABLE"));
-				return;
-			}
-			const req = indexedDB.open(IDB_NAME, 1);
-			req.onupgradeneeded = () => {
-				const db = req.result;
-				if (!db.objectStoreNames.contains(IDB_STORE)) {
-					db.createObjectStore(IDB_STORE, { keyPath: "key" });
-				}
-			};
-			req.onsuccess = () => resolve(req.result);
-			req.onerror = () => reject(req.error || new Error("INDEXEDDB_OPEN_FAILED"));
-		});
-		return dbPromise;
-	}
-
-	async function tx<T>(
-		mode: IDBTransactionMode,
-		fn: (store: IDBObjectStore) => IDBRequest<T>,
-	): Promise<T> {
-		const db = await openDb();
-		return new Promise<T>((resolve, reject) => {
-			const transaction = db.transaction(IDB_STORE, mode);
-			const store = transaction.objectStore(IDB_STORE);
-			const req = fn(store);
-			req.onsuccess = () => resolve(req.result);
-			req.onerror = () => reject(req.error || new Error("INDEXEDDB_TX_FAILED"));
-		});
-	}
-
-	return {
-		async get(key) {
-			try {
-				const hit = await tx<OfflineDraftRecord | undefined>("readonly", (s) =>
-					s.get(key),
-				);
-				return hit ?? null;
-			} catch {
-				return null;
-			}
-		},
-		async put(record) {
-			try {
-				await tx("readwrite", (s) => s.put(record));
-			} catch {
-				// Quota or private browsing restrictions fall back gracefully without crashing UI.
-			}
-		},
-		async delete(key) {
-			try {
-				await tx("readwrite", (s) => s.delete(key));
-			} catch {
-				// Ignore delete errors on unavailable IDB.
-			}
-		},
-		async listByPrefix(prefix) {
-			try {
-				const all = await tx<OfflineDraftRecord[]>("readonly", (s) => s.getAll());
-				return all
-					.filter((item) => item.key.startsWith(prefix))
-					.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-			} catch {
-				return [];
-			}
-		},
-		async deleteByPrefix(prefix) {
-			try {
-				const db = await openDb();
-				const all = await tx<OfflineDraftRecord[]>("readonly", (s) => s.getAll());
-				const targets = all.filter((item) => item.key.startsWith(prefix));
-				if (!targets.length) return 0;
-				await new Promise<void>((resolve, reject) => {
-					const transaction = db.transaction(IDB_STORE, "readwrite");
-					const store = transaction.objectStore(IDB_STORE);
-					for (const item of targets) store.delete(item.key);
-					transaction.oncomplete = () => resolve();
-					transaction.onerror = () => reject(transaction.error);
-				});
-				return targets.length;
-			} catch {
-				return 0;
-			}
-		},
-	};
-}
+export { createIndexedDbOfflineStore } from "./draft-persistence";
 
 export function sanitizeDraftForStorage(draft: StudioComposerDraft): StudioComposerDraft {
 	return {
@@ -235,11 +146,15 @@ export async function saveOfflineDraft(
 		editingBaseRev?: number | null;
 		files?: Map<string, File>;
 		pendingPublishRequestId?: string;
+		pendingWrite?: PendingWrite;
+		publishIntent?: PublishIntent;
 	},
 ): Promise<OfflineDraftRecord> {
 	return queueAccountWrite(buildDraftNamespace(params.origin, params.accountId), async () => {
 		const key = buildDraftRecordKey(params.origin, params.accountId, params.draftId);
-		const existing = await store.get(key);
+		const needsFiles = params.draft.media.some(slot =>
+			!slot.mediaId && !slot.isHistoricalLocal && !params.files?.has(slot.id));
+		const existing = needsFiles ? await store.get(key) : null;
 		const blobs: Record<string, OfflineMediaBlobRecord> = {};
 		for (const slot of params.draft.media) {
 			if (slot.mediaId || slot.isHistoricalLocal) continue;
@@ -265,6 +180,8 @@ export async function saveOfflineDraft(
 			deviceSync: params.deviceSync,
 			...(params.editingBaseRev !== undefined ? { editingBaseRev: params.editingBaseRev } : {}),
 			pendingPublishRequestId: params.pendingPublishRequestId,
+			pendingWrite: params.pendingWrite,
+			publishIntent: params.publishIntent,
 			draft: sanitizeDraftForStorage(params.draft),
 			blobs,
 		};
@@ -280,6 +197,8 @@ export interface RestoredDraftResult {
 	deviceSync: DeviceSyncState;
 	editingBaseRev?: number | null;
 	pendingPublishRequestId?: string;
+	pendingWrite?: PendingWrite;
+	publishIntent?: PublishIntent;
 	updatedAt: string;
 }
 
@@ -351,6 +270,8 @@ export async function restoreOfflineDraft(
 		deviceSync,
 		...(record.editingBaseRev !== undefined ? { editingBaseRev: record.editingBaseRev } : {}),
 		pendingPublishRequestId: record.pendingPublishRequestId,
+		pendingWrite: record.pendingWrite,
+		publishIntent: record.publishIntent,
 		updatedAt: record.updatedAt,
 	};
 }
@@ -383,8 +304,10 @@ export async function runReconnectDraftSync(options: {
 	pendingPublishRequestId?: string;
 	resumeUploads: (entries: Array<{ item: StudioMediaItem; file: File }>) => void;
 	syncDraft: () => Promise<boolean>;
-	reconcilePublish?: (requestId: string) => Promise<void>;
+	reconcilePublish?: (requestId: string) => Promise<boolean>;
 }): Promise<ReconnectSyncOutcome> {
+	const pending = options.pendingPublishRequestId;
+	const reconciled = pending && await options.reconcilePublish?.(pending);
 	let resumedUploads = 0;
 	if (options.recoveredFiles.length > 0) {
 		options.resumeUploads(options.recoveredFiles);
@@ -392,22 +315,19 @@ export async function runReconnectDraftSync(options: {
 	}
 	let syncedDraft = false;
 	if (
-		options.draft.deviceSync === "local_only" &&
+		(!pending || reconciled) && options.draft.deviceSync === "local_only" &&
 		(options.draft.content.trim() ||
 			options.draft.media.length > 0 ||
 			options.draft.bilibili)
 	) {
 		syncedDraft = await options.syncDraft();
 	}
-	if (options.pendingPublishRequestId && options.reconcilePublish) {
-		await options.reconcilePublish(options.pendingPublishRequestId);
-	}
 	return {
 		resumedUploads,
 		syncedDraft,
 		autoPublished: false,
-		...(options.pendingPublishRequestId
-			? { reconciledRequestId: options.pendingPublishRequestId }
+		...(reconciled
+			? { reconciledRequestId: pending }
 			: {}),
 	};
 }

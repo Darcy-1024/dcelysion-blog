@@ -1,6 +1,6 @@
 import { makeLocalSvgThumb } from "./studio-media";
-import { createPublishStepsForState } from "./studio-state";
-import type { StudioDynamic, StudioMediaItem, StudioPublishJob } from "./studio-types";
+import { createPublishStepsForState, extractTopicsFromText, resolveDisplayTime, serializeComposerMarkdown } from "./studio-state";
+import type { PublishPlan, StudioComposerDraft, StudioDynamic, StudioMediaItem, StudioPublishJob } from "./studio-types";
 
 type Revision = StudioDynamic["revisions"][number];
 type Snapshot = NonNullable<StudioDynamic["verifiedSnapshot"]>;
@@ -371,4 +371,190 @@ export function createMockPublishJobs(): StudioPublishJob[] {
 			steps: createPublishStepsForState("queued", true),
 		},
 	];
+}
+
+export function mockDraftRecord(
+	draft: StudioComposerDraft,
+	dynamics: StudioDynamic[],
+	plan: PublishPlan,
+	nextPublishState: StudioDynamic["publishState"],
+): StudioDynamic {
+	const now = new Date().toISOString();
+	const mergedTopics = Array.from(new Set([...draft.topics, ...extractTopicsFromText(draft.content)]));
+	const displayTime = resolveDisplayTime(draft);
+	const markdown = serializeComposerMarkdown({ ...draft, topics: mergedTopics });
+	const existing = draft.editingId ? dynamics.find((d) => d.id === draft.editingId) : undefined;
+	if (existing) {
+		const updated: StudioDynamic = {
+			...existing,
+			mode: draft.mode,
+			isLegacyMixed: draft.isLegacyMixed,
+			content: draft.content,
+			markdown,
+			location: draft.location,
+			pinned: draft.pinned,
+			topics: mergedTopics,
+			refs: [...draft.refs],
+			displayTime,
+			displayTimeMode: draft.displayTimeMode,
+			scheduledAt: nextPublishState === "unpublished" && existing.pendingRev ? existing.scheduledAt : plan === "scheduled" ? draft.scheduledAt : undefined,
+			updatedAt: now,
+			media: draft.media.map((m) => ({ ...m })),
+			bilibili: draft.bilibili ? { ...draft.bilibili } : null,
+			visibility: nextPublishState === "unpublished" && existing.publishState !== "unpublished" ? existing.visibility : draft.visibility,
+			editState: nextPublishState === "unpublished" ? "dirty" : "clean",
+			publishState: nextPublishState === "unpublished" ? existing.publishState : nextPublishState,
+			publishPlan: nextPublishState === "unpublished" && existing.pendingRev ? existing.publishPlan : plan,
+			deviceSync: "synced",
+			currentRev: existing.currentRev + 1,
+			pendingRev: nextPublishState === "unpublished" ? existing.pendingRev : existing.currentRev + 1,
+			revisions: [
+				{
+					rev: existing.currentRev + 1,
+					savedAt: now,
+					summary: draft.content.slice(0, 60) || "更新动态",
+					content: draft.content,
+					mode: draft.mode,
+					mediaCount: draft.media.length,
+					visibility: draft.visibility,
+					snapshotTag: nextPublishState === "unpublished" ? "manual" : "pending_publish",
+				},
+				...existing.revisions,
+			],
+		};
+		return updated;
+	}
+	const id = `dyn-${Date.now().toString(36)}`;
+	const slug = `${now.slice(0, 10).replaceAll("-", "")}-${id.slice(-5)}`;
+	const created: StudioDynamic = {
+		id,
+		slug,
+		mode: draft.mode,
+		isLegacyMixed: false,
+		content: draft.content,
+		markdown,
+		location: draft.location,
+		pinned: draft.pinned,
+		topics: mergedTopics,
+		refs: [...draft.refs],
+		displayTime,
+		displayTimeMode: draft.displayTimeMode,
+		scheduledAt: plan === "scheduled" ? draft.scheduledAt : undefined,
+		createdAt: now,
+		updatedAt: now,
+		media: draft.media.map((m) => ({ ...m })),
+		bilibili: draft.bilibili ? { ...draft.bilibili } : null,
+		visibility: draft.visibility,
+		managementState: "normal",
+		editState: nextPublishState === "unpublished" ? "dirty" : "clean",
+		publishState: nextPublishState,
+		publishPlan: plan,
+		deviceSync: "synced",
+		currentRev: 1,
+		pendingRev: nextPublishState === "unpublished" ? undefined : 1,
+		verifiedSnapshot: null,
+		revisions: [
+			{
+				rev: 1,
+				savedAt: now,
+				summary: draft.content.slice(0, 60) || "新建动态",
+				content: draft.content,
+				mode: draft.mode,
+				mediaCount: draft.media.length,
+				visibility: draft.visibility,
+				snapshotTag: nextPublishState === "unpublished" ? "manual" : "pending_publish",
+			},
+		],
+		sourceReceipts: [],
+		commentCount: 0,
+		likeCount: 0,
+	};
+	return created;
+}
+
+
+export function mockJobTransition(
+	jobs: StudioPublishJob[],
+	dynamics: StudioDynamic[],
+	jobId: string,
+	state: "deploying" | "live" | "partial_live" | "failed" | "withdrawing" | "partial_withdrawn" | "withdrawn",
+) {
+	const targetJob = jobs.find((j) => j.id === jobId);
+	if (!targetJob || targetJob.cancelled) return;
+	const item = dynamics.find((d) => d.id === targetJob.dynamicId);
+	if (!item) return;
+	const snapshot = targetJob.snapshot;
+	const withdrawing = ["withdrawing", "partial_withdrawn", "withdrawn"].includes(state);
+	if (withdrawing !== (targetJob.kind === "withdraw")) return;
+	if (!withdrawing && (!snapshot || snapshot.currentRev !== targetJob.rev || snapshot.visibility !== "public"
+		|| item.visibility !== "public" || item.managementState !== "normal"
+		|| ["withdrawing", "partial_withdrawn", "withdrawn"].includes(item.publishState))) return;
+	if (jobs.find((job) => job.dynamicId === item.id && !job.cancelled)?.id !== jobId) return;
+	const now = new Date().toISOString();
+	const sources =
+		state === "live"
+			? [
+					{ source: "cloudflare" as const, label: "Cloudflare", state: "synced" as const, detail: `已核验 ${targetJob.sha?.slice(0, 7) || "sha"}`, checkedAt: now },
+					{ source: "edgeone" as const, label: "EdgeOne", state: "synced" as const, detail: `已核验 ${targetJob.sha?.slice(0, 7) || "sha"}`, checkedAt: now },
+				]
+			: state === "partial_live"
+				? [
+						{ source: "cloudflare" as const, label: "Cloudflare", state: "synced" as const, detail: "版本与图片一致", checkedAt: now },
+						{ source: "edgeone" as const, label: "EdgeOne", state: "failed" as const, detail: "模拟核验超时", checkedAt: now },
+					]
+				: state === "partial_withdrawn"
+					? [
+							{ source: "cloudflare" as const, label: "Cloudflare", state: "removed" as const, detail: "列表已移除", checkedAt: now },
+							{ source: "edgeone" as const, label: "EdgeOne", state: "pending" as const, detail: "等待重建下线", checkedAt: now },
+						]
+					: state === "withdrawn"
+						? [
+								{ source: "cloudflare" as const, label: "Cloudflare", state: "removed" as const, detail: "已下线", checkedAt: now },
+								{ source: "edgeone" as const, label: "EdgeOne", state: "removed" as const, detail: "已下线", checkedAt: now },
+							]
+						: state === "failed"
+							? [
+									{ source: "cloudflare" as const, label: "Cloudflare", state: "failed" as const, detail: "构建门禁未通过", checkedAt: now },
+									{ source: "edgeone" as const, label: "EdgeOne", state: "pending" as const, detail: "未执行部署", checkedAt: now },
+								]
+							: targetJob.sources;
+
+	const updatedJob: StudioPublishJob = {
+		...targetJob,
+		state,
+		updatedAt: now,
+		error: state === "failed" ? "模拟远端基线检查冲突，草稿与所有附件已完整保留，可重试。" : undefined,
+		sources,
+		steps: createPublishStepsForState(state, (snapshot ?? item).media.length > 0),
+	};
+	const updatedDynamic: StudioDynamic = {
+		...item,
+		publishState: state,
+		editState: state === "live" ? (item.currentRev === targetJob.rev ? "clean" : "dirty") : item.editState,
+		pendingRev: state === "live" || state === "withdrawn" ? undefined : item.pendingRev,
+		revisions: state === "live" ? item.revisions.map((rev) => rev.rev === targetJob.rev ? { ...rev, snapshotTag: "live_verified" } : rev) : item.revisions,
+		lastError: state === "failed" ? updatedJob.error : undefined,
+		sourceReceipts: sources,
+		visibility: state === "withdrawn" ? "private" : item.visibility,
+		verifiedSnapshot:
+			state === "live" && snapshot
+				? {
+						rev: targetJob.rev,
+						slug: snapshot.slug,
+						publicUrl: `https://dcelysion.example/dynamic/${snapshot.slug}/`,
+						publishedAt: now,
+						displayTime: snapshot.displayTime,
+						content: snapshot.content,
+						markdown: snapshot.markdown,
+						topics: [...snapshot.topics],
+						location: snapshot.location,
+						pinned: snapshot.pinned,
+						media: snapshot.media.map((m) => ({ ...m })),
+						bilibili: snapshot.bilibili ? { ...snapshot.bilibili } : null,
+					}
+				: state === "withdrawn"
+					? null
+					: item.verifiedSnapshot,
+	};
+	return {updatedDynamic, updatedJob};
 }

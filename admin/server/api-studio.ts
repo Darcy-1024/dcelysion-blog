@@ -68,7 +68,7 @@ export async function handleStudio(
 			data = await studio.saveManualBilibili(ownerId, await input());
 		else {
 			const match =
-				/^\/api\/studio\/dynamics\/([0-9a-f-]+)(?:\/(save|revisions|restore|state|publish-snapshot|cancel-schedule|withdraw|verify))?$/iu.exec(
+				/^\/api\/studio\/dynamics\/([0-9a-f-]+)(?:\/(publish-receipt|save|revisions|restore|state|publish-snapshot|cancel-schedule|withdraw|verify))?$/iu.exec(
 					path,
 				);
 			if (!match) {
@@ -88,6 +88,8 @@ export async function handleStudio(
 			const id = uuid(match[1]);
 			const action = match[2];
 			if (!action && method === "GET") data = await studio.get(ownerId, id);
+			else if (action === "publish-receipt" && method === "GET")
+				data = await studio.publishReceipt(ownerId, id, query.requestId);
 			else if (action === "revisions" && method === "GET")
 				data = await studio.revisions(ownerId, id);
 			else if (method === "POST" && action === "save")

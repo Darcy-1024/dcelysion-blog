@@ -15,6 +15,7 @@ import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import "@/styles/pages/dynamic.css";
+import "@/styles/share-poster.css";
 import {
 	getLocalDynamicEntries,
 	isLocalDynamicSource,
@@ -72,23 +73,18 @@ const initialTopics = collectDynamicTopicStats(localEntries ?? []);
 				<Icon name="material-symbols:expand-more-rounded" />
 			</div>
 
-			<header class="page-header card-base">
+			<header class="page-header dynamic-header card-base">
 				<div class="page-heading">
 					<div class="page-icon" aria-hidden="true">
 						<Icon name="material-symbols:forum-rounded" />
 					</div>
-					<div>
-						<h2 id="dynamic-page-title">{title}</h2>
-						{description && <p>{description}</p>}
-					</div>
+					<h2 id="dynamic-page-title">{title}</h2>
 				</div>
 				<div
 					class="page-count"
 					aria-label={i18n(I18nKey.dynamic)}
 				>
-					<Icon name="material-symbols:dynamic-feed-rounded" />
 					<strong data-dynamic-page-count>{localEntries ? localEntries.length : 0}</strong>
-					<span>{i18n(I18nKey.dynamic)}</span>
 				</div>
 				<div class="page-filter">
 					<label class="page-search">
@@ -96,6 +92,7 @@ const initialTopics = collectDynamicTopicStats(localEntries ?? []);
 						<input
 							type="search"
 							data-dynamic-search
+							aria-label={i18n(I18nKey.dynamicSearch)}
 							placeholder={i18n(I18nKey.dynamicSearch)}
 						/>
 					</label>
@@ -113,8 +110,8 @@ const initialTopics = collectDynamicTopicStats(localEntries ?? []);
 						type="button"
 						class="page-filter-reset"
 						data-dynamic-filter-reset
-						aria-label={i18n(I18nKey.announcementClose)}
-						title={i18n(I18nKey.announcementClose)}
+						aria-label={i18n(I18nKey.resetFilters)}
+						title={i18n(I18nKey.resetFilters)}
 						hidden
 					>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

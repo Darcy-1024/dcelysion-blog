@@ -12,6 +12,7 @@ import {
 } from "./studio-emojis";
 import type { WalineEmojiItem } from "../../src/utils/waline-emoji";
 
+export let onDismiss: () => void = () => {};
 export let onSelect: (snippet: string) => void = () => {};
 export let containerEl: HTMLElement | undefined = undefined;
 
@@ -24,6 +25,24 @@ let searchInput: HTMLInputElement | undefined;
 
 onMount(() => {
 	recentItems = loadRecentEmojis();
+	const viewport = window.visualViewport;
+	if (!viewport) return;
+	const fit = () => {
+		const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+		containerEl?.style.setProperty("--keyboard-inset", inset + "px");
+		containerEl?.style.setProperty("--available-height", viewport.height + "px");
+	};
+	fit();
+	if (window.matchMedia("(max-width: 850px)").matches) {
+		containerEl?.closest(".ds-editor-pane, .ds-quick")?.querySelector("textarea")
+			?.scrollIntoView({ block: "nearest" });
+	}
+	viewport.addEventListener("resize", fit);
+	viewport.addEventListener("scroll", fit);
+	return () => {
+		viewport.removeEventListener("resize", fit);
+		viewport.removeEventListener("scroll", fit);
+	};
 });
 
 $: trimmedQuery = query.trim();
@@ -62,6 +81,7 @@ function pickWaline(item: WalineEmojiItem) {
 				>×</button>
 			{/if}
 		</div>
+		<button type="button" class="ds-emoji-dismiss" onclick={onDismiss} aria-label="收起表情">收起</button>
 	</div>
 
 	{#if !trimmedQuery}

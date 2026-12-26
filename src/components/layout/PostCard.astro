@@ -7,6 +7,8 @@ import PostMetadata from "@/components/layout/PostMeta.astro";
 import PostStats from "@/components/layout/PostStats.astro";
 import Card from "@/components/ui/Card.astro";
 import { siteConfig } from "@/config";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import { getPublicPostDescription } from "@/utils/content-utils";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import { getFileDirFromPath, getTagUrl } from "@/utils/url-utils";
@@ -190,7 +192,7 @@ const minutes = frontmatter?.minutes;
         {bottomTags.map((tag) => (
           <a
             href={getTagUrl(tag)}
-            aria-label={`View all posts with the ${tag.trim()} tag`}
+            aria-label={`${i18n(I18nKey.tags)} · ${tag.trim()}`}
             class:list={[
               "transition text-xs font-medium",
               bottomTagsAsText

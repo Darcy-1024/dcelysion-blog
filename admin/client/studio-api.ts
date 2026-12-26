@@ -7,7 +7,7 @@ import type {
 	StudioRevision as ServerRevision,
 } from "../shared/dynamic-studio";
 import type { Media } from "../shared/media";
-import type { Job as ServerJob } from "../shared/publishing";
+import type { Job as ServerJob, StudioJobSummary } from "../shared/publishing";
 import { ApiFailure, decode, request } from "./request";
 import { createPublishStepsForState } from "./studio-state";
 import type {
@@ -145,6 +145,7 @@ export function mapServerDynamic(dto: ServerDynamic): StudioDynamic {
 		deviceSync: dto.deviceSync,
 		currentRev: dto.currentRev,
 		pendingRev: dto.pendingRev,
+	pendingRequestId: dto.pendingSnapshot?.requestId,
 		verifiedSnapshot: dto.verifiedSnapshot
 			? {
 					rev: dto.verifiedSnapshot.rev,
@@ -229,7 +230,7 @@ export interface StudioCleanupItem {
 	last_checked_at: string | null;
 }
 
-function mapServerJobState(job: ServerJob): PublishState {
+function mapServerJobState(job: ServerJob | StudioJobSummary): PublishState {
 	const withdraw = job.kind === "withdraw";
 	const receipts = job.effects.sourceReceipts || [];
 	const okCount = receipts.filter((r) =>
@@ -244,7 +245,7 @@ function mapServerJobState(job: ServerJob): PublishState {
 			job.error === "DYNAMIC_VERIFICATION_INCOMPLETE"
 		)
 			return "pending_verify";
-		return withdraw ? "withdrawing" : "failed";
+		return "failed";
 	}
 	if (withdraw) return "withdrawing";
 	if (job.stage === "push") return "submitted";
@@ -253,10 +254,10 @@ function mapServerJobState(job: ServerJob): PublishState {
 	return "queued";
 }
 
-export function mapServerJob(job: ServerJob): StudioPublishJob {
+export function mapServerJob(job: ServerJob | StudioJobSummary): StudioPublishJob {
 	const state = mapServerJobState(job);
-	const snap = job.studioMeta?.snapshot;
-	const hasMedia = Boolean(snap?.media?.length);
+	const snap = "studioMeta" in job ? job.studioMeta?.snapshot : undefined;
+	const hasMedia = "hasMedia" in job ? job.hasMedia : Boolean(snap?.media?.length);
 	const receipts: StudioSourceReceipt[] =
 		job.effects.sourceReceipts && job.effects.sourceReceipts.length > 0
 			? job.effects.sourceReceipts
@@ -274,14 +275,15 @@ export function mapServerJob(job: ServerJob): StudioPublishJob {
 						detail: job.status === "queued" ? "等待串行队列" : "等待共享产物核验",
 					},
 				];
-	const lastLogTime = job.logs?.at(-1)?.created_at || job.createdAt;
+	const lastLogTime = "updatedAt" in job ? job.updatedAt : job.logs?.at(-1)?.created_at || job.createdAt;
 	const draftId = job.draftId ?? "";
 	return {
 		id: job.id,
+		status: job.status,
 		dynamicId: draftId,
 		title:
 			(job.kind === "withdraw" ? "撤回：" : "") +
-			(snap?.content?.slice(0, 26) || snap?.slug || draftId.slice(0, 8)),
+			("title" in job ? job.title : snap?.content?.slice(0, 26) || snap?.slug || draftId.slice(0, 8)),
 		kind: job.kind === "withdraw" ? "withdraw" : "publish",
 		state,
 		createdAt: job.createdAt,
@@ -295,8 +297,13 @@ export function mapServerJob(job: ServerJob): StudioPublishJob {
 }
 
 export async function fetchStudioJobs(): Promise<StudioPublishJob[]> {
-	const list = await request<ServerJob[]>("/api/studio/jobs");
+	const list = await request<StudioJobSummary[]>("/api/studio/jobs");
 	return list.map(mapServerJob);
+}
+
+export async function fetchStudioJobLogs(id: string) {
+	const job = await request<ServerJob>(`/api/jobs/${encodeURIComponent(id)}`);
+	return job.logs;
 }
 
 export async function retryStudioJob(jobId: string): Promise<StudioPublishJob> {
@@ -325,14 +332,18 @@ export async function fetchStudioCleanup(): Promise<StudioCleanupItem[]> {
 
 export async function fetchAllStudioDynamics(): Promise<StudioDynamic[]> {
 	const states = ["normal", "archived", "trash"] as const;
-	const pages = await Promise.all(
-		states.map((managementState) =>
-			request<{ items: ServerDynamic[] }>(
-				`/api/studio/dynamics?managementState=${managementState}&pageSize=100`,
-			),
-		),
-	);
-	return pages.flatMap((page) => page.items.map(mapServerDynamic));
+	const groups = await Promise.all(states.map(async (managementState) => {
+		const items: ServerDynamic[] = [];
+		for (let page = 1; ; page++) {
+			const result = await request<{ items: ServerDynamic[]; total: number }>(
+				`/api/studio/dynamics?managementState=${managementState}&pageSize=100&page=${page}`,
+			);
+			items.push(...result.items);
+			if (!result.items.length || items.length >= result.total) return items;
+		}
+	}));
+	// Items may move between groups while loading.
+	return [...new Map(groups.flat().map(item => [item.id, mapServerDynamic(item)])).values()];
 }
 
 export async function fetchStudioDynamicDetail(id: string): Promise<StudioDynamic> {
@@ -340,57 +351,48 @@ export async function fetchStudioDynamicDetail(id: string): Promise<StudioDynami
 	return mapServerDynamic(dto);
 }
 
-export async function createStudioDynamic(
+export function prepareDraftWrite(
 	draft: StudioComposerDraft,
 	displayTime: string,
-): Promise<StudioDynamic> {
-	const payload: Record<string, unknown> = {
-		requestId: makeUuid(),
-		mode: draft.mode,
-		content: draft.content,
-		...(draft.mode === "markdown" ? { markdown: draft.content } : {}),
-		visibility: draft.visibility,
-		displayTime,
-		displayTimeMode: draft.displayTimeMode,
-		location: draft.location,
-		pinned: draft.pinned,
-		topics: draft.topics,
-		refs: draft.refs,
-		media: toMediaSlots(draft.media),
-		bilibili: draft.bilibili,
+	baseRev: number | null,
+	autosave: boolean,
+) {
+	const id = draft.editingId;
+	if (id && baseRev == null) throw new Error("Missing draft revision");
+	return {
+		id,
+		payload: {
+			requestId: makeUuid(),
+			...(id ? { revision: baseRev, autosave } : { visibility: draft.visibility }),
+			mode: draft.mode,
+			content: draft.content,
+			...(draft.mode === "markdown" ? { markdown: draft.content } : {}),
+			displayTime,
+			displayTimeMode: draft.displayTimeMode,
+			location: draft.location,
+			pinned: draft.pinned,
+			topics: draft.topics,
+			refs: draft.refs,
+			media: toMediaSlots(draft.media),
+			bilibili: draft.bilibili,
+		},
 	};
-	const dto = await request<ServerDynamic>("/api/studio/dynamics", payload);
+}
+
+export type DraftWrite = ReturnType<typeof prepareDraftWrite>;
+
+export async function sendDraftWrite({ id, payload }: DraftWrite): Promise<StudioDynamic> {
+	const dto = await request<ServerDynamic>(
+		id ? `/api/studio/dynamics/${id}/save` : "/api/studio/dynamics", payload,
+	);
 	return mapServerDynamic(dto);
 }
 
-export async function saveStudioDynamic(
-	id: string,
-	revision: number,
-	draft: StudioComposerDraft,
-	displayTime: string,
-	autosave = false,
-): Promise<StudioDynamic> {
-	const payload: Record<string, unknown> = {
-		requestId: makeUuid(),
-		revision,
-		autosave,
-		mode: draft.mode,
-		content: draft.content,
-		...(draft.mode === "markdown" ? { markdown: draft.content } : {}),
-		displayTime,
-		displayTimeMode: draft.displayTimeMode,
-		location: draft.location,
-		pinned: draft.pinned,
-		topics: draft.topics,
-		refs: draft.refs,
-		media: toMediaSlots(draft.media),
-		bilibili: draft.bilibili,
-	};
-	const dto = await request<ServerDynamic>(
-		`/api/studio/dynamics/${id}/save`,
-		payload,
+export async function fetchPublishReceipt(id: string, requestId: string) {
+	const dto = await request<ServerDynamic | null>(
+		`/api/studio/dynamics/${id}/publish-receipt?requestId=${encodeURIComponent(requestId)}`,
 	);
-	return mapServerDynamic(dto);
+	return dto && mapServerDynamic(dto);
 }
 
 export async function updateStudioDynamicState(

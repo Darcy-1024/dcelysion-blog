@@ -66,3 +66,13 @@ export type PublishingInfo = {
 	available: boolean;
 	reason: string | null;
 };
+
+// Lists never include the draft body, media plan or execution log.
+export type StudioJobSummary = Pick<Job,
+	"id" | "draftId" | "revision" | "kind" | "status" | "stage" | "error" | "createdAt"
+> & {
+	title: string;
+	hasMedia: boolean;
+	updatedAt: string;
+	effects: Pick<JobEffects, "sourceReceipts" | "commit" | "pushed" | "verifiedCommit" | "sharedVersion">;
+};

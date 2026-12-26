@@ -303,7 +303,7 @@ const foldOnFilter = collapseAllButFirst;
               <a
                 href={getPostUrlBySlug(post.id)}
                 aria-label={post.data.title}
-                class="archive-post group btn-plain h-10 w-full rounded-lg hover:text-[initial]"
+                class="archive-post group btn-plain md:h-10 w-full rounded-lg hover:text-[initial]"
                 data-tags={JSON.stringify(post.data.tags || [])}
                 data-category={post.data.category || ""}
                 data-creation={filters?.creation ?? ""}
@@ -311,9 +311,9 @@ const foldOnFilter = collapseAllButFirst;
                 data-status={filters?.status ?? ""}
                 data-archive-month={isMonthAnchor ? monthKey : undefined}
               >
-                <div class="flex flex-row justify-start items-center h-full">
+                <div class="archive-row flex flex-row justify-start items-center h-full">
                   {/* date */}
-                  <div class="w-[15%] md:w-[10%] transition text-sm text-right text-50">
+                  <div class="archive-date md:w-[10%] transition text-sm text-right text-50">
                     {formatDate(post.data.published)}
                   </div>
 
@@ -327,7 +327,7 @@ const foldOnFilter = collapseAllButFirst;
                   </div>
 
                   {/* post title */}
-                  <div class="w-[70%] md:max-w-[65%] md:w-[65%] text-left font-bold
+                  <div class="archive-title md:max-w-[65%] md:w-[65%] text-left font-bold
                               group-hover:translate-x-1 transition-all group-hover:text-(--primary)
                               text-75 pr-8 whitespace-nowrap text-ellipsis overflow-hidden flex items-center gap-2">
                     {post.data.category && (
@@ -338,7 +338,7 @@ const foldOnFilter = collapseAllButFirst;
                         {post.data.category}
                       </span>
                     )}
-                    <span class="truncate">{post.data.title}</span>
+                    <span class="line-clamp-2 md:line-clamp-none md:truncate">{post.data.title}</span>
                   </div>
 
                   {/* tag list */}
@@ -378,6 +378,27 @@ const foldOnFilter = collapseAllButFirst;
     color: var(--primary);
     background: var(--btn-plain-bg-hover);
     font-weight: 600;
+  }
+
+  @media (max-width: 767px) {
+    .archive-row {
+      display: grid;
+      grid-template-columns: 3.25rem minmax(0, 1fr);
+      align-items: center;
+      gap: .35rem .6rem;
+      padding: .7rem .5rem;
+    }
+    .archive-row .dash-line { display: none; }
+    .archive-row .archive-date { text-align: left; font-variant-numeric: tabular-nums; }
+    .archive-title { display: contents; }
+    .archive-title span:first-child:not(:only-child) { justify-self: start; }
+    .archive-title span:last-child {
+      grid-column: 1 / -1;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.55;
+    }
+    .archive-post + .archive-post { border-top: 1px solid var(--line-divider); }
   }
 
   @keyframes archivePostPulse {

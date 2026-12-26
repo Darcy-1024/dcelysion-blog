@@ -4,8 +4,10 @@ slug: dcelysion-admin
 published: 2026-12-24
 draft: false
 order: 80
+summary: "从写稿、预览到发布，在同一个工作台管理博客内容与读者评论。"
 description: "配套 DcElysion 博客的独立 Svelte 5 + Node.js 内容工作台，采用静动态分离架构，集成文章私存预览、原生动态 PWA、四用途分桶媒体库、13 分区站点设置、评论治理与自建访问分析。"
 image: "/assets/images/projects/dcelysion-admin.webp"
+cardImage: "/assets/images/projects/dcelysion-admin/workspace-overview.webp"
 status: "published"
 tags:
   - Svelte 5
