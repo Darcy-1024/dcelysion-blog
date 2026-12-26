@@ -91,6 +91,7 @@ export interface FootprintYearSummary {
 	postCount: number;
 	dynamicCount: number;
 	totalChars: number;
+	longestPost: FootprintTimelineItem | null;
 	activeMonths: number;
 	peakMonth: { month: number; total: number } | null;
 	months: FootprintMonthStat[];
@@ -207,6 +208,7 @@ function aggregateYearBucket(
 	let postCount = 0;
 	let dynamicCount = 0;
 	let totalChars = 0;
+	let longestPost: FootprintTimelineItem | null = null;
 	const topicMap = new Map<string, { topic: string; count: number }>();
 
 	for (const item of items) {
@@ -219,6 +221,9 @@ function aggregateYearBucket(
 		if (item.kind === "post") {
 			postCount += 1;
 			totalChars += item.chars ?? 0;
+			if ((item.chars ?? 0) > (longestPost?.chars ?? 0)) {
+				longestPost = item;
+			}
 		} else {
 			dynamicCount += 1;
 		}
@@ -253,6 +258,7 @@ function aggregateYearBucket(
 		postCount,
 		dynamicCount,
 		totalChars,
+		longestPost,
 		activeMonths,
 		peakMonth,
 		months,

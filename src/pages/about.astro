@@ -87,7 +87,7 @@ const jsonLd = buildProfilePage({
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-end;
         gap: 1.25rem;
     }
 
@@ -153,8 +153,8 @@ const jsonLd = buildProfilePage({
 
     @media (max-width: 640px) {
         .about-seals {
-            flex-direction: column;
-            align-items: flex-start;
+            justify-content: flex-start;
+            gap: 0.875rem;
         }
 
         .about-seal-item {

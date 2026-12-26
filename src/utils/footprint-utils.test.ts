@@ -117,6 +117,7 @@ test("buildFootprintSummary strictly excludes drafts and encrypted posts", () =>
 	assert.equal(summary.defaultYear, 2026);
 	const y2026 = summary.byYear[2026];
 	assert.equal(y2026.postCount, 1);
+	assert.equal(y2026.longestPost?.id, "public-1");
 	assert.equal(y2026.dynamicCount, 1);
 	assert.equal(y2026.activeMonths, 1);
 	assert.deepEqual(y2026.peakMonth, { month: 7, total: 2 });
@@ -158,4 +159,27 @@ test("pageRegistry enables projects, music, and footprint by default", () => {
 		isRouteEnabled("/footprint/", { ...flags, footprint: false }),
 		false,
 	);
+});
+
+test("年度最长文章按公开正文字数分年计算，纯动态年份不展示", () => {
+	const summary = buildFootprintSummary({
+		posts: ["短", "最长的文章", "更短"].map((body, index) => ({
+			id: String(index),
+			title: String(index),
+			published: new Date(2025, index, 15),
+			body,
+			href: `/posts/${index}/`,
+		})),
+		dynamics: [
+			{
+				id: "d",
+				published: new Date(2026, 3, 12),
+				summary: "动态",
+				href: "/dynamic/d/",
+			},
+		],
+	});
+	assert.equal(summary.byYear[2025].longestPost?.id, "1");
+	assert.equal(summary.byYear[2026].longestPost, null);
+	assert.equal(summary.allYears.longestPost?.id, "1");
 });

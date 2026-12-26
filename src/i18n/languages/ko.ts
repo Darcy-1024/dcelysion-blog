@@ -150,6 +150,7 @@ export const ko: Translation = {
 
 	// 프로젝트 쇼케이스
 	[Key.projects]: "프로젝트",
+	[Key.projectCount]: "총 {count}개",
 	[Key.projectsDescription]: "제가 개발한 프로젝트입니다",
 	[Key.projectDetails]: "자세히 보기",
 	[Key.projectBack]: "프로젝트 목록으로 돌아가기",
@@ -781,7 +782,8 @@ export const ko: Translation = {
 	[Key.footprintDynamics]: "공개 다이나믹",
 	[Key.footprintWords]: "누적 글자 수",
 	[Key.footprintActiveMonths]: "활동 월수",
-	[Key.footprintRunningDays]: "개설 이후",
+	[Key.footprintRunningDays]: "개설 후 {days}일",
+	[Key.footprintLongestPost]: "가장 긴 글",
 	[Key.footprintMonthlyRhythm]: "월별 기록 리듬",
 	[Key.footprintMonthlyLegendPosts]: "글",
 	[Key.footprintMonthlyLegendDynamics]: "다이나믹",

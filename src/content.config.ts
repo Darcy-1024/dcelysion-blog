@@ -77,6 +77,8 @@ type ProjectLink = {
 };
 
 type ProjectData = {
+	summary?: string;
+	cardImage?: string;
 	title: string;
 	published: Date;
 	updated?: Date;
@@ -216,6 +218,8 @@ const dynamicCollection: ContentCollection<DynamicData> = defineCollection({
 const projectsCollection: ContentCollection<ProjectData> = defineCollection({
 	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/projects" }),
 	schema: z.object({
+		summary: z.string().optional(),
+		cardImage: z.string().optional(),
 		title: z.string(),
 		published: z.date(),
 		updated: z.date().optional(),

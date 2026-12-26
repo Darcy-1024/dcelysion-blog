@@ -151,6 +151,7 @@ export const ru: Translation = {
 
 	// Витрина проектов
 	[Key.projects]: "Проекты",
+	[Key.projectCount]: "Всего · {count}",
 	[Key.projectsDescription]: "Мои разработанные проекты",
 	[Key.projectDetails]: "Подробнее",
 	[Key.projectBack]: "К списку проектов",
@@ -786,7 +787,8 @@ export const ru: Translation = {
 	[Key.footprintDynamics]: "Заметки",
 	[Key.footprintWords]: "Символов",
 	[Key.footprintActiveMonths]: "Активных месяцев",
-	[Key.footprintRunningDays]: "С запуска",
+	[Key.footprintRunningDays]: "Дней с запуска · {days}",
+	[Key.footprintLongestPost]: "Самая длинная статья",
 	[Key.footprintMonthlyRhythm]: "Месячный ритм",
 	[Key.footprintMonthlyLegendPosts]: "Статьи",
 	[Key.footprintMonthlyLegendDynamics]: "Заметки",

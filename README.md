@@ -51,7 +51,7 @@
 <td width="50%"><img src="docs/images/dcelysion/reading.webp" alt="开启沉浸阅读后：收起横幅与侧栏，专注正文" /></td>
 </tr></table>
 
-文章末尾带有「東方未晞」个人印章落款，支持深浅色主题，也可以接着读同系列或相关的内容。
+文章末尾的「東方未晞」印章会随深浅色主题切换。落款下方可以直接点赞、分享海报，或接着阅读同系列文章。
 
 ![文章页尾的题记与后续阅读入口](docs/images/dcelysion/article-end.webp)
 
@@ -93,7 +93,7 @@
 
 ![音乐播放器与展开的歌单](docs/images/dcelysion/music.webp)
 
-如果只想单纯放首歌发呆，也可以点进独立的 **[我的歌单](https://blog.dcelysion.cn/music/)**——双栏沉浸式大封面播放视图与可切换的歌单/歌词面板直接复用全局保活的音频实例，切到其他页面时播放依然不会中断。
+想专心听歌，可以点进 **[我的歌单](https://blog.dcelysion.cn/music/)**。桌面上，大封面和曲目列表并排展示，有歌词的歌曲还能切换到歌词面板。在手机上向下翻歌单，主播放键离开屏幕后会出现迷你播放器。切到其他页面时，音乐也会继续播放。
 
 ![我的歌单双栏沉浸式播放视图](docs/images/dcelysion/music-vinyl.webp)
 
@@ -108,14 +108,16 @@
 
 ## 认识我，或者留下脚印
 
-想知道屏幕另一边是谁，可以从 **[关于页](https://blog.dcelysion.cn/about/)** 认识我。页末有一对「東方未晞」电子印章，白文取法汉玉印，朱文是轻九叠篆，取宋元叠篆的回折笔意，重新调整了「方」字的笔势与留白。博客之外，我还搭了一个延续同套视觉风格、能换壁纸听歌的独立 **[个人主页](https://dcelysion.cn/)**，作为整张个人网络名片的门面。
+想知道屏幕另一边是谁，可以从 **[关于页](https://blog.dcelysion.cn/about/)** 认识我。页末的署名旁有一对「東方未晞」电子印章，白文取法汉玉印，朱文是轻九叠篆，取宋元叠篆的回折笔意，重新调整了「方」字的笔势与留白。博客之外，我还搭了一个延续同套视觉风格、能换壁纸听歌的独立 **[个人主页](https://dcelysion.cn/)**，作为整张个人网络名片的门面。
 
 ![博客关于页](docs/images/dcelysion/about.webp)
 
-想集中翻看我做过的小项目和每一年的站内记录，可以逛逛 **[项目](https://blog.dcelysion.cn/projects/)** 与 **[年度足迹](https://blog.dcelysion.cn/footprint/)**——前者收纳了「東方未晞」电子印章、博客本体、独立管理后台与个人主页，后者在构建期静态聚合公开文章、日常动态与 Bangumi / VNDB / 朋友圈离线快照。
+**[项目](https://blog.dcelysion.cn/projects/)** 收录了「東方未晞」电子印章、博客、独立管理后台和个人主页。每张卡片用一两句话介绍作品，点进详情就能看到设计过程、截图和技术细节。
+
+在 **[年度足迹](https://blog.dcelysion.cn/footprint/)** 里，可以按月回看文章和动态，重读当年写得最长的一篇文章，也可以翻看 Bangumi、VNDB 与朋友圈的离线快照。
 
 <table><tr>
-<td width="50%"><img src="docs/images/dcelysion/projects.webp" alt="个人作品集页：项目卡片、状态筛选与搜索" /></td>
+<td width="50%"><img src="docs/images/dcelysion/projects.webp" alt="个人作品集的双列卡片、简介与访问入口" /></td>
 <td width="50%"><img src="docs/images/dcelysion/footprint.webp" alt="年度足迹回顾页：月度创作节奏、公开时间线与离线收藏快照" /></td>
 </tr></table>
 

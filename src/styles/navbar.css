@@ -70,6 +70,20 @@
     }
 }
 
+@container navbar (width < 350px) {
+    #navbar .navbar-brand-wordmark {
+        padding-inline: 0.35rem;
+    }
+
+    #navbar .navbar-brand .navbar-wordmark {
+        max-width: min(6.5rem, 28cqw);
+    }
+
+    #navbar .navbar-row {
+        column-gap: 0.15rem;
+    }
+}
+
 /*
  * 导航栏条状背景的模糊半径。
  */

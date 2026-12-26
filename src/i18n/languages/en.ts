@@ -151,6 +151,7 @@ export const en: Translation = {
 
 	// Project showcase
 	[Key.projects]: "Projects",
+	[Key.projectCount]: "Total · {count}",
 	[Key.projectsDescription]: "Here are the projects I've built",
 	[Key.projectDetails]: "View details",
 	[Key.projectBack]: "Back to projects",
@@ -788,7 +789,8 @@ export const en: Translation = {
 	[Key.footprintDynamics]: "Public Dynamics",
 	[Key.footprintWords]: "Total Characters",
 	[Key.footprintActiveMonths]: "Active Months",
-	[Key.footprintRunningDays]: "Since Launch",
+	[Key.footprintRunningDays]: "Days since launch · {days}",
+	[Key.footprintLongestPost]: "Longest post",
 	[Key.footprintMonthlyRhythm]: "Monthly Rhythm",
 	[Key.footprintMonthlyLegendPosts]: "Posts",
 	[Key.footprintMonthlyLegendDynamics]: "Dynamics",

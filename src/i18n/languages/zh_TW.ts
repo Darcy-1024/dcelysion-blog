@@ -143,6 +143,7 @@ export const zh_TW: Translation = {
 
 	// 專案展示頁
 	[Key.projects]: "專案",
+	[Key.projectCount]: "共 {count} 項",
 	[Key.projectsDescription]: "這裡展示我開發過的專案",
 	[Key.projectDetails]: "查看詳情",
 	[Key.projectBack]: "返回專案列表",
@@ -763,7 +764,8 @@ export const zh_TW: Translation = {
 	[Key.footprintDynamics]: "公開動態",
 	[Key.footprintWords]: "累計字數",
 	[Key.footprintActiveMonths]: "活躍月份",
-	[Key.footprintRunningDays]: "建站至今",
+	[Key.footprintRunningDays]: "建站 {days} 天",
+	[Key.footprintLongestPost]: "最長文章",
 	[Key.footprintMonthlyRhythm]: "月度創作節奏",
 	[Key.footprintMonthlyLegendPosts]: "文章",
 	[Key.footprintMonthlyLegendDynamics]: "動態",

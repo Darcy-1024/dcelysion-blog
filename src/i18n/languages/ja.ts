@@ -151,6 +151,7 @@ export const ja: Translation = {
 
 	// プロジェクト展示ページ
 	[Key.projects]: "プロジェクト",
+	[Key.projectCount]: "全 {count} 件",
 	[Key.projectsDescription]: "私が開発したプロジェクトです",
 	[Key.projectDetails]: "詳細を見る",
 	[Key.projectBack]: "プロジェクト一覧へ戻る",
@@ -779,7 +780,8 @@ export const ja: Translation = {
 	[Key.footprintDynamics]: "公開つぶやき",
 	[Key.footprintWords]: "合計文字数",
 	[Key.footprintActiveMonths]: "活動月数",
-	[Key.footprintRunningDays]: "開設から",
+	[Key.footprintRunningDays]: "開設から{days}日",
+	[Key.footprintLongestPost]: "最も長い記事",
 	[Key.footprintMonthlyRhythm]: "月別リズム",
 	[Key.footprintMonthlyLegendPosts]: "記事",
 	[Key.footprintMonthlyLegendDynamics]: "つぶやき",

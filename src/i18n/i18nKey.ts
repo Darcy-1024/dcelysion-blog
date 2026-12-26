@@ -173,6 +173,7 @@ enum I18nKey {
 	// 项目展示页
 	projects = "projects",
 	projectsDescription = "projectsDescription",
+	projectCount = "projectCount",
 	projectDetails = "projectDetails",
 	projectBack = "projectBack",
 	projectEmpty = "projectEmpty",
@@ -744,6 +745,7 @@ enum I18nKey {
 	footprintWords = "footprintWords",
 	footprintActiveMonths = "footprintActiveMonths",
 	footprintRunningDays = "footprintRunningDays",
+	footprintLongestPost = "footprintLongestPost",
 	footprintMonthlyRhythm = "footprintMonthlyRhythm",
 	footprintMonthlyLegendPosts = "footprintMonthlyLegendPosts",
 	footprintMonthlyLegendDynamics = "footprintMonthlyLegendDynamics",

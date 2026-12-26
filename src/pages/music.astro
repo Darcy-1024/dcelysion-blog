@@ -39,7 +39,6 @@ const vinylI18n = JSON.stringify({
 	paused: i18n(I18nKey.musicVinylPaused),
 	ready: i18n(I18nKey.musicVinylReady),
 	buffering: i18n(I18nKey.musicVinylBuffering),
-	instrumental: i18n(I18nKey.musicVinylInstrumental),
 	modeList: i18n(I18nKey.musicVinylModeList),
 	modeOne: i18n(I18nKey.musicVinylModeOne),
 	modeRandom: i18n(I18nKey.musicVinylModeRandom),
@@ -252,6 +251,7 @@ const vinylI18n = JSON.stringify({
 						<!-- 右侧：带滑动胶囊指示器的歌单 / 景深歌词面板 -->
 						<aside class="am-side-panel" aria-label={i18n(I18nKey.musicVinylQueue)}>
 							<div class="am-side-head">
+								<h2 class="am-queue-title">{title}</h2>
 								<div class="am-segmented" role="tablist" aria-label={title}>
 									<span class="am-seg-indicator" aria-hidden="true"></span>
 									<button
@@ -282,7 +282,7 @@ const vinylI18n = JSON.stringify({
 							<div
 								class="am-queue-list custom-scrollbar"
 								data-am-panel="queue"
-								role="listbox"
+								role="group"
 								aria-label={i18n(I18nKey.musicVinylQueue)}
 							>
 								{tracks.map((track) => (
@@ -329,12 +329,7 @@ const vinylI18n = JSON.stringify({
 								data-am-panel="lyrics"
 								data-vinyl-lyrics
 								data-has-lines="false"
-							>
-								<div class="am-instrumental-empty">
-									<Icon name="material-symbols:music-note-rounded" class="text-2xl text-(--primary)" aria-hidden="true" />
-									<span>{i18n(I18nKey.musicVinylInstrumental)}</span>
-								</div>
-							</div>
+							></div>
 						</aside>
 					</div>
 				) : (

@@ -166,6 +166,7 @@ export const es: Translation = {
 
 	// Project showcase
 	[Key.projects]: "Proyectos",
+	[Key.projectCount]: "Total · {count}",
 	[Key.projectsDescription]: "Estos son los proyectos que he creado",
 	[Key.projectDetails]: "Ver detalles",
 	[Key.projectBack]: "Volver a los proyectos",
@@ -792,7 +793,8 @@ export const es: Translation = {
 	[Key.footprintDynamics]: "Dinámicas públicas",
 	[Key.footprintWords]: "Caracteres totales",
 	[Key.footprintActiveMonths]: "Meses activos",
-	[Key.footprintRunningDays]: "Desde el inicio",
+	[Key.footprintRunningDays]: "Días desde el inicio · {days}",
+	[Key.footprintLongestPost]: "Artículo más largo",
 	[Key.footprintMonthlyRhythm]: "Ritmo mensual",
 	[Key.footprintMonthlyLegendPosts]: "Artículos",
 	[Key.footprintMonthlyLegendDynamics]: "Dinámicas",

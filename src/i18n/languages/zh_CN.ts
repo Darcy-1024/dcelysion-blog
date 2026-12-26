@@ -142,7 +142,8 @@ export const zh_CN: Translation = {
 
 	// 项目展示页
 	[Key.projects]: "项目",
-	[Key.projectsDescription]: "这里展示我开发过的项目",
+	[Key.projectCount]: "共 {count} 项",
+	[Key.projectsDescription]: "个人网站、创作工具与视觉设计",
 	[Key.projectDetails]: "查看详情",
 	[Key.projectBack]: "返回项目列表",
 	[Key.projectEmpty]: "暂无项目",
@@ -758,7 +759,8 @@ export const zh_CN: Translation = {
 	[Key.footprintDynamics]: "公开动态",
 	[Key.footprintWords]: "累计字数",
 	[Key.footprintActiveMonths]: "活跃月份",
-	[Key.footprintRunningDays]: "建站至今",
+	[Key.footprintRunningDays]: "建站 {days} 天",
+	[Key.footprintLongestPost]: "最长文章",
 	[Key.footprintMonthlyRhythm]: "月度创作节奏",
 	[Key.footprintMonthlyLegendPosts]: "文章",
 	[Key.footprintMonthlyLegendDynamics]: "动态",

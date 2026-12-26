@@ -4,6 +4,7 @@ slug: dcelysion-home
 published: 2026-10-15
 draft: false
 order: 70
+summary: "用动态壁纸、天气和音乐串起博客与我的其他站点。"
 description: "部署于主域名 dcelysion.cn 的 Astro + Svelte 个人网络名片入口，融合动态视频壁纸与多端图库切换、实时天气浮窗、无损 FLAC 音乐面板与博客同源同步及智能选路。"
 image: "/assets/images/projects/dcelysion-home.webp"
 status: "published"

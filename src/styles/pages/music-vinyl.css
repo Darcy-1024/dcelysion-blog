@@ -808,6 +808,19 @@ html:has([data-vinyl-page]) #content-wrapper {
 	margin-bottom: 1.15rem;
 }
 
+/* 没有逐行歌词时只展示歌单标题，实际歌词由常驻播放器提供。 */
+.am-queue-title {
+	margin: 0;
+	font-size: 1.15rem;
+	font-weight: 700;
+	color: var(--on-surface);
+}
+
+.am-side-panel:has([data-has-lines="false"]) .am-segmented,
+.am-side-panel:has([data-has-lines="true"]) .am-queue-title {
+	display: none;
+}
+
 /* Apple 分段控制器 */
 .am-segmented {
 	position: relative;
@@ -884,15 +897,16 @@ html:has([data-vinyl-page]) #content-wrapper {
 	opacity: 0.85;
 }
 
-/* 歌单列表：隐藏生硬滚动条轨道、行距舒展、边缘柔和渐隐 */
+/* 短屏或较长歌单保留滚动提示。 */
 .am-queue-list {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
 	gap: 0.35rem;
 	overflow-y: auto;
-	scrollbar-width: none;
-	padding: 0.4rem 0.25rem 1.25rem;
+	scrollbar-width: thin;
+	scrollbar-color: var(--line-divider) transparent;
+	padding: 0.4rem 0.25rem 0.75rem;
 	-webkit-mask-image: linear-gradient(
 		to bottom,
 		transparent 0,
@@ -910,7 +924,6 @@ html:has([data-vinyl-page]) #content-wrapper {
 	animation: am-panel-in 240ms var(--am-ease-apple);
 }
 
-.am-queue-list::-webkit-scrollbar,
 .am-lyrics-panel::-webkit-scrollbar {
 	display: none;
 }
@@ -921,6 +934,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 .am-track-row {
+	flex-shrink: 0;
 	width: 100%;
 	display: flex;
 	align-items: center;
@@ -1015,7 +1029,13 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 .am-track-row[aria-current="true"] .am-row-name {
-	color: var(--primary);
+	color: var(--on-surface);
+	font-weight: 700;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
 }
 
 .am-row-artist {
@@ -1040,7 +1060,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 	font-weight: 600;
 	color: var(--on-surface-muted);
 	font-variant-numeric: tabular-nums;
-	opacity: 0.52;
+	opacity: 0.88;
 }
 
 .am-track-row[aria-current="true"] .am-row-index {
@@ -1157,17 +1177,6 @@ html:has([data-vinyl-page]) #content-wrapper {
 	transform: scale(1.04);
 }
 
-.am-instrumental-empty {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.65rem;
-	font-size: 0.94rem;
-	color: var(--on-surface-muted);
-	opacity: 0.82;
-	text-align: center;
-}
-
 .am-empty-state {
 	flex: 1;
 	display: flex;
@@ -1233,6 +1242,12 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 /* 平板与移动端自适应 */
+@media (min-width: 961px) {
+	.am-side-head { margin-bottom: 0.5rem; }
+	.am-queue-list { gap: 0.22rem; }
+	.am-track-row { padding-block: 0.48rem; }
+}
+
 @media (max-width: 960px) {
 	.am-stage-inner {
 		padding: 1.15rem 1.35rem 2.25rem;
@@ -1240,13 +1255,14 @@ html:has([data-vinyl-page]) #content-wrapper {
 
 	.am-grid {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 2.25rem;
+		gap: 1.5rem;
 		padding: 0;
 		align-items: start;
 	}
 
 	.am-deck-center {
 		max-width: 22rem;
+		gap: 0.95rem;
 	}
 
 	.am-side-panel {
@@ -1255,7 +1271,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 	}
 
 	.am-side-head {
-		padding: 0 0.25rem;
+		padding: 0 0.8rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.am-queue-list,
@@ -1265,13 +1282,30 @@ html:has([data-vinyl-page]) #content-wrapper {
 	}
 }
 
+@media (max-width: 767px) {
+	/* 始终预留空间，避免迷你条显隐时滚动高度发生跳变。 */
+	.am-stage-inner {
+		padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+	}
+
+	.am-track-row {
+		padding: 0.95rem 0.7rem;
+		gap: 0.85rem;
+		scroll-margin-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+	}
+
+	.am-row-name { font-size: 1rem; }
+	.am-row-artist { font-size: 0.87rem; }
+}
+
 @media (max-width: 640px) {
 	.am-stage-inner {
-		padding: 1rem 1rem 1.75rem;
+		padding-inline: 1rem;
+		padding-top: 1rem;
 	}
 
 	.am-artwork-wrap {
-		width: min(17.5rem, 76vw);
+		width: min(15.5rem, 58vw, 26dvh);
 	}
 
 	.am-track-title {

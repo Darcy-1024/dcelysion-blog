@@ -57,7 +57,6 @@ interface VinylI18n {
 	paused: string;
 	ready: string;
 	buffering: string;
-	instrumental: string;
 	modeList: string;
 	modeOne: string;
 	modeRandom: string;
@@ -369,29 +368,20 @@ function attachVinylController(
 		const activeEl = lyricsBox.querySelector<HTMLElement>(
 			`.am-lyric-line[data-index="${index}"]`,
 		);
-		if (activeEl) {
+		if (activeEl && el.deck.dataset.activeTab === "lyrics") {
 			activeEl.scrollIntoView({ block: "center", behavior: "smooth" });
 		}
 	}
 
 	function syncLyrics(lyrics: LyricLine[], activeIndex: number) {
 		if (!lyricsBox) return;
-		lyricsBox.innerHTML = "";
-		if (isInstrumentalOnly(lyrics)) {
-			lyricsBox.dataset.hasLines = "false";
-			const note = document.createElement("div");
-			note.className = "am-instrumental-empty";
-			const dot = document.createElement("span");
-			dot.className = "text-2xl text-(--primary)";
-			dot.setAttribute("aria-hidden", "true");
-			dot.textContent = "♪";
-			const text = document.createElement("span");
-			text.textContent = labels.instrumental;
-			note.append(dot, text);
-			lyricsBox.appendChild(note);
+		const hasLines = !isInstrumentalOnly(lyrics);
+		lyricsBox.replaceChildren();
+		lyricsBox.dataset.hasLines = String(hasLines);
+		if (!hasLines) {
+			setActiveTab("queue");
 			return;
 		}
-		lyricsBox.dataset.hasLines = "true";
 		for (let i = 0; i < lyrics.length; i++) {
 			const line = lyrics[i];
 			const btn = document.createElement("button");
@@ -541,7 +531,7 @@ function attachVinylController(
 		cleanups.push(() => target.removeEventListener("click", fn));
 	};
 
-	const setActiveTab = (tabName: string) => {
+	function setActiveTab(tabName: string) {
 		el.deck.dataset.activeTab = tabName;
 		for (const btn of tabButtons) {
 			btn.setAttribute(
@@ -552,7 +542,7 @@ function attachVinylController(
 		for (const panel of tabPanels) {
 			panel.classList.toggle("hidden", panel.dataset.amPanel !== tabName);
 		}
-	};
+	}
 	for (const btn of tabButtons) {
 		const target = btn.dataset.amTab;
 		if (target) {
