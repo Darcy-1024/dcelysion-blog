@@ -235,7 +235,7 @@ function handleComposerWindowKey(event: KeyboardEvent) {
 		timeMenuOpen = false;
 		timeWrap?.querySelector<HTMLButtonElement>("button")?.focus();
 	} else if (showEmoji) {
-		showEmoji = false;
+		closePicker();
 	}
 }
 
@@ -266,7 +266,13 @@ function handleTextInput(value: string) {
 	onDraftChange(pushContentHistory(draft, value));
 }
 
+function closePicker() {
+	showEmoji = false;
+	(expanded ? fullTextarea : quickTextarea)?.focus();
+}
+
 function insertText(snippet: string) {
+	if (mobileShell) showEmoji = false;
 	const el = expanded ? fullTextarea : quickTextarea;
 	if (!el) {
 		handleTextInput(draft.content + snippet);
@@ -475,7 +481,7 @@ function updateBiliField(field: keyof BilibiliCardSnapshot, value: string) {
 		{/if}
 
 		{#if showEmoji}
-			<StudioEmojiPicker bind:containerEl={emojiWrap} onSelect={(snippet) => insertText(snippet)} />
+			<StudioEmojiPicker onDismiss={closePicker} bind:containerEl={emojiWrap} onSelect={(snippet) => insertText(snippet)} />
 		{/if}
 
 		{#if dupInfo.groups.length > 0}
@@ -618,30 +624,30 @@ function updateBiliField(field: keyof BilibiliCardSnapshot, value: string) {
 			{/if}
 
 			<div class="ds-toolbar-strip">
-				<button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" disabled={!draft.undoStack.length} title="撤销" onclick={() => onDraftChange(undoContentHistory(draft))}>
-					<Icon name="back" size={15} />撤销
+				<button aria-label="撤销" type="button" class="ds-btn ds-btn-sm ds-btn-ghost" disabled={!draft.undoStack.length} title="撤销" onclick={() => onDraftChange(undoContentHistory(draft))}>
+					<Icon name="back" size={18} /><span>撤销</span>
 				</button>
-				<button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" disabled={!draft.redoStack.length} title="重做" onclick={() => onDraftChange(redoContentHistory(draft))}>
-					<Icon name="right" size={15} />重做
+				<button aria-label="重做" type="button" class="ds-btn ds-btn-sm ds-btn-ghost" disabled={!draft.redoStack.length} title="重做" onclick={() => onDraftChange(redoContentHistory(draft))}>
+					<Icon name="right" size={18} /><span>重做</span>
 				</button>
 				<span class="sep" style="height: 18px;"></span>
-				<button type="button" class="ds-btn ds-btn-sm ds-btn-ghost ds-emoji-toggle" class:active={showEmoji} aria-pressed={showEmoji} onclick={() => (showEmoji = !showEmoji)}>
-					<Icon name="sparkles" size={15} />Emoji
+				<button aria-label="Emoji" type="button" class="ds-btn ds-btn-sm ds-btn-ghost ds-emoji-toggle" class:active={showEmoji} aria-pressed={showEmoji} onclick={() => (showEmoji = !showEmoji)}>
+					<Icon name="sparkles" size={18} /><span>Emoji</span>
 				</button>
-				<button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" onclick={() => insertText("#")}>
-					<Icon name="tag" size={15} />#话题
+				<button aria-label="#话题" type="button" class="ds-btn ds-btn-sm ds-btn-ghost" onclick={() => insertText("#")}>
+					<Icon name="tag" size={18} /><span>#话题</span>
 				</button>
-				<button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" class:active={showBiliPanel} aria-pressed={showBiliPanel} onclick={() => (showBiliPanel = !showBiliPanel)}>
-					<Icon name="video" size={15} />B站视频
+				<button aria-label="B站视频" type="button" class="ds-btn ds-btn-sm ds-btn-ghost" class:active={showBiliPanel} aria-pressed={showBiliPanel} onclick={() => (showBiliPanel = !showBiliPanel)}>
+					<Icon name="video" size={18} /><span>B站视频</span>
 				</button>
-				<button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" onclick={() => filePicker?.click()}>
-					<Icon name="image-plus" size={15} />加图
+				<button aria-label="加图" type="button" class="ds-btn ds-btn-sm ds-btn-ghost" onclick={() => filePicker?.click()}>
+					<Icon name="image-plus" size={18} /><span>加图</span>
 				</button>
 				{#if draft.media.length >= 4}<button type="button" class="ds-btn ds-btn-sm ds-btn-soft" onclick={onOpenOrganizer}>整理 {draft.media.length} 张</button>{/if}
 			</div>
 
 			{#if showEmoji}
-				<StudioEmojiPicker bind:containerEl={emojiWrap} onSelect={(snippet) => insertText(snippet)} />
+				<StudioEmojiPicker onDismiss={closePicker} bind:containerEl={emojiWrap} onSelect={(snippet) => insertText(snippet)} />
 			{/if}
 
 			<textarea

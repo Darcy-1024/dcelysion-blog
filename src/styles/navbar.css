@@ -60,11 +60,19 @@
 @container navbar (width < 26rem) {
     #navbar .navbar-brand .navbar-wordmark {
         height: 2.5rem;
-        max-width: clamp(6.5rem, calc(100cqw - 13.75rem), 9rem);
+        max-width: clamp(5.5rem, calc(100cqw - 17.5rem), 9rem);
     }
 }
 
 @container navbar (width < 24rem) {
+    #navbar .navbar-row {
+        gap: 0;
+    }
+
+    #navbar .navbar-brand .navbar-wordmark {
+        max-width: calc(100cqw - 15.75rem);
+    }
+
     #navbar .navbar-actions > button {
         width: 2.375rem;
     }

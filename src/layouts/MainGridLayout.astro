@@ -76,6 +76,14 @@ const {
 const isHomePageCheck = isHomePage(Astro.url.pathname);
 const isPostPage = !!postSlug;
 const shouldRenderCategoryBar = !!siteConfig.categoryBar;
+const articleNavigation =
+	isHomePageCheck ||
+	isPostPage ||
+	/^(archive|tags|categories|series|search|\d+)(?:\/|$)/.test(
+		Astro.url.pathname
+			.slice(import.meta.env.BASE_URL.length)
+			.replace(/^\//, ""),
+	);
 const navbarWidthFull = siteConfig.navbar.widthFull ?? false;
 
 const effectiveBannerTitle = bannerTitle ?? title;
@@ -142,6 +150,7 @@ const {
                     id="swup-container"
                     class="transition-main"
                     data-current-post-category={postCategory || ""}
+                    data-article-navigation={String(articleNavigation)}
 					data-page-kind={isPostPage ? "post" : isHomePageCheck ? "home" : "default"}
 					data-banner-dim={banner.showBannerDim ? String(banner.dimOpacity) : ""}
                 >

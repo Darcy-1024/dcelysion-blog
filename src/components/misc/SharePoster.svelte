@@ -311,8 +311,21 @@ async function generatePoster() {
 		const contentWidth = width - padding * 2;
 		let currentY = 0;
 
-		// Cover
-		const coverHeight = (coverImg ? 200 : 64) * scale;
+		// 动态图片可能是印谱、截图或文字，单独留出页眉，保留全图。
+		const headerHeight = (coverImg ? 44 : 64) * scale;
+		const contain =
+			coverImg && (dynamicMode || coverImg.height >= coverImg.width);
+		const imageHeight = contain
+			? Math.min(
+					420 * scale,
+					Math.round((width * coverImg.height) / coverImg.width),
+				)
+			: 200 * scale;
+		const coverHeight = contain
+			? headerHeight + imageHeight
+			: coverImg
+				? imageHeight
+				: headerHeight;
 		currentY += coverHeight;
 		currentY += padding; // Gap after cover
 
@@ -398,7 +411,21 @@ async function generatePoster() {
 		} catch (e) {}
 
 		// Draw Cover
-		if (coverImg) {
+		if (contain && coverImg) {
+			const imageWidth = Math.min(
+				width,
+				Math.round((imageHeight * coverImg.width) / coverImg.height),
+			);
+			ctx.fillStyle = "#f7f6f5";
+			ctx.fillRect(0, headerHeight, width, imageHeight);
+			ctx.drawImage(
+				coverImg,
+				(width - imageWidth) / 2,
+				headerHeight,
+				imageWidth,
+				imageHeight,
+			);
+		} else if (coverImg) {
 			// Object-fit: cover implementation
 			const imgRatio = coverImg.width / coverImg.height;
 			const targetRatio = width / coverHeight;
@@ -437,8 +464,7 @@ async function generatePoster() {
 			ctx.restore();
 		}
 
-		// Draw Header Overlay
-		const headerHeight = (coverImg ? 44 : 64) * scale;
+		// Draw Header
 		const headerCenterY = headerHeight / 2;
 		const dateText = dateObj
 			? `${dateObj.year}.${dateObj.month}.${dateObj.day}`
@@ -788,9 +814,13 @@ function portal(node: HTMLElement) {
   <!-- svelte-ignore a11y-click-events-have-key-events -->
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div use:portal class="fixed inset-0 z-9999 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 transition-opacity" on:click={closeModal}>
-    <div role="dialog" aria-modal="true" aria-label={i18n(dynamicMode ? I18nKey.shareDynamic : I18nKey.shareArticle)} tabindex="-1" class="bg-white dark:bg-gray-800 rounded-2xl max-w-[440px] w-full max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl transform transition-all" on:click={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-label={i18n(dynamicMode ? I18nKey.shareDynamic : I18nKey.shareArticle)} tabindex="-1" class="bg-white dark:bg-gray-800 rounded-2xl max-w-[440px] w-full poster-dialog shadow-2xl" on:click={(e) => e.stopPropagation()}>
       
-      <div class="p-6 flex justify-center bg-gray-50 dark:bg-gray-900 min-h-[200px] items-center">
+      <div class="poster-heading">
+        <strong>{i18n(dynamicMode ? I18nKey.shareDynamic : I18nKey.shareArticle)}</strong>
+        <button class="btn-regular rounded-lg px-4 min-h-11" on:click={closeModal}>{i18n(I18nKey.shareClose)}</button>
+      </div>
+      <div class="poster-preview bg-gray-50 dark:bg-gray-900" role="region" aria-label={i18n(I18nKey.savePoster)} tabindex="0">
         {#if posterImage}
           <img src={posterImage} alt={i18n(I18nKey.savePoster)} class="max-w-full h-auto shadow-lg rounded-lg" />
         {:else if generating}
@@ -801,14 +831,13 @@ function portal(node: HTMLElement) {
         {/if}
       </div>
       
-      <div class="px-4 pt-3 flex flex-col gap-2">
-        <button class="btn-regular rounded-lg px-4 py-2 self-end" on:click={closeModal}>{i18n(I18nKey.shareClose)}</button>
+      <div class="poster-options px-4 pt-3 flex flex-col gap-2">
         <input class="w-full rounded-lg p-2 text-sm bg-gray-100 dark:bg-gray-700" readonly value={url} aria-label={i18n(I18nKey.copyLink)} on:focus={(event) => event.currentTarget.select()} />
         {#if canShare}<button class="btn-regular rounded-lg p-2" on:click={systemShare}>{i18n(I18nKey.shareSystem)}</button>{/if}
         {#if feedback}<p role="status" class="text-sm text-gray-600 dark:text-gray-300">{feedback}</p>{/if}
         {#if !generating && !posterImage}<button class="btn-regular rounded-lg p-2" on:click={generatePoster}>{i18n(I18nKey.shareRetry)}</button>{/if}
       </div>
-      <div class="p-4 border-t border-gray-100 dark:border-gray-700 grid grid-cols-2 gap-3">
+      <div class="poster-actions p-4 grid grid-cols-2 gap-3">
         <button 
           class="py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
           on:click={copyLink}

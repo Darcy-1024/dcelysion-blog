@@ -183,6 +183,15 @@ const {
 	transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
+/* 阅读停止后显示返回顶部图标，保留进度环。 */
+:global(html.scroll-rail-active:not(:has(#scroll-rail.is-visible))) .floating-btn .fab-progress-percent {
+	opacity: 0;
+}
+:global(html.scroll-rail-active:not(:has(#scroll-rail.is-visible))) .floating-btn :global(svg.fab-progress-icon) {
+	opacity: 1;
+	transform: none;
+}
+
 @media (hover: hover) {
 	.floating-btn.has-progress-ring:hover .fab-progress-percent,
 	.floating-btn.has-progress-ring:focus-within .fab-progress-percent {

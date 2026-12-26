@@ -9,7 +9,7 @@ import { i18n } from "@/i18n/translation";
 		class="scroll-track"
 		role="scrollbar"
 		tabindex="0"
-		aria-label={i18n(I18nKey.tableOfContents)}
+		aria-label={i18n(I18nKey.scrollPosition)}
 		aria-controls="swup-container"
 		aria-orientation="vertical"
 		aria-valuemin="0"
@@ -363,11 +363,11 @@ html.scroll-rail-active::-webkit-scrollbar {
 			color-mix(in oklch, var(--primary) 42%, transparent),
 			color-mix(in oklch, var(--primary) 88%, transparent)
 		);
-		opacity: 0.36;
+		opacity: 0.22;
 	}
 
 	.scroll-rail.is-visible .scroll-progress {
-		opacity: 0.68;
+		opacity: 0.52;
 	}
 
 	.scroll-thumb {

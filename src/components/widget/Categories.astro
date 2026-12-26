@@ -31,7 +31,7 @@ const isCollapsed = collapseThreshold
         <ButtonLink
             url={c.url}
             badge={String(c.count)}
-            label={`View all posts in the ${c.name.trim()} category`}
+            label={`${i18n(I18nKey.categories)} · ${c.name.trim()}`}
         >
             {c.name.trim()}
         </ButtonLink>

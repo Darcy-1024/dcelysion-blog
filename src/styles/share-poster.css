@@ -1,0 +1,38 @@
+/* 动态详情按需加载分享组件，样式由页面入口引入。 */
+.poster-dialog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(6rem, 1fr) auto auto;
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.poster-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .5rem 1rem;
+  gap: .5rem;
+}
+.poster-preview {
+  overflow: auto;
+  padding: 1rem;
+  min-height: 0;
+}
+.poster-preview > * { margin: auto; }
+.poster-preview img {
+  display: block;
+  max-height: 100%;
+  object-fit: contain;
+}
+.poster-preview > div { padding-block: 2rem; }
+.poster-options input { font-size: 16px; }
+@media (min-width: 640px) and (max-height: 540px) {
+  .poster-dialog {
+    max-width: 760px;
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 45%);
+    grid-template-rows: auto 1fr auto;
+  }
+  .poster-preview { grid-column: 1; grid-row: 1 / 4; }
+  .poster-options { justify-content: center; }
+}

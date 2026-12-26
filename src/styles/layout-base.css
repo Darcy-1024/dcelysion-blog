@@ -286,3 +286,8 @@ body:not([data-page-kind="post"]) .main-grid-shell {
     opacity 0.35s ease-in-out,
     transform 0.35s ease-in-out;
 }
+
+/* 分类栏常驻，跟随 Swup 替换后的内容区切换。 */
+#category-bar-wrapper:has(+ #swup-container[data-article-navigation="false"]) {
+	display: none;
+}
