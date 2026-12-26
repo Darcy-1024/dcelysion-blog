@@ -1,5 +1,6 @@
 <script lang="ts">
 import { tick } from "svelte";
+import { fetchStudioJobLogs } from "./studio-api";
 import Icon from "./Icon.svelte";
 import StudioPreviewPane from "./StudioPreviewPane.svelte";
 import type {
@@ -57,6 +58,8 @@ export let onSimulateJobState: (
 
 let posterCanvas: HTMLCanvasElement | undefined;
 let posterNotice = "";
+let logRequest: ReturnType<typeof fetchStudioJobLogs> | null = null;
+$: if (kind !== "publish") logRequest = null;
 let modal: HTMLElement;
 let previousFocus: HTMLElement | null = null;
 let wasOpen = false;
@@ -279,7 +282,7 @@ function downloadPosterPng() {
 								: job.state === "withdrawn" ? "双源已下线 · 仅自己可见" : job.state === "partial_withdrawn" ? "部分撤回 · 1/2 源已移除" : job.state === "withdrawing"
 									? "撤回中 · 等待双源确认下线"
 									: job.state === "failed"
-										? "发布失败 · 草稿已完整保留"
+										? job.kind === "withdraw" ? "撤回失败 · 尚未确认下线" : "发布失败 · 草稿已完整保留"
 										: job.kind === "schedule"
 											? "定时发布已接管，可离开"
 											: "已接管，可离开"}
@@ -300,7 +303,7 @@ function downloadPosterPng() {
 								{:else if job.state === "withdrawn"}
 									双源已确认下线，仅自己可见。
 								{:else if job.state === "withdrawing" || job.state === "partial_withdrawn"}
-									撤回任务正在执行，双源核验下线前不提前显示为「仅自己可见」。
+									{job.status === "failed" ? "撤回未完成，请重试并核对双源回执。" : "撤回任务正在执行，双源确认下线前仍可能公开可见。"}
 								{:else if job.state === "failed"}
 									{job.error || "模拟构建或推送异常，已保留原修订与所有附件，可随时重试。"}
 								{:else}
@@ -327,6 +330,28 @@ function downloadPosterPng() {
 						{/each}
 					</div>
 
+					{#if !mockMode && job.status}
+						{#key job.id}
+							<details ontoggle={(event) => {
+								logRequest = event.currentTarget.open && job ? fetchStudioJobLogs(job.id) : null;
+							}}>
+								<summary>任务日志</summary>
+								{#if logRequest}
+									{#await logRequest}
+										<small>正在读取日志…</small>
+									{:then logs}
+										{#each logs as line}
+											<p>{formatFullTime(line.created_at)} · {line.message}</p>
+										{:else}
+											<small>暂无日志</small>
+										{/each}
+									{:catch}
+										<small>无法读取日志，请收起后重试。</small>
+									{/await}
+								{/if}
+							</details>
+						{/key}
+					{/if}
 					{#if mockMode}
 						<details class="ds-surface ds-demo" style="padding: 10px 12px; background: var(--hover); box-shadow: none;"><summary>演示场景</summary>
 							<small style="display: block; margin-bottom: 6px;">阶段 1 交互模拟 · 切换任务状态预览异常与收尾态：</small>
@@ -340,7 +365,7 @@ function downloadPosterPng() {
 						</details>
 					{:else if ["failed", "partial_live", "pending_verify", "partial_withdrawn"].includes(job.state)}
 						<div style="display: flex; flex-wrap: wrap; gap: 8px;">
-							<button type="button" class="ds-btn ds-btn-sm ds-btn-soft" onclick={() => onRetryJob(job!.id)}>重试发布任务（不重复推送）</button>
+							<button type="button" class="ds-btn ds-btn-sm ds-btn-soft" onclick={() => onRetryJob(job!.id)}>重试任务（不重复推送）</button>
 							<button type="button" class="ds-btn ds-btn-sm ds-btn-outline" onclick={() => onVerifyDynamic(job!.dynamicId)}>复核双源状态</button>
 						</div>
 					{/if}

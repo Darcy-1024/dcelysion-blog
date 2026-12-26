@@ -3,6 +3,7 @@
 import { getEntry, render } from "astro:content";
 import Markdown from "@components/common/Markdown.astro";
 import { profileConfig } from "@/config/profileConfig";
+import { seals } from "@/config/seals";
 import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -45,13 +46,13 @@ const jsonLd = buildProfilePage({
                     >
                         <img
                             class="about-seal-img about-seal-img--light"
-                            src={url("/assets/images/seals/han-jade-textured-light.svg")}
+                            src={url(seals.primary.textured.light)}
                             alt="東方未晞 汉玉印白文"
                             decoding="async"
                         />
                         <img
                             class="about-seal-img about-seal-img--dark"
-                            src={url("/assets/images/seals/han-jade-textured-dark.svg")}
+                            src={url(seals.primary.textured.dark)}
                             alt="東方未晞 汉玉印白文"
                             decoding="async"
                         />
@@ -62,13 +63,13 @@ const jsonLd = buildProfilePage({
                     >
                         <img
                             class="about-seal-img about-seal-img--light"
-                            src={url("/assets/images/seals/light-jiudie-textured-light.svg")}
+                            src={url(seals.secondary.textured.light)}
                             alt="東方未晞 轻九叠篆朱文"
                             decoding="async"
                         />
                         <img
                             class="about-seal-img about-seal-img--dark"
-                            src={url("/assets/images/seals/light-jiudie-textured-dark.svg")}
+                            src={url(seals.secondary.textured.dark)}
                             alt="東方未晞 轻九叠篆朱文"
                             decoding="async"
                         />

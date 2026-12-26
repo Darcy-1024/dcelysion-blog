@@ -3,7 +3,7 @@ import { lstat, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
 import type { Draft } from "../shared/contracts.js";
 import { studioMediaIds as ids, type StudioPendingSnapshot, type StudioSourceReceipt } from "../shared/dynamic-studio.js";
-import type { Job, StudioJobMeta } from "../shared/publishing.js";
+import type { Job, StudioJobMeta, StudioJobSummary } from "../shared/publishing.js";
 import { parsePublicMediaManifest, type MediaDistribution, type PublicMedia } from "../../src/utils/media-contract.js";
 import { contentPath, type CandidateExecutor } from "./candidate.js";
 import { DraftError, hash, type DraftService, type Queryable, uuid } from "./drafts.js";
@@ -70,9 +70,19 @@ export class DynamicPublishCoordinator {
 			meta,
 		};
 	}
-	async list(owner: number) {
-		const rows = (await this.pool.query("SELECT id FROM dc_admin.jobs WHERE owner_id=$1 AND studio_meta IS NOT NULL ORDER BY created_at DESC LIMIT 100",[owner])).rows;
-		return Promise.all(rows.map((row) => this.jobs.get(owner,String(row.id))));
+	async list(owner: number): Promise<StudioJobSummary[]> {
+		const result = await this.pool.query(
+			`SELECT id, draft_id AS "draftId", revision, kind, status, stage, error,
+			 created_at AS "createdAt", updated_at AS "updatedAt",
+			 coalesce(nullif(left(studio_meta #>> '{snapshot,content}',26),''),studio_meta #>> '{snapshot,slug}',left(draft_id::text,8)) AS title,
+			 coalesce(jsonb_array_length(studio_meta #> '{snapshot,media}'),0)>0 AS "hasMedia",
+			 jsonb_strip_nulls(jsonb_build_object(
+			   'commit',effects->'commit','pushed',effects->'pushed','verifiedCommit',effects->'verifiedCommit',
+			   'sharedVersion',effects->'sharedVersion','sourceReceipts',effects->'sourceReceipts')) AS effects
+			 FROM dc_admin.jobs WHERE owner_id=$1 AND studio_meta IS NOT NULL
+			 ORDER BY created_at DESC, id DESC LIMIT 100`, [owner],
+		);
+		return result.rows as StudioJobSummary[];
 	}
 	async retry(owner: number, id: string) {
 		const job = await this.jobs.get(owner,id);

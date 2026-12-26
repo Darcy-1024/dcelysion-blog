@@ -23,27 +23,22 @@ import {
 	createDraftFromDynamic,
 	createEmptyDraft,
 	createPublishStepsForState,
-	deviceSyncMeta,
-	extractTopicsFromText,
 	filterStudioDynamics,
 	formatFullTime,
 	hasUnpublishedChanges,
 	isDynamicShareable,
 	publishMeta,
 	pushSortSnapshot,
-	resolveDisplayTime,
-	serializeComposerMarkdown,
 	sourceHealthMeta,
 	undoLastSort,
 	validateComposerForPublish,
 } from "./studio-state";
-import { createMockDynamics, createMockPublishJobs } from "./studio-mock";
+import { createMockDynamics, createMockPublishJobs, mockDraftRecord, mockJobTransition } from "./studio-mock";
 import {
 	cancelStudioSchedule,
 	createLiveMediaUploader,
 	createRealTestBatchFiles,
 	createStudioArticleDraft,
-	createStudioDynamic,
 	fetchAllStudioDynamics,
 	fetchStudioBilibili,
 	fetchStudioCleanup,
@@ -54,10 +49,8 @@ import {
 	isStudioMockMode,
 	loginStudio,
 	logoutStudio,
-	queueStudioPublishSnapshot,
 	restoreStudioRevision,
 	retryStudioJob,
-	saveStudioDynamic,
 	saveStudioManualBilibili,
 	updateStudioDynamicState,
 	verifyStudioDynamic,
@@ -74,6 +67,9 @@ import {
 	runReconnectDraftSync,
 	saveOfflineDraft,
 } from "./studio-offline";
+import { JobMonitor, nextJobPoll } from "./job-monitor";
+import { DraftSession } from "./draft-session";
+import { lookupPublication, submitPublication, type PublishIntent } from "./publish-controller";
 import { ApiFailure } from "./request";
 import { beginNavigationProgress } from "./workspace-state";
 import type {
@@ -167,9 +163,13 @@ const localFiles = new Map<string, File>();
 let isOnline = typeof navigator === "undefined" ? true : navigator.onLine;
 let sessionLocked = false;
 let lockedAccountId: number | null = null;
+let draftSession = new DraftSession();
+let publishIntent: PublishIntent | undefined;
+let localState: "idle" | "writing" | "saved" | "failed" = "idle";
+let checkpointVersion = 0;
 let pendingPublishRequestId: string | undefined = undefined;
 let cleanupItems: StudioCleanupItem[] = [];
-let jobPollTimer: ReturnType<typeof setInterval> | undefined;
+const jobMonitor = new JobMonitor();
 let liveUser: StudioSessionUser | null = null;
 let liveAuthChecked = mockMode || embedded;
 let liveLoading = !mockMode && !embedded;
@@ -312,59 +312,55 @@ async function refreshLiveDynamics() {
 }
 
 let jobsRefreshSeq = 0;
-let jobsRefreshCount = 0;
-async function refreshLiveJobsAndCleanup() {
+async function refreshCleanup() {
+	const epoch = accountEpoch;
+	try {
+		const items = await fetchStudioCleanup();
+		if (epoch === accountEpoch) cleanupItems = items;
+	} catch {
+		if (epoch === accountEpoch) toast("清理队列加载失败，请稍后重试");
+	}
+}
+async function refreshLiveJobs() {
 	if (mockMode || !liveUser) return;
 	const epoch = accountEpoch;
 	const refreshSeq = ++jobsRefreshSeq;
-	jobsRefreshCount++;
 	try {
-		const [jobList, cleanup] = await Promise.all([
-			fetchStudioJobs(),
-			fetchStudioCleanup().catch(() => [] as StudioCleanupItem[]),
-		]);
+		const jobList = await fetchStudioJobs();
 		if (epoch !== accountEpoch || refreshSeq !== jobsRefreshSeq) return;
 		const changedIds = new Set<string>();
 		for (const job of jobList) {
 			const previous = lastJobStates.get(job.id);
-			if (previous !== undefined && previous !== job.state) changedIds.add(job.dynamicId);
+			if (previous !== job.state && (previous !== undefined ||
+				dynamics.some(d => d.pendingRequestId === job.id && d.publishState !== job.state))) {
+				changedIds.add(job.dynamicId);
+			}
 		}
 		lastJobStates.clear();
 		for (const job of jobList) lastJobStates.set(job.id, job.state);
 		jobs = jobList;
-		cleanupItems = cleanup;
 		if (dialogJob) {
 			const freshJob = jobs.find((j) => j.id === dialogJob!.id);
 			if (freshJob) dialogJob = freshJob;
 		}
-		const hasActive = jobs.some((j) =>
-			["queued", "submitted", "deploying", "verifying", "withdrawing"].includes(j.state),
-		);
-		if (hasActive && !jobPollTimer) {
-			jobPollTimer = setInterval(() => {
-				if (!jobsRefreshCount) void refreshLiveJobsAndCleanup();
-			}, 2500);
-		} else if (!hasActive && jobPollTimer) {
-			clearInterval(jobPollTimer);
-			jobPollTimer = undefined;
-		}
+		if (changedIds.size && section === "more" && moreTab === "jobs") void refreshCleanup();
 		await Promise.all([...changedIds].map(async (id) => {
 			try {
 				const record = await fetchStudioDynamicDetail(id);
-				if (epoch === accountEpoch) upsertLocalRecord(record);
+				if (epoch === accountEpoch && refreshSeq === jobsRefreshSeq) upsertLocalRecord(record);
 			} catch {
 				// A single unavailable detail must not interrupt job polling.
 			}
 		}));
 	} catch {
 		// Ignore transient polling failures; user can retry or refresh.
-	} finally {
-		jobsRefreshCount--;
 	}
 }
 
-function persistOfflineSnapshot(nextDraft = draft, syncState = nextDraft.deviceSync, baseRev = editingBaseRev) {
+async function persistOfflineSnapshot(nextDraft = draft, syncState = nextDraft.deviceSync, baseRev = editingBaseRev) {
 	if (mockMode || !liveUser) return;
+	const version = ++checkpointVersion;
+	localState = "writing";
 	const params = {
 		origin: location.origin,
 		accountId: liveUser.id,
@@ -374,8 +370,19 @@ function persistOfflineSnapshot(nextDraft = draft, syncState = nextDraft.deviceS
 		editingBaseRev: baseRev,
 		files: new Map(localFiles),
 		pendingPublishRequestId,
+		pendingWrite: structuredClone(draftSession.pending),
+		publishIntent: structuredClone(publishIntent),
 	};
-	offlineWrites = saveOfflineDraft(offlineStore, params).then(() => {}, () => {});
+	offlineWrites = saveOfflineDraft(offlineStore, params).then((record) => {
+		if (version !== checkpointVersion) return;
+		localState = "saved";
+		if (draft.autosaving) draft = { ...draft, autosaving: false, lastSavedAt: record.updatedAt };
+	}, () => {
+		if (version !== checkpointVersion) return;
+		localState = "failed";
+		draft = { ...draft, autosaving: false };
+		if (hasComposerPayload()) toast("本机存储不可用，请保存到服务器或复制正文后再离开");
+	});
 	return offlineWrites;
 }
 
@@ -403,10 +410,14 @@ async function restoreAccountOfflineDraft(accountId: number) {
 		restored.draft.editingId ? restored.editingBaseRev ?? null : null,
 		restored.deviceSync !== "synced",
 	);
+	draftSession = new DraftSession(restored.pendingWrite);
+	localState = "saved";
+	publishIntent = restored.publishIntent;
 	pendingPublishRequestId = restored.pendingPublishRequestId;
 	for (const entry of restored.recoveredFiles) {
 		localFiles.set(entry.item.id, entry.file);
 	}
+	if (pendingPublishRequestId && isOnline) void reconcilePublication(pendingPublishRequestId);
 	if (restored.missingSlots.length > 0) {
 		toast(`已恢复本地草稿，${restored.missingSlots.length} 张未传完图片需原位重新选择`);
 	} else if (restored.deviceSync === "local_only") {
@@ -424,11 +435,11 @@ async function completeLiveAuth(user: StudioSessionUser) {
 	await offlineWrites;
 	if (epoch !== accountEpoch) return;
 	if (prevAccount && prevAccount !== String(user.id)) {
-		await clearAccountOfflineDrafts(offlineStore, location.origin, prevAccount);
+		await clearLocalDrafts(prevAccount);
 		notifyServiceWorkerSessionCleared();
 	}
 	if (lockedAccountId !== null && lockedAccountId !== user.id) {
-		await clearAccountOfflineDrafts(offlineStore, location.origin, lockedAccountId);
+		await clearLocalDrafts(lockedAccountId);
 		notifyServiceWorkerSessionCleared();
 	}
 	if (epoch !== accountEpoch) return;
@@ -438,9 +449,21 @@ async function completeLiveAuth(user: StudioSessionUser) {
 	lockedAccountId = null;
 	await Promise.all([
 		refreshLiveDynamics(),
-		refreshLiveJobsAndCleanup(),
-		restoreAccountOfflineDraft(user.id),
+		refreshLiveJobs(),
+		restoreAccountOfflineDraft(user.id).catch(() => {
+			if (epoch === accountEpoch) toast("无法读取本机草稿，请检查浏览器存储权限");
+		}),
 	]);
+}
+
+async function clearLocalDrafts(account: number | string) {
+	try {
+		await clearAccountOfflineDrafts(offlineStore, location.origin, account);
+		return true;
+	} catch {
+		toast("本机草稿清理失败，请检查浏览器存储权限");
+		return false;
+	}
 }
 
 async function executeLiveLogout() {
@@ -455,13 +478,11 @@ async function executeLiveLogout() {
 		// Always clear local readable private state even if logout request fails.
 	}
 	await offlineWrites;
-	if (oldId !== null) {
-		await clearAccountOfflineDrafts(offlineStore, location.origin, oldId);
-	}
+	const cleared = oldId === null || await clearLocalDrafts(oldId);
 	notifyServiceWorkerSessionCleared();
 	localStorage.removeItem("dc-studio-last-account");
 	loginBusy = false;
-	toast("已安全退出并清除本机私有草稿缓存");
+	if (cleared) toast("已退出并清除本机私有草稿缓存");
 }
 
 function resetEmbeddedSession() {
@@ -485,8 +506,7 @@ function resetEmbeddedSession() {
 	organizerOpen = false;
 	selectedIds = new Set();
 	toastUndo = null;
-	clearInterval(jobPollTimer);
-	jobPollTimer = undefined;
+	jobMonitor.stop();
 }
 
 function requestLiveLogout() {
@@ -599,14 +619,16 @@ $: pageTitle =
 							? "回收站"
 							: "发布记录"
 					: "我的动态";
-$: syncMeta = deviceSyncMeta(draft.deviceSync);
+$: if (!mockMode && liveUser) {
+	jobMonitor.schedule(nextJobPoll(jobs, dynamics), refreshLiveJobs);
+}
 $: composerSaveState = (
-	inFlightSaveCount > 0 || draft.autosaving ? "saving"
+	inFlightSaveCount > 0 || draft.autosaving || localState === "writing" ? "saving"
 		: saveFailed ? "failed"
 		: !hasComposerPayload(draft) && !composerDirty && !draft.editingId ? "idle"
 		: draft.deviceSync === "synced" && !composerDirty ? "saved"
-		: "local"
-) as "idle" | "saving" | "saved" | "local" | "failed";
+		: localState === "failed" ? "unavailable" : "local"
+) as "idle" | "saving" | "saved" | "local" | "failed" | "unavailable";
 
 function toast(text: string, undo: (() => void) | null = null) {
 	toastText = text;
@@ -631,6 +653,10 @@ function navigate(next: StudioNavSection) {
 }
 
 function openMore(tab: StudioMoreTab) {
+	if (tab === "jobs" && !mockMode && liveUser) {
+		void refreshCleanup();
+		void refreshLiveJobs();
+	}
 	drawerOpen = false;
 	moreExpanded = true;
 	moreTab = tab;
@@ -662,6 +688,10 @@ function resetDraftSession(nextDraft: StudioComposerDraft, nextBaseRev: number |
 	clearTimeout(autosaveTimer);
 	saveFailed = false;
 	pendingPublishRequestId = undefined;
+	publishIntent = undefined;
+	draftSession = new DraftSession();
+	checkpointVersion++;
+	localState = "idle";
 	editSessionId++;
 	draftRevisionSeq++;
 	draft = { ...nextDraft, autosaving: false };
@@ -675,7 +705,12 @@ function handleDraftChange(next: StudioComposerDraft) {
 	saveFailed = false;
 	draft = { ...next, deviceSync: "local_only", autosaving: true };
 	clearTimeout(autosaveTimer);
-	void persistOfflineSnapshot(draft, "local_only", editingBaseRev);
+	if (!mockMode) {
+		draftSession.edited();
+		if (publishIntent) publishIntent.changed = true;
+		void persistOfflineSnapshot();
+		return;
+	}
 	const sid = editSessionId;
 	const seq = draftRevisionSeq;
 	const epoch = accountEpoch;
@@ -853,103 +888,22 @@ function upsertDynamicFromDraft(
 	plan: PublishPlan,
 	nextPublishState: StudioDynamic["publishState"],
 ): StudioDynamic {
-	const now = new Date().toISOString();
-	const mergedTopics = Array.from(new Set([...draft.topics, ...extractTopicsFromText(draft.content)]));
-	const displayTime = resolveDisplayTime(draft);
-	const markdown = serializeComposerMarkdown({ ...draft, topics: mergedTopics });
-	const existing = draft.editingId ? dynamics.find((d) => d.id === draft.editingId) : undefined;
-	if (existing) {
-		const updated: StudioDynamic = {
-			...existing,
-			mode: draft.mode,
-			isLegacyMixed: draft.isLegacyMixed,
-			content: draft.content,
-			markdown,
-			location: draft.location,
-			pinned: draft.pinned,
-			topics: mergedTopics,
-			refs: [...draft.refs],
-			displayTime,
-			displayTimeMode: draft.displayTimeMode,
-			scheduledAt: nextPublishState === "unpublished" && existing.pendingRev ? existing.scheduledAt : plan === "scheduled" ? draft.scheduledAt : undefined,
-			updatedAt: now,
-			media: draft.media.map((m) => ({ ...m })),
-			bilibili: draft.bilibili ? { ...draft.bilibili } : null,
-			visibility: nextPublishState === "unpublished" && existing.publishState !== "unpublished" ? existing.visibility : draft.visibility,
-			editState: nextPublishState === "unpublished" ? "dirty" : "clean",
-			publishState: nextPublishState === "unpublished" ? existing.publishState : nextPublishState,
-			publishPlan: nextPublishState === "unpublished" && existing.pendingRev ? existing.publishPlan : plan,
-			deviceSync: "synced",
-			currentRev: existing.currentRev + 1,
-			pendingRev: nextPublishState === "unpublished" ? existing.pendingRev : existing.currentRev + 1,
-			revisions: [
-				{
-					rev: existing.currentRev + 1,
-					savedAt: now,
-					summary: draft.content.slice(0, 60) || "更新动态",
-					content: draft.content,
-					mode: draft.mode,
-					mediaCount: draft.media.length,
-					visibility: draft.visibility,
-					snapshotTag: nextPublishState === "unpublished" ? "manual" : "pending_publish",
-				},
-				...existing.revisions,
-			],
-		};
-		dynamics = dynamics.map((d) => (d.id === existing.id ? updated : d));
-		return updated;
-	}
-	const id = `dyn-${Date.now().toString(36)}`;
-	const slug = `${now.slice(0, 10).replaceAll("-", "")}-${id.slice(-5)}`;
-	const created: StudioDynamic = {
-		id,
-		slug,
-		mode: draft.mode,
-		isLegacyMixed: false,
-		content: draft.content,
-		markdown,
-		location: draft.location,
-		pinned: draft.pinned,
-		topics: mergedTopics,
-		refs: [...draft.refs],
-		displayTime,
-		displayTimeMode: draft.displayTimeMode,
-		scheduledAt: plan === "scheduled" ? draft.scheduledAt : undefined,
-		createdAt: now,
-		updatedAt: now,
-		media: draft.media.map((m) => ({ ...m })),
-		bilibili: draft.bilibili ? { ...draft.bilibili } : null,
-		visibility: draft.visibility,
-		managementState: "normal",
-		editState: nextPublishState === "unpublished" ? "dirty" : "clean",
-		publishState: nextPublishState,
-		publishPlan: plan,
-		deviceSync: "synced",
-		currentRev: 1,
-		pendingRev: nextPublishState === "unpublished" ? undefined : 1,
-		verifiedSnapshot: null,
-		revisions: [
-			{
-				rev: 1,
-				savedAt: now,
-				summary: draft.content.slice(0, 60) || "新建动态",
-				content: draft.content,
-				mode: draft.mode,
-				mediaCount: draft.media.length,
-				visibility: draft.visibility,
-				snapshotTag: nextPublishState === "unpublished" ? "manual" : "pending_publish",
-			},
-		],
-		sourceReceipts: [],
-		commentCount: 0,
-		likeCount: 0,
-	};
-	dynamics = [created, ...dynamics];
-	return created;
+	const record = mockDraftRecord(draft, dynamics, plan, nextPublishState);
+	upsertLocalRecord(record);
+	return record;
 }
 
 async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null> {
 	if (!liveUser || inFlightSaveCount > 0) return null;
+	if (pendingPublishRequestId) {
+		const session = editSessionId;
+		const pending = pendingPublishRequestId;
+		if (await reconcilePublication(pending)) return null;
+		if (autosave || session !== editSessionId || pending !== pendingPublishRequestId) return null;
+		if (!window.confirm("尚未确认上次发布结果。继续保存会创建新修订，不会再次发布。是否继续？")) return null;
+		publishIntent = undefined;
+		pendingPublishRequestId = undefined;
+	}
 	const sessionAtStart = editSessionId;
 	const seqAtStart = draftRevisionSeq;
 	const epochAtStart = accountEpoch;
@@ -968,7 +922,6 @@ async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null>
 			}
 			snapshotDraft.bilibili = savedCard;
 		}
-		const displayTime = resolveDisplayTime(snapshotDraft);
 		let existing = snapshotDraft.editingId ? dynamics.find((d) => d.id === snapshotDraft.editingId) : undefined;
 		if (snapshotDraft.editingId && !existing) {
 			existing = await fetchStudioDynamicDetail(snapshotDraft.editingId);
@@ -976,10 +929,16 @@ async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null>
 			upsertLocalRecord(existing);
 		}
 		if (epochAtStart !== accountEpoch || sessionAtStart !== editSessionId) return null;
-		const saved = existing
-			? await saveStudioDynamic(existing.id, baseRevAtStart ?? existing.currentRev, snapshotDraft, displayTime, autosave)
-			: await createStudioDynamic(snapshotDraft, displayTime);
-		if (epochAtStart !== accountEpoch) return null;
+		const saved = await draftSession.save(
+			snapshotDraft, baseRevAtStart ?? existing?.currentRev ?? null, autosave,
+			() => persistOfflineSnapshot(),
+			() => epochAtStart === accountEpoch && sessionAtStart === editSessionId,
+			(id, rev) => {
+				editingBaseRev = rev;
+				draft = { ...draft, editingId: id };
+			},
+		);
+		if (!saved || epochAtStart !== accountEpoch) return null;
 		upsertLocalRecord(saved);
 		if (sessionAtStart !== editSessionId) return null;
 		editingBaseRev = saved.currentRev;
@@ -1018,6 +977,7 @@ async function handleSaveDraft() {
 	const sessionAtStart = editSessionId;
 	const seqAtStart = draftRevisionSeq;
 	if (!mockMode) {
+		if (liveOperationCount) return;
 		const saved = await persistLiveDraft(false);
 		if (saved && sessionAtStart === editSessionId && seqAtStart === draftRevisionSeq) toast("已保存至服务器");
 		return;
@@ -1037,6 +997,7 @@ async function handleSaveDraft() {
 }
 
 async function handlePublish(plan: PublishPlan) {
+	if (liveOperationCount) return;
 	liveOperationCount++;
 	try {
 		const validation = validateComposerForPublish(draft, plan);
@@ -1065,6 +1026,7 @@ async function handlePublish(plan: PublishPlan) {
 						if (!("deleted" in res)) {
 							upsertLocalRecord(res);
 							stateResult = res;
+							if (res.publishState === "withdrawing") void refreshLiveJobs();
 						}
 					} catch (cause) {
 						if (epoch !== accountEpoch || session !== editSessionId) return;
@@ -1137,6 +1099,35 @@ async function handlePublish(plan: PublishPlan) {
 	}
 }
 
+async function reconcilePublication(requestId: string, receipt?: StudioDynamic) {
+	const id = draft.editingId;
+	if (!id || pendingPublishRequestId !== requestId) return false;
+	const session = editSessionId;
+	try {
+		const accepted = receipt ?? await lookupPublication(id, requestId);
+		if (session !== editSessionId || pendingPublishRequestId !== requestId) return false;
+		if (!accepted) {
+			toast("尚未查到发布回执，请确认稿件后重试发布");
+			return false;
+		}
+		upsertLocalRecord(accepted);
+		pendingPublishRequestId = undefined;
+		if (publishIntent && !publishIntent.changed) {
+			resetDraftSession(createEmptyDraft(), null);
+			localFiles.clear();
+		}
+		publishIntent = undefined;
+		await persistOfflineSnapshot();
+		if (!liveUser) return true;
+		await refreshLiveJobs();
+		toast("已找回原发布回执，没有重复提交");
+		return true;
+	} catch {
+		if (session === editSessionId) toast("无法核对发布结果，请联网后重试");
+		return false;
+	}
+}
+
 async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 	const session = editSessionId;
 	const seq = draftRevisionSeq;
@@ -1144,12 +1135,31 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 	const scheduledAt = draft.scheduledAt;
 	liveOperationCount++;
 	try {
-		const saved = await persistLiveDraft(false);
+		if (pendingPublishRequestId) {
+			// Only an explicit retry may resend an unacknowledged snapshot.
+			const pending = pendingPublishRequestId;
+			const id = draft.editingId;
+			if (!id) return;
+			const receipt = await lookupPublication(id, pending);
+			if (session !== editSessionId || seq !== draftRevisionSeq || pending !== pendingPublishRequestId) return;
+			if (receipt) {
+				await reconcilePublication(pending, receipt);
+				return;
+			}
+			if (!publishIntent || publishIntent.changed || publishIntent.plan !== plan) {
+				publishIntent = undefined;
+				pendingPublishRequestId = undefined;
+				await persistOfflineSnapshot();
+				toast("原请求未查到回执，请再次确认当前内容后提交");
+				return;
+			}
+		}
+		const saved = publishIntent
+			? await fetchStudioDynamicDetail(publishIntent.id)
+			: await persistLiveDraft(false);
 		if (!saved || session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
 		let current = saved;
 		const requestId = pendingPublishRequestId || crypto.randomUUID();
-		pendingPublishRequestId = requestId;
-		void persistOfflineSnapshot(draft, "local_only");
 		try {
 			if (confirmPublic && current.visibility === "private") {
 				const res = await updateStudioDynamicState(current.id, {
@@ -1164,17 +1174,28 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 				}
 			}
 			if (session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
-			const queued = await queueStudioPublishSnapshot(
-				current.id,
-				current.currentRev,
-				plan,
-				plan === "scheduled" ? scheduledAt : undefined,
-				requestId,
-			);
+			publishIntent ??= {
+				requestId, id: current.id, revision: current.currentRev, plan,
+				scheduledAt: plan === "scheduled" ? scheduledAt : undefined, changed: false,
+			};
+			pendingPublishRequestId = requestId;
+			await persistOfflineSnapshot(draft, "local_only");
+			if (epoch !== accountEpoch || session !== editSessionId || pendingPublishRequestId !== requestId) return;
+			if (seq !== draftRevisionSeq) {
+				pendingPublishRequestId = undefined;
+				publishIntent = undefined;
+				void persistOfflineSnapshot();
+				toast("内容已修改，请确认后重新发布");
+				return;
+			}
+			const queued = await submitPublication(publishIntent);
 			if (epoch !== accountEpoch) return;
-			if (session === editSessionId) pendingPublishRequestId = undefined;
+			if (session === editSessionId) {
+				pendingPublishRequestId = undefined;
+				publishIntent = undefined;
+			}
 			upsertLocalRecord(queued);
-			await refreshLiveJobsAndCleanup();
+			await refreshLiveJobs();
 			if (epoch !== accountEpoch || session !== editSessionId) return;
 			if (seq !== draftRevisionSeq) {
 				editingBaseRev = queued.currentRev;
@@ -1182,7 +1203,7 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 				toast("已入队，编辑器中的新修改仍保留在本机");
 				return;
 			}
-			const matchedJob = jobs.find((j) => j.dynamicId === queued.id);
+			const matchedJob = jobs.find((j) => j.id === requestId);
 			const now = new Date().toISOString();
 			const job: StudioPublishJob = matchedJob || {
 				id: requestId,
@@ -1216,12 +1237,18 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 		} catch (cause) {
 			if (epoch !== accountEpoch || session !== editSessionId) return;
 			if (!(cause instanceof ApiFailure)) {
-				toast("提交回执丢失：已保留请求标识，恢复网络后将按原标识核对，不会重复发布");
+				toast(pendingPublishRequestId
+					? "提交回执丢失：已保留请求标识，恢复网络后将按原标识核对"
+					: "未收到可见性变更回执，请刷新核对后再发布");
 			} else {
 				pendingPublishRequestId = undefined;
+				publishIntent = undefined;
+				void persistOfflineSnapshot();
 				toast(`入队失败（${cause.code}）`);
 			}
 		}
+	} catch {
+		if (session === editSessionId) toast("无法核对原请求，已保留稿件，请联网后重试");
 	} finally {
 		liveOperationCount--;
 	}
@@ -1270,88 +1297,11 @@ function applyJobTransition(
 	jobId: string,
 	state: "deploying" | "live" | "partial_live" | "failed" | "withdrawing" | "partial_withdrawn" | "withdrawn",
 ) {
-	const targetJob = jobs.find((j) => j.id === jobId);
-	if (!targetJob || targetJob.cancelled) return;
-	const item = dynamics.find((d) => d.id === targetJob.dynamicId);
-	if (!item) return;
-	const snapshot = targetJob.snapshot;
-	const withdrawing = ["withdrawing", "partial_withdrawn", "withdrawn"].includes(state);
-	if (withdrawing !== (targetJob.kind === "withdraw")) return;
-	if (!withdrawing && (!snapshot || snapshot.currentRev !== targetJob.rev || snapshot.visibility !== "public"
-		|| item.visibility !== "public" || item.managementState !== "normal"
-		|| ["withdrawing", "partial_withdrawn", "withdrawn"].includes(item.publishState))) return;
-	if (jobs.find((job) => job.dynamicId === item.id && !job.cancelled)?.id !== jobId) return;
-	const now = new Date().toISOString();
-	const sources =
-		state === "live"
-			? [
-					{ source: "cloudflare" as const, label: "Cloudflare", state: "synced" as const, detail: `已核验 ${targetJob.sha?.slice(0, 7) || "sha"}`, checkedAt: now },
-					{ source: "edgeone" as const, label: "EdgeOne", state: "synced" as const, detail: `已核验 ${targetJob.sha?.slice(0, 7) || "sha"}`, checkedAt: now },
-				]
-			: state === "partial_live"
-				? [
-						{ source: "cloudflare" as const, label: "Cloudflare", state: "synced" as const, detail: "版本与图片一致", checkedAt: now },
-						{ source: "edgeone" as const, label: "EdgeOne", state: "failed" as const, detail: "模拟核验超时", checkedAt: now },
-					]
-				: state === "partial_withdrawn"
-					? [
-							{ source: "cloudflare" as const, label: "Cloudflare", state: "removed" as const, detail: "列表已移除", checkedAt: now },
-							{ source: "edgeone" as const, label: "EdgeOne", state: "pending" as const, detail: "等待重建下线", checkedAt: now },
-						]
-					: state === "withdrawn"
-						? [
-								{ source: "cloudflare" as const, label: "Cloudflare", state: "removed" as const, detail: "已下线", checkedAt: now },
-								{ source: "edgeone" as const, label: "EdgeOne", state: "removed" as const, detail: "已下线", checkedAt: now },
-							]
-						: state === "failed"
-							? [
-									{ source: "cloudflare" as const, label: "Cloudflare", state: "failed" as const, detail: "构建门禁未通过", checkedAt: now },
-									{ source: "edgeone" as const, label: "EdgeOne", state: "pending" as const, detail: "未执行部署", checkedAt: now },
-								]
-							: targetJob.sources;
-
-	const updatedJob: StudioPublishJob = {
-		...targetJob,
-		state,
-		updatedAt: now,
-		error: state === "failed" ? "模拟远端基线检查冲突，草稿与所有附件已完整保留，可重试。" : undefined,
-		sources,
-		steps: createPublishStepsForState(state, (snapshot ?? item).media.length > 0),
-	};
-	jobs = jobs.map((j) => (j.id === jobId ? updatedJob : j));
-	if (dialogJob?.id === jobId) dialogJob = updatedJob;
-
-	const updatedDynamic: StudioDynamic = {
-		...item,
-		publishState: state,
-		editState: state === "live" ? (item.currentRev === targetJob.rev ? "clean" : "dirty") : item.editState,
-		pendingRev: state === "live" || state === "withdrawn" ? undefined : item.pendingRev,
-		revisions: state === "live" ? item.revisions.map((rev) => rev.rev === targetJob.rev ? { ...rev, snapshotTag: "live_verified" } : rev) : item.revisions,
-		lastError: state === "failed" ? updatedJob.error : undefined,
-		sourceReceipts: sources,
-		visibility: state === "withdrawn" ? "private" : item.visibility,
-		verifiedSnapshot:
-			state === "live" && snapshot
-				? {
-						rev: targetJob.rev,
-						slug: snapshot.slug,
-						publicUrl: `https://dcelysion.example/dynamic/${snapshot.slug}/`,
-						publishedAt: now,
-						displayTime: snapshot.displayTime,
-						content: snapshot.content,
-						markdown: snapshot.markdown,
-						topics: [...snapshot.topics],
-						location: snapshot.location,
-						pinned: snapshot.pinned,
-						media: snapshot.media.map((m) => ({ ...m })),
-						bilibili: snapshot.bilibili ? { ...snapshot.bilibili } : null,
-					}
-				: state === "withdrawn"
-					? null
-					: item.verifiedSnapshot,
-	};
-	dynamics = dynamics.map((d) => (d.id === item.id ? updatedDynamic : d));
-	if (dialogTarget?.id === item.id) dialogTarget = updatedDynamic;
+	const transition = mockJobTransition(jobs, dynamics, jobId, state);
+	if (!transition) return;
+	jobs = jobs.map(job => job.id === jobId ? transition.updatedJob : job);
+	if (dialogJob?.id === jobId) dialogJob = transition.updatedJob;
+	upsertLocalRecord(transition.updatedDynamic);
 }
 
 function handleSimulateJobState(
@@ -1427,6 +1377,7 @@ async function runLiveStateAction(id: string, body: Record<string, unknown>, suc
 			dynamics = dynamics.filter((d) => d.id !== id);
 		} else {
 			upsertLocalRecord(res);
+			if (res.publishState === "withdrawing") void refreshLiveJobs();
 		}
 		toast(successText);
 	} catch (cause) {
@@ -1599,7 +1550,7 @@ function handleCardAction(action: string, item: StudioDynamic) {
 						void withdrawStudioDynamic(item.id)
 							.then((updated) => {
 								upsertLocalRecord(updated);
-								void refreshLiveJobsAndCleanup();
+								void refreshLiveJobs();
 								toast("已发起撤回并校验私有备份，等待双源下线核验");
 							})
 							.catch((cause) => {
@@ -1734,7 +1685,7 @@ async function handleLiveRetryJob(jobId: string) {
 		const updated = await retryStudioJob(jobId);
 		jobs = jobs.map((j) => (j.id === updated.id ? updated : j));
 		if (dialogJob?.id === updated.id) dialogJob = updated;
-		await refreshLiveJobsAndCleanup();
+		await refreshLiveJobs();
 		toast("已重新入队（将先核对远端与已有提交，不重复推送）");
 	} catch (cause) {
 		toast(cause instanceof ApiFailure ? `重试失败（${cause.code}）` : "重试任务失败");
@@ -1750,7 +1701,7 @@ async function handleLiveVerifyDynamic(dynamicId: string) {
 			: [updated, ...jobs];
 		if (dialogJob?.id === updated.id) dialogJob = updated;
 		await refreshLiveDynamics();
-		await refreshLiveJobsAndCleanup();
+		await refreshLiveJobs();
 		toast("已触发双源核验复查");
 	} catch (cause) {
 		toast(cause instanceof ApiFailure ? `核验失败（${cause.code}）` : "双源核验失败");
@@ -1758,9 +1709,11 @@ async function handleLiveVerifyDynamic(dynamicId: string) {
 }
 
 function handleBeforeUnload(event: BeforeUnloadEvent) {
-	if (leaveStatus.blocking) {
+	if (leaveStatus.blocking || liveOperationCount > 0 ||
+		(composerDirty && localState !== "saved") ||
+		(pendingPublishRequestId && localState !== "saved")) {
 		event.preventDefault();
-		event.returnValue = "仍有附件正在上传，确定离开吗？";
+		event.returnValue = "仍有内容未保存，确定离开吗？";
 	}
 }
 
@@ -1804,7 +1757,7 @@ export function afterLogin(): void {
 		if (embedded && embeddedUser) void completeLiveAuth(embeddedUser);
 		return;
 	}
-	void Promise.all([refreshLiveDynamics(), refreshLiveJobsAndCleanup()]);
+	void Promise.all([refreshLiveDynamics(), refreshLiveJobs()]);
 }
 
 onMount(() => {
@@ -1823,6 +1776,7 @@ onMount(() => {
 	const onOnline = () => {
 		isOnline = true;
 		if (mockMode || !liveUser) return;
+		const session = editSessionId;
 		const recoverable = draft.media
 			.filter((m) => !m.mediaId && !m.isHistoricalLocal && localFiles.has(m.id))
 			.map((item) => ({ item, file: localFiles.get(item.id)! }));
@@ -1830,12 +1784,9 @@ onMount(() => {
 			draft,
 			recoveredFiles: recoverable,
 			pendingPublishRequestId,
-			resumeUploads: (entries) => liveUploader.enqueueFiles(entries),
-			syncDraft: async () => Boolean(await persistLiveDraft(true)),
-			reconcilePublish: async () => {
-				await refreshLiveJobsAndCleanup();
-				await refreshLiveDynamics();
-			},
+			resumeUploads: (entries) => { if (session === editSessionId) liveUploader.enqueueFiles(entries); },
+			syncDraft: async () => session === editSessionId && Boolean(await persistLiveDraft(true)),
+			reconcilePublish: reconcilePublication,
 		}).then((res) => {
 			if (res.resumedUploads > 0 || res.syncedDraft) {
 				toast("已恢复联网：仅续传与同步草稿，不会自动公开动态");
@@ -1846,7 +1797,7 @@ onMount(() => {
 		isOnline = false;
 		if (!mockMode && liveUser) {
 			void persistOfflineSnapshot(draft, "local_only");
-			toast("当前处于离线状态：草稿与图片顺序仅保存在此设备");
+			toast("当前处于离线状态，请留意本机保存结果");
 		}
 	};
 	const onSessionExpired = () => {
@@ -1882,7 +1833,7 @@ onMount(() => {
 	}
 	return () => {
 		clearInterval(scheduleTimer);
-		clearInterval(jobPollTimer);
+		jobMonitor.stop();
 		mq.removeEventListener("change", sync);
 		window.removeEventListener("beforeunload", handleBeforeUnload);
 		window.removeEventListener("online", onOnline);
@@ -1894,6 +1845,7 @@ onMount(() => {
 onDestroy(() => {
 	accountEpoch++;
 	editSessionId++;
+	checkpointVersion++;
 	uploader.cancel();
 	liveUploader.cancel();
 	clearTimeout(toastTimer);
@@ -2048,7 +2000,7 @@ onDestroy(() => {
 			{#if !mockMode && !isOnline && liveUser}
 				<div class="ds-banner ds-banner-amber" style="margin-bottom: 12px;">
 					<Icon name="warning" size={16} />
-					<div class="ds-banner-body">当前离线（{syncMeta.label}）：草稿与图片顺序仅保存在此设备，恢复联网后仅续传同步草稿，不会自动公开。</div>
+					<div class="ds-banner-body">当前离线。{localState === "failed" ? "本机未保存，请复制正文并保留页面。" : "恢复联网后可续传和同步草稿，不会自动公开。"}</div>
 				</div>
 			{/if}
 			{#if !mockMode && !liveAuthChecked}
@@ -2131,7 +2083,7 @@ onDestroy(() => {
 							<div class="ds-card-time-row" style="justify-content: space-between;">
 								<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
 									<strong>{job.title}</strong>
-									<span class="ds-chip ds-chip-{pm.tone}">{job.cancelled ? "已取消" : pm.label}</span>
+									<span class="ds-chip ds-chip-{pm.tone}">{job.cancelled ? "已取消" : job.kind === "withdraw" && job.state === "failed" ? "撤回失败" : pm.label}</span>
 									<small>r{job.rev}{job.sha ? ` · ${job.sha.slice(0, 7)}` : ""}</small>
 								</div>
 								<small>{formatFullTime(job.updatedAt)}</small>

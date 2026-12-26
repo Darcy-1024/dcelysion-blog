@@ -6,6 +6,7 @@ import { mergeConfig } from "./contracts/merge";
 import { externalSources } from "./externalSources";
 import { desk, siteSettings } from "./manifest-adapters";
 import { resolvePageFlags } from "./pageRegistry";
+import { seals } from "./seals";
 
 const defaults: SiteConfig = {
 	// 站点标题
@@ -232,12 +233,10 @@ const defaults: SiteConfig = {
 		colophon: {
 			enable: true,
 			defaultStamp: "東方未晞",
-			defaultStampImage: "/assets/images/seals/han-jade-optical-light.svg",
-			defaultStampImageDark: "/assets/images/seals/han-jade-optical-dark.svg",
-			secondaryStampImage:
-				"/assets/images/seals/light-jiudie-optical-light.svg",
-			secondaryStampImageDark:
-				"/assets/images/seals/light-jiudie-optical-dark.svg",
+			defaultStampImage: seals.primary.optical.light,
+			defaultStampImageDark: seals.primary.optical.dark,
+			secondaryStampImage: seals.secondary.optical.light,
+			secondaryStampImageDark: seals.secondary.optical.dark,
 			pairCategories: ["公告"],
 		},
 	},

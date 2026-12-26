@@ -5,6 +5,14 @@ import music from "../src/config/manifests/music.json" with { type: "json" };
 import { profileConfig } from "../src/config/profileConfig";
 import { siteConfig } from "../src/config/siteConfig";
 
+import {
+	makeProbe,
+	origins,
+	probeBytes,
+	probePath,
+	sha256,
+} from "./blog-route-contract.mjs";
+
 const { values } = parseArgs({ options: { output: { type: "string" } } });
 const { desktop, mobile } = backgroundWallpaper.src as {
 	desktop: string[];
@@ -13,6 +21,12 @@ const { desktop, mobile } = backgroundWallpaper.src as {
 
 const manifest = {
 	version: 1,
+	blogRoute: {
+		origins,
+		probeBytes,
+		probePath,
+		probeSha256: sha256(makeProbe()),
+	},
 	site: {
 		site_url: siteConfig.site_url,
 		accentHue: siteConfig.themeColor.hue,

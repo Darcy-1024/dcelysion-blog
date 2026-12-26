@@ -37,7 +37,7 @@ export let onAddFiles: (files: FileList) => void = () => {};
 export let onQuickFocusChange: (focused: boolean) => void = () => {};
 export let onRetryMedia: (item: StudioMediaItem) => void = () => {};
 export let onSaveDraft: () => void = () => {};
-export let saveState: "idle" | "saving" | "saved" | "local" | "failed" = "idle";
+export let saveState: "idle" | "saving" | "saved" | "local" | "failed" | "unavailable" = "idle";
 export let onRetrySave: () => void = () => {};
 export let onPublish: (plan: PublishPlan) => void = () => {};
 export let onCancelEdit: () => void = () => {};
@@ -599,7 +599,9 @@ function updateBiliField(field: keyof BilibiliCardSnapshot, value: string) {
 				</div>
 
 				<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-					{#if saveState === "failed"}
+					{#if saveState === "unavailable"}
+						<small role="alert">本机未保存，请复制正文或存为服务器草稿</small>
+					{:else if saveState === "failed"}
 						<button type="button" class="ds-save-retry" onclick={onRetrySave}>保存失败·重试</button>
 					{:else if saveState !== "idle"}
 						<small role="status">{saveState === "saving" ? "正在保存" : saveState === "saved" ? "已保存至服务器" : "仅保存在本机"}</small>

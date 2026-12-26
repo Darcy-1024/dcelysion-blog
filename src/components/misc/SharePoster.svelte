@@ -2,6 +2,7 @@
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { siteConfig } from "@/config";
+import { seals } from "@/config/seals";
 import iconsData from "@/constants/icons-data.json";
 import { assignMedia, managedMedia } from "@/utils/media-client";
 import { url as withBase } from "@/utils/url-utils";
@@ -285,9 +286,7 @@ async function generatePoster() {
 		const resolvedSiteLogo = resolveSiteLogoSource(headerTextColor, logoBox);
 		const shouldDrawPersonalSeal =
 			!dynamicMode && siteConfig.post.colophon?.enable !== false;
-		const sealUrl = withBase(
-			"/assets/images/seals/han-jade-optical-light-64.png",
-		);
+		const sealUrl = withBase(seals.primary.poster);
 		const [qrImg, coverImg, avatarImg, logoImg, sealImg] = await Promise.all([
 			loadImage(qrCodeUrl),
 			resolvedCoverImage
@@ -601,7 +600,11 @@ async function generatePoster() {
 		const sealGap = 10 * scale;
 		const authorTextX =
 			padding + (resolvedAvatar ? 64 * scale + 16 * scale : 0);
-		const authorMaxWidth = Math.max(64 * scale, qrX - 24 * scale - authorTextX);
+		const sealSpace = sealImg ? sealGap + sealSize : 0;
+		const authorMaxWidth = Math.max(
+			0,
+			qrX - 24 * scale - authorTextX - sealSpace,
+		);
 		const textCenterY = authorY + 32 * scale;
 
 		ctx.textAlign = "left";
@@ -615,7 +618,7 @@ async function generatePoster() {
 		const fittedAuthor = fitText(ctx, author, authorMaxWidth);
 		ctx.fillText(fittedAuthor, authorTextX, textCenterY + 4 * scale);
 
-		// Seal stamp right after author signature ("名后钤印"); hide if author name leaves insufficient room
+		// Seal stamp right after author signature ("名后钤印")
 		if (sealImg) {
 			const authorWidth = ctx.measureText(fittedAuthor).width;
 			const sealX = authorTextX + authorWidth + sealGap;

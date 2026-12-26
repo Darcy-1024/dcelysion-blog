@@ -1,6 +1,5 @@
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
 import {
 	cp,
 	lstat,
@@ -13,13 +12,11 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { Writable } from "node:stream";
-import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { createGunzip } from "node:zlib";
 import { maximumReleaseArchiveBytes, sha256 } from "./blog-route-contract.mjs";
 import { classifyPublicFile } from "./package-public-blog.mjs";
+import { measureRelease } from "./release-size.mjs";
 
 const execute = promisify(execFile);
 const tarOptions = {
@@ -281,21 +278,7 @@ export async function downloadBlogRelease(platform = "cloudflare") {
 	);
 	if (!match || match[1] !== downloaded.sha256)
 		throw new Error("RELEASE_CHECKSUM_MISMATCH");
-	let expanded = 0;
-	await pipeline(
-		createReadStream(archive),
-		createGunzip(),
-		new Writable({
-			write(chunk, _encoding, done) {
-				expanded += chunk.length;
-				done(
-					expanded > 1024 ** 3
-						? new Error("RELEASE_EXPANDED_SIZE_LIMIT")
-						: null,
-				);
-			},
-		}),
-	);
+	await measureRelease(archive);
 	const listing = await execute(
 		"tar",
 		tarListingArguments("-tzf", archive),

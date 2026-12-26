@@ -150,6 +150,14 @@ jobs:
           path: node_modules/.astro/assets
           key: ${{ steps.astro-images-snapshot.outputs.key }}
 
+      - name: Restore previous public directory sizes
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: cache/release-size/directories.json
+          key: blog-release-size-v1-${{ github.sha }}
+          restore-keys: |
+            blog-release-size-v1-
       - name: Archive reviewed public output
         run: |
           tar -czf blog-public.tar.gz -C "cache/public-$GITHUB_SHA" cloudflare edgeone/edgeone.json manifest.json

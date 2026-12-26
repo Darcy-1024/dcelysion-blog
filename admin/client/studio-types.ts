@@ -107,6 +107,7 @@ export interface StudioPublishStep {
 }
 
 export interface StudioPublishJob {
+	status?: import("../shared/publishing").Job["status"];
 	id: string;
 	dynamicId: string;
 	title: string;
@@ -150,6 +151,7 @@ export interface StudioDynamic {
 	deviceSync: DeviceSyncState;
 	currentRev: number;
 	pendingRev?: number;
+	pendingRequestId?: string;
 	verifiedSnapshot?: StudioVerifiedSnapshot | null;
 	revisions: StudioRevision[];
 	sourceReceipts: StudioSourceReceipt[];

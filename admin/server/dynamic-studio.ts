@@ -512,6 +512,10 @@ export class DynamicStudioService {
 		if (!this.coordinator) throw new DraftError(503, "TARGET_NOT_CONFIGURED");
 		return this.coordinator;
 	}
+	async publishReceipt(owner: number, id: string, requestId: string) {
+		const found = await this.publishing().request(owner, uuid(requestId), uuid(id), "publish");
+		return found ? this.get(owner, id) : null;
+	}
 	jobs(owner: number) { return this.publishing().list(owner); }
 	retryJob(owner: number, id: string) { return this.publishing().retry(owner,id); }
 	verify(owner: number, id: string) { return this.publishing().verify(owner,id); }
