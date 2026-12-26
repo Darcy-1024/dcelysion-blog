@@ -745,6 +745,7 @@ export const zh_TW: Translation = {
 	[Key.musicVinylPaused]: "已暫停",
 	[Key.musicVinylReady]: "待播",
 	[Key.musicVinylBuffering]: "緩衝中...",
+	[Key.musicVinylHidePanel]: "收起歌單與歌詞",
 	[Key.musicVinylQueue]: "播放歌單",
 	[Key.musicVinylTrackUnit]: "首曲目",
 	[Key.musicVinylInstrumental]: "純音樂 · 靜心聆聽",

@@ -768,6 +768,7 @@ export const ru: Translation = {
 	[Key.musicVinylPaused]: "Пауза",
 	[Key.musicVinylReady]: "Готово",
 	[Key.musicVinylBuffering]: "Буферизация...",
+	[Key.musicVinylHidePanel]: "Скрыть плейлист и тексты",
 	[Key.musicVinylQueue]: "Плейлист",
 	[Key.musicVinylTrackUnit]: "треков",
 	[Key.musicVinylInstrumental]: "Инструментал · спокойное прослушивание",

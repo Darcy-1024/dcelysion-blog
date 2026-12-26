@@ -432,3 +432,76 @@ test("动态页支持关键词搜索、年份下拉、话题筛选与一键重�
 			.toBe(String(initialCount));
 	}
 });
+
+test("我的歌单可以独立收起，Swup 返回后保留选择", async ({ page }) => {
+	await mockMusicMedia(page);
+	await page.goto("/music/");
+	await waitForSwup(page);
+	const side = page.locator("[data-am-side]");
+	const queue = page.locator('[data-am-tab="queue"]');
+	const lyrics = page.locator('[data-am-tab="lyrics"]');
+	await expect(queue).toHaveAttribute("aria-expanded", "true");
+	await page.locator("[data-vinyl-track-row]").nth(1).click();
+	const deck = page.locator("[data-vinyl-deck]");
+	await expect(deck).toHaveAttribute("data-playing", "true");
+	await queue.click();
+	await expect(side).toBeHidden();
+	await expect(deck).toHaveAttribute("data-playing", "true");
+	await expect(page.locator("[data-vinyl-track-row]").nth(1)).toHaveAttribute(
+		"aria-current",
+		"true",
+	);
+	await lyrics.click();
+	await expect(page.locator('[data-am-panel="lyrics"]')).toBeVisible();
+	await expect(queue).toHaveAttribute("aria-expanded", "false");
+	await page.keyboard.press("Escape");
+	await expect(side).toBeHidden();
+	await page.locator(".am-back-btn").click();
+	await expect(deck).toHaveCount(0);
+	await swupNavigate(page, "/music/");
+	await expect(queue).toHaveAttribute("aria-expanded", "false");
+	await queue.click();
+	await expect(side).toBeVisible();
+	await page.locator("[data-am-close]").click();
+	await expect(queue).toBeFocused();
+	await expect(side).toBeHidden();
+});
+
+test("手机歌单展开和切换歌词不移动播放键", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await mockMusicMedia(page);
+	await page.goto("/music/");
+	const queue = page.locator('[data-am-tab="queue"]');
+	await expect(queue).toHaveAttribute("aria-expanded", "false");
+	const play = page.locator("[data-vinyl-play]");
+	await play.click();
+	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
+		"data-playing",
+		"true",
+	);
+	await expect(page.locator("#mobile-music-root")).toBeHidden();
+	// Leave the play button before measuring so its hover scale is excluded.
+	await page.mouse.move(0, 0);
+	const centers = await page
+		.locator("[data-vinyl-play], [data-vinyl-mode], [data-vinyl-volume-track]")
+		.evaluateAll((controls) =>
+			controls.map((control) => {
+				const { x, width } = control.getBoundingClientRect();
+				return x + width / 2;
+			}),
+		);
+	expect(centers).toHaveLength(3);
+	for (const center of centers) expect(center).toBeCloseTo(195, 0);
+	const position = await play.boundingBox();
+	await queue.click();
+	await expect(page.locator('[data-am-panel="queue"]')).toBeVisible();
+	await expect(play).toBeInViewport();
+	expect(await play.boundingBox()).toEqual(position);
+	const lyrics = page.locator('[data-am-tab="lyrics"]');
+	await lyrics.click();
+	await expect(page.locator('[data-am-panel="lyrics"]')).toBeVisible();
+	expect(await play.boundingBox()).toEqual(position);
+	await lyrics.click();
+	await expect(page.locator("[data-am-side]")).toBeHidden();
+});

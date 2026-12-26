@@ -761,6 +761,7 @@ export const ja: Translation = {
 	[Key.musicVinylPaused]: "一時停止",
 	[Key.musicVinylReady]: "待機中",
 	[Key.musicVinylBuffering]: "バッファリング中...",
+	[Key.musicVinylHidePanel]: "プレイリストと歌詞を隠す",
 	[Key.musicVinylQueue]: "プレイリスト",
 	[Key.musicVinylTrackUnit]: "曲",
 	[Key.musicVinylInstrumental]: "インストゥルメンタル · 静かに鑑賞",

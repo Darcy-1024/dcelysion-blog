@@ -774,6 +774,7 @@ export const es: Translation = {
 	[Key.musicVinylPaused]: "En pausa",
 	[Key.musicVinylReady]: "Listo",
 	[Key.musicVinylBuffering]: "Cargando...",
+	[Key.musicVinylHidePanel]: "Ocultar lista y letras",
 	[Key.musicVinylQueue]: "Lista de pistas",
 	[Key.musicVinylTrackUnit]: "pistas",
 	[Key.musicVinylInstrumental]: "Instrumental · escucha serena",

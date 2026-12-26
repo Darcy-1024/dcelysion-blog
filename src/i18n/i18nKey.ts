@@ -726,6 +726,7 @@ enum I18nKey {
 	musicVinylPaused = "musicVinylPaused",
 	musicVinylReady = "musicVinylReady",
 	musicVinylBuffering = "musicVinylBuffering",
+	musicVinylHidePanel = "musicVinylHidePanel",
 	musicVinylQueue = "musicVinylQueue",
 	musicVinylTrackUnit = "musicVinylTrackUnit",
 	musicVinylInstrumental = "musicVinylInstrumental",

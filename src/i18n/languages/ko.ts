@@ -763,6 +763,7 @@ export const ko: Translation = {
 	[Key.musicVinylPaused]: "일시정지",
 	[Key.musicVinylReady]: "대기 중",
 	[Key.musicVinylBuffering]: "버퍼링 중...",
+	[Key.musicVinylHidePanel]: "재생목록 및 가사 숨기기",
 	[Key.musicVinylQueue]: "플레이리스트",
 	[Key.musicVinylTrackUnit]: "곡",
 	[Key.musicVinylInstrumental]: "연주곡 · 조용한 감상",
