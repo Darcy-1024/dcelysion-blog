@@ -581,7 +581,15 @@ test("手机歌单展开和切换歌词不移动播放键", async ({ page }) => 
 	for (const center of centers) expect(center).toBeCloseTo(195, 0);
 	const position = await play.boundingBox();
 	await queue.click();
-	await expect(page.locator('[data-am-panel="queue"]')).toBeVisible();
+	const list = page.locator('[data-am-panel="queue"]');
+	await expect(list).toBeVisible();
+	// iOS 的浮动滚动条不占布局宽度，高亮和序号都要避开右侧边缘。
+	const edge = await list.evaluate((el) => el.getBoundingClientRect().right);
+	const current = list.locator('[aria-current="true"]');
+	for (const item of [current, current.locator(".am-row-index")]) {
+		const right = await item.evaluate((el) => el.getBoundingClientRect().right);
+		expect(edge - right).toBeGreaterThanOrEqual(10);
+	}
 	await expect(play).toBeInViewport();
 	expect(await play.boundingBox()).toEqual(position);
 	const lyrics = page.locator('[data-am-tab="lyrics"]');

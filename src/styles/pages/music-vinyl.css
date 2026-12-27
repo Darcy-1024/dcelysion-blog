@@ -1352,7 +1352,10 @@ html:has([data-vinyl-page]) #content-wrapper {
 	}
 
 	.am-queue-list {
-		padding-inline: 0;
+		/* 将 iOS 浮动滚动条移到卡片外侧，保持歌单与进度条等宽。 */
+		--am-scroll-space: 12px;
+		margin-inline-end: calc(-1 * var(--am-scroll-space));
+		padding-inline: 0 var(--am-scroll-space);
 	}
 }
 
