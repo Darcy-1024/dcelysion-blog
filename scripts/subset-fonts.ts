@@ -26,6 +26,7 @@ const OUTPUT_DIR = `${siteRoot}/_astro/fonts`;
 
 type LocalSubsetFont = {
 	fullCoverage: boolean;
+	usedForMusic: boolean;
 	id: string;
 	family: string;
 	src: string;
@@ -48,6 +49,7 @@ function getLocalSubsetFonts(): LocalSubsetFont[] {
 
 	// 构建实际使用的字体 CSS 变量集合（与 astro.config.mjs 共享同一逻辑）
 	const used = collectUsedFontCssVars(fontConfig);
+	const bodyFonts = [fontConfig.selected].flat();
 
 	// 建立 cssVariable → fontsList 条目的映射
 	const fontByCssVar = new Map<string, (typeof fontsList)[number]>();
@@ -82,6 +84,7 @@ function getLocalSubsetFonts(): LocalSubsetFont[] {
 			}
 			result.push({
 				fullCoverage: cssVar === "--font-misans",
+				usedForMusic: bodyFonts.includes(cssVar),
 				id: `${f.name}-${v.weight || "default"}`
 					.toLowerCase()
 					.replace(/\s+/g, "-"),
@@ -102,10 +105,15 @@ function getLocalSubsetFonts(): LocalSubsetFont[] {
  * 从 HTML 字符串中提取纯文本内容（比 JSDOM 轻量得多）
  */
 function extractTextFromHtml(html: string): string {
-	// 移除 script 和 style 标签及其内容
-	let text = html.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ");
-	// 移除所有 HTML 标签
-	text = text.replace(/<[^>]+>/g, " ");
+	// 先移除 HTML 注释以及 script / style 标签，避免注释或脚本内容污染字符集
+	const stripped = html
+		.replace(/<!--[\s\S]*?-->/g, " ")
+		.replace(
+			/<(script|style)\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi,
+			" ",
+		);
+	// 移除所有 HTML 标签（兼容双引号/单引号属性值内包含的 `<` 或 `>`，如 astro-island props）
+	let text = stripped.replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, " ");
 	// 解码常见 HTML 实体
 	text = text
 		.replace(/&amp;/g, "&")
@@ -115,7 +123,7 @@ function extractTextFromHtml(html: string): string {
 		.replace(/&#39;/g, "'")
 		.replace(/&nbsp;/g, " ");
 	// 提取 alt、title、aria-label、placeholder 属性值
-	const attrMatches = html.matchAll(
+	const attrMatches = stripped.matchAll(
 		/(?:alt|title|aria-label|placeholder)=["']([^"']+)["']/gi,
 	);
 	for (const match of attrMatches) {
@@ -163,14 +171,23 @@ function extractTextFromJson(json: string): string {
 /**
  * 扫描 dist/ 中所有 HTML 和 JSON 文件，提取实际使用的所有字符
  */
-async function collectChars(): Promise<string> {
+async function collectChars(): Promise<{ page: string; music: string }> {
 	const htmlFiles = await glob(`${DIST_DIR}/**/*.html`);
 	const jsonFiles = await glob(`${DIST_DIR}/**/*.json`);
 	const charSet = new Set<string>();
+	const musicChars = new Set<string>();
 
 	for (const file of htmlFiles) {
 		const html = await fs.readFile(file, "utf-8");
-		const text = extractTextFromHtml(html);
+		// The music deck inherits the body fonts, even when article titles use a different font.
+		const pageHtml = html.replace(
+			/<section\b(?:[^>"']|"[^"]*"|'[^']*')*\bdata-vinyl-page(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/section>/gi,
+			(deck) => {
+				for (const c of extractTextFromHtml(deck)) musicChars.add(c);
+				return " ";
+			},
+		);
+		const text = extractTextFromHtml(pageHtml);
 		for (const c of text) charSet.add(c);
 	}
 
@@ -185,12 +202,12 @@ async function collectChars(): Promise<string> {
 	if (musicPlayerConfig.mode === "local") {
 		for (const song of musicPlayerConfig.local?.playlist ?? []) {
 			for (const value of [song.name, song.artist, song.lrc ?? ""]) {
-				for (const c of value) charSet.add(c);
+				for (const c of value) musicChars.add(c);
 			}
 		}
 	}
 
-	return [...charSet].join("");
+	return { page: [...charSet].join(""), music: [...musicChars].join("") };
 }
 
 // ─── 子集生成 ────────────────────────────────────────────
@@ -264,7 +281,7 @@ async function main() {
 
 	// 2. 收集页面字符
 	console.log("🔍 Collecting characters from dist HTML and JSON output...");
-	const pageChars = await collectChars();
+	const { page: pageChars, music: musicChars } = await collectChars();
 	console.log(`   Collected ${pageChars.length} unique characters.`);
 
 	if (pageChars.length === 0) {
@@ -290,14 +307,13 @@ async function main() {
 		}
 
 		// 合并页面字符和额外字符
-		let chars = pageChars;
-		if (font.subsetExtraChars) {
-			const extraSet = new Set<string>([
-				...pageChars,
-				...font.subsetExtraChars,
-			]);
-			chars = [...extraSet].join("");
-		}
+		const chars = [
+			...new Set(
+				pageChars +
+					(font.usedForMusic ? musicChars : "") +
+					(font.subsetExtraChars ?? ""),
+			),
+		].join("");
 
 		console.log(`⏳ Preparing subset for '${font.id}' (${font.family})...`);
 
