@@ -37,7 +37,21 @@ if (sha) {
 	const baseline = "cache/release-size/directories.json";
 	let previous;
 	try {
-		previous = JSON.parse(await readFile(baseline, "utf8"));
+		const cached = JSON.parse(await readFile(baseline, "utf8"));
+		if (
+			typeof cached?.sha === "string" &&
+			/^[0-9a-f]{40}$/i.test(cached.sha) &&
+			cached.totals &&
+			typeof cached.totals === "object" &&
+			!Array.isArray(cached.totals) &&
+			Object.values(cached.totals).every(
+				(size) => Number.isSafeInteger(size) && size >= 0,
+			)
+		) {
+			previous = cached;
+		} else {
+			console.warn("忽略格式无效的历史体积记录");
+		}
 	} catch (error) {
 		if (error.code !== "ENOENT") console.warn("忽略不可读的历史体积记录");
 	}
@@ -46,7 +60,7 @@ if (sha) {
 		...Object.keys(previous?.totals ?? {}),
 	]);
 	const changes = [...names].map((name) => {
-		const size = totals[name] ?? 0;
+		const size = Object.hasOwn(totals, name) ? totals[name] : 0;
 		const before =
 			previous && Object.hasOwn(previous.totals, name)
 				? previous.totals[name]

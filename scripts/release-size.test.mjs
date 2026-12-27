@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import {
 	maximumReleaseArchiveBytes,
@@ -50,4 +53,43 @@ test("directory totals count each reviewed payload file once", () => {
 		]),
 		{ _astro: 3, "(root)": 9 },
 	);
+});
+
+test("the release size CLI ignores an invalid comparison cache but still validates the current archive", async (t) => {
+	const cwd = await mkdtemp(join(tmpdir(), "release-cache-"));
+	t.after(() => rm(cwd, { recursive: true, force: true }));
+	const sha = "a".repeat(40);
+	const folder = join(cwd, "cache", `public-${sha}`);
+	const history = join(cwd, "cache", "release-size");
+	const baseline = join(history, "directories.json");
+	const archive = join(cwd, "blog-public.tar.gz");
+	await mkdir(folder, { recursive: true });
+	await mkdir(history);
+	await writeFile(baseline, "{}");
+	await writeFile(archive, gzipSync("fixture"));
+	await writeFile(
+		join(folder, "manifest.json"),
+		JSON.stringify({
+			files: [{ path: "posts/index.html", bytes: 123 }],
+		}),
+	);
+	const run = () =>
+		promisify(execFile)(
+			process.execPath,
+			[fileURLToPath(new URL("./check-release-size.mjs", import.meta.url))],
+			{
+				cwd,
+				env: { ...process.env, GITHUB_SHA: sha, GITHUB_STEP_SUMMARY: "" },
+			},
+		);
+	const result = await run();
+	assert.match(result.stderr, /忽略格式无效/);
+	assert.match(result.stdout, /首次记录/);
+	assert.deepEqual(JSON.parse(await readFile(baseline, "utf8")), {
+		sha,
+		totals: { posts: 123 },
+	});
+	assert.match((await run()).stdout, /与缓存构建/);
+	await writeFile(archive, "invalid");
+	await assert.rejects(run());
 });
