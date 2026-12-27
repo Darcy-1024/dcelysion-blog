@@ -28,6 +28,7 @@ export class DraftSession {
 		checkpoint: () => Promise<void>,
 		active: () => boolean,
 		accepted: (id: string, rev: number) => void,
+		changedSinceSnapshot: () => boolean = () => false,
 	) {
 		const original = this.pending;
 		const replayEdited = original?.changed;
@@ -58,7 +59,9 @@ export class DraftSession {
 				replayed?.currentRev ?? baseRev,
 				autosave,
 			),
-			changed: false,
+			// Edits during preflight or replay were recorded on the old operation.
+			// The checkpoint for this snapshot also needs to remember them.
+			changed: changedSinceSnapshot(),
 		});
 	}
 }

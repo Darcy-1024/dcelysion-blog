@@ -67,7 +67,7 @@ import {
 	runReconnectDraftSync,
 	saveOfflineDraft,
 } from "./studio-offline";
-import { JobMonitor, nextJobPoll } from "./job-monitor";
+import { JobDetails, JobMonitor, nextJobPoll } from "./job-monitor";
 import { DraftSession } from "./draft-session";
 import { lookupPublication, submitPublication, type PublishIntent } from "./publish-controller";
 import { ApiFailure } from "./request";
@@ -175,7 +175,7 @@ let liveAuthChecked = mockMode || embedded;
 let liveLoading = !mockMode && !embedded;
 let hasLoadedDynamics = mockMode;
 let dynamicsLoadError = "";
-const lastJobStates = new Map<string, string>();
+const jobDetails = new JobDetails();
 let liveRequireTotp = false;
 let loginIdentity = "";
 let loginPassword = "";
@@ -234,6 +234,11 @@ let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
 let lastCompletionTrace: string[] = [];
 let failIds = new Set<string>();
 const objectUrls = new Set<string>();
+
+function releasePreviewUrls() {
+	for (const url of objectUrls) URL.revokeObjectURL(url);
+	objectUrls.clear();
+}
 
 const uploader = createUploadSimulator({
 	concurrency: 4,
@@ -300,6 +305,7 @@ async function refreshLiveDynamics() {
 		dynamics = records;
 		hasLoadedDynamics = true;
 		dynamicsLoadError = "";
+		await refreshChangedDetails();
 	} catch (cause) {
 		if (epoch !== accountEpoch) return;
 		const message = cause instanceof ApiFailure ? `加载动态失败（${cause.code}）` : "加载动态失败";
@@ -321,6 +327,22 @@ async function refreshCleanup() {
 		if (epoch === accountEpoch) toast("清理队列加载失败，请稍后重试");
 	}
 }
+async function refreshChangedDetails() {
+	// The initial job list and the dynamics list arrive in either order.
+	if (!hasLoadedDynamics) return;
+	const changedIds = jobDetails.update(jobs, dynamics);
+	if (changedIds.size && section === "more" && moreTab === "jobs") void refreshCleanup();
+	await Promise.all([...changedIds].map((id) =>
+		jobDetails.refresh(id, fetchStudioDynamicDetail, (record) => {
+			const current = dynamics.find((d) => d.id === id);
+			if (!current || record.currentRev < current.currentRev) return;
+			if (record.currentRev === current.currentRev &&
+				Date.parse(record.updatedAt) < Date.parse(current.updatedAt)) return;
+			upsertLocalRecord(record);
+		}),
+	));
+}
+
 async function refreshLiveJobs() {
 	if (mockMode || !liveUser) return;
 	const epoch = accountEpoch;
@@ -328,30 +350,12 @@ async function refreshLiveJobs() {
 	try {
 		const jobList = await fetchStudioJobs();
 		if (epoch !== accountEpoch || refreshSeq !== jobsRefreshSeq) return;
-		const changedIds = new Set<string>();
-		for (const job of jobList) {
-			const previous = lastJobStates.get(job.id);
-			if (previous !== job.state && (previous !== undefined ||
-				dynamics.some(d => d.pendingRequestId === job.id && d.publishState !== job.state))) {
-				changedIds.add(job.dynamicId);
-			}
-		}
-		lastJobStates.clear();
-		for (const job of jobList) lastJobStates.set(job.id, job.state);
 		jobs = jobList;
 		if (dialogJob) {
 			const freshJob = jobs.find((j) => j.id === dialogJob!.id);
 			if (freshJob) dialogJob = freshJob;
 		}
-		if (changedIds.size && section === "more" && moreTab === "jobs") void refreshCleanup();
-		await Promise.all([...changedIds].map(async (id) => {
-			try {
-				const record = await fetchStudioDynamicDetail(id);
-				if (epoch === accountEpoch && refreshSeq === jobsRefreshSeq) upsertLocalRecord(record);
-			} catch {
-				// A single unavailable detail must not interrupt job polling.
-			}
-		}));
+		await refreshChangedDetails();
 	} catch {
 		// Ignore transient polling failures; user can retry or refresh.
 	}
@@ -391,19 +395,20 @@ async function restoreAccountOfflineDraft(accountId: number) {
 	const epochBefore = accountEpoch;
 	const sessionBefore = editSessionId;
 	const seqBefore = draftRevisionSeq;
+	const current = () => epochBefore === accountEpoch && sessionBefore === editSessionId && seqBefore === draftRevisionSeq;
 	const restored = await restoreOfflineDraft(
 		offlineStore,
 		location.origin,
 		accountId,
 		"active",
 		(blob) => {
+			if (!current()) return "";
 			const url = URL.createObjectURL(blob);
 			objectUrls.add(url);
 			return url;
 		},
 	);
-	if (!restored) return;
-	if (epochBefore !== accountEpoch || sessionBefore !== editSessionId || seqBefore !== draftRevisionSeq) return;
+	if (!restored || !current()) return;
 	if (!hasComposerPayload(restored.draft) && !restored.draft.editingId) return;
 	resetDraftSession(
 		restored.draft,
@@ -490,10 +495,11 @@ function resetEmbeddedSession() {
 	liveUploader.cancel();
 	liveUploader = createLiveUploader();
 	localFiles.clear();
+	releasePreviewUrls();
 	liveUser = null;
 	dynamics = [];
 	jobs = [];
-	lastJobStates.clear();
+	jobDetails.stop();
 	hasLoadedDynamics = mockMode;
 	dynamicsLoadError = "";
 	liveLoading = false;
@@ -742,9 +748,10 @@ async function handleAddFiles(files: FileList | File[]) {
 		const url = URL.createObjectURL(file);
 		objectUrls.add(url);
 		const item = await createLocalMediaFromFile(file, startIndex + i, url);
+		if (session !== editSessionId || epoch !== accountEpoch) return;
 		created.push({ item, file });
 	}
-	if (session !== editSessionId || epoch !== accountEpoch || !created.length) return;
+	if (!created.length) return;
 	const items = created.map((c) => c.item);
 	const nextMedia = [...draft.media, ...items];
 	const nextInitial = draft.initialMediaOrder.length
@@ -937,6 +944,7 @@ async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null>
 				editingBaseRev = rev;
 				draft = { ...draft, editingId: id };
 			},
+			() => seqAtStart !== draftRevisionSeq,
 		);
 		if (!saved || epochAtStart !== accountEpoch) return null;
 		upsertLocalRecord(saved);
@@ -1834,6 +1842,7 @@ onMount(() => {
 	return () => {
 		clearInterval(scheduleTimer);
 		jobMonitor.stop();
+		jobDetails.stop();
 		mq.removeEventListener("change", sync);
 		window.removeEventListener("beforeunload", handleBeforeUnload);
 		window.removeEventListener("online", onOnline);
@@ -1851,7 +1860,7 @@ onDestroy(() => {
 	clearTimeout(toastTimer);
 	clearTimeout(autosaveTimer);
 	publishTimers.forEach(clearTimeout);
-	for (const url of objectUrls) URL.revokeObjectURL(url);
+	releasePreviewUrls();
 });
 </script>
 

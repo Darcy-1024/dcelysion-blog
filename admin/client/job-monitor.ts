@@ -45,3 +45,66 @@ export class JobMonitor {
 		);
 	}
 }
+
+// A terminal job stops the normal polling loop. Failed detail reads must still
+// get a bounded retry, without retrying publication or reloading every job.
+export class JobDetails {
+	private states = new Map<string, string>();
+	private pending = new Map<
+		string,
+		{ timer?: ReturnType<typeof setTimeout> }
+	>();
+
+	stop() {
+		for (const task of this.pending.values()) clearTimeout(task.timer);
+		this.pending.clear();
+		this.states.clear();
+	}
+
+	update(jobs: StudioPublishJob[], records: StudioDynamic[]) {
+		const pending = new Map(
+			records.map((record) => [record.pendingRequestId, record.publishState]),
+		);
+		const changed = new Set<string>();
+		for (const job of jobs) {
+			const previous = this.states.get(job.id);
+			if (
+				previous !== job.state &&
+				(previous !== undefined ||
+					(pending.has(job.id) && pending.get(job.id) !== job.state))
+			) {
+				changed.add(job.dynamicId);
+			}
+		}
+		this.states = new Map(jobs.map((job) => [job.id, job.state]));
+		return changed;
+	}
+
+	refresh(
+		id: string,
+		fetchDetail: (id: string) => Promise<StudioDynamic>,
+		apply: (record: StudioDynamic) => void,
+	) {
+		clearTimeout(this.pending.get(id)?.timer);
+		const task: { timer?: ReturnType<typeof setTimeout> } = {};
+		this.pending.set(id, task);
+		const run = async (remaining: number): Promise<void> => {
+			let record: StudioDynamic;
+			try {
+				record = await fetchDetail(id);
+			} catch {
+				if (this.pending.get(id) !== task) return;
+				if (remaining > 0) {
+					task.timer = setTimeout(() => void run(remaining - 1), 5000);
+				} else {
+					this.pending.delete(id);
+				}
+				return;
+			}
+			if (this.pending.get(id) !== task) return;
+			this.pending.delete(id);
+			apply(record);
+		};
+		return run(2);
+	}
+}
