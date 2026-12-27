@@ -775,6 +775,15 @@ export const ja: Translation = {
 	[Key.musicVinylModeOne]: "1曲リピート",
 	[Key.musicVinylModeRandom]: "シャッフル",
 	[Key.musicVinylLosslessBadge]: "ロスレス",
+	[Key.musicVinylVisuals]: "設定",
+	[Key.musicVinylThemeColor]: "カバーテーマ色",
+	[Key.musicVinylThemeColorDesc]: "ジャケットに合わせて背景と強調色を変化",
+	[Key.musicVinylAudioMotion]: "オーディオモーション",
+	[Key.musicVinylAudioMotionDesc]: "リズムに合わせて波形と光彩を演出",
+	[Key.musicVinylSearchPlaceholder]: "曲名やアーティストを検索...",
+	[Key.musicVinylSearchEmpty]: "一致する曲が見つかりません",
+	[Key.musicVinylLocateCurrent]: "再生中の曲へ移動",
+	[Key.musicVinylInstrumentalHint]: "メロディに身を委ねて",
 
 	// Annual Footprint Page
 	[Key.footprint]: "年間あしあと",

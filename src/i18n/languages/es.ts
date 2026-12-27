@@ -788,6 +788,16 @@ export const es: Translation = {
 	[Key.musicVinylModeOne]: "Repetir pista",
 	[Key.musicVinylModeRandom]: "Aleatorio",
 	[Key.musicVinylLosslessBadge]: "Sin pérdida",
+	[Key.musicVinylVisuals]: "Ajustes",
+	[Key.musicVinylThemeColor]: "Color de portada",
+	[Key.musicVinylThemeColorDesc]: "Adapta el fondo y el acento a la carátula",
+	[Key.musicVinylAudioMotion]: "Ritmo visual",
+	[Key.musicVinylAudioMotionDesc]:
+		"Anima la línea melódica y el brillo con el audio",
+	[Key.musicVinylSearchPlaceholder]: "Buscar canciones o artistas...",
+	[Key.musicVinylSearchEmpty]: "No se encontraron canciones",
+	[Key.musicVinylLocateCurrent]: "Ir a la pista actual",
+	[Key.musicVinylInstrumentalHint]: "Disfruta de la melodía",
 
 	// Annual Footprint Page
 	[Key.footprint]: "Huella anual",

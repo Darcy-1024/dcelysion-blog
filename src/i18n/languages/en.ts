@@ -784,6 +784,15 @@ export const en: Translation = {
 	[Key.musicVinylModeOne]: "Loop One",
 	[Key.musicVinylModeRandom]: "Shuffle",
 	[Key.musicVinylLosslessBadge]: "Lossless",
+	[Key.musicVinylVisuals]: "Settings",
+	[Key.musicVinylThemeColor]: "Cover Theme",
+	[Key.musicVinylThemeColorDesc]: "Match backdrop and accent to artwork",
+	[Key.musicVinylAudioMotion]: "Audio Motion",
+	[Key.musicVinylAudioMotionDesc]: "Animate melody line and glow with music",
+	[Key.musicVinylSearchPlaceholder]: "Search tracks or artists...",
+	[Key.musicVinylSearchEmpty]: "No matching tracks found",
+	[Key.musicVinylLocateCurrent]: "Jump to current track",
+	[Key.musicVinylInstrumentalHint]: "Sit back and enjoy the melody",
 
 	// Annual Footprint Page
 	[Key.footprint]: "Footprint",

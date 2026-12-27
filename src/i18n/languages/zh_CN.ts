@@ -754,6 +754,15 @@ export const zh_CN: Translation = {
 	[Key.musicVinylModeOne]: "单曲循环",
 	[Key.musicVinylModeRandom]: "随机播放",
 	[Key.musicVinylLosslessBadge]: "无损",
+	[Key.musicVinylVisuals]: "设置",
+	[Key.musicVinylThemeColor]: "封面主题色",
+	[Key.musicVinylThemeColorDesc]: "随封面变化背景与强调色",
+	[Key.musicVinylAudioMotion]: "音频律动",
+	[Key.musicVinylAudioMotionDesc]: "随节奏驱动旋律线与光晕",
+	[Key.musicVinylSearchPlaceholder]: "搜索曲名或歌手...",
+	[Key.musicVinylSearchEmpty]: "没有找到匹配的曲目",
+	[Key.musicVinylLocateCurrent]: "定位当前播放",
+	[Key.musicVinylInstrumentalHint]: "沉浸聆听旋律",
 
 	// 年度足迹页
 	[Key.footprint]: "年度足迹",

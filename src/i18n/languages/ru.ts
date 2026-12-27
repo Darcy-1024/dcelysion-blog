@@ -782,6 +782,15 @@ export const ru: Translation = {
 	[Key.musicVinylModeOne]: "Повтор трека",
 	[Key.musicVinylModeRandom]: "Случайно",
 	[Key.musicVinylLosslessBadge]: "Lossless",
+	[Key.musicVinylVisuals]: "Настройки",
+	[Key.musicVinylThemeColor]: "Цвет обложки",
+	[Key.musicVinylThemeColorDesc]: "Подстраивает фон и акцент под обложку",
+	[Key.musicVinylAudioMotion]: "Аудио-ритм",
+	[Key.musicVinylAudioMotionDesc]: "Анимирует линию мелодии и свечение в такт",
+	[Key.musicVinylSearchPlaceholder]: "Поиск трека или исполнителя...",
+	[Key.musicVinylSearchEmpty]: "Совпадающие треки не найдены",
+	[Key.musicVinylLocateCurrent]: "Перейти к текущему треку",
+	[Key.musicVinylInstrumentalHint]: "Наслаждайтесь мелодией",
 
 	// Annual Footprint Page
 	[Key.footprint]: "Итоги года",

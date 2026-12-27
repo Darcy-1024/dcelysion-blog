@@ -1,8 +1,11 @@
+import { createMusicBackground } from "@/scripts/music-background";
+import { bindMusicMotion } from "@/scripts/music-motion";
 import { normalizeCoverKey } from "@/utils/color/palette";
 import { assignMedia } from "@/utils/media-client";
 import { formatTime } from "@/utils/media-text";
 import {
 	applyMusicThemeVars,
+	clearMusicThemeVars,
 	getMusicThemeState,
 	type MusicThemeState,
 	musicCoverTexture,
@@ -28,6 +31,7 @@ interface VinylI18n {
 	noCover: string;
 	noSongs: string;
 	instrumental: string;
+	instrumentalHint: string;
 	noLyrics: string;
 	loadingLyrics: string;
 	failedLyrics: string;
@@ -132,11 +136,21 @@ function revealCurrent(deck: HTMLElement, smooth = false) {
 	});
 }
 
-function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
+interface PanelController {
+	show: (tab: "queue" | "lyrics" | "closed", remember?: boolean) => void;
+	toggle: (tab: "queue" | "lyrics") => void;
+	getTab: () => string;
+}
+
+function bindPanels(
+	root: HTMLElement,
+	cleanups: Array<() => void>,
+	onTabChange?: (tab: string) => void,
+): PanelController | null {
 	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
 	const side = root.querySelector<HTMLElement>("[data-am-side]");
 	const close = root.querySelector<HTMLButtonElement>("[data-am-close]");
-	if (!deck || !side || !close) return;
+	if (!deck || !side || !close) return null;
 	const buttons = root.querySelectorAll<HTMLButtonElement>("[data-am-tab]");
 	const panels = side.querySelectorAll<HTMLElement>("[data-am-panel]");
 	const key = "music-vinyl-panel";
@@ -163,6 +177,7 @@ function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
 		}
 		if (remember) deck.dataset.panelChanged = "true";
 		deck.dataset.activeTab = tab;
+		onTabChange?.(tab);
 		if (tab === "lyrics" && remember)
 			void window.__fireflyMusic?.requestLyrics();
 		side.inert = closed;
@@ -219,6 +234,128 @@ function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
 		},
 		{ signal },
 	);
+
+	return {
+		show: (tab, remember = true) => display(tab, remember),
+		toggle: (tab) =>
+			display(deck.dataset.activeTab === tab ? "closed" : tab, true),
+		getTab: () => deck.dataset.activeTab ?? "closed",
+	};
+}
+
+interface QueueSearchController {
+	open: () => void;
+	close: (restoreFocus?: boolean) => void;
+	clear: () => void;
+	hasQuery: () => boolean;
+}
+
+function bindQueueSearch(
+	root: HTMLElement,
+	queueRows: HTMLButtonElement[],
+	cleanups: Array<() => void>,
+): QueueSearchController {
+	const toggleBtn = root.querySelector<HTMLButtonElement>(
+		"[data-vinyl-search-toggle]",
+	);
+	const bar = root.querySelector<HTMLElement>("[data-vinyl-search-bar]");
+	const input = root.querySelector<HTMLInputElement>(
+		"[data-vinyl-search-input]",
+	);
+	const countEl = root.querySelector<HTMLElement>("[data-vinyl-search-count]");
+	const clearBtn = root.querySelector<HTMLButtonElement>(
+		"[data-vinyl-search-clear]",
+	);
+	const emptyEl = root.querySelector<HTMLElement>("[data-vinyl-search-empty]");
+
+	if (!toggleBtn || !bar || !input) {
+		return {
+			open: () => {},
+			close: () => {},
+			clear: () => {},
+			hasQuery: () => false,
+		};
+	}
+
+	const controller = new AbortController();
+	const { signal } = controller;
+	cleanups.push(() => controller.abort());
+
+	let isOpen = false;
+	const applyFilter = (raw: string) => {
+		const query = raw.trim().toLowerCase();
+		let matched = 0;
+		for (const row of queueRows) {
+			const hit = !query || (row.dataset.searchText ?? "").includes(query);
+			row.hidden = !hit;
+			if (hit) matched += 1;
+		}
+		if (countEl) {
+			countEl.textContent = `${matched}`;
+			countEl.classList.toggle("hidden", !query);
+		}
+		clearBtn?.classList.toggle("hidden", !query);
+		emptyEl?.classList.toggle("hidden", !query || matched > 0);
+	};
+
+	const setOpen = (next: boolean, restoreFocus = false) => {
+		if (isOpen === next) {
+			if (next) input.focus({ preventScroll: true });
+			return;
+		}
+		isOpen = next;
+		bar.hidden = !next;
+		toggleBtn.setAttribute("aria-expanded", String(next));
+		if (next) {
+			input.focus({ preventScroll: true });
+			input.select();
+		} else {
+			if (input.value) {
+				input.value = "";
+				applyFilter("");
+			}
+			if (restoreFocus) toggleBtn.focus({ preventScroll: true });
+		}
+	};
+
+	toggleBtn.addEventListener("click", () => setOpen(!isOpen), { signal });
+	input.addEventListener("input", () => applyFilter(input.value), { signal });
+	clearBtn?.addEventListener(
+		"click",
+		() => {
+			input.value = "";
+			applyFilter("");
+			input.focus({ preventScroll: true });
+		},
+		{ signal },
+	);
+	input.addEventListener(
+		"keydown",
+		(event) => {
+			if (event.key === "Escape") {
+				event.preventDefault();
+				event.stopPropagation();
+				if (input.value) {
+					input.value = "";
+					applyFilter("");
+				} else {
+					setOpen(false, true);
+				}
+			}
+		},
+		{ signal },
+	);
+
+	return {
+		open: () => setOpen(true),
+		close: (restoreFocus = false) => setOpen(false, restoreFocus),
+		clear: () => {
+			if (!input.value) return;
+			input.value = "";
+			applyFilter("");
+		},
+		hasQuery: () => input.value.trim().length > 0,
+	};
 }
 
 // Give the artwork and other first-screen resources priority. Swup may
@@ -254,80 +391,137 @@ function scheduleWarmUp(root: HTMLElement, mgr: MusicManagerApi): () => void {
 	};
 }
 
-function bindMusicScenes(
-	deck: HTMLElement,
-	cleanups: Array<() => void>,
-	reducedMotion: MediaQueryList,
-	mgrHasTrack: boolean,
-) {
-	const layers = deck.querySelector<HTMLElement>("[data-vinyl-scenes]");
-	let scene = layers?.querySelector<HTMLElement>(".am-scene");
-	if (!layers || !scene) return;
+const THEME_PREF_KEY = "music-vinyl-theme";
+const MOTION_PREF_KEY = "music-vinyl-motion";
 
-	let fade: Animation | null = null;
-	let queued: MusicThemeState | null = null;
-	let mode = getMusicThemeState().mode;
+interface VisualPrefs {
+	theme: boolean;
+	motion: boolean;
+	onThemeChange?: (enabled: boolean) => void;
+	onMotionChange?: (enabled: boolean) => void;
+}
 
-	function render(theme: MusicThemeState, immediate = false) {
-		if (!layers || !scene || (theme.pending && !immediate)) return;
-		const direct = immediate || reducedMotion.matches || mode !== theme.mode;
-		mode = theme.mode;
-		applyMusicThemeVars(deck, theme.tokens);
-
-		if (fade && direct) {
-			fade.cancel();
-			fade = null;
-			layers.replaceChildren(scene);
-			queued = null;
-		} else if (fade) {
-			queued = theme;
-			return;
-		}
-
-		const replace = theme.key !== scene.dataset.coverKey;
-		const next =
-			replace && !direct ? (scene.cloneNode(true) as HTMLElement) : scene;
-		next.dataset.coverKey = theme.key;
-		next.toggleAttribute("data-preblurred", Boolean(theme.blurDataUrl));
-		next.style.setProperty(
-			"--am-texture",
-			musicCoverTexture(theme.blurDataUrl || theme.key),
-		);
-		applyMusicThemeVars(next, theme.tokens);
-		if (next === scene) return;
-
-		const previous = scene;
-		scene = next;
-		layers.append(next);
-		fade = next.animate([{ opacity: 0 }, { opacity: 1 }], {
-			duration: 850,
-			easing: "ease-in-out",
-		});
-		fade.onfinish = () => {
-			previous.remove();
-			fade = null;
-			const target = queued;
-			queued = null;
-			if (target && getMusicThemeState().key === target.key) render(target);
-		};
+function readBoolPref(key: string, fallback = true): boolean {
+	try {
+		const raw = localStorage.getItem(key);
+		if (raw === "true") return true;
+		if (raw === "false") return false;
+	} catch {
+		// Storage may be unavailable.
 	}
+	return fallback;
+}
 
-	const initial = getMusicThemeState();
-	if (initial.key || mgrHasTrack) render(initial, true);
-	const onMotionChange = () => {
-		if (reducedMotion.matches) render(getMusicThemeState(), true);
-	};
-	reducedMotion.addEventListener("change", onMotionChange);
-	cleanups.push(
-		subscribeMusicTheme((theme) =>
-			render(theme, !deck.hasAttribute("data-music-track-ready")),
-		),
-		() => {
-			fade?.cancel();
-			if (scene) layers.replaceChildren(scene);
-			reducedMotion.removeEventListener("change", onMotionChange);
-		},
+function writeBoolPref(key: string, value: boolean): void {
+	try {
+		localStorage.setItem(key, value ? "true" : "false");
+	} catch {
+		// Controls still work when storage is disabled.
+	}
+}
+
+function bindVisualSettings(
+	root: HTMLElement,
+	cleanups: Array<() => void>,
+): VisualPrefs {
+	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
+	const wrap = root.querySelector<HTMLElement>("[data-vinyl-visuals-wrap]");
+	const trigger = root.querySelector<HTMLButtonElement>(
+		"[data-vinyl-visuals-btn]",
 	);
+	const popover = root.querySelector<HTMLElement>(
+		"[data-vinyl-visuals-popover]",
+	);
+	const themeToggle = root.querySelector<HTMLButtonElement>(
+		'[data-vinyl-toggle="theme"]',
+	);
+	const motionToggle = root.querySelector<HTMLButtonElement>(
+		'[data-vinyl-toggle="motion"]',
+	);
+
+	const prefs: VisualPrefs = {
+		theme: readBoolPref(THEME_PREF_KEY, true),
+		motion: readBoolPref(MOTION_PREF_KEY, true),
+	};
+
+	const syncToggleUI = () => {
+		if (deck) {
+			deck.dataset.themeEnabled = String(prefs.theme);
+			deck.dataset.motionEnabled = String(prefs.motion);
+		}
+		themeToggle?.setAttribute("aria-checked", String(prefs.theme));
+		motionToggle?.setAttribute("aria-checked", String(prefs.motion));
+	};
+
+	if (!prefs.theme && deck) clearMusicThemeVars(deck);
+	syncToggleUI();
+
+	if (!wrap || !trigger || !popover) return prefs;
+
+	const controller = new AbortController();
+	const { signal } = controller;
+	cleanups.push(() => controller.abort());
+
+	let open = false;
+	const setOpen = (next: boolean, restoreFocus = false) => {
+		if (open === next) return;
+		open = next;
+		trigger.setAttribute("aria-expanded", String(open));
+		popover.hidden = !open;
+		popover.dataset.open = open ? "true" : "false";
+		if (!open && restoreFocus) {
+			trigger.focus({ preventScroll: true });
+		}
+	};
+
+	trigger.addEventListener("click", () => setOpen(!open), { signal });
+
+	themeToggle?.addEventListener(
+		"click",
+		() => {
+			prefs.theme = !prefs.theme;
+			writeBoolPref(THEME_PREF_KEY, prefs.theme);
+			syncToggleUI();
+			prefs.onThemeChange?.(prefs.theme);
+		},
+		{ signal },
+	);
+
+	motionToggle?.addEventListener(
+		"click",
+		() => {
+			prefs.motion = !prefs.motion;
+			writeBoolPref(MOTION_PREF_KEY, prefs.motion);
+			syncToggleUI();
+			prefs.onMotionChange?.(prefs.motion);
+		},
+		{ signal },
+	);
+
+	document.addEventListener(
+		"pointerdown",
+		(event) => {
+			if (!open) return;
+			const target = event.target;
+			if (target instanceof Node && !wrap.contains(target)) {
+				setOpen(false);
+			}
+		},
+		{ signal },
+	);
+
+	document.addEventListener(
+		"keydown",
+		(event) => {
+			if (event.key === "Escape" && open) {
+				event.preventDefault();
+				setOpen(false, true);
+			}
+		},
+		{ signal },
+	);
+
+	return prefs;
 }
 
 function attachVinylController(
@@ -335,15 +529,19 @@ function attachVinylController(
 	labels: VinylI18n,
 	mgr: MusicManagerApi,
 	cleanups: Array<() => void>,
+	prefs: VisualPrefs,
+	panels: PanelController | null,
+	queueSearch: QueueSearchController,
+	queueRows: HTMLButtonElement[],
 ): void {
 	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
 	const artworkFrame = root.querySelector<HTMLElement>(
 		"[data-vinyl-artwork-frame]",
 	);
 	const metaRow = root.querySelector<HTMLElement>("[data-vinyl-meta-row]");
-	const statusText = root.querySelector<HTMLElement>("[data-vinyl-status]");
+	const errorPill = root.querySelector<HTMLElement>("[data-vinyl-error]");
 	const flacBadge = root.querySelector<HTMLElement>("[data-vinyl-flac-badge]");
-	const trackIndexEl = root.querySelector<HTMLElement>(
+	const trackIndexEl = root.querySelector<HTMLButtonElement>(
 		"[data-vinyl-track-index]",
 	);
 	const coverImg = root.querySelector<HTMLImageElement>("[data-vinyl-cover]");
@@ -352,6 +550,7 @@ function attachVinylController(
 	const lyricsBox = root.querySelector<HTMLElement>("[data-vinyl-lyrics]");
 	const lyricLines = root.querySelector<HTMLElement>("[data-am-lines]");
 	const message = root.querySelector<HTMLElement>("[data-am-lyrics-message]");
+	const lyricSub = root.querySelector<HTMLElement>("[data-am-lyrics-sub]");
 	const progressWrap = root.querySelector<HTMLElement>(
 		"[data-vinyl-progress-wrap]",
 	);
@@ -387,9 +586,6 @@ function attachVinylController(
 	);
 	const volumeFill = root.querySelector<HTMLElement>(
 		"[data-vinyl-volume-fill]",
-	);
-	const queueRows = Array.from(
-		root.querySelectorAll<HTMLButtonElement>("[data-vinyl-track-row]"),
 	);
 
 	if (
@@ -429,14 +625,50 @@ function attachVinylController(
 	let currentIndex = -1;
 	let isPlaying = false;
 	let isBuffering = false;
-	let hasEverPlayed = false;
 	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const pad2 = (n: number) => String(n).padStart(2, "0");
 	let metadataAnimation: Animation | undefined;
 	let coverKey = normalizeCoverKey(el.coverImg.getAttribute("src") ?? "");
 
-	bindMusicScenes(deck, cleanups, reducedMotion, Boolean(mgr.getState().track));
+	const canvas = deck.querySelector<HTMLCanvasElement>(
+		"[data-music-background]",
+	);
+	const background = canvas
+		? createMusicBackground({
+				stage: deck,
+				canvas,
+				reducedMotion,
+				themeEnabled: prefs.theme,
+				motionEnabled: prefs.motion,
+			})
+		: undefined;
+	const renderTheme = (theme: MusicThemeState) => {
+		if (prefs.theme && !theme.pending) applyMusicThemeVars(deck, theme.tokens);
+		background?.setTheme(theme);
+	};
+	const readTheme = (): MusicThemeState => ({
+		...getMusicThemeState(),
+		mode: document.documentElement.classList.contains("dark")
+			? "dark"
+			: "light",
+	});
+	const initialTheme = readTheme();
+	if (
+		initialTheme.key ||
+		mgr.getState().track ||
+		!deck.style.getPropertyValue("--music-bg") ||
+		!prefs.theme
+	) {
+		renderTheme(initialTheme);
+	}
+	cleanups.push(subscribeMusicTheme(renderTheme), () => background?.destroy());
+	prefs.onThemeChange = (enabled) => {
+		if (!enabled) clearMusicThemeVars(deck);
+		background?.setThemeEnabled(enabled);
+		renderTheme(readTheme());
+	};
 	cleanups.push(() => {
+		prefs.onThemeChange = undefined;
 		metadataAnimation?.cancel();
 		artworkFrame?.classList.remove("is-switching");
 		artworkFrame?.style.removeProperty("--old-cover");
@@ -456,20 +688,19 @@ function attachVinylController(
 		}
 	}
 
+	function syncError(message?: string | null) {
+		if (!errorPill) return;
+		const text = message?.trim() ?? "";
+		errorPill.textContent = text;
+		errorPill.classList.toggle("hidden", !text);
+	}
+
 	function syncPlaybackState() {
+		background?.setPlayback(isPlaying, isBuffering);
 		const audible = isPlaying && !isBuffering;
-		if (isPlaying) hasEverPlayed = true;
 		el.deck.dataset.playing = audible ? "true" : "false";
 		el.deck.dataset.buffering = isBuffering ? "true" : "false";
-
-		if (statusText) {
-			const error = mgr.getState().error;
-			if (error) statusText.textContent = error;
-			else if (isBuffering) statusText.textContent = labels.buffering;
-			else if (isPlaying) statusText.textContent = labels.nowPlaying;
-			else
-				statusText.textContent = hasEverPlayed ? labels.paused : labels.ready;
-		}
+		syncError(mgr.getState().error);
 
 		if (isBuffering) {
 			el.btnPlay.setAttribute("aria-busy", "true");
@@ -555,12 +786,17 @@ function attachVinylController(
 		const available = !isInstrumentalOnly(lyrics);
 		lyricsBox.dataset.hasLines = String(available);
 		if (!available) {
+			const isTransient = status === "loading" || status === "failed";
 			if (status === "loading") message.textContent = labels.loadingLyrics;
 			else if (status === "failed") message.textContent = labels.failedLyrics;
 			else
 				message.textContent = lyrics.some((line) => line.text.trim())
 					? labels.instrumental
 					: labels.noLyrics;
+			if (lyricSub) {
+				lyricSub.textContent = labels.instrumentalHint;
+				lyricSub.classList.toggle("hidden", isTransient);
+			}
 			return;
 		}
 		for (let i = 0; i < lyrics.length; i++) {
@@ -727,7 +963,7 @@ function attachVinylController(
 	});
 	onWindowEvent("fm:error", (e: Event) => {
 		const d = (e as CustomEvent<{ message?: string }>).detail;
-		if (statusText) statusText.textContent = d.message || labels.error;
+		syncError(d.message || labels.error);
 	});
 
 	const onCoverSettled = () => artworkFrame?.classList.remove("is-switching");
@@ -752,9 +988,110 @@ function attachVinylController(
 	for (const row of queueRows) {
 		const idx = Number.parseInt(row.dataset.index ?? "-1", 10);
 		if (idx >= 0) {
-			bindClick(row, () => mgr.playTrackByIndex(idx));
+			bindClick(row, () => {
+				if (idx === currentIndex) {
+					mgr.togglePlay();
+				} else {
+					mgr.playTrackByIndex(idx);
+				}
+			});
 		}
 	}
+
+	if (trackIndexEl) {
+		bindClick(trackIndexEl, () => {
+			if (panels && panels.getTab() !== "queue") {
+				panels.show("queue");
+			}
+			if (queueSearch.hasQuery()) queueSearch.clear();
+			revealCurrent(el.deck, true);
+		});
+	}
+
+	const onGlobalKeyDown = (event: KeyboardEvent) => {
+		if (
+			event.defaultPrevented ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.altKey
+		) {
+			return;
+		}
+		const target = event.target as HTMLElement | null;
+		if (
+			target &&
+			(target.tagName === "INPUT" ||
+				target.tagName === "TEXTAREA" ||
+				target.tagName === "SELECT" ||
+				target.isContentEditable)
+		) {
+			return;
+		}
+		const onSlider = target?.getAttribute("role") === "slider";
+		switch (event.key) {
+			case " ":
+			case "Spacebar": {
+				if (target?.tagName === "BUTTON" || target?.tagName === "A") return;
+				event.preventDefault();
+				mgr.togglePlay();
+				break;
+			}
+			case "ArrowLeft": {
+				if (onSlider) return;
+				event.preventDefault();
+				mgr.playPrev();
+				break;
+			}
+			case "ArrowRight": {
+				if (onSlider) return;
+				event.preventDefault();
+				mgr.playNext();
+				break;
+			}
+			case "ArrowUp": {
+				if (onSlider) return;
+				event.preventDefault();
+				const s = mgr.getState();
+				mgr.setVolume(Math.min(1, (s.isMuted ? 0 : s.volume) + 0.05));
+				break;
+			}
+			case "ArrowDown": {
+				if (onSlider) return;
+				event.preventDefault();
+				const s = mgr.getState();
+				mgr.setVolume(Math.max(0, (s.isMuted ? 0 : s.volume) - 0.05));
+				break;
+			}
+			case "m":
+			case "M": {
+				event.preventDefault();
+				mgr.toggleMute();
+				break;
+			}
+			case "l":
+			case "L": {
+				event.preventDefault();
+				panels?.toggle("lyrics");
+				break;
+			}
+			case "q":
+			case "Q": {
+				event.preventDefault();
+				panels?.toggle("queue");
+				break;
+			}
+			case "/": {
+				event.preventDefault();
+				if (panels && panels.getTab() !== "queue") {
+					panels.show("queue");
+				}
+				queueSearch.open();
+				break;
+			}
+		}
+	};
+	document.addEventListener("keydown", onGlobalKeyDown);
+	cleanups.push(() => document.removeEventListener("keydown", onGlobalKeyDown));
 
 	bindSlider(
 		el.progressTrack,
@@ -784,6 +1121,21 @@ function attachVinylController(
 	} else {
 		void mgr.init();
 	}
+	const motion = bindMusicMotion({
+		root,
+		deck,
+		manager: mgr,
+		reducedMotion,
+		enabled: prefs.motion,
+	});
+	prefs.onMotionChange = (enabled) => {
+		motion.setEnabled(enabled);
+		background?.setMotionEnabled(enabled);
+	};
+	cleanups.push(() => {
+		prefs.onMotionChange = undefined;
+		motion.destroy();
+	});
 }
 
 function mountVinylPage(): (() => void) | undefined {
@@ -795,15 +1147,40 @@ function mountVinylPage(): (() => void) | undefined {
 	const labels: VinylI18n = JSON.parse(rawI18n);
 
 	const cleanups: Array<() => void> = [];
-	bindPanels(root, cleanups);
+	const queueRows = Array.from(
+		root.querySelectorAll<HTMLButtonElement>("[data-vinyl-track-row]"),
+	);
+	const prefs = bindVisualSettings(root, cleanups);
+	const queueSearch = bindQueueSearch(root, queueRows, cleanups);
+	const panels = bindPanels(root, cleanups, (tab) => {
+		if (tab !== "queue") queueSearch.close();
+	});
 	const win = window;
 
 	if (win.__fireflyMusic) {
-		attachVinylController(root, labels, win.__fireflyMusic, cleanups);
+		attachVinylController(
+			root,
+			labels,
+			win.__fireflyMusic,
+			cleanups,
+			prefs,
+			panels,
+			queueSearch,
+			queueRows,
+		);
 	} else {
 		const onReady = () => {
 			if (win.__fireflyMusic) {
-				attachVinylController(root, labels, win.__fireflyMusic, cleanups);
+				attachVinylController(
+					root,
+					labels,
+					win.__fireflyMusic,
+					cleanups,
+					prefs,
+					panels,
+					queueSearch,
+					queueRows,
+				);
 			}
 		};
 		window.addEventListener("fm:ready", onReady, { once: true });

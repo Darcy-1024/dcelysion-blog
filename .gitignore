@@ -10,6 +10,9 @@ public/vndb-covers/
 # generated gallery preview upload files
 .gallery-previews/
 
+# generated music motion preview files (deployed to R2 separately)
+public/assets/music/motion/
+
 # generated types
 .astro/
 

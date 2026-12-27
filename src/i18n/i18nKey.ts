@@ -740,6 +740,15 @@ enum I18nKey {
 	musicVinylModeOne = "musicVinylModeOne",
 	musicVinylModeRandom = "musicVinylModeRandom",
 	musicVinylLosslessBadge = "musicVinylLosslessBadge",
+	musicVinylVisuals = "musicVinylVisuals",
+	musicVinylThemeColor = "musicVinylThemeColor",
+	musicVinylThemeColorDesc = "musicVinylThemeColorDesc",
+	musicVinylAudioMotion = "musicVinylAudioMotion",
+	musicVinylAudioMotionDesc = "musicVinylAudioMotionDesc",
+	musicVinylSearchPlaceholder = "musicVinylSearchPlaceholder",
+	musicVinylSearchEmpty = "musicVinylSearchEmpty",
+	musicVinylLocateCurrent = "musicVinylLocateCurrent",
+	musicVinylInstrumentalHint = "musicVinylInstrumentalHint",
 
 	// 年度足迹页
 	footprint = "footprint",

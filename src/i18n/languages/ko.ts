@@ -777,6 +777,15 @@ export const ko: Translation = {
 	[Key.musicVinylModeOne]: "한 곡 반복",
 	[Key.musicVinylModeRandom]: "셔플 재생",
 	[Key.musicVinylLosslessBadge]: "무손실",
+	[Key.musicVinylVisuals]: "설정",
+	[Key.musicVinylThemeColor]: "커버 테마색",
+	[Key.musicVinylThemeColorDesc]: "앨범 커버에 맞춰 배경과 강조색 변경",
+	[Key.musicVinylAudioMotion]: "오디오 모션",
+	[Key.musicVinylAudioMotionDesc]: "리듬에 맞춰 멜로디 선과 광채 반응",
+	[Key.musicVinylSearchPlaceholder]: "곡명 또는 아티스트 검색...",
+	[Key.musicVinylSearchEmpty]: "일치하는 곡이 없습니다",
+	[Key.musicVinylLocateCurrent]: "현재 재생 곡으로 이동",
+	[Key.musicVinylInstrumentalHint]: "멜로디에 집중해 보세요",
 
 	// Annual Footprint Page
 	[Key.footprint]: "연간 발자취",
