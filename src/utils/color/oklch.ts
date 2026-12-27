@@ -24,14 +24,22 @@ export function rgbToOklab(r255: number, g255: number, b255: number): Oklab {
 	];
 }
 
-export function oklabToOklch(l: number, a: number, b: number) {
+export function oklabToOklch(
+	l: number,
+	a: number,
+	b: number,
+): { l: number; c: number; h: number } {
 	const c = Math.hypot(a, b);
 	let h = (Math.atan2(b, a) * 180) / Math.PI;
 	if (h < 0) h += 360;
 	return { l, c, h };
 }
 
-export function rgbToOklch(r: number, g: number, b: number) {
+export function rgbToOklch(
+	r: number,
+	g: number,
+	b: number,
+): { l: number; c: number; h: number } {
 	return oklabToOklch(...rgbToOklab(r, g, b));
 }
 

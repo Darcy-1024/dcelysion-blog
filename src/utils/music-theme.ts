@@ -121,7 +121,10 @@ function extractCover(key: string): Promise<CoverPaletteColors | null> {
 	});
 }
 
-export function setMusicThemeCover(cover: string, coverPalettes?: PaletteMap) {
+export function setMusicThemeCover(
+	cover: string,
+	coverPalettes?: PaletteMap,
+): void {
 	initialize();
 	const key = normalizeCoverKey(cover);
 	if (key === state.key) return;
@@ -181,19 +184,19 @@ export function getMusicThemeState(): MusicThemeState {
 
 export function subscribeMusicTheme(
 	callback: (state: MusicThemeState) => void,
-) {
+): () => void {
 	subscribers.add(callback);
 	return () => {
 		subscribers.delete(callback);
 	};
 }
 
-export function musicCoverTexture(source: string) {
+export function musicCoverTexture(source: string): string {
 	const escaped = source.replace(/["\\\s]/g, encodeURIComponent);
 	return escaped ? `url("${escaped}")` : "none";
 }
 
-export function clearMusicThemeVars(element: HTMLElement) {
+export function clearMusicThemeVars(element: HTMLElement): void {
 	for (const name of Array.from(element.style)) {
 		if (name.startsWith("--music-")) element.style.removeProperty(name);
 	}
@@ -202,7 +205,7 @@ export function clearMusicThemeVars(element: HTMLElement) {
 export function applyMusicThemeVars(
 	element: HTMLElement,
 	tokens: ResolvedMusicThemeTokens | null,
-) {
+): void {
 	if (!tokens) {
 		clearMusicThemeVars(element);
 		return;
