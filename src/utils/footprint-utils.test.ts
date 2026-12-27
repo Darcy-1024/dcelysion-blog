@@ -183,3 +183,39 @@ test("年度最长文章按公开正文字数分年计算，纯动态年份不�
 	assert.equal(summary.byYear[2026].longestPost, null);
 	assert.equal(summary.allYears.longestPost?.id, "1");
 });
+
+test("足迹按站点所在时区的日历日计数，与跨年时间线一致", () => {
+	const at = (
+		iso: string,
+		timeZone = "Asia/Shanghai",
+		siteStartDate = "2026-12-31",
+	) =>
+		buildFootprintSummary({
+			posts: [],
+			dynamics: [
+				{
+					id: "d",
+					published: new Date(iso),
+					summary: "动态",
+					href: "/dynamic/d/",
+				},
+			],
+			timeZone,
+			siteStartDate,
+			now: new Date(iso),
+		});
+	const before = at("2026-12-31T15:59:59Z");
+	assert.equal(before.runningDays, 1);
+	assert.equal(before.defaultYear, 2026);
+	const after = at("2026-12-31T16:00:00Z");
+	assert.equal(after.runningDays, 2);
+	assert.equal(after.defaultYear, 2027);
+	assert.equal(after.allYears.timeline[0].dateStr, "2027-01-01");
+	assert.equal(at("2026-12-30T04:00:00Z").runningDays, 0);
+	// A short day at the start of daylight-saving time is still a full calendar day.
+	assert.equal(
+		at("2026-03-09T00:01:00-04:00", "America/New_York", "2026-03-08")
+			.runningDays,
+		2,
+	);
+});

@@ -54,10 +54,9 @@ const publicPosts = rawPosts.map((post) => ({
 }));
 
 // 2. 公开动态（严格排除 draft: true）
-const rawDynamics = await getCollection(
-	"dynamic",
-	({ data }) => data.draft !== true,
-);
+const rawDynamics = isRouteEnabled(pageRegistry.dynamic.path, siteConfig.pages)
+	? await getCollection("dynamic", ({ data }) => data.draft !== true)
+	: [];
 const publicDynamics = rawDynamics.map((entry) => {
 	const slug = dynamicSlug(entry.id);
 	const topics = collectDynamicTopics(entry.body || "", entry.data.topics);
@@ -217,6 +216,7 @@ const vndbPlayingPct =
 						data-footprint-year-btn
 						data-year={tab.key}
 						data-active={tab.key === activeKey ? "true" : "false"}
+						aria-pressed={tab.key === activeKey}
 					>
 						{tab.label}
 					</button>
@@ -373,6 +373,7 @@ const vndbPlayingPct =
 									data-footprint-kind-btn
 									data-kind="all"
 									data-active="true"
+									aria-pressed="true"
 								>
 									{i18n(I18nKey.footprintFilterAll)} ({bucket.timeline.length})
 								</button>
@@ -382,6 +383,7 @@ const vndbPlayingPct =
 									data-footprint-kind-btn
 									data-kind="post"
 									data-active="false"
+									aria-pressed="false"
 								>
 									{i18n(I18nKey.footprintTypePost)} ({bucket.postCount})
 								</button>
@@ -391,13 +393,14 @@ const vndbPlayingPct =
 									data-footprint-kind-btn
 									data-kind="dynamic"
 									data-active="false"
+									aria-pressed="false"
 								>
 									{i18n(I18nKey.footprintTypeDynamic)} ({bucket.dynamicCount})
 								</button>
 							</div>
 						</div>
 
-						{bucket.timeline.length > 0 ? (
+						{bucket.timeline.length > 0 && (
 							<div class="footprint-timeline-list">
 								{bucket.timeline.map((entry) => (
 									<a
@@ -431,14 +434,10 @@ const vndbPlayingPct =
 									</a>
 								))}
 							</div>
-						) : (
-							<p class="text-sm text-neutral-500 dark:text-neutral-400 py-6 text-center">
-								{i18n(I18nKey.footprintNoEntries)}
-							</p>
 						)}
 
 						<p
-							class="hidden text-sm text-neutral-500 dark:text-neutral-400 py-6 text-center"
+							class:list={["text-sm text-neutral-500 dark:text-neutral-400 py-6 text-center", bucket.timeline.length > 0 && "hidden"]}
 							data-footprint-empty
 						>
 							{i18n(I18nKey.footprintNoEntries)}

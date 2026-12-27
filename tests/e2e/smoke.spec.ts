@@ -570,12 +570,17 @@ test("年度足迹按内容类型筛选，最长文章指向公开文章", async
 			),
 		).toContain(href);
 	}
-	await panel.locator('[data-footprint-kind-btn][data-kind="post"]').click();
+	const postFilter = panel.locator('[data-footprint-kind-btn][data-kind="post"]');
+	await postFilter.click();
+	await expect(postFilter).toHaveAttribute("aria-pressed", "true");
 	await expect(dynamics.filter({ visible: true })).toHaveCount(0);
 	await expect(posts.filter({ visible: true })).toHaveCount(
 		await posts.count(),
 	);
-	await panel.locator('[data-footprint-kind-btn][data-kind="all"]').click();
+	const allFilter = panel.locator('[data-footprint-kind-btn][data-kind="all"]');
+	await allFilter.click();
+	await expect(postFilter).toHaveAttribute("aria-pressed", "false");
+	await expect(allFilter).toHaveAttribute("aria-pressed", "true");
 	await expect(dynamics.filter({ visible: true })).toHaveCount(
 		await dynamics.count(),
 	);

@@ -1,5 +1,16 @@
 import { registerPageFeature } from "@/utils/page-lifecycle";
 
+function selectButton(
+	buttons: HTMLButtonElement[],
+	selected: HTMLButtonElement,
+) {
+	for (const button of buttons) {
+		const active = String(button === selected);
+		button.dataset.active = active;
+		button.setAttribute("aria-pressed", active);
+	}
+}
+
 function mountFootprintPage(): (() => void) | undefined {
 	const root = document.querySelector<HTMLElement>("[data-footprint-page]");
 	if (!root) return undefined;
@@ -17,9 +28,7 @@ function mountFootprintPage(): (() => void) | undefined {
 		const handler = () => {
 			const targetYear = btn.dataset.year;
 			if (!targetYear) return;
-			for (const b of yearButtons) {
-				b.dataset.active = b.dataset.year === targetYear ? "true" : "false";
-			}
+			selectButton(yearButtons, btn);
 			for (const panel of yearPanels) {
 				const show = panel.dataset.year === targetYear;
 				panel.classList.toggle("hidden", !show);
@@ -42,10 +51,7 @@ function mountFootprintPage(): (() => void) | undefined {
 		for (const btn of filterButtons) {
 			const handler = () => {
 				const kind = btn.dataset.kind || "all";
-				for (const b of filterButtons) {
-					b.dataset.active =
-						(b.dataset.kind || "all") === kind ? "true" : "false";
-				}
+				selectButton(filterButtons, btn);
 				let visible = 0;
 				for (const entry of entries) {
 					const show = kind === "all" || entry.dataset.kind === kind;

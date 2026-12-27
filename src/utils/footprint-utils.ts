@@ -172,14 +172,9 @@ function isPublicPost(post: FootprintPostInput): boolean {
 
 function formatDateParts(
 	date: Date,
-	timeZone = "Asia/Shanghai",
+	formatter: Intl.DateTimeFormat,
 ): { year: number; month: number; dateStr: string } {
-	const parts = new Intl.DateTimeFormat("en-CA", {
-		timeZone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	}).formatToParts(date);
+	const parts = formatter.formatToParts(date);
 	const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
 	const year = Number.parseInt(map.year ?? String(date.getUTCFullYear()), 10);
 	const month = Number.parseInt(
@@ -350,11 +345,13 @@ function summarizeVndb(
 	};
 }
 
-function calculateRunningDays(siteStartDate: string, now: Date): number {
+function calculateRunningDays(siteStartDate: string, today: string): number {
+	// Both values are calendar dates in the site timezone. Comparing dates rather
+	// than local instants keeps midnight and daylight-saving changes consistent.
 	const parsed = Date.parse(siteStartDate);
 	if (Number.isNaN(parsed)) return 0;
-	const diff = now.getTime() - parsed;
-	return Math.max(1, Math.floor(diff / 86_400_000) + 1);
+	const diff = Date.parse(today) - parsed;
+	return Math.max(0, Math.floor(diff / 86_400_000) + 1);
 }
 
 export function buildFootprintSummary(input: {
@@ -369,12 +366,17 @@ export function buildFootprintSummary(input: {
 	timeZone?: string;
 	now?: Date;
 }): FootprintSummary {
-	const timeZone = input.timeZone || "Asia/Shanghai";
+	const formatter = new Intl.DateTimeFormat("en-CA", {
+		timeZone: input.timeZone || "Asia/Shanghai",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	});
 	const allItems: FootprintTimelineItem[] = [];
 
 	for (const post of input.posts) {
 		if (!isPublicPost(post)) continue;
-		const { year, month, dateStr } = formatDateParts(post.published, timeZone);
+		const { year, month, dateStr } = formatDateParts(post.published, formatter);
 		const chars = countReadableChars(post.body);
 		allItems.push({
 			kind: "post",
@@ -394,12 +396,11 @@ export function buildFootprintSummary(input: {
 
 	for (const dyn of input.dynamics) {
 		if (dyn.draft === true) continue;
-		const { year, month, dateStr } = formatDateParts(dyn.published, timeZone);
+		const { year, month, dateStr } = formatDateParts(dyn.published, formatter);
 		const summary = dyn.summary.trim();
+		const chars = Array.from(summary);
 		const headline =
-			Array.from(summary).length > 72
-				? `${Array.from(summary).slice(0, 72).join("")}…`
-				: summary;
+			chars.length > 72 ? `${chars.slice(0, 72).join("")}…` : summary;
 		allItems.push({
 			kind: "dynamic",
 			id: dyn.id,
@@ -446,7 +447,7 @@ export function buildFootprintSummary(input: {
 		galleryAlbumCount: input.galleryAlbumCount ?? 0,
 		runningDays: calculateRunningDays(
 			input.siteStartDate || "2026-07-09",
-			input.now ?? new Date(),
+			formatDateParts(input.now ?? new Date(), formatter).dateStr,
 		),
 	};
 }
