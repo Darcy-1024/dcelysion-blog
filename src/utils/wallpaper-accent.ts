@@ -1,38 +1,10 @@
+import { rgbToOklch } from "@/utils/color/oklch";
 import { onPageLoad } from "@/utils/page-lifecycle";
 import { getHue } from "@/utils/setting-utils";
 
+export { rgbToOklch } from "@/utils/color/oklch";
+
 const AUTO_HUE_STORAGE_KEY = "autoWallpaperHue";
-
-/**
- * sRGB (0-255) -> OKLCH (L, C, H in degrees 0..360)
- * 使用标准 Oklab 矩阵，确保提取的色相与 tokens.css 的 oklch(... var(--hue)) 精确对齐。
- */
-export function rgbToOklch(
-	r255: number,
-	g255: number,
-	b255: number,
-): { l: number; c: number; h: number } {
-	const toLinear = (v: number) => {
-		const s = v / 255;
-		return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-	};
-	const r = toLinear(r255);
-	const g = toLinear(g255);
-	const b = toLinear(b255);
-
-	const l_ = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-	const m_ = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-	const s_ = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-
-	const L = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
-	const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
-	const bVal = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
-
-	const C = Math.hypot(a, bVal);
-	let H = (Math.atan2(bVal, a) * 180) / Math.PI;
-	if (H < 0) H += 360;
-	return { l: L, c: C, h: H };
-}
 
 function parseHexColor(hex: string): [number, number, number] | null {
 	const clean = hex.trim().replace(/^#/, "");

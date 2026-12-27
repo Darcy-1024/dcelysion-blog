@@ -1,5 +1,13 @@
+import { normalizeCoverKey } from "@/utils/color/palette";
 import { assignMedia } from "@/utils/media-client";
 import { formatTime } from "@/utils/media-text";
+import {
+	applyMusicThemeVars,
+	getMusicThemeState,
+	type MusicThemeState,
+	musicCoverTexture,
+	subscribeMusicTheme,
+} from "@/utils/music-theme";
 import { registerPageFeature } from "@/utils/page-lifecycle";
 
 type MusicManagerApi = NonNullable<Window["__fireflyMusic"]>;
@@ -246,6 +254,82 @@ function scheduleWarmUp(root: HTMLElement, mgr: MusicManagerApi): () => void {
 	};
 }
 
+function bindMusicScenes(
+	deck: HTMLElement,
+	cleanups: Array<() => void>,
+	reducedMotion: MediaQueryList,
+	mgrHasTrack: boolean,
+) {
+	const layers = deck.querySelector<HTMLElement>("[data-vinyl-scenes]");
+	let scene = layers?.querySelector<HTMLElement>(".am-scene");
+	if (!layers || !scene) return;
+
+	let fade: Animation | null = null;
+	let queued: MusicThemeState | null = null;
+	let mode = getMusicThemeState().mode;
+
+	function render(theme: MusicThemeState, immediate = false) {
+		if (!layers || !scene || (theme.pending && !immediate)) return;
+		const direct = immediate || reducedMotion.matches || mode !== theme.mode;
+		mode = theme.mode;
+		applyMusicThemeVars(deck, theme.tokens);
+
+		if (fade && direct) {
+			fade.cancel();
+			fade = null;
+			layers.replaceChildren(scene);
+			queued = null;
+		} else if (fade) {
+			queued = theme;
+			return;
+		}
+
+		const replace = theme.key !== scene.dataset.coverKey;
+		const next =
+			replace && !direct ? (scene.cloneNode(true) as HTMLElement) : scene;
+		next.dataset.coverKey = theme.key;
+		next.toggleAttribute("data-preblurred", Boolean(theme.blurDataUrl));
+		next.style.setProperty(
+			"--am-texture",
+			musicCoverTexture(theme.blurDataUrl || theme.key),
+		);
+		applyMusicThemeVars(next, theme.tokens);
+		if (next === scene) return;
+
+		const previous = scene;
+		scene = next;
+		layers.append(next);
+		fade = next.animate([{ opacity: 0 }, { opacity: 1 }], {
+			duration: 850,
+			easing: "ease-in-out",
+		});
+		fade.onfinish = () => {
+			previous.remove();
+			fade = null;
+			const target = queued;
+			queued = null;
+			if (target && getMusicThemeState().key === target.key) render(target);
+		};
+	}
+
+	const initial = getMusicThemeState();
+	if (initial.key || mgrHasTrack) render(initial, true);
+	const onMotionChange = () => {
+		if (reducedMotion.matches) render(getMusicThemeState(), true);
+	};
+	reducedMotion.addEventListener("change", onMotionChange);
+	cleanups.push(
+		subscribeMusicTheme((theme) =>
+			render(theme, !deck.hasAttribute("data-music-track-ready")),
+		),
+		() => {
+			fade?.cancel();
+			if (scene) layers.replaceChildren(scene);
+			reducedMotion.removeEventListener("change", onMotionChange);
+		},
+	);
+}
+
 function attachVinylController(
 	root: HTMLElement,
 	labels: VinylI18n,
@@ -253,11 +337,6 @@ function attachVinylController(
 	cleanups: Array<() => void>,
 ): void {
 	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
-	const ambient = root.querySelector<HTMLElement>("[data-vinyl-ambient]");
-	const ambientSecondary = root.querySelector<HTMLElement>(
-		"[data-vinyl-ambient-secondary]",
-	);
-	const coverGlow = root.querySelector<HTMLElement>("[data-vinyl-cover-glow]");
 	const artworkFrame = root.querySelector<HTMLElement>(
 		"[data-vinyl-artwork-frame]",
 	);
@@ -351,42 +430,17 @@ function attachVinylController(
 	let isPlaying = false;
 	let isBuffering = false;
 	let hasEverPlayed = false;
-	let switchTimer: number | null = null;
-
-	cleanups.push(() => {
-		if (switchTimer !== null) {
-			window.clearTimeout(switchTimer);
-			switchTimer = null;
-		}
-	});
-
+	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const pad2 = (n: number) => String(n).padStart(2, "0");
+	let metadataAnimation: Animation | undefined;
+	let coverKey = normalizeCoverKey(el.coverImg.getAttribute("src") ?? "");
 
-	function applyAmbientBg(bgUrl: string) {
-		if (ambient) ambient.style.backgroundImage = bgUrl;
-		if (ambientSecondary) ambientSecondary.style.backgroundImage = bgUrl;
-		if (coverGlow) coverGlow.style.backgroundImage = bgUrl;
-	}
-
-	function triggerTrackCrossfade() {
-		if (switchTimer !== null) window.clearTimeout(switchTimer);
-		if (artworkFrame && el.coverImg.currentSrc) {
-			artworkFrame.style.setProperty(
-				"--old-cover",
-				`url("${el.coverImg.currentSrc}")`,
-			);
-			artworkFrame.classList.add("is-switching");
-		}
-		metaRow?.classList.add("is-switching");
-		ambient?.classList.add("is-switching");
-		ambientSecondary?.classList.add("is-switching");
-		switchTimer = window.setTimeout(() => {
-			metaRow?.classList.remove("is-switching");
-			ambient?.classList.remove("is-switching");
-			ambientSecondary?.classList.remove("is-switching");
-			switchTimer = null;
-		}, 140);
-	}
+	bindMusicScenes(deck, cleanups, reducedMotion, Boolean(mgr.getState().track));
+	cleanups.push(() => {
+		metadataAnimation?.cancel();
+		artworkFrame?.classList.remove("is-switching");
+		artworkFrame?.style.removeProperty("--old-cover");
+	});
 
 	function syncQueueActive() {
 		const audible = isPlaying && !isBuffering;
@@ -537,8 +591,15 @@ function attachVinylController(
 		}
 		if (!track) return;
 
-		if (animate && changed) {
-			triggerTrackCrossfade();
+		if (animate && changed && metaRow && !reducedMotion.matches) {
+			metadataAnimation?.cancel();
+			metadataAnimation = metaRow.animate(
+				[
+					{ opacity: 0.52, transform: "translateY(3px)" },
+					{ opacity: 1, transform: "none" },
+				],
+				{ duration: 210, easing: "ease-out" },
+			);
 		}
 
 		el.titleEl.textContent = track.name;
@@ -550,18 +611,35 @@ function attachVinylController(
 			);
 		}
 
-		if (track.pic) {
-			assignMedia(el.coverImg, track.pic);
-			el.coverImg.alt = `${track.name} - ${track.artist.trim()}`;
-			el.coverImg.classList.remove("opacity-0");
-			applyAmbientBg(`url("${el.coverImg.currentSrc || track.pic}")`);
-		} else {
-			artworkFrame?.classList.remove("is-switching");
-			el.coverImg.src = "";
-			el.coverImg.alt = labels.noCover;
-			el.coverImg.classList.add("opacity-0");
-			applyAmbientBg("");
+		const nextCover = normalizeCoverKey(track.pic ?? "");
+		el.coverImg.alt = nextCover
+			? `${track.name} - ${track.artist.trim()}`
+			: labels.noCover;
+		if (coverKey !== nextCover) {
+			if (
+				animate &&
+				changed &&
+				!reducedMotion.matches &&
+				artworkFrame &&
+				el.coverImg.currentSrc &&
+				el.coverImg.naturalWidth
+			) {
+				artworkFrame.style.setProperty(
+					"--old-cover",
+					musicCoverTexture(el.coverImg.currentSrc),
+				);
+				artworkFrame.classList.add("is-switching");
+			}
+			coverKey = nextCover;
+			if (nextCover) {
+				assignMedia(el.coverImg, nextCover);
+			} else {
+				el.coverImg.removeAttribute("src");
+				artworkFrame?.classList.remove("is-switching");
+			}
 		}
+		el.coverImg.classList.toggle("opacity-0", !nextCover);
+		el.deck.setAttribute("data-music-track-ready", "");
 
 		syncQueueActive();
 		if (el.deck.dataset.activeTab === "queue") revealCurrent(el.deck, changed);
@@ -652,17 +730,13 @@ function attachVinylController(
 		if (statusText) statusText.textContent = d.message || labels.error;
 	});
 
-	const onCoverLoad = () => {
-		artworkFrame?.classList.remove("is-switching");
-		if (el.coverImg.currentSrc) {
-			applyAmbientBg(`url("${el.coverImg.currentSrc}")`);
-		}
-	};
-	const onCoverError = () => artworkFrame?.classList.remove("is-switching");
-	el.coverImg.addEventListener("error", onCoverError);
-	cleanups.push(() => el.coverImg.removeEventListener("error", onCoverError));
-	el.coverImg.addEventListener("load", onCoverLoad);
-	cleanups.push(() => el.coverImg.removeEventListener("load", onCoverLoad));
+	const onCoverSettled = () => artworkFrame?.classList.remove("is-switching");
+	el.coverImg.addEventListener("error", onCoverSettled);
+	el.coverImg.addEventListener("load", onCoverSettled);
+	cleanups.push(() => {
+		el.coverImg.removeEventListener("error", onCoverSettled);
+		el.coverImg.removeEventListener("load", onCoverSettled);
+	});
 
 	const bindClick = (target: HTMLElement, fn: () => void) => {
 		target.addEventListener("click", fn);

@@ -1,5 +1,6 @@
 import { z } from "astro/zod";
 import type { GalleryAlbum, GalleryPhoto } from "../../types/galleryConfig";
+import type { CoverPaletteRecord } from "../../utils/color/palette";
 import { type Desk, deskSchema } from "./desk.js";
 
 type Extensions = Record<string, unknown>;
@@ -185,9 +186,45 @@ const album = z.looseObject({
 	passwordHint: z.string().optional(),
 });
 
+const oklchTuple = z.tuple([
+	z.number().min(0).max(1),
+	z.number().min(0).max(0.5),
+	z.number().min(0).max(360),
+]);
+const coverPaletteColorsSchema = z.strictObject({
+	dominant: oklchTuple,
+	secondary: oklchTuple,
+	accent: oklchTuple,
+	neutral: oklchTuple,
+	monochrome: z.boolean(),
+});
+export const coverPaletteRecordSchema: z.ZodType<CoverPaletteRecord> =
+	z.strictObject({
+		fingerprint: z.string().regex(hash).optional(),
+		algorithmVersion: z.int().positive(),
+		blurDataUrl: z
+			.string()
+			.max(16384)
+			.regex(
+				/^data:image\/(?:webp|avif|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/u,
+			)
+			.refine((url) => (url.length - url.indexOf(",") - 1) % 4 === 0)
+			.optional(),
+		generated: coverPaletteColorsSchema,
+		override: coverPaletteColorsSchema.partial().optional(),
+	});
+
 export const musicManifestSchema: z.ZodType<
-	{ version: 1; tracks: (TrackFields & Extensions)[] } & Extensions
-> = z.looseObject({ version, tracks: records(track, 500) });
+	{
+		version: 1;
+		tracks: (TrackFields & Extensions)[];
+		coverPalettes?: Record<string, CoverPaletteRecord>;
+	} & Extensions
+> = z.looseObject({
+	version,
+	tracks: records(track, 500),
+	coverPalettes: z.record(z.string(), coverPaletteRecordSchema).optional(),
+});
 export const galleryManifestSchema: z.ZodType<
 	{ version: 1; albums: AlbumFields[]; wallpapers?: Wallpaper[] } & Extensions
 > = z.looseObject({

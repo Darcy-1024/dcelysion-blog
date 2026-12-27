@@ -1,3 +1,53 @@
+<script module lang="ts">
+import { oklchToRgb, rgbToOklch } from "../../src/utils/color/oklch.js";
+import {
+	type CoverPaletteRecord,
+	type OklchTuple,
+	mergePaletteRecord,
+	normalizeCoverKey,
+} from "../../src/utils/color/palette.js";
+import { musicPaletteEndpoint } from "../shared/configuration.js";
+
+export { musicPaletteControls };
+
+const paletteRoles = ["dominant", "secondary", "accent", "neutral"] as const;
+const roleLabels = {
+	dominant: "Dominant",
+	secondary: "Secondary",
+	accent: "Accent",
+	neutral: "Neutral",
+};
+
+function colorHex(color: OklchTuple) {
+	return "#" + oklchToRgb(...color).map((value) =>
+		Math.round(value).toString(16).padStart(2, "0"),
+	).join("");
+}
+
+function editedColor(value: string): OklchTuple {
+	const { l, c, h } = rgbToOklch(
+		Number.parseInt(value.slice(1, 3), 16),
+		Number.parseInt(value.slice(3, 5), 16),
+		Number.parseInt(value.slice(5, 7), 16),
+	);
+	return [+l.toFixed(6), +c.toFixed(6), +h.toFixed(3)];
+}
+
+export async function requestMusicPalette(cover: string, onexpired: () => void): Promise<CoverPaletteRecord> {
+	const response = await fetch(musicPaletteEndpoint, {
+		method: "POST",
+		cache: "no-store",
+		credentials: "same-origin",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ cover }),
+	});
+	if (response.status === 401) onexpired();
+	const result = await response.json();
+	if (!result.ok) throw new Error(result.error.message || "取色失败，请稍后重试");
+	return result.data;
+}
+</script>
+
 <script lang="ts">
 import { onMount } from "svelte";
 import Icon from "@iconify/svelte/dist/OfflineIcon.svelte";
@@ -60,6 +110,8 @@ let pendingCreate: {
 	fromSource: true;
 } | null = null;
 let lyricPreview = $state("");
+let paletteBusy = $state(false);
+let paletteFailure = $state<{ key: string; message: string } | null>(null);
 const mediaPolicy = $derived({
 	...defaultMediaPolicy,
 	...((data.mediaRouting as Partial<MediaPolicy>) || {}),
@@ -74,6 +126,15 @@ function updateMediaPolicy(key: string, value: unknown) {
 const tracks = $derived(data.tracks || []);
 const albums = $derived(data.albums || []);
 const selectedTrack = $derived(tracks.find((row) => row.id === selection));
+const coverKey = $derived(normalizeCoverKey(selectedTrack?.cover ?? ""));
+const coverPalette = $derived(
+	coverKey && Object.hasOwn(data.coverPalettes ?? {}, coverKey)
+		? data.coverPalettes?.[coverKey]
+		: undefined,
+);
+const sharesCover = $derived(tracks.some((row) =>
+	!row.removed && row.id !== selectedTrack?.id && normalizeCoverKey(row.cover ?? "") === coverKey,
+));
 const selectedAlbum = $derived(albums.find((row) => row.id === selection));
 const view = $derived.by(() => {
 	version;
@@ -150,6 +211,27 @@ export function canLeave() {
 function changed() {
 	session?.edit(serializeConfiguration($state.snapshot(data)));
 	error = "";
+}
+function updatePalette(record: CoverPaletteRecord) {
+	if (!coverKey) return;
+	data.coverPalettes = { ...data.coverPalettes, [coverKey]: record };
+	changed();
+}
+async function regeneratePalette() {
+	if (!coverKey || paletteBusy) return;
+	const key = coverKey;
+	const revision = session;
+	paletteBusy = true;
+	paletteFailure = null;
+	try {
+		const generated = await requestMusicPalette(key, onexpired);
+		if (revision === session && key === coverKey)
+			updatePalette({ ...generated, ...(coverPalette?.override ? { override: coverPalette.override } : {}) });
+	} catch (cause) {
+		if (revision === session) paletteFailure = { key, message: (cause as Error).message };
+	} finally {
+		paletteBusy = false;
+	}
 }
 async function open(id?: string) {
 	if (!canLeave()) return;
@@ -305,6 +387,45 @@ onMount(() => {
 });
 </script>
 
+{#snippet musicPaletteControls(
+	record: CoverPaletteRecord | undefined,
+	shared: boolean,
+	busy: boolean,
+	disabled: boolean,
+	message: string,
+	regenerate: () => void,
+	update: (next: CoverPaletteRecord) => void,
+)}
+	<fieldset class="music-palette" disabled={disabled || busy}>
+		<legend>封面调色板</legend>
+		{#if record}
+			{@const colors = mergePaletteRecord(record)}
+			{@const adjusted = Object.keys(record.override ?? {}).length > 0}
+			<div class="music-palette-colors">
+				{#each paletteRoles as role (role)}
+					<label>
+						<input type="color" value={colorHex(colors[role])}
+							onchange={(event) => update({
+								...record,
+								override: { ...record.override, [role]: editedColor(event.currentTarget.value) },
+							})} />
+						<span>{roleLabels[role]}</span>
+					</label>
+				{/each}
+			</div>
+			<small>{colors.monochrome ? "黑白 · " : ""}{adjusted ? "已微调" : "自动"}</small>
+		{/if}
+		{#if shared}<small>同封面曲目会共用此配色。</small>{/if}
+		<div class="music-palette-actions">
+			<button type="button" onclick={regenerate}>{busy ? "正在取色…" : record ? "重新取色" : "生成调色板"}</button>
+			{#if record && Object.keys(record.override ?? {}).length}
+				<button type="button" onclick={() => { const { override, ...automatic } = record; update(automatic); }}>恢复自动</button>
+			{/if}
+		</div>
+		{#if message}<small role="alert">{message}</small>{/if}
+	</fieldset>
+{/snippet}
+
 <section class="configuration-page">
  <div class="heading configuration-heading"><div><p class="eyebrow">{workspace.eyebrow}</p><h1>{words[kind]}</h1><p class="muted">{workspace.intro}</p></div>{#if detail}<button disabled={operation || view.busy} onclick={() => void open()}><Icon icon="material-symbols:add-rounded" />新建私有修订</button>{/if}</div>
  {#if error}<p role="alert" class="error configuration-alert">{error}</p>{/if}
@@ -336,7 +457,10 @@ onMount(() => {
  {:else}
   <div class="configuration-columns"><div class="configuration-list"><div class="collection-list-heading"><h2>{workspace.list}</h2><span>{(kind === 'music' ? tracks : albums).length} {workspace.item}</span></div><button class="collection-add" onclick={add}>{kind === 'music' ? words.addTrack : words.addAlbum}</button>{#each kind === 'music' ? tracks : albums as row, index (row.id)}<article class:active={selection === row.id}><button class="configuration-select" onclick={() => {selection=row.id;picker=null;lyricPreview='';}}>{index+1}. {row.name || '（未命名）'}</button><div class="editor-actions"><button aria-label={`${row.name}上移`} disabled={index===0} onclick={() => move(kind==='music'?tracks:albums,index,-1)}>{words.up}</button><button aria-label={`${row.name}下移`} disabled={index===(kind==='music'?tracks:albums).length-1} onclick={() => move(kind==='music'?tracks:albums,index,1)}>{words.down}</button><button onclick={() => { (kind==='music'?tracks:albums).splice(index,1); if(selection===row.id) selection='';changed();}}>{words.remove}</button></div></article>{/each}</div>
   <div class="configuration-fields collection-fields">
-  {#if selectedTrack}<p class="muted">稳定 ID：{selectedTrack.id}</p><label>曲名<input bind:value={selectedTrack.name} oninput={changed} /></label><label>作者<input bind:value={selectedTrack.artist} oninput={changed} /></label><label>音频地址<input bind:value={selectedTrack.url} oninput={changed} /></label><button onclick={() => picker={record:selectedTrack!,field:'url',role:'audio'}}>{words.select} · 音频</button><label>封面地址<input bind:value={selectedTrack.cover} oninput={changed} /></label><button onclick={() => picker={record:selectedTrack!,field:'cover',role:'image'}}>{words.select} · 封面</button><label>歌词（LRC 内容或文件地址）<textarea rows="4" bind:value={selectedTrack.lrc} oninput={changed}></textarea></label><button onclick={() => picker={record:selectedTrack!,field:'lrc',role:'text'}}>{words.select} · 歌词</button><div class="configuration-audition">{#if selectedTrack.cover}<img alt="歌曲封面预览" src={protectedAsset(selectedTrack.cover)} />{/if}{#key selectedTrack.url}<audio aria-label="歌曲试听" controls preload="none" src={protectedAsset(selectedTrack.url)}></audio>{/key}</div><button onclick={() => void lyrics(selectedTrack!)}>查看歌词</button>{#if lyricPreview}<pre class="configuration-lyrics">{lyricPreview}</pre>{/if}
+  {#if selectedTrack}<p class="muted">稳定 ID：{selectedTrack.id}</p><label>曲名<input bind:value={selectedTrack.name} oninput={changed} /></label><label>作者<input bind:value={selectedTrack.artist} oninput={changed} /></label><label>音频地址<input bind:value={selectedTrack.url} oninput={changed} /></label><button onclick={() => picker={record:selectedTrack!,field:'url',role:'audio'}}>{words.select} · 音频</button><label>封面地址<input bind:value={selectedTrack.cover} oninput={changed} /></label><button onclick={() => picker={record:selectedTrack!,field:'cover',role:'image'}}>{words.select} · 封面</button>{#if coverKey}
+   {@render musicPaletteControls(coverPalette, sharesCover, paletteBusy, operation || view.busy || view.state === "conflict", paletteFailure?.key === coverKey ? paletteFailure.message : "", () => void regeneratePalette(), updatePalette)}
+  {/if}
+<label>歌词（LRC 内容或文件地址）<textarea rows="4" bind:value={selectedTrack.lrc} oninput={changed}></textarea></label><button onclick={() => picker={record:selectedTrack!,field:'lrc',role:'text'}}>{words.select} · 歌词</button><div class="configuration-audition">{#if selectedTrack.cover}<img alt="歌曲封面预览" src={protectedAsset(selectedTrack.cover)} />{/if}{#key selectedTrack.url}<audio aria-label="歌曲试听" controls preload="none" src={protectedAsset(selectedTrack.url)}></audio>{/key}</div><button onclick={() => void lyrics(selectedTrack!)}>查看歌词</button>{#if lyricPreview}<pre class="configuration-lyrics">{lyricPreview}</pre>{/if}
   {:else if selectedAlbum}<p class="muted">相册 ID / URL：{selectedAlbum.id}</p><label>相册标题<input bind:value={selectedAlbum.name} oninput={changed} /></label><label>描述<textarea rows="3" bind:value={selectedAlbum.description} oninput={changed}></textarea></label><label>日期<input type="date" bind:value={selectedAlbum.date} oninput={changed} /></label><label>地点<input bind:value={selectedAlbum.location} oninput={changed} /></label><label>标签（每行一个）<textarea rows="3" value={selectedAlbum.tags?.join('\n') || ''} oninput={(event) => {selectedAlbum!.tags=event.currentTarget.value?event.currentTarget.value.split('\n'):[];changed();}}></textarea></label><label>封面地址（留空使用自动封面）<input bind:value={selectedAlbum.cover} oninput={changed} /></label><button onclick={() => picker={record:selectedAlbum!,field:'cover',role:'image'}}>{words.select} · 封面</button>{#if selectedAlbum.cover}<img class="configuration-cover" alt="相册封面预览" src={protectedAsset(selectedAlbum.cover)} />{/if}<p class="muted">相册密码只是页面展示保护。移除图片只移除引用，不删除原件；历史 release 继续保留。</p>{#if selectedAlbum.photos === undefined}<p>兼容目录扫描 / urls.txt（只读图片来源）。请在可信源码导入显式清单后管理图片。</p>{:else}<button onclick={() => picker={record:selectedAlbum!,field:'photos',role:'image'}}>{words.select} · 批量添加图片</button><div class="configuration-photos">{#each selectedAlbum.photos as photo,index (photo.id)}<article><a href={protectedAsset(photo.original)} target="_blank" rel="noreferrer"><img alt={`图片 ${index+1}`} loading="lazy" src={protectedAsset(photo.preview || photo.original)} /></a><small>{index+1} · {photo.width || '—'}×{photo.height || '—'}</small><div class="editor-actions"><button disabled={index===0} onclick={() => move(selectedAlbum!.photos!,index,-1)}>{words.up}</button><button disabled={index===selectedAlbum.photos.length-1} onclick={() => move(selectedAlbum!.photos!,index,1)}>{words.down}</button><button onclick={() => {selectedAlbum!.cover=photo.original;changed();}}>设为封面</button><button onclick={() => {selectedAlbum!.photos!.splice(index,1);changed();}}>{words.remove}</button></div></article>{/each}</div>{/if}
   {:else}<div class="collection-selection-empty"><Icon icon={workspace.icon} /><h3>{(kind === 'music' ? tracks : albums).length ? '选择一个项目开始编辑' : kind === 'music' ? '还没有歌曲' : '还没有相册'}</h3><p>{workspace.select}</p><button onclick={add}>{kind === 'music' ? words.addTrack : words.addAlbum}</button></div>{/if}
   </div></div>
@@ -348,6 +472,28 @@ onMount(() => {
  {/if}
 </section>
 <style>
+ .music-palette {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+ }
+ .music-palette legend { padding: 0 5px; font-size: 13px; font-weight: 650; }
+ .music-palette-colors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+ .music-palette-colors label { display: grid; gap: 4px; font-size: 11px; }
+ .music-palette-colors input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 2px;
+  cursor: pointer;
+ }
+ .music-palette small { color: var(--text-muted); }
+ .music-palette small[role="alert"] { color: var(--danger, #b42318); }
+ .music-palette-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .configuration-heading{margin-bottom:4px}.configuration-heading button{display:flex;align-items:center;gap:8px}.configuration-welcome{display:flex;align-items:center;gap:40px;padding:40px;min-height:290px;background:linear-gradient(120deg,var(--surface),var(--accent-soft))}.collection-art{display:grid;place-items:center;width:170px;height:170px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:32px;transform:rotate(-7deg);box-shadow:var(--shadow)}.collection-art :global(svg){font-size:76px;color:var(--accent)}.collection-intro{max-width:620px}.collection-intro .eyebrow{margin:0 0 10px}.collection-intro h2{font-size:25px;line-height:1.5;margin:0 0 10px}.collection-intro>p:not(.eyebrow){font-size:14px;line-height:1.9;color:var(--text-muted);margin:0 0 20px}.collection-intro button{display:inline-flex;gap:8px;align-items:center}.collection-intro small{display:block;color:var(--text-muted);font-size:12px;margin-top:14px}.collection-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.collection-guide>div{display:flex;align-items:center;gap:14px;padding:18px 22px;background:var(--surface);border:1px solid var(--border);border-radius:14px}.collection-guide span{font-size:12px;font-weight:650;color:var(--accent);background:var(--accent-soft);padding:7px 9px;border-radius:9px}.collection-guide strong{font-size:13px;font-weight:550}.revision-panel{padding:20px 24px}.revision-panel summary{display:flex;justify-content:space-between;align-items:center;gap:14px;cursor:pointer;list-style:none}.revision-panel summary::-webkit-details-marker{display:none}.revision-panel summary>span{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:650}.revision-panel summary>small{font-size:12px;color:var(--text-muted);margin-left:auto}.revision-panel summary::after{content:'＋';color:var(--accent)}.revision-panel[open] summary::after{content:'−'}.configuration-revisions{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;max-height:280px;margin-top:18px}.configuration-revisions:empty{display:none}.configuration-revisions button{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;background:var(--surface-soft)}.configuration-revisions button>span:nth-child(2){flex:1;min-width:0}.configuration-revisions strong,.configuration-revisions small{display:block}.configuration-revisions strong{font-size:13px}.configuration-revisions small{font-size:11px;margin-top:4px;color:var(--text-muted)}.revision-version{padding:8px;border-radius:9px;color:var(--accent);background:var(--accent-soft);font-weight:700}.configuration-editor{padding:24px}.configuration-editor>.editor-actions{margin:0;padding-bottom:20px;border-bottom:1px solid var(--border)}.configuration-editor>.editor-actions strong{flex:1;font-size:13px}.configuration-columns{grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:28px}.configuration-list{padding-right:22px;border-right:1px solid var(--border)}.collection-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.collection-list-heading h2{font-size:15px;margin:0}.collection-list-heading span{color:var(--text-muted);font-size:11px}.configuration-page .collection-add{width:100%;border-style:dashed;color:var(--accent)}.configuration-list article{padding:12px}.configuration-list article .editor-actions{gap:6px;margin:10px 0 0}.configuration-list article .editor-actions button{font-size:11px;padding:5px 8px}.configuration-page .configuration-select{border:0;background:transparent;padding:4px;font-size:13px;font-weight:650}.collection-fields{align-content:start;gap:16px}.collection-fields>p:first-child{font-size:11px;margin:0;padding-bottom:10px;border-bottom:1px solid var(--border)}.collection-fields>button{display:inline-flex;align-items:center}.configuration-audition{padding:16px;border-radius:14px;background:var(--surface-soft)}.configuration-audition img{width:80px;height:80px;border-radius:12px;object-fit:cover}.configuration-audition audio{flex:1;min-width:180px}.configuration-cover{width:100%;max-width:320px;height:190px;border-radius:14px;background:var(--surface-soft)}.configuration-editor>details{border-top:1px solid var(--border);padding-top:20px;font-size:12px;color:var(--text-muted)}.configuration-editor>details>summary{cursor:pointer}.collection-selection-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:330px;text-align:center;padding:28px;border:1px dashed var(--border);border-radius:16px;background:var(--surface-soft)}.collection-selection-empty :global(svg){font-size:42px;color:var(--accent)}.collection-selection-empty h3{font-size:17px;margin:18px 0 8px}.collection-selection-empty p{font-size:13px;color:var(--text-muted);margin:0 0 20px}.configuration-picker{padding:24px;border-radius:18px;background:var(--surface-soft)}.configuration-alert{padding:14px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 @media(max-width:1000px){.configuration-welcome{padding:28px;gap:24px}.collection-art{width:120px;height:140px}.collection-art :global(svg){font-size:56px}.collection-guide{gap:10px}.collection-guide>div{padding:14px;gap:10px}.configuration-columns{grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:20px}.configuration-list{padding-right:16px}}
 @media(max-width:700px){.configuration-page .configuration-welcome{flex-direction:column;align-items:start;gap:22px;padding:24px}.collection-art{width:64px;height:64px;border-radius:18px}.collection-art :global(svg){font-size:32px}.collection-intro h2{font-size:22px}.collection-guide{grid-template-columns:1fr}.collection-guide>div{padding:12px 16px}.configuration-page .revision-panel{padding:18px}.configuration-columns{grid-template-columns:1fr}.configuration-list{border-right:0;border-bottom:1px solid var(--border);padding:0 0 20px}.configuration-page .configuration-editor{padding:18px}.configuration-picker{padding:12px}.configuration-revisions{grid-template-columns:1fr}.collection-selection-empty{min-height:240px}.revision-panel summary{flex-wrap:wrap}.revision-panel summary>small{font-size:11px}}

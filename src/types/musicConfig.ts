@@ -1,3 +1,7 @@
+import type { CoverPaletteRecord } from "../utils/color/palette";
+
+export type { CoverPaletteRecord } from "../utils/color/palette";
+
 // 音乐播放器配置
 export type MusicPlayerConfig = {
 	// 使用方式：'meting' 或 'local'
@@ -44,6 +48,7 @@ export type MusicPlayerConfig = {
 
 	// 本地音乐配置（当 mode 为 'local' 时使用）
 	local?: {
+		coverPalettes?: Record<string, CoverPaletteRecord>;
 		playlist?: Array<{
 			name: string; // 歌曲名称
 			artist: string; // 艺术家

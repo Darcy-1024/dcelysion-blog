@@ -1,0 +1,127 @@
+[data-music-theme] {
+	--music-bg: var(--page-bg);
+	--music-surface: var(--surface-container);
+	--music-text: var(--on-surface);
+	--music-text-muted: var(--on-surface-muted);
+	--music-accent: var(--primary);
+	--music-accent-hover: color-mix(in oklch, var(--primary) 82%, var(--on-surface));
+	--music-accent-soft: var(--primary-soft);
+	--music-on-accent: var(--on-primary);
+	--music-ambient-a: color-mix(in oklch, var(--primary) 24%, transparent);
+	--music-ambient-b: color-mix(in oklch, var(--primary-soft) 60%, transparent);
+	--music-glow: color-mix(in oklch, var(--primary) 28%, transparent);
+	--music-border: color-mix(in oklch, var(--on-surface) 19%, transparent);
+	--music-ambient-strength: 100%;
+}
+
+[data-music-theme="medium"] {
+	--music-ambient-strength: 60%;
+}
+
+[data-music-theme="subtle"] {
+	--music-ambient-strength: 32%;
+}
+
+:is([data-music-theme="medium"], [data-music-theme="subtle"]) {
+	--music-theme-duration: 320ms;
+}
+
+.music-player-widget[data-music-theme] .music-top-row {
+	position: relative;
+	isolation: isolate;
+}
+
+.music-player-widget[data-music-theme="medium"] .music-top-row::before {
+	position: absolute;
+	z-index: -1;
+	inset: -0.625rem -0.25rem;
+	content: "";
+	pointer-events: none;
+	background-color: color-mix(
+		in oklch,
+		var(--music-ambient-a) var(--music-ambient-strength),
+		transparent
+	);
+	mask-image: radial-gradient(ellipse at 14% 40%, black, transparent 72%);
+	transition: background-color var(--music-theme-duration) ease;
+}
+
+.music-player-widget[data-music-theme] .music-cover-box {
+	border-radius: 50%;
+	box-shadow: 0 0 1rem 0.125rem
+		color-mix(in oklch, var(--music-glow) var(--music-ambient-strength), transparent);
+	transition: box-shadow var(--music-theme-duration) ease;
+}
+
+:is(.music-player-widget, .mobile-music-bar)[data-music-theme]
+	:is(.music-play-btn, .mobile-music-play) {
+	background-color: var(--music-accent-soft);
+	color: var(--music-accent);
+	transition:
+		background-color var(--music-theme-duration) ease,
+		color var(--music-theme-duration) ease,
+		transform min(150ms, var(--music-theme-duration)) ease;
+}
+
+:is(.music-player-widget, .mobile-music-bar)[data-music-theme]
+	:is(.music-play-btn, .mobile-music-play):is([data-active="true"], :hover, :active) {
+	background-color: var(--music-accent);
+	color: var(--music-on-accent);
+}
+
+.music-player-widget[data-music-theme] :is(.progress-bar, .progress-thumb, .eq-bar) {
+	background-color: var(--music-accent);
+}
+
+.music-player-widget[data-music-theme] .progress-bar {
+	transition: width 100ms ease, background-color var(--music-theme-duration) ease;
+}
+
+.music-player-widget[data-music-theme] .progress-thumb {
+	transition: scale 200ms ease, background-color var(--music-theme-duration) ease;
+}
+
+.music-player-widget[data-music-theme] .item-active-overlay {
+	background-color: var(--music-accent-soft);
+	transition: background-color var(--music-theme-duration) ease;
+}
+
+.music-player-widget[data-music-theme] .eq-play-icon {
+	color: var(--music-accent);
+}
+
+.music-player-widget[data-music-theme] .playlist-item[aria-current="true"] {
+	background-color: color-mix(in oklch, var(--on-surface) 6%, transparent);
+	transition: background-color var(--music-theme-duration) ease;
+}
+
+.music-player-widget[data-music-theme="medium"] .playlist-item[aria-current="true"] {
+	background-color: var(--music-accent-soft);
+}
+
+.music-player-widget[data-music-theme] .playlist-item[aria-current="true"] .item-title {
+	color: var(--on-surface);
+	font-weight: 600;
+}
+
+.music-player-widget[data-music-theme] :is(.eq-play-icon, .eq-bar) {
+	transition: color var(--music-theme-duration) ease,
+		background-color var(--music-theme-duration) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:is([data-music-theme="medium"], [data-music-theme="subtle"]) {
+		--music-theme-duration: 0ms;
+	}
+
+	.music-player-widget[data-music-theme],
+	.music-player-widget[data-music-theme] :where(*) {
+		animation-duration: 0s;
+		scroll-behavior: auto;
+		transition-duration: 0s;
+	}
+
+	.music-player-widget[data-music-theme] :is(.progress-bar, .progress-thumb, .music-play-btn) {
+		transition: none;
+	}
+}

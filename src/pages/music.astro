@@ -7,6 +7,12 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/music-vinyl.css";
+import {
+	mergePaletteRecord,
+	normalizeCoverKey,
+	resolveMusicThemeTokens,
+} from "@/utils/color/palette";
+import { musicCoverTexture } from "@/utils/music-theme";
 import { url } from "@/utils/url-utils";
 
 if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
@@ -32,6 +38,25 @@ const tracks = (musicPlayerConfig.local?.playlist ?? []).map((song, index) => {
 });
 
 const firstTrack = tracks[0] ?? null;
+const firstCoverKey = normalizeCoverKey(firstTrack?.cover ?? "");
+const firstRecord =
+	musicPlayerConfig.local?.coverPalettes?.[
+		normalizeCoverKey(musicPlayerConfig.local.playlist?.[0]?.cover ?? "")
+	];
+const firstPalette = firstRecord && mergePaletteRecord(firstRecord);
+const lightTokens =
+	firstPalette && resolveMusicThemeTokens(firstPalette, "light");
+const darkTokens =
+	firstPalette && resolveMusicThemeTokens(firstPalette, "dark");
+const initialTheme =
+	lightTokens && darkTokens
+		? Object.entries(darkTokens)
+				.map(
+					([key, value]) =>
+						`${key}: light-dark(${lightTokens[key as keyof typeof lightTokens]}, ${value})`,
+				)
+				.join(";")
+		: "";
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const vinylI18n = JSON.stringify({
@@ -59,24 +84,25 @@ const vinylI18n = JSON.stringify({
 		<article
 			class="am-stage"
 			data-vinyl-deck
+			data-music-theme="full"
+			style={initialTheme}
 			data-playing="false"
 			data-buffering="false"
 			aria-label={title}
 		>
-			<!-- 全视口双层反向漂移 Apple Music 流体氛围背景 -->
-			<div class="am-backdrop-layers" aria-hidden="true">
+			<div class="am-backdrop-layers" data-vinyl-scenes aria-hidden="true">
 				<div
-					class="am-backdrop am-backdrop-a"
-					data-vinyl-ambient
-					style={firstTrack?.cover ? `background-image: url("${firstTrack.cover}")` : undefined}
-				></div>
-				<div
-					class="am-backdrop am-backdrop-b"
-					data-vinyl-ambient-secondary
-					style={firstTrack?.cover ? `background-image: url("${firstTrack.cover}")` : undefined}
-				></div>
+					class="am-scene"
+					data-music-theme="full"
+					data-cover-key={firstCoverKey}
+					data-preblurred={firstRecord?.blurDataUrl ? "" : undefined}
+					style={`${initialTheme}; --am-texture: ${musicCoverTexture(firstRecord?.blurDataUrl || firstCoverKey)}`}
+				>
+					<div class="am-scene-light"></div>
+					<div class="am-scene-texture"></div>
+					<div class="am-scene-veil"></div>
+				</div>
 			</div>
-			<div class="am-backdrop-veil" aria-hidden="true"></div>
 
 			<div class="am-stage-inner">
 				<!-- 极简顶栏：仅保留唯一返回博客主页出口 -->
@@ -101,12 +127,7 @@ const vinylI18n = JSON.stringify({
 								<div class="am-now">
 									<!-- 大圆角方形封面 + 同色弥散柔光投影 -->
 									<div class="am-artwork-wrap">
-										<div
-											class="am-artwork-glow"
-											data-vinyl-cover-glow
-											style={firstTrack?.cover ? `background-image: url("${firstTrack.cover}")` : undefined}
-											aria-hidden="true"
-										></div>
+										<div class="am-artwork-glow" aria-hidden="true"></div>
 										<div class="am-artwork-frame" data-vinyl-artwork-frame>
 											<img
 												data-vinyl-cover

@@ -9,6 +9,7 @@ import {
 	markMediaPlayed,
 } from "../utils/media-client";
 import { formatTime, lyricIndexAt, parseLRC } from "../utils/media-text";
+import { setMusicThemeCover } from "../utils/music-theme";
 export function ensureMusicManager() {
 	// Singleton guard – only create once
 	if (window.__fireflyMusic) return window.__fireflyMusic;
@@ -63,6 +64,9 @@ export function ensureMusicManager() {
 
 	// ── Event helpers ────────────────────────────────────────
 	function emit(name, detail) {
+		if (name === "fm:track") {
+			setMusicThemeCover(detail.track.pic ?? "", config.coverPalettes);
+		}
 		window.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
 	}
 
@@ -607,6 +611,10 @@ export function ensureMusicManager() {
 
 				state.initialized = true;
 
+				setMusicThemeCover(
+					state.playlist[startIndex].pic ?? "",
+					config.coverPalettes,
+				);
 				emit("fm:init", {
 					playlist: state.playlist,
 					playMode: state.playMode,

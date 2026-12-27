@@ -5,6 +5,9 @@
 ### 日常创作与管理（后台重构第二阶段）
 
 - 壁纸、音乐分别编辑现有清单。新增壁纸图片与音乐封面采用 AVIF，MP4 与音轨按各自格式核对；移除只标记清单项，回收站恢复原标识，不直接清理对象。私存不等于对访客生效。
+- 新增或替换音乐封面时，须同步维护 `src/config/manifests/music.json` 顶层的 `coverPalettes`（按封面 URL 去重保存四角色 OKLCH 色板与轻量 `blurDataUrl` 预模糊纹理，供 `/music/` 全屏播放页动态主题色使用；站内其余播放器组件继续跟随博客主题色）：
+  - **本地修改清单**：执行 `corepack pnpm exec tsx scripts/generate-music-palettes.ts`（按 SHA-256 指纹增量处理新封面并保留已有 `override`；需强制重算时加 `--force`）。
+  - **独立后台维护**：上传或更换封面后，在音乐编辑界面点击「提取 / 重新取色」（`POST /api/configuration/music/extract-palette`），并可按需微调 `override` 或恢复自动；保存/发布时会自动保留配色并同步转换受管封面键。未预计算的外部封面由前台离屏 Canvas 自动兜底（受目标域 CORS 限制）。
 - 主站构建通过 `src/utils/automatic-gallery.ts` 从未移除的壁纸图片和公开文章正文提取插图。已知内容哈希优先合并，否则按原地址合并。与既有公开相册内容一致的本地图复用其原图和预览地址，其余本地图生成宽度最多 1200px 的 WebP，正文中的资源不变。每次构建重算，最后一处公开引用消失才退出。
 - `/gallery/automatic/` 与 `/gallery/automatic.json` 均为公开输出。文章草稿、加密正文、受保护地址、视频和音乐封面不能成为收录来源。后台只读已核验发行版本，见 [核验挂载](../../admin/README.md#可选的上线核验)。私有稿和加密文章不能借发布提升受管附件为公开对象。
 

@@ -13,8 +13,13 @@ import settings from "./manifests/settings.json";
 export function musicFromManifest(
 	data: unknown,
 ): Pick<MusicPlayerConfig, "local"> {
-	const { tracks } = musicManifestSchema.parse(data);
-	return { local: { playlist: tracks.map(({ id: _id, ...track }) => track) } };
+	const { tracks, coverPalettes } = musicManifestSchema.parse(data);
+	return {
+		local: {
+			playlist: tracks.map(({ id: _id, ...track }) => track),
+			...(coverPalettes ? { coverPalettes } : {}),
+		},
+	};
 }
 
 export function galleryFromManifest(

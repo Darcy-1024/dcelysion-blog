@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { normalizeCoverKey } from "../../src/utils/color/palette.js";
 import {
 	type Configuration,
 	type ConfigurationKind,
@@ -47,6 +48,20 @@ export const configurationDependencies = {
 		"src/config/displaySettingsConfig.ts",
 	],
 } as const;
+function pruneMusicPalettes(data: Configuration) {
+	if (!data.coverPalettes) return false;
+	const covers = new Set(
+		data.tracks?.map((row) => normalizeCoverKey(row.cover ?? "")),
+	);
+	let changed = false;
+	for (const [key, record] of Object.entries(data.coverPalettes)) {
+		if (covers.has(key) || Object.keys(record.override ?? {}).length) continue;
+		delete data.coverPalettes[key];
+		changed = true;
+	}
+	return changed;
+}
+
 export async function dependencyState(root: string, kind: ConfigurationKind) {
 	const values: Record<string, string> = {};
 	for (const name of configurationDependencies[kind]) {
@@ -64,7 +79,9 @@ export function normalizeConfiguration(
 	baseline?: string,
 ) {
 	try {
-		return serializeConfiguration(parseConfiguration(kind, source, baseline));
+		const data = parseConfiguration(kind, source, baseline);
+		if (kind === "music") pruneMusicPalettes(data);
+		return serializeConfiguration(data);
 	} catch (cause) {
 		throw new DraftError(422, "CONFIG_INVALID", {
 			message: (cause as Error).message,
@@ -101,6 +118,11 @@ export async function configurationMedia(
 	const removed = configurationReferences(kind, data, true).filter(
 		({ record, purpose }) => purpose !== "gallery" && record.removed,
 	);
+	const managedWithoutMedia =
+		!media &&
+		serializeConfiguration({ ...data, coverPalettes: undefined }).includes(
+			"/__managed-media/",
+		);
 	// Keep draft-only removals in the protected revision. Only already-public rows
 	// can survive in the public manifest as restorable tombstones.
 	if (kind === "music" && data.tracks)
@@ -118,9 +140,9 @@ export async function configurationMedia(
 	).map((ref) => ref.value);
 	const synthetic = refs.map((ref) => `<img src="${ref.value}">`).join("\n");
 	if (!media) {
-		if (draft.source.includes("/__managed-media/"))
-			throw new DraftError(503, "MEDIA_NOT_CONFIGURED");
-		return removed.length
+		if (managedWithoutMedia) throw new DraftError(503, "MEDIA_NOT_CONFIGURED");
+		const pruned = kind === "music" && pruneMusicPalettes(data);
+		return removed.length || pruned || (kind === "music" && data.coverPalettes)
 			? {
 					source: serializeConfiguration(data),
 					dependencies: [],
@@ -135,6 +157,8 @@ export async function configurationMedia(
 	await media.validateSource(owner, synthetic);
 	const plan = await media.plan(owner, synthetic, preview);
 	const resolved = mediaPositions(plan.source);
+	const originalPalettes = new Map(Object.entries(data.coverPalettes ?? {}));
+	const remapped = new Map<string, string>();
 	for (let i = 0; i < refs.length; i++) {
 		const ref = refs[i];
 		const replacement = resolved[i]?.url;
@@ -176,10 +200,36 @@ export async function configurationMedia(
 					throw new DraftError(422, "MEDIA_ROLE");
 			}
 		}
+		if (kind === "music" && ref.field === "cover" && ref.value !== replacement)
+			remapped.set(
+				normalizeCoverKey(ref.value),
+				normalizeCoverKey(replacement),
+			);
 		ref.record[ref.field] = replacement;
 	}
+	if (kind === "music" && data.coverPalettes) {
+		const remaining = new Set(
+			data.tracks?.map(({ cover }) => normalizeCoverKey(cover ?? "")),
+		);
+		for (const [from, to] of remapped) {
+			const palette = originalPalettes.get(from);
+			if (!palette) continue;
+			const existing = originalPalettes.get(to);
+			const override = { ...existing?.override, ...palette.override };
+			if (!remaining.has(from)) delete data.coverPalettes[from];
+			data.coverPalettes[to] = {
+				...palette,
+				...(Object.keys(override).length ? { override } : {}),
+			};
+		}
+		pruneMusicPalettes(data);
+	}
 	const source = serializeConfiguration(data);
-	if (source.includes("/__managed-media/"))
+	if (
+		serializeConfiguration({ ...data, coverPalettes: undefined }).includes(
+			"/__managed-media/",
+		)
+	)
 		throw new DraftError(422, "MEDIA_REFERENCE");
 	return { ...plan, source };
 }

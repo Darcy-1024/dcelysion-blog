@@ -187,7 +187,7 @@ Waline 1.41.6 删除条件是 `objectId=id OR pid=id OR rid=id`，因此删除�
 
 | 清单 | 可编辑数据 | 排序与只读数据 |
 | --- | --- | --- |
-| `music.json` | `tracks[]`：曲名 name、作者 artist、音频 url、封面 cover、歌词 lrc | id 固定，数组顺序即歌单顺序；歌词沿用 LRC 字符串或文件 URL；未知字段保留只读 |
+| `music.json` | `tracks[]`：曲名 name、作者 artist、音频 url、封面 cover、歌词 lrc；顶层可选 `coverPalettes`（按封面 URL 去重存四角色 OKLCH 色板 `generated`、`override` 与 48×48 WebP `blurDataUrl`） | id 固定，数组顺序即歌单顺序；歌词沿用 LRC 字符串或文件 URL；保存与发布保留 `coverPalettes` 并随受管封面转换键，上传/更换封面可通过 `POST /api/configuration/music/extract-palette` 提取并在编辑界面预览、微调 `override` 或恢复自动；未知字段保留只读 |
 | `gallery.json` | `albums[]`：name、description、date、location、tags、cover、photos；图片 original/preview | 相册及图片 id 固定，两个数组分别决定顺序；原图 objectKey/sha256/尺寸随记录保留，受管图由服务端核对并固定；密码/提示及未知字段只读 |
 | `settings.json` | title、subtitle、description、keywords（字符串数组）、navbarTitle | 仅这五项开放，分别消费于 SiteConfig 及嵌套 navbar.title；其他配置和动态表达式保留原模块 |
 

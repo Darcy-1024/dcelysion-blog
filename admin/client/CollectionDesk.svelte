@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount, tick } from "svelte";
+import { type CoverPaletteRecord, normalizeCoverKey } from "../../src/utils/color/palette.js";
 import {
 	type Configuration,
 	type Track,
@@ -18,6 +19,7 @@ import {
 	timeLabel,
 	wallpaperDownload,
 } from "./CollectionMedia.js";
+import { musicPaletteControls, requestMusicPalette } from "./ConfigurationEditor.svelte";
 import { EditorSession, type SaveResult } from "./editor-session.js";
 import { apiMessage, editorWords } from "./i18n.js";
 import { pushSnackbar } from "./task-center.js";
@@ -76,6 +78,10 @@ let lengths = $state<Record<string, number>>({});
 let dialog = $state<Dialog | null>(null);
 let selected = $state<Wallpaper | null>(null);
 let trackEdits = $state<Track | null>(null);
+let trackPalette = $state<CoverPaletteRecord>();
+let paletteEdited = $state(false);
+let paletteBusy = $state(false);
+let paletteFailure = $state("");
 let coverReceipt = $state<{ marker: string; size: number } | null>(null);
 let coverFailure = $state("");
 let coverAttempt: BatchItem | null = null;
@@ -98,6 +104,10 @@ const visibleWalls = $derived((configuration.wallpapers ?? []).filter(
 const visibleMusic = $derived((configuration.tracks ?? []).filter(
 	(row) => !row.removed && `${row.name} ${row.artist}`.toLowerCase().includes(query.trim().toLowerCase()),
 ));
+const coverKey = $derived(normalizeCoverKey(trackEdits?.cover ?? ""));
+const sharesCover = $derived(configuration.tracks?.some((row) =>
+	!row.removed && row.id !== trackEdits?.id && normalizeCoverKey(row.cover ?? "") === coverKey,
+) === true);
 const saveState = $derived.by(() => {
 	refresh;
 	return session?.state ?? "saved";
@@ -118,10 +128,11 @@ const albumHref = $derived.by(() => {
 	try { return blogOrigin ? new URL("/gallery/automatic/", blogOrigin).href : ""; }
 	catch { return ""; }
 });
-const blocked = $derived(loading || loadFailed || busy || saveState === "conflict" || saveState === "failed");
+const blocked = $derived(loading || loadFailed || busy || paletteBusy || saveState === "conflict" || saveState === "failed");
 const blockedReason = $derived.by(() => {
 	if (loading) return "正在读取" + label + "…";
 	if (loadFailed) return label + "读取失败，请先重新读取";
+	if (paletteBusy) return "正在提取封面配色…";
 	if (busy) return batchProgress
 		? `正在上传 ${batchProgress.current} / ${batchProgress.total} · ${batchProgress.fileName}`
 		: "正在处理更改，请稍候…";
@@ -247,7 +258,7 @@ onMount(() => {
 });
 
 export function canLeave() {
-	return (!busy && !dirty && !failures.length) || window.confirm(editorWords.leave);
+	return (!busy && !paletteBusy && !dirty && !failures.length) || window.confirm(editorWords.leave);
 }
 export function addFiles() {
 	if (!blocked) uploadInput?.click();
@@ -445,10 +456,38 @@ function viewWallpaper(row: Wallpaper) {
 
 function editSong(track: Track) {
 	trackEdits = { ...track };
+	loadTrackPalette(normalizeCoverKey(track.cover ?? ""));
 	coverReceipt = null;
 	coverAttempt = null;
 	coverFailure = "";
 	void open("track");
+}
+
+function loadTrackPalette(key: string) {
+	trackPalette = Object.hasOwn(configuration.coverPalettes ?? {}, key)
+		? configuration.coverPalettes?.[key]
+		: undefined;
+	paletteEdited = false;
+	paletteFailure = "";
+}
+
+function updateTrackPalette(record: CoverPaletteRecord) {
+	trackPalette = record;
+	paletteEdited = true;
+}
+
+async function regeneratePalette() {
+	if (!coverKey || blocked) return;
+	paletteBusy = true;
+	paletteFailure = "";
+	try {
+		const generated = await requestMusicPalette(coverKey, onexpired);
+		updateTrackPalette({ ...generated, ...(trackPalette?.override ? { override: trackPalette.override } : {}) });
+	} catch (cause) {
+		paletteFailure = (cause as Error).message;
+	} finally {
+		paletteBusy = false;
+	}
 }
 
 async function addCover(item: BatchItem) {
@@ -460,6 +499,7 @@ async function addCover(item: BatchItem) {
 		const media = await sendFile(item, "music");
 		const { marker, object } = avifMarker(media);
 		trackEdits.cover = marker;
+		loadTrackPalette(normalizeCoverKey(marker));
 		coverReceipt = { marker, size: object.size };
 		coverAttempt = null;
 	} catch (error) {
@@ -472,11 +512,14 @@ async function addCover(item: BatchItem) {
 function saveSong() {
 	if (!trackEdits?.name.trim() || blocked) return;
 	const { id, name, artist, cover } = trackEdits;
+	const palette = paletteEdited && trackPalette ? $state.snapshot(trackPalette) : undefined;
 	close();
 	void change(() => {
 		const track = configuration.tracks?.find((row) => row.id === id);
 		if (!track) throw new Error("歌曲可能已更改，请重新读取");
 		Object.assign(track, { name, artist, ...(cover === undefined ? {} : { cover }) });
+		if (palette && cover)
+			configuration.coverPalettes = { ...configuration.coverPalettes, [normalizeCoverKey(cover)]: palette };
 	}, `已保存歌曲：${name}`);
 }
 
@@ -713,11 +756,11 @@ async function download(row: Wallpaper) {
 
 	<dialog bind:this={modal} class="collection-dialog" aria-labelledby="collection-dialog-title"
 		onclose={() => { dialog = null; queuedFiles = []; }}
-		oncancel={(event) => { if (busy && dialog === "track") event.preventDefault(); }}>
+		oncancel={(event) => { if ((busy || paletteBusy) && dialog === "track") event.preventDefault(); }}>
 		{#if dialog}
 			<header>
 				<h2 id="collection-dialog-title">{dialog === "track" ? "编辑歌曲" : dialog === "wallpaper" ? selected?.name : dialog === "trash" ? "回收站" : dialog === "album" ? "自动相册" : "选择壁纸分组"}</h2>
-				<button class="icon" type="button" aria-label="关闭" onclick={close} disabled={busy && dialog === "track"}><Icon name="close" /></button>
+				<button class="icon" type="button" aria-label="关闭" onclick={close} disabled={(busy || paletteBusy) && dialog === "track"}><Icon name="close" /></button>
 			</header>
 			<div class="collection-dialog-body">
 				{#if dialog === "wallpaper" && selected}
@@ -749,6 +792,9 @@ async function download(row: Wallpaper) {
 						</div>
 					</div>
 					<form id="collection-song-form" onsubmit={(event) => { event.preventDefault(); saveSong(); }}>
+						{#if coverKey}
+							{@render musicPaletteControls(trackPalette, sharesCover, paletteBusy, blocked, paletteFailure, () => void regeneratePalette(), updateTrackPalette)}
+						{/if}
 						<label>歌名<input required maxlength="300" bind:value={trackEdits.name} /></label>
 						<label>歌手<input maxlength="300" bind:value={trackEdits.artist} /></label>
 					</form>

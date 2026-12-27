@@ -6,11 +6,13 @@ import {
 	settingsManifestSchema,
 	type Wallpaper,
 } from "../../src/config/contracts/manifests.js";
+import type { CoverPaletteRecord } from "../../src/utils/color/palette.js";
 
 export type { Wallpaper } from "../../src/config/contracts/manifests.js";
 export { validAsset } from "../../src/config/contracts/manifests.js";
 export type ConfigurationKind = "music" | "gallery" | "settings";
 export type DraftKind = "posts" | "dynamic" | ConfigurationKind;
+export const musicPaletteEndpoint = "/api/configuration/music/extract-palette";
 export const isConfiguration = (kind: string): kind is ConfigurationKind =>
 	["music", "gallery", "settings"].includes(kind);
 export const configurationPaths = {
@@ -61,6 +63,7 @@ export type Album = {
 export type Configuration = {
 	version: number;
 	tracks?: Track[];
+	coverPalettes?: Record<string, CoverPaletteRecord>;
 	albums?: Album[];
 	wallpapers?: Wallpaper[];
 	title?: string;
@@ -170,6 +173,14 @@ export function parseConfiguration(
 	)
 		fail("不能保存临时预览地址");
 	object(raw);
+	const base = baseline ? JSON.parse(baseline) : undefined;
+	if (base) object(base);
+	if (
+		kind === "music" &&
+		raw.coverPalettes === undefined &&
+		base?.coverPalettes !== undefined
+	)
+		raw.coverPalettes = base.coverPalettes;
 	const schema = {
 		music: musicManifestSchema,
 		gallery: galleryManifestSchema,
@@ -186,11 +197,9 @@ export function parseConfiguration(
 		fail(path ? `${path}: ${issue.message}` : issue.message);
 	}
 	const data = raw as Configuration;
-	const base = baseline ? JSON.parse(baseline) : undefined;
-	if (base) object(base);
 	const fields =
 		kind === "music"
-			? ["version", "tracks"]
+			? ["version", "tracks", "coverPalettes"]
 			: kind === "gallery"
 				? ["version", "albums", "wallpapers"]
 				: ["version", ...settingsFields, "mediaRouting", "desk"];

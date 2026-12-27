@@ -73,5 +73,79 @@
 			"cover": "https://music.dcelysion.cn/covers/kanon-eeb5186e.avif",
 			"lrc": "[00:00.00]纯音乐"
 		}
-	]
+	],
+	"coverPalettes": {
+		"https://music.dcelysion.cn/covers/hane-c245b3c0.avif": {
+			"fingerprint": "c245b3c09e73da5e16dffd603d343863bae936adbb767e4b378a0765aa2d6385",
+			"algorithmVersion": 1,
+			"blurDataUrl": "data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAADQBwCdASowADAAPs1UoEynpKMiNVqtUPAZiUAX3DJw3UabxZPnSjkzw0z8+3AUxeXNQH3ow3ng0S2pIbhFvepPeR3sGcIvaAD+9+TivgF6NC6WfprXjTFT1g9qwKKsmA8IG+rwjU3n1qtkr3Gn27KFYQl79HaBriJ91B2ASDlLgGcyyGDVEJ2u4zUOieW/lzLgei0LE8cCUbQzjDriwGGDSVjA4QDA0VuAAA==",
+			"generated": {
+				"dominant": [0.7251, 0.0923, 68.3],
+				"secondary": [0.9695, 0.0033, 277.9],
+				"accent": [0.7251, 0.0923, 68.3],
+				"neutral": [0.9695, 0.0033, 277.9],
+				"monochrome": false
+			}
+		},
+		"https://music.dcelysion.cn/covers/touhou-suimusou-c104f7fe.avif": {
+			"fingerprint": "c104f7fe544e025e4901d96307c93222cc807b9bd51074224cde4e909a43ec7a",
+			"algorithmVersion": 1,
+			"blurDataUrl": "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAACwBgCdASowADAAPsVUn0ynrSKiONtoAaAYiWcAzrNT3NU+N38XOhzPK1+VVMx+1/4EDZhJgn2MihUxCsE3GAD+9iE6dSTCywHb33UaOa2QrVEN2LwooNRRnddfuL25nB4ExT7+AAU99eFVpKfnv1D4LujfaZOR37TuXptRNjGhh/iD0w25aIQiqnxukZ/UQ+YPa4J8MBSd7993zFRjIAAA",
+			"generated": {
+				"dominant": [0.4878, 0.0422, 29.9],
+				"secondary": [0.1776, 0.0102, 26.5],
+				"accent": [0.4878, 0.0422, 29.9],
+				"neutral": [0.0116, 0.0009, 18],
+				"monochrome": false
+			}
+		},
+		"https://music.dcelysion.cn/covers/mahoutsukai-no-yoru-82612496.avif": {
+			"fingerprint": "82612496e8401618094e7aa4b06f5d356ffb93e3967665f5543a6f5592b7a7e6",
+			"algorithmVersion": 1,
+			"blurDataUrl": "data:image/webp;base64,UklGRrgAAABXRUJQVlA4IKwAAADQBgCdASowADAAPslWpUynraQiNVgNUbAZCWNnNVKibfB5+sYcPJROn6OhyHxhvn0tVBfiOJxQUo/KpBIjJwAA/u2qmW5e6FM0aV8jl2uSshW3pfz3R5gQfJ1ob/IgzXUXc15oVC6Swszdo4E/3wHGOO5pUocFP3MONSfMReGiCkViF7WSM5k/aw8k94PHmQ1pBZCVGukiV0DEUsjsEErdBSP5PUscPkXcAAAA",
+			"generated": {
+				"dominant": [0.4472, 0.0964, 291.9],
+				"secondary": [0.657, 0.0715, 312.2],
+				"accent": [0.5449, 0.0854, 297.9],
+				"neutral": [0.9887, 0.0021, 294.8],
+				"monochrome": false
+			}
+		},
+		"https://music.dcelysion.cn/covers/kodoku-na-junrei-6bd1e927.jpg": {
+			"fingerprint": "6bd1e927d714bd7d9106471561daaf328801278925d3ea113a82cff5d10334a6",
+			"algorithmVersion": 1,
+			"blurDataUrl": "data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAABQCQCdASowADAAPt1epUyopSOiLjgMyRAbiWIAnTKEfKyIc9IL/j+h9HnmaTeAz3HvtQx6X8THywgvrIhKG9PzutQkzNYmjjbdqi5LiuEiBkmKwAD+8dra3KR3uqWtPHtJZ/mjXP9yzh+tErO3g1pLA9gb0aULE8xtn/2Ps4e+mUzg/4iz5B5gvbdcq7Kh5Ws1+cf0UzNieOI/2M5Cyako1TpsO8recZM2r9HTiGseHJmU3+yOwDp4g6SPHd0MfjzlOcNiA3hMntqQdl12aoCzOQnb5kp98PPOAswB7p/LnUJpGGO+1eZi2qlYsSRABuBsgy3AAAA=",
+			"generated": {
+				"dominant": [0.7426, 0.1164, 67.1],
+				"secondary": [0.487, 0.1, 47.2],
+				"accent": [0.614, 0.108, 59.5],
+				"neutral": [0.2304, 0.0196, 59.1],
+				"monochrome": false
+			}
+		},
+		"https://music.dcelysion.cn/covers/nights-crown-of-flowers-e6d348b6.webp": {
+			"fingerprint": "e6d348b6059424571646258b57888bbad47f7c45bd77dc9833e07eb04c7e4890",
+			"algorithmVersion": 1,
+			"blurDataUrl": "data:image/webp;base64,UklGRtIAAABXRUJQVlA4IMYAAABQCACdASowADAAPslQn0ynpKKiONksAPAZCUAVye/glOH2X+wEfhAqsLlDj1y+2ogJ2gT+IdMZcbzpQRwRPw39EWJTYtzxE+rL6QAA/q9LFxVzKK3SaClrRY2dipsht8FLgEcLEBJo1nRnW05mvgTcCgHnKdaH8uobseN1IGPOM7HpI3eYPj4n+TlNGV/y3ivQPYwD3UhA4nnQEq8T0icIkitMB4bcZ09xC1R6lZNZ7x51xfR9q7h58DzCe62bgLLCfeOzgAA=",
+			"generated": {
+				"dominant": [0.6265, 0.1018, 279.4],
+				"secondary": [0.4453, 0.0749, 332.5],
+				"accent": [0.6265, 0.1018, 279.4],
+				"neutral": [0.8816, 0.0208, 263.8],
+				"monochrome": false
+			}
+		},
+		"https://music.dcelysion.cn/covers/kanon-eeb5186e.avif": {
+			"fingerprint": "eeb5186e3c3542d8865d556542bd96cab4286538a9c2194c7c0371edfd86d280",
+			"algorithmVersion": 1,
+			"blurDataUrl": "data:image/webp;base64,UklGRtAAAABXRUJQVlA4IMQAAADQCACdASowADAAPt1ipk+opSMiLjQJmRAbiUAWI+VZJX16jTqxNChTcc0tXwHkhu2ZtEbRtckdgE7aNOGclW16tHJ7doBRijJ89c3QniwAAP7y3SLvUAwBVJwPYi/+qKRkPHAm/pqZO7NaezhW3XwvxF8tqwv1n5XVF2XOcIVvPirz0UDwK25V/Dtu8n4156ffJ0O7hN6Yaojrf89oymb3CVlkbQmsOQObzhfxT3j9jYsVfXHm52ltKwPXY7IC+hAc5xgA",
+			"generated": {
+				"dominant": [0.3653, 0.0926, 263.8],
+				"secondary": [0.4741, 0.0645, 58.9],
+				"accent": [0.3653, 0.0926, 263.8],
+				"neutral": [0.0409, 0.0054, 303.3],
+				"monochrome": false
+			}
+		}
+	}
 }

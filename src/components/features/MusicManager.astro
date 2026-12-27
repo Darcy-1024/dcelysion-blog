@@ -3,6 +3,8 @@ import { musicPlayerConfig } from "@/config/musicConfig";
 import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
+import "@/styles/music-theme.css";
+import { normalizeCoverKey } from "@/utils/color/palette";
 import { url } from "@/utils/url-utils";
 
 const config = musicPlayerConfig;
@@ -36,6 +38,14 @@ const managerConfigStr = JSON.stringify({
 	mode: config.mode,
 	meting: config.meting,
 	localPlaylist: localPlaylist,
+	coverPalettes: Object.fromEntries(
+		Object.entries(config.local?.coverPalettes ?? {}).map(
+			([cover, palette]) => [
+				normalizeCoverKey(/^https?:\/\//.test(cover) ? cover : url(cover)),
+				palette,
+			],
+		),
+	),
 	volume: config.volume ?? 0.7,
 	playMode: config.playMode ?? "list",
 	showLyrics: config.showLyrics ?? true,

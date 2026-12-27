@@ -1,14 +1,21 @@
 import { readFile, stat } from "node:fs/promises";
-import { createServer, type ServerResponse } from "node:http";
+import {
+	createServer,
+	type IncomingMessage,
+	type ServerResponse,
+} from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { musicPaletteEndpoint } from "../shared/configuration.js";
 import { createApi } from "./api.js";
+import { body, error, send } from "./api-http.js";
 import { createStudioService } from "./api-studio.js";
 import { AuthService } from "./auth.js";
 import { readConfig } from "./config.js";
+import { adminCsp } from "./csp.js";
 import { DraftService } from "./drafts.js";
 import { productionMedia } from "./media-config.js";
-import { adminCsp } from "./csp.js";
+import { extractMusicCover, MusicCoverUrlError } from "./music-palette.js";
 import { productionPublishing } from "./publishing-config.js";
 
 const config = readConfig();
@@ -29,7 +36,7 @@ const jobs = drafts
 			media,
 		)
 	: null;
-const studio = createStudioService(drafts,config.databaseUrl,media,jobs);
+const studio = createStudioService(drafts, config.databaseUrl, media, jobs);
 const api = createApi(
 	config,
 	auth,
@@ -52,7 +59,10 @@ const jobTimer = setInterval(() => {
 	});
 	void studio?.tickScheduled()?.catch((cause) => {
 		if (cause?.code !== "TARGET_NOT_CONFIGURED")
-			console.error("studio scheduler failed", cause?.code || "STUDIO_SCHEDULER");
+			console.error(
+				"studio scheduler failed",
+				cause?.code || "STUDIO_SCHEDULER",
+			);
 	});
 }, 3000);
 jobTimer.unref();
@@ -93,12 +103,55 @@ async function staticFile(res: ServerResponse, pathname: string) {
 		const contents = await readFile(file);
 		res.writeHead(200, {
 			"content-type": `${mime[extname(file)] || "application/octet-stream"}; charset=utf-8`,
-			"cache-control": pathname === "/sw.js" ? "no-cache, no-store" : "no-store",
+			"cache-control":
+				pathname === "/sw.js" ? "no-cache, no-store" : "no-store",
 		});
 		res.end(contents);
 	} catch {
 		res.writeHead(404);
 		res.end();
+	}
+}
+async function musicPalette(req: IncomingMessage, res: ServerResponse) {
+	if (!auth) return error(res, 503, "NOT_CONFIGURED", "后台服务尚未配置");
+	if (req.method !== "POST") return error(res, 405, "METHOD", "请求方法不支持");
+	if (req.headers.origin !== config.origin)
+		return error(res, 403, "ORIGIN", "请求来源不匹配");
+	const cookieName = config.cookieSecure ? "__Host-dc_admin" : "dc_admin_local";
+	const cookie = req.headers.cookie
+		?.split(";")
+		.map((part) => part.trim())
+		.find((part) => part.startsWith(`${cookieName}=`));
+	let owner: Awaited<ReturnType<AuthService["verify"]>>;
+	try {
+		owner = await auth.verify(cookie?.slice(cookieName.length + 1) ?? "");
+	} catch {
+		return error(res, 503, "AUTH_UPSTREAM", "身份状态暂时无法验证");
+	}
+	if (!owner) return error(res, 401, "UNAUTHORIZED", "请重新登录");
+	let input: Record<string, unknown>;
+	try {
+		input = await body(req);
+	} catch {
+		return error(res, 400, "INPUT", "封面请求格式无效");
+	}
+	try {
+		const data = await extractMusicCover(
+			input.cover,
+			owner.id,
+			config.contentRoot,
+			media,
+		);
+		return send(res, 200, { ok: true, data });
+	} catch (cause) {
+		if (cause instanceof MusicCoverUrlError)
+			return error(res, 422, "COVER_URL", cause.message);
+		return error(
+			res,
+			422,
+			"COVER_PALETTE",
+			"无法为该封面取色，请检查图片是否可读，或更换封面后重试",
+		);
 	}
 }
 const server = createServer(async (req, res) => {
@@ -120,7 +173,8 @@ const server = createServer(async (req, res) => {
 	const url = new URL(req.url || "/", config.origin);
 	if (url.pathname.startsWith("/api/")) {
 		try {
-			await api(req, res, url);
+			if (url.pathname === musicPaletteEndpoint) await musicPalette(req, res);
+			else await api(req, res, url);
 		} catch {
 			res.writeHead(500, { "content-type": "application/json" });
 			res.end(JSON.stringify({ ok: false, error: { code: "SERVER" } }));
