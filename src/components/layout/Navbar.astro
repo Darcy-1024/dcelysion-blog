@@ -485,6 +485,9 @@ function loadButtonScript() {
             const mobileMusic = (window as NavbarMusicWindow).__fireflyMobileMusic;
             mobileMusic?.closeSheet();
             toggleNavbarPanel("music-nav-panel");
+            if (musicBtn?.getAttribute("aria-expanded") === "true") {
+                window.__fireflyMusic?.warmUp();
+            }
         };
 
         const syncMusicSwitchState = (playing: boolean, buffering: boolean) => {

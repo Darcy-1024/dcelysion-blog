@@ -19,6 +19,7 @@ declare global {
 		__loadPagefind?: (retry?: boolean) => Promise<void>;
 		__pagefindLoading?: Promise<void>;
 		__fireflyMusic?: {
+			warmUp: () => void;
 			requestLyrics: () => Promise<void>;
 			init: () => Promise<void>;
 			getState: () => {

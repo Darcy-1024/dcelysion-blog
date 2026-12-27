@@ -213,6 +213,39 @@ function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
 	);
 }
 
+// Give the artwork and other first-screen resources priority. Swup may
+// replace this deck before load or while the idle callback is queued.
+function scheduleWarmUp(root: HTMLElement, mgr: MusicManagerApi): () => void {
+	const controller = new AbortController();
+	const { signal } = controller;
+	let cancelPending: (() => void) | undefined;
+	const run = () => {
+		cancelPending = undefined;
+		if (!signal.aborted && root.isConnected) mgr.warmUp();
+	};
+	const schedule = () => {
+		cancelPending?.();
+		cancelPending = undefined;
+		if (document.readyState !== "complete" || document.hidden) return;
+		if (window.requestIdleCallback) {
+			const id = window.requestIdleCallback(run, { timeout: 1500 });
+			cancelPending = () => window.cancelIdleCallback(id);
+		} else {
+			const id = window.setTimeout(run, 300);
+			cancelPending = () => window.clearTimeout(id);
+		}
+	};
+	window.addEventListener("load", schedule, { signal, once: true });
+	if (!mgr.getState().initialized)
+		window.addEventListener("fm:init", schedule, { signal, once: true });
+	document.addEventListener("visibilitychange", schedule, { signal });
+	schedule();
+	return () => {
+		controller.abort();
+		cancelPending?.();
+	};
+}
+
 function attachVinylController(
 	root: HTMLElement,
 	labels: VinylI18n,
@@ -671,6 +704,7 @@ function attachVinylController(
 		cleanups,
 	);
 
+	cleanups.push(scheduleWarmUp(root, mgr));
 	if (mgr.getState().initialized) {
 		syncAll();
 	} else {

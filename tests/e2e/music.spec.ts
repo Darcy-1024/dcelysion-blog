@@ -10,11 +10,7 @@ test.beforeEach(async ({ page }) => {
 	await mockMusicMedia(page);
 });
 
-for (const path of [
-	"/",
-	"/posts/when-knowledge-stops-compressing-for-us/",
-	"/music/",
-]) {
+for (const path of ["/", "/posts/when-knowledge-stops-compressing-for-us/"]) {
 	test(`浏览 ${path} 不会启动音频流`, async ({ page }) => {
 		const requests: string[] = [];
 		page.on("request", (request) => {
@@ -40,6 +36,8 @@ test("省流量时首次键盘定位后播放，暂停恢复保留断点", async
 	});
 	await page.goto("/music/");
 	const slider = page.locator("[data-vinyl-progress-track]");
+	await page.evaluate(() => window.__fireflyMusic?.warmUp());
+	await expect(page.locator("body > audio")).not.toHaveAttribute("src", /.+/);
 	await slider.press("ArrowRight");
 	await expect(slider).toHaveAttribute("aria-valuenow", "5");
 	const audio = page.locator("body > audio");
@@ -93,6 +91,11 @@ test("旧的 play 拒绝不会中断下一首，暂停后不再响应过期回�
 test("首选线路失败只切一次，双源失败保留错误并允许点击重试", async ({
 	page,
 }) => {
+	await page.addInitScript(() =>
+		Object.defineProperty(navigator, "connection", {
+			value: { saveData: true },
+		}),
+	);
 	const primary = "https://music.dcelysion.cn/fixture.wav";
 	const backup = "https://media-tx.dcelysion.cn/media/objects/fixture.wav";
 	await page.addInitScript(() =>
@@ -245,4 +248,116 @@ test("移动端收起的列表延后加载封面，展开后补齐", async ({ pa
 			covers.first().evaluate((img: HTMLImageElement) => img.naturalWidth),
 		)
 		.toBeGreaterThan(0);
+});
+
+for (const path of ["/music/", "/"]) {
+	test(`仅为当前曲目预热并复用同一音源 ${path}`, async ({ page }) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "connection", {
+				value: { effectiveType: "4g" },
+			});
+			const descriptor = Object.getOwnPropertyDescriptor(
+				HTMLMediaElement.prototype,
+				"src",
+			);
+			if (!descriptor?.set) throw new Error("missing media setter");
+			Object.defineProperty(HTMLMediaElement.prototype, "src", {
+				...descriptor,
+				set(value) {
+					if (this instanceof HTMLAudioElement)
+						Reflect.set(
+							window,
+							"audioAssignments",
+							(Reflect.get(window, "audioAssignments") || 0) + 1,
+						);
+					descriptor.set?.call(this, value);
+				},
+			});
+		});
+		await page.goto(path);
+		if (path === "/") await page.locator("#music-player-switch").click();
+		const audio = page.locator("body > audio");
+		await expect(audio).toHaveCount(1);
+		await expect
+			.poll(() => audio.evaluate((el: HTMLAudioElement) => el.buffered.length))
+			.toBeGreaterThan(0);
+		await expect(audio).toHaveJSProperty("paused", true);
+		const url = await audio.getAttribute("src");
+		await page.evaluate(() => window.__fireflyMusic?.warmUp());
+		await page
+			.locator(
+				path === "/music/"
+					? "[data-vinyl-play]"
+					: "#music-nav-panel .music-play-btn",
+			)
+			.click();
+		await expect
+			.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+			.toBeGreaterThan(0);
+		expect(await audio.getAttribute("src")).toBe(url);
+		expect(
+			await page.evaluate(() => Reflect.get(window, "audioAssignments")),
+		).toBe(1);
+	});
+}
+
+test("后台标签和弱网不预热，恢复可见后再评估网络", async ({ page }) => {
+	await page.addInitScript(() => {
+		let hidden = true;
+		const network = { effectiveType: "4g" };
+		Object.defineProperty(document, "visibilityState", {
+			get: () => (hidden ? "hidden" : "visible"),
+		});
+		Object.defineProperty(document, "hidden", { get: () => hidden });
+		Object.defineProperty(navigator, "connection", { value: network });
+		Reflect.set(window, "setVisibility", (hiddenNow: boolean, type: string) => {
+			network.effectiveType = type;
+			hidden = hiddenNow;
+			document.dispatchEvent(new Event("visibilitychange"));
+		});
+	});
+	await page.goto("/music/");
+	const audio = page.locator("body > audio");
+	await page.evaluate(() => window.__fireflyMusic?.warmUp());
+	expect(await audio.getAttribute("src")).toBeNull();
+	await page.evaluate(() => {
+		Reflect.get(window, "setVisibility")(false, "3g");
+		window.__fireflyMusic?.warmUp();
+	});
+	expect(await audio.getAttribute("src")).toBeNull();
+	await page.evaluate(() => {
+		Reflect.get(window, "setVisibility")(true, "4g");
+		Reflect.get(window, "setVisibility")(false, "4g");
+	});
+	await expect(audio).toHaveAttribute("src", /.+/);
+	await expect(audio).toHaveJSProperty("paused", true);
+});
+
+test("预热失败不跳歌，首次播放重新选路", async ({ page }) => {
+	await page.addInitScript(() =>
+		Object.defineProperty(navigator, "connection", {
+			value: { effectiveType: "4g" },
+		}),
+	);
+	let failed = false;
+	await page.route(/\.(?:mp3|flac|m4a|wav|ogg)(?:$|\?)/i, (route) => {
+		if (failed)
+			return route.fulfill({ contentType: "audio/wav", body: SILENT_WAV });
+		failed = true;
+		return route.fulfill({ status: 503, body: "" });
+	});
+	await page.goto("/music/");
+	await page.waitForFunction(
+		() => document.querySelector<HTMLAudioElement>("body > audio")?.error,
+	);
+	expect(
+		await page.evaluate(() => window.__fireflyMusic?.getState().error),
+	).toBeNull();
+	const src = await page.locator("body > audio").getAttribute("src");
+	await page.locator("[data-vinyl-play]").click();
+	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
+		"data-playing",
+		"true",
+	);
+	expect(await page.locator("body > audio").getAttribute("src")).toEqual(src);
 });

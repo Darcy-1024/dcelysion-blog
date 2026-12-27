@@ -246,6 +246,7 @@ export function ensureMusicManager() {
 	// within the same track. Never let that rejection settle a newer request.
 	let playVersion = 0;
 	let pendingSeek;
+	let warming = false;
 
 	function pause() {
 		playVersion++;
@@ -266,6 +267,7 @@ export function ensureMusicManager() {
 	}
 
 	function requestPlayback() {
+		warming = false;
 		const version = ++playVersion;
 		playbackRequested = true;
 		state.error = null;
@@ -291,6 +293,33 @@ export function ensureMusicManager() {
 		assignMedia(audio, currentTrackUrls[currentTrackUrlIndex]);
 	}
 
+	// A hint, not a byte cap. Let the browser buffer the current track on
+	// the persistent element. play() can then continue its existing ranges.
+	function warmUp() {
+		if (
+			!state.initialized ||
+			!currentTrackUrls.length ||
+			audio.hasAttribute("src") ||
+			playbackRequested ||
+			document.visibilityState !== "visible" ||
+			navigator.onLine === false
+		)
+			return;
+		const network =
+			navigator.connection ||
+			navigator.mozConnection ||
+			navigator.webkitConnection;
+		if (
+			network?.saveData ||
+			["slow-2g", "2g", "3g"].includes(network?.effectiveType) ||
+			network?.downlink < 1.5 ||
+			network?.rtt >= 500
+		)
+			return;
+		warming = true;
+		selectSource();
+	}
+
 	// ── Track loading ────────────────────────────────────────
 	function loadTrack(index, autoPlay) {
 		if (!Number.isInteger(index) || index < 0 || index >= state.playlist.length)
@@ -300,6 +329,7 @@ export function ensureMusicManager() {
 		const ver = ++loadVersion;
 		playVersion++;
 		pendingSeek = undefined;
+		warming = false;
 		state.error = null;
 		// An idle playlist should not start a media request, even on browsers
 		// that ignore the preload hint. Release any previously selected source.
@@ -430,6 +460,7 @@ export function ensureMusicManager() {
 
 	function queueSeek(value, relative) {
 		if (!Number.isFinite(value) || !currentTrackUrls.length) return;
+		warming = false;
 		pendingSeek = { value, relative };
 		if (!audio.hasAttribute("src")) selectSource();
 		applySeek();
@@ -537,6 +568,9 @@ export function ensureMusicManager() {
 			if (playbackRequested) requestPlayback();
 			return;
 		}
+		// A speculative failure must not report a playback failure or skip.
+		// Keep audio.error so the next gesture starts a fresh routed attempt.
+		if (warming) return;
 		const skip = !managed && playbackRequested;
 		playbackRequested = false;
 		reportError(config.i18n.error);
@@ -609,6 +643,7 @@ export function ensureMusicManager() {
 	// ── Public API ───────────────────────────────────────────
 	window.__fireflyMusic = {
 		init: init,
+		warmUp,
 		requestLyrics,
 		getState: () => {
 			var track = state.playlist[state.currentIndex] || null;
