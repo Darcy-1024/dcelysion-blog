@@ -70,5 +70,12 @@ export async function swupNavigate(page: Page, href: string): Promise<void> {
 		link.style.zIndex = "99999";
 		document.querySelector("main")?.append(link);
 	}, href);
-	await page.locator("#__e2e-swup-link").click();
+	const link = page.locator("#__e2e-swup-link");
+	await link.click();
+	// History changes before Swup replaces main. A second navigation must
+	// not inject its link into the outgoing page.
+	await link.waitFor({ state: "detached" });
+	await page.waitForFunction(
+		() => !document.documentElement.classList.contains("is-changing"),
+	);
 }
