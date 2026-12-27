@@ -19,6 +19,7 @@ declare global {
 		__loadPagefind?: (retry?: boolean) => Promise<void>;
 		__pagefindLoading?: Promise<void>;
 		__fireflyMusic?: {
+			requestLyrics: () => Promise<void>;
 			init: () => Promise<void>;
 			getState: () => {
 				playlist: Array<{
@@ -37,6 +38,7 @@ declare global {
 					lrc?: string;
 				} | null;
 				isPlaying: boolean;
+				isBuffering: boolean;
 				playMode: number;
 				volume: number;
 				isMuted: boolean;
@@ -46,6 +48,7 @@ declare global {
 				currentTimeStr: string;
 				durationStr: string;
 				lyrics: Array<{ time: number; text: string }>;
+				lyricsStatus: "idle" | "loading" | "loaded" | "failed" | "none";
 				currentLrcIndex: number;
 				initialized: boolean;
 				error: string | null;

@@ -459,6 +459,7 @@ import { ensureMusicManager } from "./music-manager.js";
 
 		function renderLyricsUI(lyrics, status) {
 			local.currentLrcIndex = -1;
+			if (!cfg.showLyrics) return;
 			ui.lrcContainer.innerHTML = "";
 			if (status === "loading") {
 				ui.lrcContainer.innerHTML =
@@ -497,19 +498,14 @@ import { ensureMusicManager } from "./music-manager.js";
 		}
 
 		function updateLrcHighlight(index) {
-			if (index === local.currentLrcIndex) return;
+			if (!cfg.showLyrics || index === local.currentLrcIndex) return;
+			const lines = ui.lrcContainer.children;
+			const previous = lines[local.currentLrcIndex];
+			previous?.classList.remove("text-(--primary)", "font-bold", "text-base");
+			previous?.classList.add("text-neutral-400", "text-sm");
+			lines[index]?.classList.add("text-(--primary)", "font-bold", "text-base");
+			lines[index]?.classList.remove("text-neutral-400", "text-sm");
 			local.currentLrcIndex = index;
-
-			var lines = ui.lrcContainer.querySelectorAll(".lrc-line");
-			lines.forEach((line, i) => {
-				if (i === index) {
-					line.classList.add("text-(--primary)", "font-bold", "text-base");
-					line.classList.remove("text-neutral-400", "text-sm");
-				} else {
-					line.classList.remove("text-(--primary)", "font-bold", "text-base");
-					line.classList.add("text-neutral-400", "text-sm");
-				}
-			});
 
 			// Auto-scroll unless user is scrolling
 			if (index !== -1 && !local.isUserScrolling) {
@@ -561,7 +557,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			}
 
 			// Lyrics
-			renderLyricsUI(s.lyrics, s.lyrics.length > 0 ? "loaded" : "none");
+			renderLyricsUI(s.lyrics, s.lyricsStatus);
 			if (s.currentLrcIndex >= 0) updateLrcHighlight(s.currentLrcIndex);
 
 			// Cover image: if already set, show it
@@ -634,6 +630,11 @@ import { ensureMusicManager } from "./music-manager.js";
 
 		on("fm:lyrics", (e) => {
 			renderLyricsUI(e.detail.lyrics, e.detail.status);
+			if (
+				e.detail.status === "idle" &&
+				ui.lrcDrawer.style.gridTemplateRows === "1fr"
+			)
+				void mgr.requestLyrics();
 		});
 
 		on("fm:lrc-index", (e) => {
@@ -732,6 +733,8 @@ import { ensureMusicManager } from "./music-manager.js";
 				ui.btnDrawer.classList.remove("text-(--primary)");
 				ui.btnDrawer.classList.add("text-neutral-400");
 
+				void mgr.requestLyrics();
+				local.vs.drawerOpen = false;
 				ui.lrcDrawer.style.gridTemplateRows = "1fr";
 				ui.lrcDrawer.classList.add("opacity-100");
 				ui.lrcDrawer.classList.remove("opacity-0");

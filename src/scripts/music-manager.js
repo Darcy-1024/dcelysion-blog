@@ -8,7 +8,7 @@ import {
 	managedMedia,
 	markMediaPlayed,
 } from "../utils/media-client";
-import { formatTime, parseLRC } from "../utils/media-text";
+import { formatTime, lyricIndexAt, parseLRC } from "../utils/media-text";
 export function ensureMusicManager() {
 	// Singleton guard – only create once
 	if (window.__fireflyMusic) return window.__fireflyMusic;
@@ -49,6 +49,7 @@ export function ensureMusicManager() {
 		volume: initialVolume(),
 		isMuted: false,
 		lyrics: [],
+		lyricsStatus: "none",
 		currentLrcIndex: -1,
 		initialized: false,
 		initializing: false,
@@ -181,44 +182,58 @@ export function ensureMusicManager() {
 	}
 
 	// ── Lyrics ───────────────────────────────────────────────
-	function loadLyrics(track) {
-		const version = loadVersion;
-		state.lyrics = [];
-		state.currentLrcIndex = -1;
+	let lyricsRequest;
 
-		if (!track.lrc) {
-			emit("fm:lyrics", { lyrics: [], status: "none" });
+	function syncLyricIndex() {
+		const index = lyricIndexAt(state.lyrics, audio.currentTime);
+		if (index === state.currentLrcIndex) return;
+		state.currentLrcIndex = index;
+		emit("fm:lrc-index", { index });
+	}
+
+	function setLyrics(status, lyrics = []) {
+		state.lyrics = lyrics;
+		state.lyricsStatus = status;
+		state.currentLrcIndex = -1;
+		emit("fm:lyrics", { lyrics, status });
+	}
+
+	function prepareLyrics(track) {
+		lyricsRequest?.abort();
+		lyricsRequest = undefined;
+		const source = track.lrc;
+		if (!source || typeof source !== "string") return setLyrics("none");
+		if (/^(https?:)?\//.test(source) || /\.(lrc|txt)(\?|#|$)/i.test(source)) {
+			setLyrics("idle");
 			return;
 		}
+		const lines = parseLRC(source);
+		setLyrics(lines.length ? "loaded" : "none", lines);
+	}
 
-		var isLrcUrl =
-			/^(https?:)?\/\//.test(track.lrc) ||
-			track.lrc.startsWith("/") ||
-			/\.(lrc|txt)(\?|#|$)/i.test(track.lrc);
-
-		if (isLrcUrl) {
-			emit("fm:lyrics", { lyrics: [], status: "loading" });
-			fetchMedia(track.lrc)
-				.then((r) => {
-					if (!r.ok) throw new Error(`HTTP ${r.status}`);
-					return r.text();
-				})
-				.then((text) => {
-					if (version !== loadVersion) return;
-					state.lyrics = parseLRC(text);
-					emit("fm:lyrics", { lyrics: state.lyrics, status: "loaded" });
-				})
-				.catch(() => {
-					if (version !== loadVersion) return;
-					state.lyrics = [];
-					emit("fm:lyrics", { lyrics: [], status: "failed" });
-				});
-		} else {
-			state.lyrics = parseLRC(track.lrc);
-			emit("fm:lyrics", {
-				lyrics: state.lyrics,
-				status: state.lyrics.length > 0 ? "loaded" : "none",
-			});
+	// URL lyrics are only needed for playback or an open lyrics panel.
+	// Keep the deadline active through body consumption, including a stalled body.
+	async function requestLyrics() {
+		if (state.lyricsStatus !== "idle" && state.lyricsStatus !== "failed")
+			return;
+		const source = state.playlist[state.currentIndex]?.lrc;
+		if (!source) return;
+		const controller = new AbortController();
+		lyricsRequest = controller;
+		const timer = setTimeout(() => controller.abort(), 10000);
+		setLyrics("loading");
+		try {
+			const response = await fetchMedia(source, controller.signal);
+			const text = await response.text();
+			if (lyricsRequest !== controller) return;
+			const lines = parseLRC(text);
+			setLyrics(lines.length ? "loaded" : "none", lines);
+			syncLyricIndex();
+		} catch {
+			if (lyricsRequest === controller) setLyrics("failed");
+		} finally {
+			clearTimeout(timer);
+			if (lyricsRequest === controller) lyricsRequest = undefined;
 		}
 	}
 
@@ -268,6 +283,7 @@ export function ensureMusicManager() {
 			}
 			reportError(config.i18n.error);
 		});
+		void requestLyrics();
 	}
 
 	function selectSource() {
@@ -319,7 +335,7 @@ export function ensureMusicManager() {
 			});
 		}
 
-		loadLyrics(track);
+		prepareLyrics(track);
 		syncMediaTrack(track);
 
 		emit("fm:track", { index: index, track: track, autoPlay: !!autoPlay });
@@ -481,20 +497,7 @@ export function ensureMusicManager() {
 	audio.addEventListener("timeupdate", () => {
 		if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
 		emitAudioTime();
-		var ct = audio.currentTime;
-
-		// Lyrics sync
-		if (state.lyrics.length > 0) {
-			var idx = -1;
-			for (var i = 0; i < state.lyrics.length; i++) {
-				if (ct >= state.lyrics[i].time) idx = i;
-				else break;
-			}
-			if (idx !== state.currentLrcIndex) {
-				state.currentLrcIndex = idx;
-				emit("fm:lrc-index", { index: idx });
-			}
-		}
+		syncLyricIndex();
 	});
 
 	let measuredTrackVersion;
@@ -606,6 +609,7 @@ export function ensureMusicManager() {
 	// ── Public API ───────────────────────────────────────────
 	window.__fireflyMusic = {
 		init: init,
+		requestLyrics,
 		getState: () => {
 			var track = state.playlist[state.currentIndex] || null;
 			return {
@@ -625,6 +629,7 @@ export function ensureMusicManager() {
 				currentTimeStr: formatTime(audio.currentTime),
 				durationStr: formatTime(audio.duration),
 				lyrics: state.lyrics,
+				lyricsStatus: state.lyricsStatus,
 				currentLrcIndex: state.currentLrcIndex,
 				initialized: state.initialized,
 				error: state.error,

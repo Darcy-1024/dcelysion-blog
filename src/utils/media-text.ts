@@ -21,3 +21,19 @@ export function parseLRC(lrc: string): { time: number; text: string }[] {
 	}
 	return result.sort((a, b) => a.time - b.time);
 }
+
+// parseLRC sorts timestamps. Choose the last line at or before the playhead,
+// including duplicate timestamps and seeks that move backwards.
+export function lyricIndexAt(
+	lines: readonly { time: number }[],
+	time: number,
+): number {
+	let low = 0;
+	let high = lines.length;
+	while (low < high) {
+		const middle = Math.floor((low + high) / 2);
+		if (lines[middle].time <= time) low = middle + 1;
+		else high = middle;
+	}
+	return low - 1;
+}

@@ -198,16 +198,20 @@ export function managedMedia(
 ): boolean {
 	return Boolean(attempts.get(element)?.entry);
 }
-export async function fetchMedia(url: string): Promise<Response> {
+export async function fetchMedia(
+	url: string,
+	signal?: AbortSignal,
+): Promise<Response> {
 	const attempt = mediaRouter().attempt(url);
 	try {
-		const response = await fetch(attempt.url);
+		const response = await fetch(attempt.url, { signal });
 		if (!response.ok) throw new Error("media response");
 		return response;
 	} catch (cause) {
+		if (signal?.aborted) throw cause;
 		const backup = attempt.backup();
 		if (!backup) throw cause;
-		const response = await fetch(backup);
+		const response = await fetch(backup, { signal });
 		if (!response.ok) throw new Error("media backup");
 		return response;
 	}

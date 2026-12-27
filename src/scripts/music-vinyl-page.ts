@@ -2,54 +2,10 @@ import { assignMedia } from "@/utils/media-client";
 import { formatTime } from "@/utils/media-text";
 import { registerPageFeature } from "@/utils/page-lifecycle";
 
-interface MusicTrack {
-	name: string;
-	artist: string;
-	url: string;
-	pic?: string;
-	lrc?: string;
-}
-
-interface LyricLine {
-	time: number;
-	text: string;
-}
-
-interface MusicManagerState {
-	playlist: MusicTrack[];
-	currentIndex: number;
-	track: MusicTrack | null;
-	isPlaying: boolean;
-	isBuffering: boolean;
-	playMode: number;
-	volume: number;
-	isMuted: boolean;
-	currentTime: number;
-	duration: number;
-	progress: number;
-	lyrics: LyricLine[];
-	currentLrcIndex: number;
-	initialized: boolean;
-	error: string | null;
-}
-
-interface MusicManagerApi {
-	init: () => Promise<void>;
-	getState: () => MusicManagerState;
-	togglePlay: () => void;
-	playNext: () => void;
-	playPrev: () => void;
-	cyclePlayMode: () => void;
-	setVolume: (val: number) => void;
-	toggleMute: () => void;
-	seek: (percent: number) => void;
-	seekToTime: (time: number) => void;
-	playTrackByIndex: (index: number) => void;
-}
-
-type VinylWindow = Window & {
-	__fireflyMusic?: MusicManagerApi;
-};
+type MusicManagerApi = NonNullable<Window["__fireflyMusic"]>;
+type MusicManagerState = ReturnType<MusicManagerApi["getState"]>;
+type MusicTrack = MusicManagerState["playlist"][number];
+type LyricLine = MusicManagerState["lyrics"][number];
 
 interface VinylI18n {
 	nowPlaying: string;
@@ -189,6 +145,8 @@ function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
 		}
 		if (remember) deck.dataset.panelChanged = "true";
 		deck.dataset.activeTab = tab;
+		if (tab === "lyrics" && remember)
+			void window.__fireflyMusic?.requestLyrics();
 		side.inert = closed;
 		for (const button of buttons) {
 			button.setAttribute(
@@ -471,14 +429,20 @@ function attachVinylController(
 		if (durationEl) durationEl.textContent = durationStr;
 	}
 
+	let highlighted = -1;
 	function syncLyricHighlight(index: number) {
-		if (lyricsBox?.dataset.hasLines !== "true") return;
-		const lines = lyricsBox.querySelectorAll<HTMLElement>(".am-lyric-line");
-		lines.forEach((line, i) => {
-			line.dataset.active = i === index ? "true" : "false";
-			line.dataset.near =
-				index >= 0 && Math.abs(i - index) === 1 ? "true" : "false";
-		});
+		if (!lyricLines || lyricsBox?.dataset.hasLines !== "true") return;
+		// Only the old and new three-line neighborhoods can change.
+		for (const center of [highlighted, index]) {
+			if (center < 0) continue;
+			for (let i = center - 1; i <= center + 1; i++) {
+				const line = lyricLines.children[i] as HTMLElement | undefined;
+				if (!line) continue;
+				line.dataset.active = String(i === index);
+				line.dataset.near = String(index >= 0 && Math.abs(i - index) === 1);
+			}
+		}
+		highlighted = index;
 		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck, true);
 	}
 
@@ -488,6 +452,7 @@ function attachVinylController(
 		status?: string,
 	) {
 		if (!lyricsBox || !lyricLines || !message) return;
+		highlighted = activeIndex;
 		lyricLines.replaceChildren();
 		lyricsBox.scrollTop = 0;
 		const available = !isInstrumentalOnly(lyrics);
@@ -580,7 +545,9 @@ function attachVinylController(
 		} else {
 			syncProgress(0, 0, 0);
 		}
-		syncLyrics(s.lyrics, s.currentLrcIndex);
+		syncLyrics(s.lyrics, s.currentLrcIndex, s.lyricsStatus);
+		if (el.deck.dataset.activeTab === "lyrics" && s.lyricsStatus === "idle")
+			void mgr.requestLyrics();
 		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck);
 	}
 
@@ -595,6 +562,7 @@ function attachVinylController(
 			.detail;
 		const total = mgr.getState().playlist.length || queueRows.length;
 		syncTrack(detail.index, detail.track, total, true);
+		if (el.deck.dataset.activeTab === "lyrics") void mgr.requestLyrics();
 		syncProgress(0, 0, 0);
 	});
 	onWindowEvent("fm:play-state", (e: Event) => {
@@ -714,7 +682,7 @@ function mountVinylPage(): (() => void) | undefined {
 
 	const cleanups: Array<() => void> = [];
 	bindPanels(root, cleanups);
-	const win = window as VinylWindow;
+	const win = window;
 
 	if (win.__fireflyMusic) {
 		attachVinylController(root, labels, win.__fireflyMusic, cleanups);
