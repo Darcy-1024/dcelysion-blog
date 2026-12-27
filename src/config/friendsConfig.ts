@@ -115,6 +115,16 @@ export const baseFriends: FriendLink[] = [
 		enabled: true,
 	},
 	{
+		title: "朝朝听雨",
+		imgurl: "https://rainzt.cn/zzty.gif?v=20261130",
+		desc: "物物而不物于物，念念而不念于念",
+		siteurl: "https://rainzt.cn/",
+		feed: "https://rainzt.cn/rss.xml",
+		tags: ["Blog"],
+		weight: 35,
+		enabled: true,
+	},
+	{
 		title: "夏夜流萤",
 		imgurl:
 			"https://weavatar.com/avatar/d252655d40d6874417a720bad0a6c5f77f8f6a1fd2f882f8f338402dc37e4190?s=640",
