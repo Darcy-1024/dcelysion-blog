@@ -15,7 +15,7 @@ export let description = "";
 let keyword = "";
 let results: SearchResult[] = [];
 let isSearching = false;
-let initialized = false;
+let searchFailed = false;
 let requestId = 0;
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 let searchInput: HTMLInputElement | undefined;
@@ -63,7 +63,8 @@ const fakeResult: SearchResult[] = [
 const search = async () => {
 	const id = ++requestId;
 	const term = keyword.trim();
-	if (!initialized || !term) {
+	searchFailed = false;
+	if (!term) {
 		results = [];
 		isSearching = false;
 		return;
@@ -71,8 +72,12 @@ const search = async () => {
 	isSearching = true;
 
 	try {
-		if (import.meta.env.PROD && window.pagefind) {
+		if (import.meta.env.PROD) {
+			if (!window.pagefind) await window.__loadPagefind?.();
+			if (id !== requestId) return;
+			if (!window.pagefind) throw new Error("Pagefind unavailable");
 			const response = await window.pagefind.search(term);
+			if (id !== requestId) return;
 			const rawResults = await Promise.all(
 				response.results.map((item) => item.data()),
 			);
@@ -91,6 +96,7 @@ const search = async () => {
 	} catch (error) {
 		if (id !== requestId) return;
 		console.error("Search error:", error);
+		searchFailed = true;
 		results = [];
 	} finally {
 		if (id === requestId) isSearching = false;
@@ -99,40 +105,25 @@ const search = async () => {
 
 // --- Initialization onMount ---
 onMount(() => {
-	const initialize = () => {
-		if (initialized) return;
-		initialized = true;
-		clearTimeout(debounceTimer);
-		void search();
-	};
-
 	const handlePopState = () => {
 		clearTimeout(debounceTimer);
 		keyword = getInitialKeyword();
 		void search();
 	};
 
-	keyword = getInitialKeyword();
+	handlePopState();
 	window.addEventListener("popstate", handlePopState);
-	// 开发环境直接初始化
-	if (import.meta.env.DEV) {
-		initialize();
-	} else {
-		// 生产环境等待 Pagefind 加载
-		document.addEventListener("pagefindready", initialize, { once: true });
-		window.__loadPagefind?.();
-		if (window.pagefind) initialize();
-	}
 	return () => {
 		++requestId;
 		clearTimeout(debounceTimer);
 		window.removeEventListener("popstate", handlePopState);
-		document.removeEventListener("pagefindready", initialize);
 	};
 });
 
 const handleInput = (event: Event & { currentTarget: HTMLInputElement }) => {
 	keyword = event.currentTarget.value;
+	searchFailed = false;
+	isSearching = Boolean(keyword.trim());
 	++requestId;
 	clearTimeout(debounceTimer);
 	if (!keyword.trim()) {
@@ -153,9 +144,16 @@ const clearSearch = (): void => {
 	++requestId;
 	clearTimeout(debounceTimer);
 	keyword = "";
+	searchFailed = false;
 	results = [];
 	isSearching = false;
 	syncQueryToUrl("");
+	searchInput?.focus();
+};
+
+const retrySearch = () => {
+	void window.__loadPagefind?.(true);
+	void search();
 	searchInput?.focus();
 };
 </script>
@@ -188,6 +186,7 @@ const clearSearch = (): void => {
 				bind:this={searchInput}
 				type="text"
 				class="block w-full p-4 pl-10 pr-10 text-sm bg-transparent border border-black/10 dark:border-white/10 rounded-lg focus:ring-2 focus:ring-(--primary) focus:border-(--primary) hover:border-black/20 dark:hover:border-white/20 text-75 placeholder:opacity-50 transition-colors outline-hidden"
+				aria-label={i18n(I18nKey.search)}
 				placeholder={i18n(I18nKey.search)}
 				value={keyword}
 				on:input={handleInput}
@@ -224,8 +223,14 @@ const clearSearch = (): void => {
 	<!-- Results Area -->
 	<div>
 		{#if isSearching}
-			<div class="flex justify-center py-10">
+			<div role="status" class="flex justify-center py-10">
+				<span class="sr-only">{i18n(I18nKey.searchLoading)}</span>
 				<Icon icon="svg-spinners:ring-resize" class="text-4xl text-(--primary)" />
+			</div>
+		{:else if searchFailed}
+			<div role="status" class="card-base p-10 text-center text-50 rounded-(--radius-large)">
+				{i18n(I18nKey.searchUnavailable)}
+				<button type="button" class="text-(--primary) underline" on:click={retrySearch}>{i18n(I18nKey.searchRetry)}</button>
 			</div>
 		{:else if results.length > 0}
 			<div class="flex items-center gap-2 px-1 mb-3 text-sm text-50">
@@ -248,8 +253,8 @@ const clearSearch = (): void => {
 					</div>
 				{/each}
 			</div>
-		{:else if keyword}
-			<div class="card-base p-10 text-center text-50 rounded-(--radius-large)">
+		{:else if keyword.trim()}
+			<div role="status" class="card-base p-10 text-center text-50 rounded-(--radius-large)">
 				{i18n(I18nKey.searchNoResults)}
 			</div>
 		{:else}

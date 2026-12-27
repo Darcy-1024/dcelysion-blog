@@ -69,6 +69,8 @@ export const es: Translation = {
 	[Key.searchNoResults]: "No se han encontrado resultados.",
 	[Key.searchTypeSomething]: "Escribe algo para buscar...",
 	[Key.searchLoading]: "Buscando...",
+	[Key.searchUnavailable]: "La búsqueda no está disponible temporalmente.",
+	[Key.searchRetry]: "Reintentar",
 	[Key.searchSummary]: "Resumen",
 	[Key.searchContent]: "Contenido",
 	[Key.searchViewMore]: "Ver más resultados ({count} más)",

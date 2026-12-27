@@ -11,6 +11,7 @@ import {
 	onBeforeSwap,
 	onContentReplace,
 } from "@/utils/page-lifecycle";
+import { searchPreview } from "@/utils/search-preview";
 import { getStoredTheme, resolveTheme, setTheme } from "@/utils/setting-utils";
 import { getSearchUrl } from "@/utils/url-utils";
 
@@ -62,7 +63,9 @@ let open = $state(false);
 let query = $state("");
 let activeIndex = $state(0);
 let isSearching = $state(false);
-let pagefindReady = $state(false);
+let searchFailed = $state(false);
+let total = $state(0);
+let focusOrigin: HTMLElement | null = null;
 let searchResults = $state<SearchResult[]>([]);
 let isPostPage = $state(false);
 let isDark = $state(false);
@@ -133,6 +136,8 @@ function cancelPendingSearch(): void {
 	clearTimeout(debounceTimer);
 	searchRequestId += 1;
 	isSearching = false;
+	searchFailed = false;
+	total = 0;
 }
 
 function closePalette(): void {
@@ -144,9 +149,20 @@ function closePalette(): void {
 	activeIndex = 0;
 }
 
+function dismissPalette(): void {
+	closePalette();
+	if (focusOrigin?.isConnected) focusOrigin.focus({ preventScroll: true });
+}
+
 async function openPalette(fromSlashShortcut = false): Promise<void> {
 	syncRuntimeState();
-	window.__loadPagefind?.();
+	if (!open) {
+		focusOrigin =
+			document.activeElement instanceof HTMLElement
+				? document.activeElement
+				: null;
+	}
+	void window.__loadPagefind?.(true);
 	query = "";
 	searchResults = [];
 	suppressLeadingSlashUntil = fromSlashShortcut ? performance.now() + 250 : 0;
@@ -300,20 +316,20 @@ const matchedActionEntries = $derived.by<PaletteEntry[]>(() => {
 
 const searchEntries = $derived.by<PaletteEntry[]>(() => {
 	if (!normalizedQuery) return [];
-	const items: PaletteEntry[] = searchResults.slice(0, 5).map((item, idx) => ({
+	const items: PaletteEntry[] = searchResults.map((item, idx) => ({
 		kind: "search",
 		id: `search:${idx}:${item.url}`,
 		label: item.meta?.title || item.url,
 		url: item.url,
 		excerptParts: parseExcerpt(item.excerpt || ""),
 	}));
-	if (searchResults.length > 5) {
+	if (total > searchResults.length) {
 		items.push({
 			kind: "search-more",
 			id: "search:more",
 			label: i18n(I18nKey.searchViewMore).replace(
 				"{count}",
-				String(searchResults.length - 5),
+				String(total - searchResults.length),
 			),
 			url: getSearchUrl(query.trim()),
 		});
@@ -378,6 +394,8 @@ function handleInputKeydown(event: KeyboardEvent): void {
 		const selected = allEntries[activeIndex];
 		if (selected) {
 			runEntry(selected);
+		} else if (searchFailed) {
+			retrySearch();
 		} else if (query.trim()) {
 			const target = getSearchUrl(query.trim());
 			closePalette();
@@ -386,43 +404,40 @@ function handleInputKeydown(event: KeyboardEvent): void {
 	}
 }
 
-$effect(() => {
-	const q = query.trim();
-	if (!open || !q) {
-		cancelPendingSearch();
-		searchResults = [];
-		activeIndex = 0;
-		return;
-	}
-	if (!pagefindReady) return;
+function scheduleSearch(q: string) {
+	cancelPendingSearch();
+	searchResults = [];
+	activeIndex = 0;
+	if (!open || !q || import.meta.env.DEV) return;
 
-	clearTimeout(debounceTimer);
-	const reqId = ++searchRequestId;
+	const reqId = searchRequestId;
+	const isCurrent = () => reqId === searchRequestId;
 	isSearching = true;
 	debounceTimer = setTimeout(async () => {
 		try {
-			let results: SearchResult[] = [];
-			if (import.meta.env.PROD && window.pagefind) {
-				const response = await window.pagefind.search(q);
-				results = await Promise.all(
-					response.results.slice(0, 12).map((item) => item.data()),
-				);
-			}
-			if (reqId !== searchRequestId) return;
-			trackDeskSearch(q, results.length === 0);
-			searchResults = results;
+			const preview = await searchPreview(q, isCurrent);
+			if (!preview || !isCurrent()) return;
+			trackDeskSearch(q, preview.total === 0);
+			searchResults = preview.items;
+			total = preview.total;
 			activeIndex = 0;
 		} catch (error) {
-			if (reqId !== searchRequestId) return;
+			if (!isCurrent()) return;
 			console.error("[CommandPalette] Search failed:", error);
-			searchResults = [];
+			searchFailed = true;
 		} finally {
-			if (reqId === searchRequestId) {
-				isSearching = false;
-			}
+			if (isCurrent()) isSearching = false;
 		}
 	}, 200);
-});
+}
+
+function retrySearch() {
+	void window.__loadPagefind?.(true);
+	scheduleSearch(query.trim());
+	inputEl?.focus();
+}
+
+$effect(() => scheduleSearch(query.trim()));
 
 $effect(() => {
 	if (activeIndex >= allEntries.length) {
@@ -433,27 +448,13 @@ $effect(() => {
 onMount(() => {
 	syncRuntimeState();
 
-	const markPagefindReady = () => {
-		pagefindReady = true;
-	};
-	if (import.meta.env.DEV || window.pagefind) {
-		pagefindReady = true;
-	} else {
-		document.addEventListener("pagefindready", markPagefindReady, {
-			once: true,
-		});
-		document.addEventListener("pagefindloaderror", markPagefindReady, {
-			once: true,
-		});
-	}
-
 	const handleGlobalKeydown = (event: KeyboardEvent): void => {
 		if (event.isComposing || event.keyCode === 229) return;
 
 		if ((event.ctrlKey || event.metaKey) && !event.altKey) {
 			if (event.key.toLowerCase() === "k") {
 				event.preventDefault();
-				if (open) closePalette();
+				if (open) dismissPalette();
 				else void openPalette();
 				return;
 			}
@@ -476,7 +477,7 @@ onMount(() => {
 
 		if (event.key === "Escape" && open) {
 			event.preventDefault();
-			closePalette();
+			dismissPalette();
 		}
 	};
 
@@ -494,8 +495,6 @@ onMount(() => {
 		window.removeEventListener("keydown", handleGlobalKeydown, true);
 		window.removeEventListener("dc:open-command-palette", handleCustomOpen);
 		window.removeEventListener("theme-change", syncRuntimeState);
-		document.removeEventListener("pagefindready", markPagefindReady);
-		document.removeEventListener("pagefindloaderror", markPagefindReady);
 		cancelPendingSearch();
 	};
 });
@@ -510,7 +509,7 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 		class="cp-backdrop"
 		role="presentation"
 		onclick={(e) => {
-			if (e.target === e.currentTarget) closePalette();
+			if (e.target === e.currentTarget) dismissPalette();
 		}}
 	>
 		<div
@@ -538,6 +537,11 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 					bind:value={query}
 					type="search"
 					class="cp-input"
+					role="combobox"
+					aria-label={i18n(I18nKey.commandPalettePlaceholder)}
+					aria-expanded="true"
+					aria-controls="cp-results"
+					aria-activedescendant={allEntries[activeIndex] ? `cp-item-${activeIndex}` : undefined}
 					placeholder={i18n(I18nKey.commandPalettePlaceholder)}
 					autocomplete="off"
 					spellcheck="false"
@@ -548,16 +552,21 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 					type="button"
 					class="cp-close-btn"
 					aria-label={i18n(I18nKey.commandPaletteHintClose)}
-					onclick={closePalette}
+					onclick={dismissPalette}
 				>
 					Esc
 				</button>
 			</div>
 
-			<div class="cp-body" bind:this={listEl} role="listbox">
-				{#if isSearching && searchEntries.length === 0}
-					<div class="cp-status">{i18n(I18nKey.searchLoading)}</div>
-				{/if}
+			{#if isSearching}
+				<div role="status" class="cp-status">{i18n(I18nKey.searchLoading)}</div>
+			{:else if searchFailed}
+				<div role="status" class="cp-status">
+					{i18n(I18nKey.searchUnavailable)}
+					<button type="button" class="text-(--primary) underline" onclick={retrySearch}>{i18n(I18nKey.searchRetry)}</button>
+				</div>
+			{/if}
+			<div id="cp-results" class="cp-body" bind:this={listEl} role="listbox" aria-label={i18n(I18nKey.commandPaletteTitle)}>
 
 				{#if searchEntries.length > 0}
 					<div class="cp-group-label">{i18n(I18nKey.commandPaletteGroupSearch)}</div>
@@ -567,6 +576,7 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 							type="button"
 							role="option"
 							aria-selected={idx === activeIndex}
+							id={`cp-item-${idx}`}
 							data-palette-item
 							class="cp-item"
 							class:cp-item-active={idx === activeIndex}
@@ -600,6 +610,7 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 							type="button"
 							role="option"
 							aria-selected={idx === activeIndex}
+							id={`cp-item-${idx}`}
 							data-palette-item
 							class="cp-item"
 							class:cp-item-active={idx === activeIndex}
@@ -622,6 +633,7 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 							type="button"
 							role="option"
 							aria-selected={idx === activeIndex}
+							id={`cp-item-${idx}`}
 							data-palette-item
 							class="cp-item"
 							class:cp-item-active={idx === activeIndex}
@@ -636,7 +648,7 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 					{/each}
 				{/if}
 
-				{#if !isSearching && allEntries.length === 0}
+				{#if !isSearching && !searchFailed && allEntries.length === 0}
 					<div class="cp-status">{i18n(I18nKey.commandPaletteEmpty)}</div>
 				{/if}
 			</div>

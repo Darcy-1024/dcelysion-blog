@@ -41,6 +41,8 @@ enum I18nKey {
 	searchNoResults = "searchNoResults",
 	searchTypeSomething = "searchTypeSomething",
 	searchLoading = "searchLoading",
+	searchUnavailable = "searchUnavailable",
+	searchRetry = "searchRetry",
 	searchSummary = "searchSummary",
 	searchContent = "searchContent",
 	searchViewMore = "searchViewMore",

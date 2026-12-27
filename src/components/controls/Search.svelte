@@ -6,16 +6,20 @@ import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
 import { trackDeskSearch } from "@/utils/desk-events";
-import { FLOATING_PANEL_CLOSE_EVENT } from "@/utils/floating-panel-utils";
+import {
+	FLOATING_PANEL_CLOSE_EVENT,
+	toggleNavbarPanel,
+} from "@/utils/floating-panel-utils";
+import { searchPreview } from "@/utils/search-preview";
 import { url as formatUrl, getSearchUrl } from "@/utils/url-utils";
 
 // --- State ---
-let keywordDesktop = "";
-let keywordMobile = "";
+let keyword = "";
 let result: SearchResult[] = [];
 let activeIndex = -1;
 let isSearching = false;
-let initialized = false;
+let searchFailed = false;
+let total = 0;
 let desktopInput: HTMLInputElement | null = null;
 let mobileInput: HTMLInputElement | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -37,45 +41,30 @@ const fakeResult: SearchResult[] = [
 ];
 
 // --- UI Logic ---
-// pagefind.js 是按需加载的（见 Navbar.astro），搜索 UI 一被碰到就触发。
-// 幂等，重复调用只会拿到同一个 promise。
-const requestPagefind = (): void => {
-	window.__loadPagefind?.();
-};
-
 const togglePanel = () => {
-	requestPagefind();
-	document
-		.getElementById("search-panel")
-		?.classList.toggle("float-panel-closed");
+	toggleNavbarPanel("search-panel");
+	if (document.getElementById("search-panel")?.inert === false) {
+		void window.__loadPagefind?.(true);
+		mobileInput?.focus();
+		search(keyword);
+	}
 };
 
 const handleDesktopFocus = (event: FocusEvent): void => {
-	requestPagefind();
-
 	const input = event.currentTarget;
 	if (
 		input instanceof HTMLElement &&
 		input.hasAttribute("data-floating-panel-focus-return")
 	)
 		return;
-
-	search(keywordDesktop, true);
+	void window.__loadPagefind?.(true);
+	search(keyword);
 };
 
-const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
-	const panel = document.getElementById("search-panel");
-	if (
-		!panel ||
-		(isDesktop && !keywordDesktop) ||
-		(!isDesktop && !keywordMobile)
-	)
-		return;
-	if (show) {
-		panel.classList.remove("float-panel-closed");
-	} else {
-		panel.classList.add("float-panel-closed");
-	}
+const setPanelVisibility = (show: boolean): void => {
+	document
+		.getElementById("search-panel")
+		?.classList.toggle("float-panel-closed", !show);
 };
 
 const cancelPendingSearch = (): void => {
@@ -88,8 +77,9 @@ const cancelPendingSearch = (): void => {
 const closeSearchPanel = (): void => {
 	cancelPendingSearch();
 	document.getElementById("search-panel")?.classList.add("float-panel-closed");
-	keywordDesktop = "";
-	keywordMobile = "";
+	keyword = "";
+	searchFailed = false;
+	total = 0;
 	result = [];
 	activeIndex = -1;
 };
@@ -106,10 +96,10 @@ const scrollActiveItemIntoView = (index: number): void => {
 	items?.[index]?.scrollIntoView({ block: "nearest" });
 };
 
-const handleKeydown = (event: KeyboardEvent, isDesktop: boolean): void => {
+const handleKeydown = (event: KeyboardEvent): void => {
 	if (event.isComposing || event.keyCode === 229) return;
 
-	const currentKeyword = (isDesktop ? keywordDesktop : keywordMobile).trim();
+	const currentKeyword = keyword.trim();
 	const panel = document.getElementById("search-panel");
 	const isPanelOpen = Boolean(
 		panel && !panel.classList.contains("float-panel-closed"),
@@ -118,7 +108,7 @@ const handleKeydown = (event: KeyboardEvent, isDesktop: boolean): void => {
 	if (event.key === "ArrowDown") {
 		if (navUrls.length === 0) return;
 		event.preventDefault();
-		if (!isPanelOpen) setPanelVisibility(true, isDesktop);
+		if (!isPanelOpen) setPanelVisibility(true);
 		activeIndex = activeIndex < navUrls.length - 1 ? activeIndex + 1 : 0;
 		scrollActiveItemIntoView(activeIndex);
 		return;
@@ -127,7 +117,7 @@ const handleKeydown = (event: KeyboardEvent, isDesktop: boolean): void => {
 	if (event.key === "ArrowUp") {
 		if (navUrls.length === 0) return;
 		event.preventDefault();
-		if (!isPanelOpen) setPanelVisibility(true, isDesktop);
+		if (!isPanelOpen) setPanelVisibility(true);
 		activeIndex = activeIndex > 0 ? activeIndex - 1 : navUrls.length - 1;
 		scrollActiveItemIntoView(activeIndex);
 		return;
@@ -143,6 +133,11 @@ const handleKeydown = (event: KeyboardEvent, isDesktop: boolean): void => {
 	}
 
 	if (event.key === "Enter") {
+		if (isPanelOpen && searchFailed) {
+			event.preventDefault();
+			retrySearch();
+			return;
+		}
 		if (isPanelOpen && activeIndex >= 0 && activeIndex < navUrls.length) {
 			event.preventDefault();
 			const targetUrl = navUrls[activeIndex];
@@ -159,103 +154,63 @@ const handleKeydown = (event: KeyboardEvent, isDesktop: boolean): void => {
 };
 
 // --- Core Search Logic ---
-const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
-	if (!keyword) {
-		cancelPendingSearch();
-		setPanelVisibility(false, isDesktop);
-		result = [];
+const search = (value: string): void => {
+	const term = value.trim();
+	cancelPendingSearch();
+	result = [];
+	total = 0;
+	searchFailed = false;
+	if (!term) {
+		// The mobile input lives inside the panel, so leave it open on clear.
+		if (document.activeElement === desktopInput) setPanelVisibility(false);
 		return;
 	}
-	if (!initialized) return;
-
-	clearTimeout(debounceTimer);
-	const requestId = ++searchRequestId;
+	setPanelVisibility(true);
+	const requestId = searchRequestId;
+	const isCurrent = () => requestId === searchRequestId;
 	isSearching = true;
-	activeIndex = -1;
-
 	debounceTimer = setTimeout(async () => {
 		try {
-			let searchResults: SearchResult[] = [];
-
-			if (import.meta.env.PROD && window.pagefind) {
-				const response = await window.pagefind.search(keyword);
-				searchResults = await Promise.all(
-					response.results.map((item) => item.data()),
-				);
-			} else if (import.meta.env.DEV) {
-				searchResults = fakeResult;
-			}
-
-			if (requestId !== searchRequestId) return;
-
-			trackDeskSearch(keyword, searchResults.length === 0);
-			result = searchResults;
-			activeIndex = -1;
-			setPanelVisibility(true, isDesktop);
+			const preview = import.meta.env.DEV
+				? { items: fakeResult, total: fakeResult.length }
+				: await searchPreview(term, isCurrent);
+			if (!preview || !isCurrent()) return;
+			trackDeskSearch(term, preview.total === 0);
+			result = preview.items;
+			total = preview.total;
 		} catch (error) {
-			if (requestId !== searchRequestId) return;
-
+			if (!isCurrent()) return;
 			console.error("Search error:", error);
-			result = [];
-			activeIndex = -1;
-			setPanelVisibility(false, isDesktop);
+			searchFailed = true;
 		} finally {
-			if (requestId === searchRequestId) {
-				isSearching = false;
-			}
+			if (isCurrent()) isSearching = false;
 		}
-	}, 300); // 300ms debounce
+	}, 300);
 };
 
-// --- Initialization onMount ---
+const retrySearch = () => {
+	void window.__loadPagefind?.(true);
+	if (desktopInput?.getClientRects().length) desktopInput.focus();
+	else mobileInput?.focus();
+	search(keyword);
+};
+
 onMount(() => {
-	const initializePagefind = () => {
-		initialized = true;
-		if (keywordDesktop) search(keywordDesktop, true);
-		if (keywordMobile) search(keywordMobile, false);
-	};
-
-	if (import.meta.env.DEV) {
-		console.log("Pagefind mock enabled in development mode.");
-		initializePagefind();
-	} else {
-		// A fallback may already exist while a later attempt can still succeed.
-		document.addEventListener("pagefindready", initializePagefind, {
-			once: true,
-		});
-		document.addEventListener("pagefindloaderror", initializePagefind, {
-			once: true,
-		});
-		if (window.pagefind) initializePagefind();
-	}
-
 	const panel = document.getElementById("search-panel");
 	panel?.addEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
-
 	return () => {
 		panel?.removeEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
-		document.removeEventListener("pagefindready", initializePagefind);
-		document.removeEventListener("pagefindloaderror", initializePagefind);
 		cancelPendingSearch();
 	};
 });
 
-// --- Reactive Statements ---
-$: visibleResults = result.slice(0, 5);
-$: hasViewMore = result.length > 5;
+$: hasViewMore = total > result.length;
 $: navUrls = isSearching
 	? []
 	: [
-			...visibleResults.map((item) => item.url),
-			...(hasViewMore ? [getSearchUrl(keywordDesktop || keywordMobile)] : []),
+			...result.map((item) => item.url),
+			...(hasViewMore ? [getSearchUrl(keyword.trim())] : []),
 		];
-
-$: if (initialized && (keywordDesktop || keywordDesktop === "")) {
-	search(keywordDesktop, true);
-}
-$: if (initialized && (keywordMobile || keywordMobile === "")) {
-	search(keywordMobile, false);
-}
 </script>
 
 <!-- search bar for desktop view -->
@@ -270,13 +225,15 @@ $: if (initialized && (keywordMobile || keywordMobile === "")) {
 	<input
 		id="search-input-desktop"
 		bind:this={desktopInput}
+		aria-label={i18n(I18nKey.search)}
 		placeholder={i18n(I18nKey.search)}
-		bind:value={keywordDesktop}
+		bind:value={keyword}
 		aria-controls="search-panel"
 		aria-keyshortcuts="Control+K Meta+K"
 		data-floating-panel-no-expanded
 		on:focus={handleDesktopFocus}
-		on:keydown={(e) => handleKeydown(e, true)}
+		on:input={(e) => search(e.currentTarget.value)}
+		on:keydown={handleKeydown}
 		class="transition-all pl-10 text-sm bg-transparent outline-0
          h-full w-40 active:w-60 focus:w-60 text-black/50 dark:text-white/50"
 	/>
@@ -285,7 +242,7 @@ $: if (initialized && (keywordMobile || keywordMobile === "")) {
 <!-- toggle btn for phone/tablet view -->
 <button
 	on:click={togglePanel}
-	aria-label="Search Panel"
+	aria-label={i18n(I18nKey.search)}
 	aria-controls="search-panel"
 	aria-expanded="false"
 	id="search-switch"
@@ -318,10 +275,11 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 		/>
 		<input
 			bind:this={mobileInput}
+			aria-label={i18n(I18nKey.search)}
 			placeholder={i18n(I18nKey.search)}
-			bind:value={keywordMobile}
-			on:focus={requestPagefind}
-			on:keydown={(e) => handleKeydown(e, false)}
+			bind:value={keyword}
+			on:input={(e) => search(e.currentTarget.value)}
+			on:keydown={handleKeydown}
 			class="pl-10 absolute inset-0 text-sm bg-transparent outline-0
                focus:w-60 text-black/50 dark:text-white/50"
 		/>
@@ -329,11 +287,16 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 
 	<!-- search results -->
 	{#if isSearching}
-		<div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
+		<div role="status" class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
 			{i18n(I18nKey.searchLoading)}
 		</div>
+	{:else if searchFailed}
+		<div role="status" class="rounded-xl px-3 py-2 text-50">
+			{i18n(I18nKey.searchUnavailable)}
+			<button type="button" class="text-(--primary) underline" on:click={retrySearch}>{i18n(I18nKey.searchRetry)}</button>
+		</div>
 	{:else if result.length > 0}
-		{#each visibleResults as item, index}
+		{#each result as item, index}
 			<a
 				href={item.url}
 				data-search-nav-item
@@ -374,24 +337,24 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 		{/each}
 		{#if hasViewMore}
 			<a
-				href={getSearchUrl(keywordDesktop || keywordMobile)}
+				href={getSearchUrl(keyword.trim())}
 				data-search-nav-item
-				on:click={(e) => handleResultClick(e, getSearchUrl(keywordDesktop || keywordMobile))}
+				on:click={(e) => handleResultClick(e, getSearchUrl(keyword.trim()))}
 				class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block rounded-xl text-lg px-3 py-2 hover:bg-(--btn-plain-bg-hover) active:bg-(--btn-plain-bg-active) text-(--primary) font-bold text-center"
-				class:search-result-active={activeIndex === visibleResults.length}
+				class:search-result-active={activeIndex === result.length}
 			>
 				<span class="inline-flex items-center">
-					{i18n(I18nKey.searchViewMore).replace("{count}", (result.length - 5).toString())}
+					{i18n(I18nKey.searchViewMore).replace("{count}", (total - result.length).toString())}
 					<Icon icon="fa7-solid:arrow-right" class="transition text-[0.75rem] ml-1" />
 				</span>
 			</a>
 		{/if}
-	{:else if result.length === 0}
-		<div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
+	{:else if keyword.trim()}
+		<div role="status" class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
 			{i18n(I18nKey.searchNoResults)}
 		</div>
-	{:else if keywordDesktop || keywordMobile}
-		<div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
+	{:else}
+		<div role="status" class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
 			{i18n(I18nKey.searchTypeSomething)}
 		</div>
 	{/if}

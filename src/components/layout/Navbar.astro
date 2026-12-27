@@ -659,13 +659,13 @@ if (document.readyState === 'loading') {
 {
     import.meta.env.PROD && (
         <script is:inline data-swup-ignore-script define:vars={{ scriptUrl: url('/pagefind/pagefind.js') }}>
+            let loadFailed = false;
+            let attempts = 0;
             async function loadPagefind() {
                 try {
-                    const response = await fetch(scriptUrl, { method: 'HEAD' });
-                    if (response.status !== 200) {
-                        throw new Error(`Pagefind script not found: ${response.status}`);
-                    }
-                    const pagefind = await import(scriptUrl);
+                    // Failed module imports can be cached for the life of the document.
+                    const attempt = attempts++;
+                    const pagefind = await import(attempt ? `${scriptUrl}?retry=${attempt}` : scriptUrl);
                     await pagefind.options({
                         excerptLength: 20
                     });
@@ -676,18 +676,19 @@ if (document.readyState === 'loading') {
                 } catch (error) {
                     console.error('Failed to load Pagefind:', error);
                     document.documentElement.removeAttribute('data-dc-pagefind-ready');
-                    window.pagefind = {
-                        search: () => Promise.resolve({ results: [] }),
-                        options: () => Promise.resolve(),
-                    };
-                    window.__pagefindLoading = undefined;
+                    window.pagefind = undefined;
+                    loadFailed = true;
                     document.dispatchEvent(new CustomEvent('pagefindloaderror'));
                     window.dispatchEvent(new CustomEvent('pagefindloaderror'));
                 }
             }
 
-            window.__loadPagefind = function () {
-                if (!window.__pagefindLoading) window.__pagefindLoading = loadPagefind();
+            window.__loadPagefind = function (retry = false) {
+                // Share one attempt across focus, typing and all three search surfaces.
+                if (!window.__pagefindLoading || (loadFailed && retry)) {
+                    loadFailed = false;
+                    window.__pagefindLoading = loadPagefind();
+                }
                 return window.__pagefindLoading;
             };
         </script>
