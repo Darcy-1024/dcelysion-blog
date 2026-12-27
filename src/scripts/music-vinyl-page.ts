@@ -136,7 +136,17 @@ function bindPanels(root: HTMLElement, cleanups: Array<() => void>) {
 	const { signal } = controller;
 	cleanups.push(() => controller.abort());
 
+	let queueLoaded = false;
 	const display = (tab: string, remember = true) => {
+		// A translated, inert panel can still intersect the native lazy-load margin.
+		if (tab === "queue" && !queueLoaded) {
+			queueLoaded = true;
+			for (const thumb of side.querySelectorAll<HTMLImageElement>(
+				"img[data-src]",
+			)) {
+				if (thumb.dataset.src) assignMedia(thumb, thumb.dataset.src);
+			}
+		}
 		const closed = tab === "closed";
 		if (closed && side.contains(document.activeElement)) {
 			root
@@ -636,10 +646,6 @@ function attachVinylController(
 		const idx = Number.parseInt(row.dataset.index ?? "-1", 10);
 		if (idx >= 0) {
 			bindClick(row, () => mgr.playTrackByIndex(idx));
-		}
-		const thumb = row.querySelector<HTMLImageElement>("img[data-src]");
-		if (thumb?.dataset.src) {
-			assignMedia(thumb, thumb.dataset.src);
 		}
 	}
 

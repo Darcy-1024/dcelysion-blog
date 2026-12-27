@@ -229,3 +229,20 @@ test("按需加载歌词，切歌取消未完成的请求，失败状态跨页�
 	await expect(page.locator(".am-lyric-line")).toHaveText(["A", "B"]);
 	expect(reads).toBe(2);
 });
+
+test("移动端收起的列表延后加载封面，展开后补齐", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/music/");
+	const covers = page.locator("[data-vinyl-track-row] img");
+	expect(await covers.count()).toBeGreaterThan(1);
+	await expect(page.locator("[data-vinyl-track-row] img[src]")).toHaveCount(0);
+	await page.locator('[data-am-tab="queue"]').click();
+	await expect(page.locator("[data-vinyl-track-row] img[src]")).toHaveCount(
+		await covers.count(),
+	);
+	await expect
+		.poll(() =>
+			covers.first().evaluate((img: HTMLImageElement) => img.naturalWidth),
+		)
+		.toBeGreaterThan(0);
+});
