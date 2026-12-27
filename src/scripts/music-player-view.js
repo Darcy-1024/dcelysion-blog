@@ -31,7 +31,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				window.requestIdleCallback(go, { timeout: 2000 });
 			else setTimeout(go, 800);
 		}
-		// Slow images or analytics must not hold up playlist UI and audio preloading.
+		// Slow images or analytics must not hold up playlist UI.
 		if (document.readyState === "loading")
 			document.addEventListener("DOMContentLoaded", afterDomReady, {
 				once: true,
@@ -541,6 +541,7 @@ import { ensureMusicManager } from "./music-manager.js";
 
 			renderPlaylist(s.playlist, s.currentIndex);
 			if (s.track) updateTrackUI(s.track);
+			if (s.error) ui.title.textContent = s.error;
 			local.isPlaying = Boolean(s.isPlaying);
 			local.isBuffering = Boolean(s.isBuffering);
 			syncPlaybackVisuals();

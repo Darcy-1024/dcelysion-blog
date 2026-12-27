@@ -1,79 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { mockMusicMedia, swupNavigate, waitForSwup } from "./music-fixture";
+
 const LONG_POST = "/posts/when-knowledge-stops-compressing-for-us/";
-
-function createSilentWav(durationSeconds = 1, sampleRate = 8000): Buffer {
-	const dataSize = durationSeconds * sampleRate;
-	const buffer = Buffer.alloc(44 + dataSize);
-	buffer.write("RIFF", 0);
-	buffer.writeUInt32LE(36 + dataSize, 4);
-	buffer.write("WAVE", 8);
-	buffer.write("fmt ", 12);
-	buffer.writeUInt32LE(16, 16);
-	buffer.writeUInt16LE(1, 20);
-	buffer.writeUInt16LE(1, 22);
-	buffer.writeUInt32LE(sampleRate, 24);
-	buffer.writeUInt32LE(sampleRate, 28);
-	buffer.writeUInt16LE(1, 32);
-	buffer.writeUInt16LE(8, 34);
-	buffer.write("data", 36);
-	buffer.writeUInt32LE(dataSize, 40);
-	buffer.fill(0x80, 44);
-	return buffer;
-}
-
-const SILENT_WAV = createSilentWav(15);
-const PIXEL_PNG = Buffer.from(
-	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-	"base64",
-);
-
-async function mockMusicMedia(page: Page): Promise<void> {
-	await page.route(
-		/^https:\/\/(?:music|media-tx)\.dcelysion\.cn\//,
-		async (route) => {
-			const url = route.request().url();
-			if (/\.(?:flac|mp3|ogg|wav|m4a)(?:$|\?)/i.test(url)) {
-				await route.fulfill({
-					status: 200,
-					headers: {
-						"content-type": "audio/wav",
-						"accept-ranges": "bytes",
-					},
-					body: SILENT_WAV,
-				});
-				return;
-			}
-			await route.fulfill({
-				status: 200,
-				contentType: "image/png",
-				body: PIXEL_PNG,
-			});
-		},
-	);
-}
-
-async function waitForSwup(page: Page): Promise<void> {
-	await page.waitForFunction(() => Boolean(Reflect.get(window, "swup")));
-}
-
-async function swupNavigate(page: Page, href: string): Promise<void> {
-	await page.evaluate((targetHref) => {
-		const existing = document.getElementById("__e2e-swup-link");
-		existing?.remove();
-		const link = document.createElement("a");
-		link.id = "__e2e-swup-link";
-		link.href = targetHref;
-		link.textContent = "E2E Nav";
-		link.style.position = "fixed";
-		// 避开移动端固定导航栏和底部迷你播放器。
-		link.style.top = "50%";
-		link.style.left = "50%";
-		link.style.zIndex = "99999";
-		document.querySelector("main")?.append(link);
-	}, href);
-	await page.locator("#__e2e-swup-link").click();
-}
 
 test.beforeEach(async ({ page }) => {
 	await mockMusicMedia(page);
@@ -570,7 +499,9 @@ test("年度足迹按内容类型筛选，最长文章指向公开文章", async
 			),
 		).toContain(href);
 	}
-	const postFilter = panel.locator('[data-footprint-kind-btn][data-kind="post"]');
+	const postFilter = panel.locator(
+		'[data-footprint-kind-btn][data-kind="post"]',
+	);
 	await postFilter.click();
 	await expect(postFilter).toHaveAttribute("aria-pressed", "true");
 	await expect(dynamics.filter({ visible: true })).toHaveCount(0);

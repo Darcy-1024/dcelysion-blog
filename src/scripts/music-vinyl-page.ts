@@ -408,7 +408,9 @@ function attachVinylController(
 		el.deck.dataset.buffering = isBuffering ? "true" : "false";
 
 		if (statusText) {
-			if (isBuffering) statusText.textContent = labels.buffering;
+			const error = mgr.getState().error;
+			if (error) statusText.textContent = error;
+			else if (isBuffering) statusText.textContent = labels.buffering;
 			else if (isPlaying) statusText.textContent = labels.nowPlaying;
 			else
 				statusText.textContent = hasEverPlayed ? labels.paused : labels.ready;
@@ -698,7 +700,7 @@ function attachVinylController(
 	if (mgr.getState().initialized) {
 		syncAll();
 	} else {
-		void mgr.init().then(syncAll);
+		void mgr.init();
 	}
 }
 

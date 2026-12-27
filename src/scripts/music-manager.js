@@ -18,30 +18,35 @@ export function ensureMusicManager() {
 	var config = JSON.parse(carrier.dataset.config);
 
 	// ── Audio element (persistent, attached to body) ────────
-	var connection =
-		navigator.connection ||
-		navigator.mozConnection ||
-		navigator.webkitConnection;
-	var backgroundPreloadEnabled = connection?.saveData !== true;
+	function initialVolume() {
+		const fallback = config.volume ?? 0.7;
+		try {
+			const raw = localStorage.getItem("music-player-volume");
+			const saved = raw?.trim() ? Number(raw) : fallback;
+			return Number.isFinite(saved) && saved >= 0 && saved <= 1
+				? saved
+				: fallback;
+		} catch {
+			return fallback;
+		}
+	}
+
 	var audio = document.createElement("audio");
 	// Native playback can use cached audio responses without CORS headers.
 	audio.style.display = "none";
-	audio.preload = backgroundPreloadEnabled ? "auto" : "none";
+	audio.preload = "none";
 	document.body.appendChild(audio);
 	audio.pause(); // 确保不自动播放
 
 	// ── State ────────────────────────────────────────────────
-	var loadVersion = 0; // incremented on each loadTrack to discard stale play() results
+	var loadVersion = 0;
 	var state = {
 		playlist: [],
 		currentIndex: 0,
 		isPlaying: false,
 		isBuffering: false,
 		playMode: 0, // 0: list, 1: one, 2: random
-		volume:
-			localStorage.getItem("music-player-volume") !== null
-				? Number.parseFloat(localStorage.getItem("music-player-volume"))
-				: config.volume || 0.7,
+		volume: initialVolume(),
 		isMuted: false,
 		lyrics: [],
 		currentLrcIndex: -1,
@@ -222,46 +227,73 @@ export function ensureMusicManager() {
 	var errorSkipTimeout = null;
 	var playbackRequested = false;
 
-	window.addEventListener("fm:request-pause", () => {
+	// A pause, source fallback or retry can invalidate a play promise even
+	// within the same track. Never let that rejection settle a newer request.
+	let playVersion = 0;
+	let pendingSeek;
+
+	function pause() {
+		playVersion++;
 		playbackRequested = false;
 		clearTimeout(errorSkipTimeout);
 		errorSkipTimeout = null;
-		setBuffering(false);
 		audio.pause();
-	});
+		setBuffering(false);
+		setPlaying(false);
+	}
+	window.addEventListener("fm:request-pause", pause);
 
-	function tryPlayCurrentTrackUrl(autoPlay, ver) {
-		if (ver !== loadVersion) return;
-		var playUrl = currentTrackUrls[currentTrackUrlIndex];
-		if (audio.getAttribute("src") !== playUrl || audio.error) {
-			assignMedia(audio, playUrl);
-			if (backgroundPreloadEnabled || autoPlay) audio.load();
-		}
+	function reportError(message) {
+		state.error = message;
+		setBuffering(false);
+		setPlaying(false);
+		emit("fm:error", { message });
+	}
 
-		if (autoPlay) {
-			if (audio.readyState < 3) {
-				setBuffering(true);
-			}
-			audio.play().catch((e) => {
-				if (ver !== loadVersion) return; // stale, discard
-				if (e.name === "AbortError") return; // interrupted by new load
-				playbackRequested = false;
+	function requestPlayback() {
+		const version = ++playVersion;
+		playbackRequested = true;
+		state.error = null;
+		setBuffering(audio.readyState < 3);
+		// Keep play() in the user gesture. Never reselect the source on resume.
+		audio.play().catch((error) => {
+			// The native error event owns source fallback, including when it
+			// arrives after NotSupportedError.
+			if (version !== playVersion || audio.error) return;
+			playbackRequested = false;
+			if (error.name === "AbortError") {
 				setBuffering(false);
 				setPlaying(false);
-				console.warn("Autoplay blocked:", e);
-			});
-		} else {
-			setBuffering(false);
-			setPlaying(false);
-		}
+				return;
+			}
+			reportError(config.i18n.error);
+		});
+	}
+
+	function selectSource() {
+		audio.preload = "metadata";
+		assignMedia(audio, currentTrackUrls[currentTrackUrlIndex]);
 	}
 
 	// ── Track loading ────────────────────────────────────────
 	function loadTrack(index, autoPlay) {
-		if (index < 0 || index >= state.playlist.length) return;
+		if (!Number.isInteger(index) || index < 0 || index >= state.playlist.length)
+			return;
 		state.currentIndex = index;
 		var track = state.playlist[index];
-		var ver = ++loadVersion;
+		const ver = ++loadVersion;
+		playVersion++;
+		pendingSeek = undefined;
+		state.error = null;
+		// An idle playlist should not start a media request, even on browsers
+		// that ignore the preload hint. Release any previously selected source.
+		if (!autoPlay) {
+			pause();
+			if (audio.hasAttribute("src")) {
+				audio.removeAttribute("src");
+				audio.load();
+			}
+		}
 		playbackRequested = !!autoPlay;
 		setBuffering(Boolean(autoPlay));
 
@@ -292,39 +324,32 @@ export function ensureMusicManager() {
 
 		emit("fm:track", { index: index, track: track, autoPlay: !!autoPlay });
 
-		tryPlayCurrentTrackUrl(autoPlay, ver);
+		if (autoPlay && ver === loadVersion) {
+			selectSource();
+			requestPlayback();
+		}
 	}
 
 	// ── Playback controls ────────────────────────────────────
 	function togglePlay() {
 		if (state.playlist.length === 0) return;
-		if (audio.paused) {
-			playbackRequested = true;
-			if (audio.error) {
-				loadTrack(state.currentIndex, true);
-				return;
-			}
-			if (audio.readyState < 3) {
-				setBuffering(true);
-			}
-			audio.play().catch((e) => {
-				if (e.name === "AbortError") return;
-				playbackRequested = false;
-				setBuffering(false);
-				setPlaying(false);
-				console.warn("Playback failed:", e);
-			});
-		} else {
-			playbackRequested = false;
-			setBuffering(false);
-			audio.pause();
+		if (playbackRequested || (!audio.paused && !audio.error)) {
+			pause();
+			return;
 		}
+		if (audio.error || state.error) {
+			loadTrack(state.currentIndex, true);
+			return;
+		}
+		if (!audio.hasAttribute("src")) selectSource();
+		requestPlayback();
 	}
 
 	function playNext(auto) {
+		if (!state.playlist.length) return;
 		if (state.playMode === 1 && auto) {
 			audio.currentTime = 0;
-			audio.play();
+			requestPlayback();
 			return;
 		}
 		var nextIndex;
@@ -358,12 +383,17 @@ export function ensureMusicManager() {
 	}
 
 	function setVolume(val) {
+		if (!Number.isFinite(val)) return;
 		const volume = Math.max(0, Math.min(1, val));
 		state.volume = volume;
 		state.isMuted = false;
 		audio.volume = volume;
 		audio.muted = false;
-		localStorage.setItem("music-player-volume", volume.toString());
+		try {
+			localStorage.setItem("music-player-volume", volume.toString());
+		} catch {
+			// Storage may be disabled. The current session still uses the volume.
+		}
 		emit("fm:volume", { volume, isMuted: false });
 	}
 
@@ -373,14 +403,28 @@ export function ensureMusicManager() {
 		emit("fm:volume", { volume: state.volume, isMuted: state.isMuted });
 	}
 
+	function applySeek() {
+		if (!pendingSeek || !Number.isFinite(audio.duration)) return;
+		const { value, relative } = pendingSeek;
+		pendingSeek = undefined;
+		const time = relative ? value * audio.duration : value;
+		audio.currentTime = Math.max(0, Math.min(time, audio.duration));
+		syncMediaPosition();
+	}
+
+	function queueSeek(value, relative) {
+		if (!Number.isFinite(value) || !currentTrackUrls.length) return;
+		pendingSeek = { value, relative };
+		if (!audio.hasAttribute("src")) selectSource();
+		applySeek();
+	}
+
 	function seek(percent) {
-		seekToTime(percent * audio.duration);
+		queueSeek(percent, true);
 	}
 
 	function seekToTime(time) {
-		if (!Number.isFinite(time) || !Number.isFinite(audio.duration)) return;
-		audio.currentTime = Math.max(0, Math.min(time, audio.duration));
-		syncMediaPosition();
+		queueSeek(time, false);
 	}
 
 	function playTrackByIndex(index) {
@@ -407,15 +451,21 @@ export function ensureMusicManager() {
 		});
 	}
 
+	audio.addEventListener("loadedmetadata", applySeek);
 	audio.addEventListener("loadedmetadata", emitAudioTime);
 	audio.addEventListener("loadedmetadata", syncMediaPosition);
 	audio.addEventListener("play", () => {
+		if (audio.paused || audio.error) return;
+		playbackRequested = true;
 		if (audio.readyState < 3) {
 			setBuffering(true);
 		}
 		setPlaying(true);
 	});
 	audio.addEventListener("pause", () => {
+		if (!audio.paused || audio.error || audio.ended) return;
+		playbackRequested = false;
+		playVersion++;
 		setBuffering(false);
 		setPlaying(false);
 	});
@@ -449,6 +499,7 @@ export function ensureMusicManager() {
 
 	let measuredTrackVersion;
 	audio.addEventListener("ended", () => {
+		if (!audio.ended || !playbackRequested) return;
 		measuredTrackVersion = undefined;
 		setBuffering(false);
 		setPlaying(false);
@@ -456,6 +507,7 @@ export function ensureMusicManager() {
 	});
 
 	audio.addEventListener("playing", () => {
+		if (audio.paused || audio.error) return;
 		setBuffering(false);
 		markMediaPlayed(audio);
 		const song = state.playlist[state.currentIndex]?.name?.trim();
@@ -469,42 +521,27 @@ export function ensureMusicManager() {
 		}
 	});
 	audio.addEventListener("error", () => {
-		if (managedMedia(audio)) {
-			if (backupMedia(audio)) {
-				if (playbackRequested) setBuffering(true);
-				audio.load();
-				if (playbackRequested) void audio.play().catch(() => {});
-				return;
-			}
-			state.error = "Audio playback error";
-			emit("fm:error", { message: config.i18n.error });
-			setBuffering(false);
-			setPlaying(false);
+		if (!audio.error || !audio.hasAttribute("src")) return;
+		playVersion++;
+		const managed = managedMedia(audio);
+		if (managed && backupMedia(audio)) {
+			if (playbackRequested) requestPlayback();
 			return;
 		}
-		var ver = loadVersion;
-		if (currentTrackUrlIndex < currentTrackUrls.length - 1) {
+		if (!managed && currentTrackUrlIndex < currentTrackUrls.length - 1) {
 			currentTrackUrlIndex++;
-			console.warn(
-				"Playback failed, trying fallback URL: " +
-					currentTrackUrls[currentTrackUrlIndex],
-			);
-			tryPlayCurrentTrackUrl(playbackRequested, ver);
-		} else if (!playbackRequested) {
-			setBuffering(false);
-			console.warn(
-				"Audio preload failed; playback will retry after user interaction.",
-			);
-		} else {
-			state.error = "Audio playback error";
-			setBuffering(false);
-			emit("fm:error", { message: "播放失败，即将自动跳过..." });
-
-			if (errorSkipTimeout) clearTimeout(errorSkipTimeout);
+			selectSource();
+			if (playbackRequested) requestPlayback();
+			return;
+		}
+		const skip = !managed && playbackRequested;
+		playbackRequested = false;
+		reportError(config.i18n.error);
+		if (skip) {
+			const ver = loadVersion;
+			clearTimeout(errorSkipTimeout);
 			errorSkipTimeout = setTimeout(() => {
-				if (ver === loadVersion) {
-					playNext(true);
-				}
+				if (ver === loadVersion) playNext(true);
 			}, 2000);
 		}
 	});
@@ -549,7 +586,7 @@ export function ensureMusicManager() {
 					volume: state.volume,
 					isMuted: state.isMuted,
 				});
-				emit("fm:error", { message: config.i18n.noSongs });
+				reportError(config.i18n.noSongs);
 			}
 		} catch (e) {
 			console.error("Music Manager init error:", e);
@@ -560,7 +597,7 @@ export function ensureMusicManager() {
 				volume: state.volume,
 				isMuted: state.isMuted,
 			});
-			emit("fm:error", { message: config.i18n.error });
+			reportError(config.i18n.error);
 		} finally {
 			state.initializing = false;
 		}
