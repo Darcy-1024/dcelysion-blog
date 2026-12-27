@@ -3,12 +3,17 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { commentConfig } from "../src/config/commentConfig";
+import { dynamicConfig } from "../src/config/dynamicConfig";
+import { desk } from "../src/config/manifest-adapters";
+import { resolvePageFlags } from "../src/config/pageRegistry";
 import type { FriendLink } from "../src/types/friendsConfig";
 import {
 	extractLinksFromMarkdown,
 	formatMarkdownReport,
 	isSafePublicUrl,
 	type ProbeFetcher,
+	probeSingleUrl,
 	runHealthCheck,
 } from "./check-links";
 
@@ -234,4 +239,101 @@ test("runHealthCheck 严格跳过草稿与加密文章，检查站内 Wiki/相�
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}
+});
+
+test("离线巡检与页面注册表、动态评论守卫一致", async (t) => {
+	const rootDir = await mkdtemp(join(tmpdir(), "dc-links-pages-"));
+	t.after(() => rm(rootDir, { recursive: true, force: true }));
+	const posts = join(rootDir, "src/content/posts");
+	await mkdir(posts, { recursive: true });
+	await writeFile(
+		join(posts, "index.md"),
+		"[音乐](/music/) [足迹](/footprint?year=2026) [评论](/dynamic/comments/) [未知](/music/unknown/)",
+	);
+	const report = await runHealthCheck({ rootDir, offline: true });
+	assert.equal(report.summary.internalTotal, 4);
+	const flags = resolvePageFlags(process.env, desk.pages);
+	const disabled = [];
+	if (!flags.music) disabled.push("/music/");
+	if (!flags.footprint) disabled.push("/footprint?year=2026");
+	if (
+		!flags.dynamic ||
+		dynamicConfig.showComment === false ||
+		commentConfig.type === "none"
+	)
+		disabled.push("/dynamic/comments/");
+	assert.deepEqual(
+		report.internalIssues.map(({ target }) => target),
+		[...disabled, "/music/unknown/"],
+	);
+});
+
+test("无法确认公开地址时中止，IPv6 字面量无需 DNS", async () => {
+	let lookups = 0;
+	const unavailable = async () => {
+		lookups++;
+		throw new Error("offline");
+	};
+	for (const url of [
+		"http://[::1]/",
+		"http://localhost./",
+		"https://user:pass@host.test/",
+	]) {
+		assert.equal((await isSafePublicUrl(url, unavailable)).safe, false);
+	}
+	assert.equal(lookups, 0);
+	assert.deepEqual(
+		await isSafePublicUrl("https://unavailable.test/", unavailable),
+		{ safe: false, reason: "DNS_LOOKUP_FAILED" },
+	);
+});
+
+test("巡检对每次跳转复核目标，保留相对跳转与 HEAD 到 GET 的回退", async () => {
+	const start = "https://93.184.216.34/";
+	const calls: string[] = [];
+	const fetcher: ProbeFetcher = async (target, options) => {
+		assert.equal(options.redirect, "manual");
+		calls.push(`${options.method} ${target}`);
+		if (target === start) {
+			return { status: 302, headers: new Headers({ location: "/page" }) };
+		}
+		if (options.method === "HEAD") return { status: 405 };
+		return { status: 301, headers: new Headers({ location: "http://[::1]/" }) };
+	};
+	const blocked = await probeSingleUrl(start, { timeoutMs: 1000, fetcher });
+	assert.equal(blocked.status, "skipped");
+	assert.equal(blocked.reason, "PRIVATE_IP_BLOCKED");
+	assert.deepEqual(calls, [
+		`HEAD ${start}`,
+		`HEAD ${start}page`,
+		`GET ${start}`,
+		`GET ${start}page`,
+	]);
+	const ok = await probeSingleUrl(start, {
+		timeoutMs: 1000,
+		fetcher: async (url) =>
+			url === start
+				? { status: 307, headers: new Headers({ location: "page" }) }
+				: { status: 200 },
+	});
+	assert.equal(ok.status, "ok");
+	assert.equal(ok.finalUrl, `${start}page`);
+});
+
+test("巡检限制跳转次数且超时后终止请求", async () => {
+	const start = "https://93.184.216.34/";
+	const loop = await probeSingleUrl(start, {
+		timeoutMs: 1000,
+		fetcher: async () => ({
+			status: 308,
+			headers: new Headers({ location: "/" }),
+		}),
+	});
+	assert.equal(loop.status, "broken");
+	assert.match(loop.reason, /REDIRECT_LIMIT/);
+	const expired = await probeSingleUrl(start, {
+		timeoutMs: 10,
+		fetcher: async () => new Promise(() => {}),
+	});
+	assert.equal(expired.reason, "TIMEOUT");
 });

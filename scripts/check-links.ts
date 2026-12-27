@@ -6,8 +6,15 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import matter from "gray-matter";
+import { commentConfig } from "../src/config/commentConfig";
+import { dynamicConfig } from "../src/config/dynamicConfig";
 import { friendsConfig } from "../src/config/friendsConfig";
-import { isRouteEnabled, resolvePageFlags } from "../src/config/pageRegistry";
+import { desk } from "../src/config/manifest-adapters";
+import {
+	isRouteEnabled,
+	pageRegistry,
+	resolvePageFlags,
+} from "../src/config/pageRegistry";
 import type { FriendLink } from "../src/types/friendsConfig";
 
 const MARKDOWN_EXT = /\.(?:md|mdx|markdown)$/i;
@@ -138,11 +145,12 @@ export type ProbeFetcher = (
 		method: "HEAD" | "GET";
 		headers: Record<string, string>;
 		signal: AbortSignal;
-		redirect: "follow";
+		redirect: "manual";
 	},
 ) => Promise<{
 	status: number;
 	url?: string;
+	headers?: Pick<Headers, "get">;
 	body?: { cancel?: () => Promise<unknown> } | null;
 }>;
 
@@ -194,7 +202,11 @@ export async function isSafePublicUrl(
 	if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
 		return { safe: false, reason: "UNSUPPORTED_PROTOCOL" };
 	}
-	const host = parsed.hostname.toLowerCase();
+	if (parsed.username || parsed.password) {
+		return { safe: false, reason: "URL_CREDENTIALS" };
+	}
+	// URL.hostname includes brackets for IPv6 literals, unlike net.isIP.
+	const host = parsed.hostname.toLowerCase().replace(/^\[|\]$|\.$/g, "");
 	if (
 		PLACEHOLDER_HOSTS.has(host) ||
 		host.endsWith(".local") ||
@@ -210,12 +222,13 @@ export async function isSafePublicUrl(
 	}
 	try {
 		const addresses = await resolveHost(host);
-		if (!addresses.length || addresses.some(isBlockedIp)) {
+		if (!addresses.length) return { safe: false, reason: "DNS_LOOKUP_FAILED" };
+		if (addresses.some(isBlockedIp)) {
 			return { safe: false, reason: "PRIVATE_IP_BLOCKED" };
 		}
 		return { safe: true, parsed };
 	} catch {
-		return { safe: true, parsed };
+		return { safe: false, reason: "DNS_LOOKUP_FAILED" };
 	}
 }
 
@@ -506,7 +519,11 @@ function buildKnownRoutes(
 	publicPosts: PostEntry[],
 	publicDynamics: DynamicEntry[],
 ) {
-	const flags = resolvePageFlags(process.env);
+	const flags = resolvePageFlags(process.env, desk.pages);
+	const comments = {
+		showComment: dynamicConfig.showComment,
+		type: commentConfig.type,
+	};
 	const postRoutes = new Set<string>();
 	for (const post of publicPosts) {
 		const cleaned = post.postId.replace(/\/index$/i, "");
@@ -540,20 +557,8 @@ function buildKnownRoutes(
 		"/llms.txt",
 		"/llms-full.txt",
 		"/site.webmanifest",
-		"/series/",
-		"/friends/",
-		"/circle/",
-		"/guestbook/",
-		"/dynamic/",
-		"/dynamic/comments/",
-		"/projects/",
-		"/gallery/",
-		"/booknav/",
-		"/bilibili/",
-		"/bangumi/",
-		"/vndb/",
-		"/myanimelist/",
-		"/sponsor/",
+		...Object.values(pageRegistry).map((route) => route.path),
+		`${pageRegistry.dynamic.path}comments/`,
 	]);
 
 	return {
@@ -590,7 +595,7 @@ function buildKnownRoutes(
 			const decodedWithSlash = decoded.endsWith("/") ? decoded : `${decoded}/`;
 
 			// 2. Check pageRegistry guard first
-			if (!isRouteEnabled(decodedWithSlash, flags)) {
+			if (!isRouteEnabled(decodedWithSlash, flags, comments)) {
 				return { status: "broken", reason: "ROUTE_DISABLED_IN_REGISTRY" };
 			}
 
@@ -781,17 +786,6 @@ export async function probeSingleUrl(
 	reason: string;
 }> {
 	const started = performance.now();
-	if (!options.skipSafetyCheck) {
-		const check = await isSafePublicUrl(url);
-		if (!check.safe) {
-			return {
-				status: "skipped",
-				elapsedMs: Math.round(performance.now() - started),
-				reason: check.reason || "UNSAFE_URL",
-			};
-		}
-	}
-
 	const doFetch: ProbeFetcher =
 		options.fetcher ?? ((target, init) => fetch(target, init));
 
@@ -802,17 +796,44 @@ export async function probeSingleUrl(
 
 	const runMethod = async (method: "HEAD" | "GET") => {
 		const controller = new AbortController();
+		const timeout = new Promise<never>((_, reject) => {
+			controller.signal.addEventListener(
+				"abort",
+				() => reject(controller.signal.reason),
+				{ once: true },
+			);
+		});
 		const timer = setTimeout(() => controller.abort(), options.timeoutMs);
 		try {
-			const res = await doFetch(url, {
-				method,
-				headers:
-					method === "GET" ? { ...headers, range: "bytes=0-1023" } : headers,
-				signal: controller.signal,
-				redirect: "follow",
-			});
-			await res.body?.cancel?.().catch(() => {});
-			return res;
+			let target = url;
+			for (let hop = 0; hop <= 20; hop++) {
+				// Automatic redirects would skip validation for subsequent origins.
+				if (!(options.fetcher && options.skipSafetyCheck)) {
+					const check = await Promise.race([isSafePublicUrl(target), timeout]);
+					if (!check.safe) {
+						return { blocked: check.reason ?? "UNSAFE_URL" };
+					}
+				}
+				const res = await Promise.race([
+					doFetch(target, {
+						method,
+						headers:
+							method === "GET"
+								? { ...headers, range: "bytes=0-1023" }
+								: headers,
+						signal: controller.signal,
+						redirect: "manual",
+					}),
+					timeout,
+				]);
+				await Promise.race([res.body?.cancel?.().catch(() => {}), timeout]);
+				const location = res.headers?.get("location");
+				if (![301, 302, 303, 307, 308].includes(res.status) || !location) {
+					return { status: res.status, url: res.url || target };
+				}
+				target = new URL(location, target).href;
+			}
+			throw new Error("REDIRECT_LIMIT");
 		} finally {
 			clearTimeout(timer);
 		}
@@ -821,8 +842,15 @@ export async function probeSingleUrl(
 	try {
 		let res = await runMethod("HEAD");
 		// Many servers reject HEAD (403/405/501/400) even when GET works fine.
-		if ([400, 403, 405, 501].includes(res.status)) {
+		if (res.status && [400, 403, 405, 501].includes(res.status)) {
 			res = await runMethod("GET");
+		}
+		if (res.blocked !== undefined) {
+			return {
+				status: res.blocked === "DNS_LOOKUP_FAILED" ? "broken" : "skipped",
+				elapsedMs: Math.round(performance.now() - started),
+				reason: res.blocked,
+			};
 		}
 		const elapsedMs = Math.round(performance.now() - started);
 		const finalUrl = res.url && res.url !== url ? res.url : undefined;
@@ -956,7 +984,7 @@ export async function runHealthCheck(options: {
 				const status: LinkSeverity =
 					siteCheck.status === "broken"
 						? "broken"
-						: checks.some((c) => c.status === "broken" || c.status === "warn")
+						: checks.some((c) => c.status !== "ok")
 							? "warn"
 							: "ok";
 				return {
