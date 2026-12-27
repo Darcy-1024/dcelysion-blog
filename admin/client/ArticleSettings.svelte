@@ -21,6 +21,8 @@ export let onclose: () => void;
 export let deletable = false;
 export let deleteLabel = "删除草稿";
 export let ondelete: (() => void) | undefined = undefined;
+export let withdrawable = false;
+export let onwithdraw: (() => void) | undefined = undefined;
 let dialog: HTMLDialogElement;
 $: info = inspect(source, "posts");
 $: cover = privateImage(info.values.image, path);
@@ -110,6 +112,12 @@ onMount(() => {
  </details>
  <details><summary>文章地址</summary><label class="field"><span>路径</span><input value={path} disabled={fixed} placeholder="根据标题自动生成" oninput={e=>onpath(e.currentTarget.value)}/></label>
  <small>{fixed?"首次保存后保留原链接。":"留空时根据标题生成，首次保存后固定。"}</small></details>
+ {#if withdrawable&&onwithdraw}
+ <details><summary>撤回公开文章</summary>
+ <p class="notice">撤回将从公开站点移除这篇文章，但会完整保留后台私有草稿，后续仍可重新修改发布。</p>
+ <button type="button" class="soft danger" onclick={onwithdraw}><Icon name="warning" size={16}/>检查并撤回文章</button>
+ </details>
+ {/if}
  </div>
  <footer>{#if deletable&&ondelete}<button type="button" class="text danger" onclick={ondelete}><Icon name="delete-2" size={16}/>{deleteLabel}</button>{/if}<button class="primary" onclick={onclose}><Icon name="check"/>完成</button></footer>
 </dialog>

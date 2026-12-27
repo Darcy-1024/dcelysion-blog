@@ -419,7 +419,7 @@ export function createApi(
 			return handleMedia(req, res, url, owner.id, media, config.contentRoot);
 		}
 		if (
-			/^\/api\/(?:publishing|jobs|releases|previews)(?:\/|$)/u.test(
+			/^\/api\/(?:publishing|jobs|schedules|releases|previews)(?:\/|$)/u.test(
 				url.pathname,
 			)
 		) {

@@ -4,7 +4,7 @@ import type { Conflict, DraftDetail } from "../shared/contracts";
 import { inspect, frontmatter, insertImage, patchField } from "../shared/editor";
 import type { Media } from "../shared/media";
 import { mediaMarker } from "../shared/media";
-import type { Job } from "../shared/publishing";
+import type { Job, PostSchedule } from "../shared/publishing";
 import { EditorSession } from "./editor-session";
 import {
 	canUseBodyView, changePart, chunks, clampCaretToParts, insertSnippet, offset,
@@ -86,6 +86,9 @@ let panel: Job["kind"] | null = null,
 	picker: "cover" | "body" | null = null,
 	job: Job | null = null;
 let latestPreviewJob: Job | null = null;
+let activeSchedule: PostSchedule | null = null;
+let hasPublishedJob = false;
+let cancellingSchedule = false;
 let previewLookup: AbortController | undefined;
 let retryPreviewLookup = false;
 let dismissedJobId: string | undefined;
@@ -181,6 +184,8 @@ function attach(value: DraftDetail, replace = false) {
 	session?.dispose();
 	clearTimeout(poll);
 	job = latestPreviewJob = null;
+	activeSchedule = null;
+	hasPublishedJob = false;
 	jobError = "";
 	dismissedJobId = undefined;
 	retryPreviewLookup = false;
@@ -233,8 +238,16 @@ async function restorePreview(draftId: string) {
 	const { signal } = (previewLookup = new AbortController());
 	retryPreviewLookup = false;
 	try {
-		const tasks = await request<Job[]>("/api/jobs", undefined, signal);
+		const [tasks, schedules] = await Promise.all([
+			request<Job[]>("/api/jobs", undefined, signal),
+			request<PostSchedule[]>("/api/schedules?draftId=" + encodeURIComponent(draftId), undefined, signal).catch(() => [] as PostSchedule[]),
+		]);
 		if (!active || signal.aborted || detail?.draft.id !== draftId) return;
+		activeSchedule = schedules.find((item) => item.status === "scheduled") ?? null;
+		const pubTasks = tasks.filter(
+			(task) => task.draftId === draftId && (task.kind === "publish" || task.kind === "withdraw") && task.effects.pushed,
+		).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+		hasPublishedJob = pubTasks[0]?.kind === "publish";
 		const previews = tasks
 			.filter((task) => task.draftId === draftId && task.kind === "preview")
 			.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -873,6 +886,15 @@ async function upload() {
 }
 async function publish(kind: Job["kind"]) {
 	if (composing) return;
+	if (kind === "withdraw") {
+		if (!detail) return;
+		if (queue.length) {
+			error = "请先完成或取消图片上传。";
+			return;
+		}
+		panel = "withdraw";
+		return;
+	}
 	blocked = kind === "publish" && meta.values.draft === true;
 	if (blocked) {
 		settings = true;
@@ -891,6 +913,30 @@ async function publish(kind: Job["kind"]) {
 		return;
 	}
 	if ((await save()) && active && !composing && detail && source === detail.draft.source) panel = kind;
+}
+function handleScheduled(next: PostSchedule) {
+	activeSchedule = next;
+	pushSnackbar({
+		tone: "success",
+		text: `已安排定时发布：${new Date(next.scheduledAt).toLocaleString("zh-CN")}`,
+		actionLabel: "查看记录",
+		onAction: () => go("history"),
+	});
+}
+async function cancelActiveSchedule() {
+	if (!activeSchedule || cancellingSchedule) return;
+	cancellingSchedule = true;
+	error = "";
+	try {
+		await request<PostSchedule>(`/api/schedules/${encodeURIComponent(activeSchedule.id)}/cancel`, {});
+		if (!active) return;
+		activeSchedule = null;
+		pushSnackbar({ tone: "info", text: "已取消定时发布计划" });
+	} catch (cause) {
+		if (active) error = message(cause);
+	} finally {
+		cancellingSchedule = false;
+	}
 }
 async function follow(jobId: string) {
 	clearTimeout(poll);
@@ -911,6 +957,9 @@ function trackJob(next: Job) {
 	jobError = "";
 	dismissedJobId = undefined;
 	job = next;
+	if (next.kind === "withdraw") activeSchedule = null;
+	if (next.kind === "publish" && next.effects.pushed) hasPublishedJob = true;
+	if (next.kind === "withdraw" && next.effects.pushed) hasPublishedJob = false;
 	upsertTask(next);
 	keepPreview(next);
 	if (running(next)) void follow(next.id);
@@ -1043,6 +1092,13 @@ onMount(() => {
    </div>
   </div>
  {/if}
+ {#if activeSchedule}
+ <div id="schedule-bar" class="editor-notice card" role="status">
+  <span><Icon name="time" size={16}/> 已安排定时发布：{new Date(activeSchedule.scheduledAt).toLocaleString("zh-CN")}（第 {activeSchedule.revision} 版）{#if detail && detail.draft.revision !== activeSchedule.revision} · 草稿已更新至第 {detail.draft.revision} 版，到时将被拦截，请取消后重新定时{/if}</span>
+  <button type="button" class="text" disabled={cancellingSchedule} onclick={cancelActiveSchedule}>{cancellingSchedule ? "正在取消…" : "取消定时"}</button>
+  <button type="button" class="text" onclick={() => go("history")}>查看记录</button>
+ </div>
+ {/if}
  {#if job && (running(job) || job.status === "failed" || !!jobError) && dismissedJobId !== job.id}
  <div id="progress" role="status"><span class:error={job.status==="failed"}>{jobStatus(job)}{job.error?" · "+apiMessage({code:job.error}):""}</span>
  {#if jobError}<button class="text" onclick={()=>job&&follow(job.id)}>{jobError} · 重新查询</button>{/if}
@@ -1138,7 +1194,7 @@ onMount(() => {
   {/each}
  </div>
 </main>
-{#if settings}<ArticleSettings {source} {blocked} {path} fixed={!!detail||!!pending} deletable={!!detail} deleteLabel={detail?.draft.snapshot?"删除副本":live?"放弃未发布修改":"删除草稿"} ondelete={()=>{settings=false;deleteError="";deleteDialog?.showModal()}} onpath={v=>custom=v} onfield={edit} oncover={()=>picker="cover"} onclose={()=>{settings=false;if(dirty)schedule()}}/>{/if}
+{#if settings}<ArticleSettings {source} {blocked} {path} fixed={!!detail||!!pending} deletable={!!detail} deleteLabel={detail?.draft.snapshot?"删除副本":live?"放弃未发布修改":"删除草稿"} withdrawable={!!detail && !detail.draft.snapshot && (live || !!detail.draft.sourceId || hasPublishedJob)} onwithdraw={()=>{settings=false;void publish("withdraw")}} ondelete={()=>{settings=false;deleteError="";deleteDialog?.showModal()}} onpath={v=>custom=v} onfield={edit} oncover={()=>picker="cover"} onclose={()=>{settings=false;if(dirty)schedule()}}/>{/if}
 <dialog bind:this={deleteDialog} oncancel={e=>{if(deleting)e.preventDefault()}}>
  <header><h2>{detail?.draft.snapshot?"删除草稿副本":live?"放弃未发布修改":"删除文章草稿"}</h2><button type="button" class="icon" aria-label="关闭" disabled={deleting} onclick={()=>deleteDialog.close()}><Icon name="close"/></button></header>
  <div class="inside">
@@ -1148,4 +1204,4 @@ onMount(() => {
  <footer><button type="button" class="plain" disabled={deleting} onclick={()=>deleteDialog.close()}>取消</button><button type="button" class="primary danger-btn" disabled={deleting} onclick={deleteDraft}>{deleting?"处理中…":detail?.draft.snapshot?"删除副本":live?"放弃修改":"确认删除"}</button></footer>
 </dialog>
 {#if picker}<ArticlePicker cover={picker==="cover"} onpick={url=>choose(url,picker==="cover")} onfiles={list=>files(list,picker==="cover")} onclose={()=>picker=null}/>{/if}
-{#if panel&&detail}<PublishPanel {detail} {live} kind={panel} onclose={()=>panel=null} onjob={trackJob}/>{/if}
+{#if panel&&detail}<PublishPanel {detail} {live} kind={panel} onclose={()=>panel=null} onjob={trackJob} onschedule={handleScheduled}/>{/if}

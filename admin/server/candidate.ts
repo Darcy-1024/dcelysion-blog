@@ -169,7 +169,11 @@ export class CandidateExecutor {
 		distribution?: string,
 		withdraw = false,
 	) {
-		if (withdraw && (draft.kind !== "dynamic" || distribution === undefined))
+		if (
+			withdraw &&
+			((draft.kind !== "dynamic" && draft.kind !== "posts") ||
+				(draft.kind === "dynamic" && distribution === undefined))
+		)
 			throw new DraftError(422, "PUBLISH_INVALID");
 		const repo = join(directory, "git");
 		await mkdir(directory, { recursive: true });
@@ -319,7 +323,11 @@ export class CandidateExecutor {
 		distributionHash?: string,
 		withdraw = false,
 	) {
-		if (withdraw && (draft.kind !== "dynamic" || !distributionHash))
+		if (
+			withdraw &&
+			((draft.kind !== "dynamic" && draft.kind !== "posts") ||
+				(draft.kind === "dynamic" && !distributionHash))
+		)
 			throw new DraftError(422, "PUBLISH_INVALID");
 		const repo = join(directory, "git");
 		if ((await git(repo, ["rev-parse", `${oid(commit)}^`])).trim() !== base)

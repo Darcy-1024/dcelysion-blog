@@ -242,8 +242,16 @@ export class DraftService {
 		}
 		const current = await this.readSource(draft.kind, draft.sourceId);
 		let changed = current === null || hash(current) !== draft.baseHash;
-		if (changed && current !== null && current === (await this.lastPush(draft)))
-			changed = false;
+		if (changed) {
+			const pushed = await this.lastPushState(draft);
+			if (
+				(pushed?.kind === "publish" &&
+					current !== null &&
+					current === pushed.source) ||
+				(pushed?.kind === "withdraw" && current === null)
+			)
+				changed = false;
+		}
 		if (isConfiguration(draft.kind)) {
 			try {
 				const currentDependencies = await dependencyState(
@@ -298,7 +306,13 @@ export class DraftService {
 	async articleDrafts(owner: number) {
 		const rows = await this.db.query(
 			`SELECT to_jsonb(d) AS document,
- (SELECT j.media_plan->>'source' FROM dc_admin.jobs j WHERE j.owner_id=d.owner_id AND j.draft_id=d.id AND j.revision=d.revision AND j.kind='publish' AND j.effects->>'pushed'='true' ORDER BY j.created_at DESC LIMIT 1) AS published
+ (SELECT j.media_plan->>'source' FROM dc_admin.jobs j
+  WHERE j.owner_id=d.owner_id AND j.draft_id=d.id AND j.revision=d.revision AND j.kind='publish' AND j.effects->>'pushed'='true'
+   AND NOT EXISTS (
+    SELECT 1 FROM dc_admin.jobs w
+    WHERE w.owner_id=d.owner_id AND w.draft_id=d.id AND w.kind='withdraw' AND w.effects->>'pushed'='true' AND w.created_at>j.created_at
+   )
+  ORDER BY j.created_at DESC LIMIT 1) AS published
  FROM dc_admin.drafts d WHERE owner_id=$1 AND kind='posts'`,
 			[owner],
 		);
@@ -308,13 +322,26 @@ export class DraftService {
 				typeof row.published === "string" ? hash(row.published) : undefined,
 		}));
 	}
-	async lastPush(draft: Draft, target?: string) {
+	async lastPushState(
+		draft: Draft,
+		target?: string,
+	): Promise<{ kind: "publish" | "withdraw"; source: string | null } | null> {
 		const result = await this.db.query(
-			`SELECT coalesce(media_plan->>'source',snapshot->>'source') AS source FROM dc_admin.jobs WHERE draft_id=$1 AND kind='publish' AND effects->>'pushed'='true' AND ($2::text IS NULL OR target->>'fingerprint'=$2) ORDER BY created_at DESC LIMIT 1`,
+			`SELECT kind, coalesce(media_plan->>'source',snapshot->>'source') AS source FROM dc_admin.jobs WHERE draft_id=$1 AND kind IN ('publish','withdraw') AND effects->>'pushed'='true' AND ($2::text IS NULL OR target->>'fingerprint'=$2) ORDER BY created_at DESC LIMIT 1`,
 			[draft.id, target ?? null],
 		);
-		const value = result.rows[0]?.source;
-		return typeof value === "string" ? value : null;
+		const row = result.rows[0];
+		if (!row) return null;
+		return row.kind === "withdraw"
+			? { kind: "withdraw", source: null }
+			: {
+					kind: "publish",
+					source: typeof row.source === "string" ? row.source : null,
+				};
+	}
+	async lastPush(draft: Draft, target?: string) {
+		const state = await this.lastPushState(draft, target);
+		return state?.kind === "publish" ? state.source : null;
 	}
 	async summary(owner: number): Promise<Record<string, number>> {
 		const rows = await this.db.query(
@@ -635,6 +662,10 @@ export class DraftService {
     AND NOT EXISTS (
      SELECT 1 FROM dc_admin.jobs j
      WHERE j.draft_id=dc_admin.drafts.id AND j.status IN ('queued','running')
+    )
+    AND NOT EXISTS (
+     SELECT 1 FROM dc_admin.post_schedules s
+     WHERE s.draft_id=dc_admin.drafts.id AND s.status='scheduled'
     )
    FOR UPDATE
   ), refs AS (

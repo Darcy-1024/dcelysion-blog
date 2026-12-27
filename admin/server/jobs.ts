@@ -3,15 +3,16 @@ import { join, resolve } from "node:path";
 import pg from "pg";
 import { isConfiguration } from "../shared/configuration.js";
 import type { Draft } from "../shared/contracts.js";
-import { needsPrivateMedia } from "../shared/editor.js";
+import { inspect, needsPrivateMedia } from "../shared/editor.js";
 import type {
 	Job,
 	JobEffects,
+	PostSchedule,
 	PublishingInfo,
 	PublishTarget,
 } from "../shared/publishing.js";
 import type { BuildDriver } from "./build.js";
-import { CandidateExecutor } from "./candidate.js";
+import { CandidateExecutor, contentPath } from "./candidate.js";
 import { configurationMedia } from "./configuration.js";
 import {
 	DraftError,
@@ -42,6 +43,7 @@ export class JobService {
 	private db: Queryable;
 	private pool?: pg.Pool;
 	private worker: Promise<void> | null = null;
+	private scheduling: Promise<void> | null = null;
 	lastExecutionError?: ReturnType<typeof reportExecutorError>;
 	constructor(
 		private config: JobConfiguration,
@@ -61,6 +63,7 @@ export class JobService {
 		}
 	}
 	async close() {
+		await this.scheduling;
 		await this.worker;
 		await this.pool?.end();
 	}
@@ -143,13 +146,46 @@ export class JobService {
 		).rows.map((row) => this.decode(row));
 	}
 	private async withPublicationBase(draft: Draft, target: PublishTarget) {
-		const previous = await this.drafts.lastPush(draft, target.fingerprint);
-		return previous === null ? draft : { ...draft, remoteBase: previous };
+		const previous = await this.drafts.lastPushState(draft, target.fingerprint);
+		if (!previous) return draft;
+		if (previous.kind === "withdraw")
+			return { ...draft, sourceId: null, remoteBase: undefined };
+		return previous.source === null
+			? draft
+			: { ...draft, remoteBase: previous.source };
 	}
 	async diff(owner: number, input: Record<string, unknown>) {
+		const kind = input.kind === undefined ? "publish" : input.kind;
+		if (kind !== "preview" && kind !== "publish" && kind !== "withdraw")
+			throw new DraftError(400, "INPUT");
 		const draft = await this.drafts.get(uuid(input.draftId), owner);
 		if (draft.revision !== input.revision)
 			throw new DraftError(409, "REVISION_CONFLICT");
+		if (kind === "withdraw") {
+			if (draft.kind !== "posts") throw new DraftError(422, "PUBLISH_INVALID");
+			if ((await this.drafts.sourceState(draft)).changed)
+				throw new DraftError(409, "SOURCE_CONFLICT");
+			const target = this.target(input.targetId);
+			const executor = this.executor(target);
+			const base = await executor.remoteHead();
+			const resolved = await this.withPublicationBase(draft, target);
+			const path = contentPath(resolved);
+			const before = await executor.read(executor.repository, base, path);
+			if (before === null) throw new DraftError(409, "NOT_PUBLISHED");
+			await executor.checkSource(resolved, base);
+			return {
+				draftId: draft.id,
+				revision: draft.revision,
+				base,
+				target,
+				path,
+				before,
+				after: "",
+				withdraw: true,
+				mediaPlan: undefined,
+				mediaConfirm: null,
+			};
+		}
 		validateSnapshot(draft);
 		if ((await this.drafts.sourceState(draft)).changed)
 			throw new DraftError(409, "SOURCE_CONFLICT");
@@ -180,11 +216,14 @@ export class JobService {
 		const target = this.target(input.targetId);
 		const kind = input.kind;
 		if (
-			(kind !== "preview" && kind !== "publish") ||
+			(kind !== "preview" && kind !== "publish" && kind !== "withdraw") ||
 			!Number.isSafeInteger(input.revision)
 		)
 			throw new DraftError(400, "INPUT");
-		if (kind === "publish" && input.confirm !== target.fingerprint)
+		if (
+			(kind === "publish" || kind === "withdraw") &&
+			input.confirm !== target.fingerprint
+		)
 			throw new DraftError(400, "PUBLISH_CONFIRM");
 		if (typeof input.base !== "string" || !/^[a-f0-9]{40}$/u.test(input.base))
 			throw new DraftError(400, "INPUT");
@@ -195,7 +234,7 @@ export class JobService {
 				target,
 				kind,
 				base: input.base,
-				mediaConfirm: input.mediaConfirm || null,
+				mediaConfirm: kind === "withdraw" ? null : input.mediaConfirm || null,
 			}),
 		);
 		const existing = (
@@ -215,11 +254,13 @@ export class JobService {
 		);
 		if (draft.revision !== input.revision)
 			throw new DraftError(409, "REVISION_CONFLICT");
-		const metadata = validateSnapshot(draft);
+		if (kind === "withdraw" && draft.kind !== "posts")
+			throw new DraftError(422, "PUBLISH_INVALID");
+		const metadata = kind === "withdraw" ? null : validateSnapshot(draft);
 		if (
 			kind === "publish" &&
 			draft.kind === "posts" &&
-			metadata.values.draft === true
+			metadata?.values.draft === true
 		)
 			throw new DraftError(
 				422,
@@ -232,28 +273,45 @@ export class JobService {
 		const executor = this.executor(target);
 		if ((await executor.remoteHead()) !== input.base)
 			throw new DraftError(409, "REMOTE_CONFLICT");
+		if (kind === "withdraw") {
+			const remoteFile = await executor.read(
+				executor.repository,
+				input.base,
+				contentPath(draft),
+			);
+			if (remoteFile === null) throw new DraftError(409, "NOT_PUBLISHED");
+		}
 		await executor.checkSource(draft, input.base);
-		const publicPlan = isConfiguration(draft.kind)
-			? await configurationMedia(owner, draft, this.media)
-			: await this.media?.plan(owner, draft.source);
-		if (publicPlan?.dependencies.length) {
+		const publicPlan =
+			kind === "withdraw"
+				? undefined
+				: isConfiguration(draft.kind)
+					? await configurationMedia(owner, draft, this.media)
+					: await this.media?.plan(owner, draft.source);
+		if (kind !== "withdraw" && publicPlan?.dependencies.length) {
 			if (input.mediaConfirm !== hash(JSON.stringify(publicPlan)))
 				throw new DraftError(409, "MEDIA_CONFIRM_CHANGED");
 			if (
 				kind === "publish" &&
 				!isConfiguration(draft.kind) &&
-				(metadata.values.draft === true ||
+				(metadata?.values.draft === true ||
 					(draft.kind === "posts" && needsPrivateMedia(draft.source)))
 			)
 				throw new DraftError(422, "MEDIA_PRIVATE_DRAFT");
-		} else if (draft.source.includes("/__managed-media/") && !this.media)
+		} else if (
+			kind !== "withdraw" &&
+			draft.source.includes("/__managed-media/") &&
+			!this.media
+		)
 			throw new DraftError(503, "MEDIA_NOT_CONFIGURED");
 		const mediaPlan =
-			kind === "preview"
-				? isConfiguration(draft.kind)
-					? await configurationMedia(owner, draft, this.media, true)
-					: await this.media?.plan(owner, draft.source, true)
-				: publicPlan;
+			kind === "withdraw"
+				? null
+				: kind === "preview"
+					? isConfiguration(draft.kind)
+						? await configurationMedia(owner, draft, this.media, true)
+						: await this.media?.plan(owner, draft.source, true)
+					: publicPlan;
 		// INSERT SELECT binds the captured document to its actual revision in one SQL statement.
 		await this.db.query(
 			`INSERT INTO dc_admin.jobs(id,owner_id,request_hash,draft_id,revision,snapshot,target,kind,effects,media_plan)
@@ -280,8 +338,305 @@ export class JobService {
 		if (!receipt) throw new DraftError(409, "REVISION_CONFLICT");
 		if (receipt.request_hash !== fingerprint)
 			throw new DraftError(409, "REQUEST_REUSE");
+		if (kind === "withdraw") {
+			await this.db.query(
+				"UPDATE dc_admin.post_schedules SET status='cancelled',updated_at=now() WHERE owner_id=$1 AND draft_id=$2 AND status='scheduled'",
+				[owner, draftId],
+			);
+		}
 		this.kick();
 		return this.get(owner, id);
+	}
+	private decodeSchedule(row: Record<string, unknown>): PostSchedule {
+		const data = (row.document || row) as Record<string, unknown>;
+		const snapshot = data.snapshot as Draft;
+		const title = String(
+			inspect(snapshot.source, "posts").values.title || snapshot.path,
+		);
+		return {
+			id: String(data.id),
+			draftId: String(data.draft_id),
+			revision: Number(data.revision),
+			path: snapshot.path,
+			title,
+			target: data.target as PublishTarget,
+			scheduledAt: new Date(String(data.scheduled_at)).toISOString(),
+			status: data.status as PostSchedule["status"],
+			jobId: data.job_id == null ? null : String(data.job_id),
+			error: data.error === null ? null : String(data.error),
+			createdAt: new Date(String(data.created_at)).toISOString(),
+			updatedAt: new Date(String(data.updated_at)).toISOString(),
+		};
+	}
+	async getSchedule(owner: number, id: string): Promise<PostSchedule> {
+		const row = (
+			await this.db.query(
+				"SELECT to_jsonb(post_schedules) AS document FROM dc_admin.post_schedules WHERE id=$1 AND owner_id=$2",
+				[uuid(id), owner],
+			)
+		).rows[0];
+		if (!row) throw new DraftError(404, "NOT_FOUND");
+		return this.decodeSchedule(row);
+	}
+	async listSchedules(owner: number, draftId?: string): Promise<PostSchedule[]> {
+		const rows = draftId
+			? (
+					await this.db.query(
+						"SELECT to_jsonb(post_schedules) AS document FROM dc_admin.post_schedules WHERE owner_id=$1 AND draft_id=$2 ORDER BY created_at DESC LIMIT 20",
+						[owner, uuid(draftId)],
+					)
+				).rows
+			: (
+					await this.db.query(
+						"SELECT to_jsonb(post_schedules) AS document FROM dc_admin.post_schedules WHERE owner_id=$1 ORDER BY created_at DESC LIMIT 40",
+						[owner],
+					)
+				).rows;
+		return rows.map((row) => this.decodeSchedule(row));
+	}
+	async schedule(
+		owner: number,
+		input: Record<string, unknown>,
+		now = new Date(),
+	): Promise<PostSchedule> {
+		const id = uuid(input.requestId);
+		const draftId = uuid(input.draftId);
+		const target = this.target(input.targetId);
+		if (!Number.isSafeInteger(input.revision))
+			throw new DraftError(400, "INPUT");
+		if (input.confirm !== target.fingerprint)
+			throw new DraftError(400, "PUBLISH_CONFIRM");
+		if (typeof input.base !== "string" || !/^[a-f0-9]{40}$/u.test(input.base))
+			throw new DraftError(400, "INPUT");
+		if (typeof input.scheduledAt !== "string")
+			throw new DraftError(400, "SCHEDULE_TIME_INVALID");
+		const parsedAt = Date.parse(input.scheduledAt);
+		if (!Number.isFinite(parsedAt) || parsedAt <= now.getTime())
+			throw new DraftError(400, "SCHEDULE_TIME_INVALID");
+		const scheduledAt = new Date(parsedAt).toISOString();
+		const fingerprint = hash(
+			JSON.stringify({
+				draftId,
+				revision: input.revision,
+				target,
+				base: input.base,
+				mediaConfirm: input.mediaConfirm || null,
+				scheduledAt,
+			}),
+		);
+		const existing = (
+			await this.db.query(
+				"SELECT request_hash FROM dc_admin.post_schedules WHERE id=$1 AND owner_id=$2",
+				[id, owner],
+			)
+		).rows[0];
+		if (existing) {
+			if (existing.request_hash !== fingerprint)
+				throw new DraftError(409, "REQUEST_REUSE");
+			return this.getSchedule(owner, id);
+		}
+		const draft = await this.withPublicationBase(
+			await this.drafts.get(draftId, owner),
+			target,
+		);
+		if (draft.kind !== "posts") throw new DraftError(422, "PUBLISH_INVALID");
+		if (draft.revision !== input.revision)
+			throw new DraftError(409, "REVISION_CONFLICT");
+		const metadata = validateSnapshot(draft);
+		if (metadata.values.draft === true)
+			throw new DraftError(
+				422,
+				draft.source.includes("/__managed-media/")
+					? "MEDIA_PRIVATE_DRAFT"
+					: "PRIVATE_ARTICLE",
+			);
+		if ((await this.drafts.sourceState(draft)).changed)
+			throw new DraftError(409, "SOURCE_CONFLICT");
+		const executor = this.executor(target);
+		if ((await executor.remoteHead()) !== input.base)
+			throw new DraftError(409, "REMOTE_CONFLICT");
+		await executor.checkSource(draft, input.base);
+		const publicPlan = await this.media?.plan(owner, draft.source);
+		if (publicPlan?.dependencies.length) {
+			if (input.mediaConfirm !== hash(JSON.stringify(publicPlan)))
+				throw new DraftError(409, "MEDIA_CONFIRM_CHANGED");
+			if (needsPrivateMedia(draft.source))
+				throw new DraftError(422, "MEDIA_PRIVATE_DRAFT");
+		} else if (draft.source.includes("/__managed-media/") && !this.media)
+			throw new DraftError(503, "MEDIA_NOT_CONFIGURED");
+		try {
+			await this.db.query(
+				`INSERT INTO dc_admin.post_schedules(id,owner_id,request_hash,draft_id,revision,snapshot,media_plan,target,scheduled_at)
+   SELECT $1,$2,$3,id,revision,$6::jsonb,$7::jsonb,$8::jsonb,$9::timestamptz
+   FROM dc_admin.drafts WHERE id=$4 AND owner_id=$2 AND kind='posts' AND revision=$5
+   ON CONFLICT(id) DO NOTHING`,
+				[
+					id,
+					owner,
+					fingerprint,
+					draftId,
+					input.revision,
+					JSON.stringify(draft),
+					publicPlan ? JSON.stringify(publicPlan) : null,
+					JSON.stringify(target),
+					scheduledAt,
+				],
+			);
+		} catch (cause) {
+			if (
+				cause &&
+				typeof cause === "object" &&
+				"code" in cause &&
+				cause.code === "23505"
+			)
+				throw new DraftError(409, "SCHEDULE_EXISTS");
+			throw cause;
+		}
+		const receipt = (
+			await this.db.query(
+				"SELECT request_hash FROM dc_admin.post_schedules WHERE id=$1 AND owner_id=$2",
+				[id, owner],
+			)
+		).rows[0];
+		if (!receipt) throw new DraftError(409, "REVISION_CONFLICT");
+		if (receipt.request_hash !== fingerprint)
+			throw new DraftError(409, "REQUEST_REUSE");
+		return this.getSchedule(owner, id);
+	}
+	async cancelSchedule(owner: number, id: string): Promise<PostSchedule> {
+		const scheduleId = uuid(id);
+		const result = await this.db.query(
+			"UPDATE dc_admin.post_schedules SET status='cancelled',updated_at=now() WHERE id=$1 AND owner_id=$2 AND status='scheduled' RETURNING to_jsonb(post_schedules) AS document",
+			[scheduleId, owner],
+		);
+		if (result.rows[0]) return this.decodeSchedule(result.rows[0]);
+		const exists = (
+			await this.db.query(
+				"SELECT 1 FROM dc_admin.post_schedules WHERE id=$1 AND owner_id=$2",
+				[scheduleId, owner],
+			)
+		).rows.length;
+		throw new DraftError(
+			exists ? 409 : 404,
+			exists ? "SCHEDULE_STATE" : "NOT_FOUND",
+		);
+	}
+	async tickScheduled(now = new Date()) {
+		if (this.scheduling) return this.scheduling;
+		this.scheduling = this.enqueueDueSchedules(now).finally(() => {
+			this.scheduling = null;
+		});
+		return this.scheduling;
+	}
+	private async enqueueDueSchedules(now: Date) {
+		const rows = (
+			await this.db.query(
+				"SELECT to_jsonb(post_schedules) AS document FROM dc_admin.post_schedules WHERE status='scheduled' AND scheduled_at<=$1 ORDER BY scheduled_at,created_at LIMIT 20",
+				[now.toISOString()],
+			)
+		).rows;
+		if (!rows.length) return;
+		let enqueuedAny = false;
+		for (const row of rows) {
+			const data = (row.document || row) as Record<string, unknown>;
+			const scheduleId = String(data.id);
+			const owner = Number(data.owner_id);
+			const draftId = String(data.draft_id);
+			const revision = Number(data.revision);
+			const target = data.target as PublishTarget;
+			const savedMediaPlan = data.media_plan
+				? (data.media_plan as Job["mediaPlan"])
+				: null;
+			try {
+				const configured = this.target(target.id);
+				if (configured.fingerprint !== target.fingerprint)
+					throw new DraftError(409, "TARGET_CHANGED");
+				const currentDraft = await this.drafts.get(draftId, owner);
+				if (currentDraft.kind !== "posts")
+					throw new DraftError(422, "PUBLISH_INVALID");
+				if (currentDraft.revision !== revision)
+					throw new DraftError(409, "REVISION_CONFLICT");
+				const metadata = validateSnapshot(currentDraft);
+				if (metadata.values.draft === true)
+					throw new DraftError(
+						422,
+						currentDraft.source.includes("/__managed-media/")
+							? "MEDIA_PRIVATE_DRAFT"
+							: "PRIVATE_ARTICLE",
+					);
+				if ((await this.drafts.sourceState(currentDraft)).changed)
+					throw new DraftError(409, "SOURCE_CONFLICT");
+				const resolved = await this.withPublicationBase(currentDraft, target);
+				const executor = this.executor(target);
+				const base = await executor.remoteHead();
+				await executor.checkSource(resolved, base);
+				const currentPlan = await this.media?.plan(owner, currentDraft.source);
+				if (currentPlan?.dependencies.length) {
+					if (
+						!savedMediaPlan ||
+						hash(JSON.stringify(currentPlan)) !==
+							hash(JSON.stringify(savedMediaPlan))
+					)
+						throw new DraftError(409, "MEDIA_CONFIRM_CHANGED");
+					if (needsPrivateMedia(currentDraft.source))
+						throw new DraftError(422, "MEDIA_PRIVATE_DRAFT");
+				} else if (
+					currentDraft.source.includes("/__managed-media/") &&
+					!this.media
+				)
+					throw new DraftError(503, "MEDIA_NOT_CONFIGURED");
+				const mediaPlan = currentPlan ?? savedMediaPlan;
+				const requestHash = hash(
+					JSON.stringify({
+						scheduleId,
+						draftId,
+						revision,
+						target,
+						kind: "publish",
+						base,
+					}),
+				);
+				const created = await this.db.query(
+					`WITH claimed AS (
+      UPDATE dc_admin.post_schedules
+      SET status='enqueued',error=NULL,updated_at=now()
+      WHERE id=$1 AND owner_id=$2 AND status='scheduled'
+      RETURNING id
+     )
+     INSERT INTO dc_admin.jobs(id,owner_id,request_hash,draft_id,revision,snapshot,target,kind,effects,media_plan)
+     SELECT $1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,'publish',$8::jsonb,$9::jsonb
+     FROM claimed
+     ON CONFLICT(id) DO NOTHING
+     RETURNING id`,
+					[
+						scheduleId,
+						owner,
+						requestHash,
+						draftId,
+						revision,
+						JSON.stringify(resolved),
+						JSON.stringify(target),
+						JSON.stringify({ base, buildMode: this.builder.mode }),
+						mediaPlan ? JSON.stringify(mediaPlan) : null,
+					],
+				);
+				if (created.rows.length) {
+					await this.db.query(
+						"UPDATE dc_admin.post_schedules SET job_id=$1,updated_at=now() WHERE id=$1 AND status='enqueued'",
+						[scheduleId],
+					);
+					enqueuedAny = true;
+				}
+			} catch (cause) {
+				const code =
+					cause instanceof DraftError ? cause.code : "EXECUTOR_FAILED";
+				await this.db.query(
+					"UPDATE dc_admin.post_schedules SET status='failed',error=$3,updated_at=now() WHERE id=$1 AND owner_id=$2 AND status='scheduled'",
+					[scheduleId, owner, code],
+				);
+			}
+		}
+		if (enqueuedAny) this.kick();
 	}
 	async retry(owner: number, id: string) {
 		const job = await this.get(owner, id);
@@ -325,6 +680,7 @@ export class JobService {
 				});
 	}
 	async idle() {
+		await this.scheduling;
 		await this.worker;
 	}
 	private async lock() {
@@ -385,26 +741,29 @@ export class JobService {
 			if (!this.studio) throw new DraftError(503, "STUDIO_PUBLISH_NOT_CONFIGURED");
 			return this.studio.execute(job, (stage, message) => this.update(job, stage, message));
 		}
-		if (job.kind === "withdraw") throw new DraftError(422, "PUBLISH_INVALID");
+		const withdraw = job.kind === "withdraw";
+		if (withdraw && job.snapshot.kind !== "posts")
+			throw new DraftError(422, "PUBLISH_INVALID");
 		await this.builder.stop(job.id);
 		const directory = this.directory(job.id);
 		const executor = this.executor(job.target);
 		const effects = job.effects;
 		const base = effects.base as string;
-		const metadata = validateSnapshot(job.snapshot);
+		const metadata = withdraw ? null : validateSnapshot(job.snapshot);
 		// Recheck immutable snapshots queued before the private media policy changed.
 		if (
 			job.kind === "publish" &&
 			job.snapshot.kind === "posts" &&
-			(metadata.values.draft === true ||
+			(metadata?.values.draft === true ||
 				(job.mediaPlan?.dependencies.length &&
 					needsPrivateMedia(job.snapshot.source)))
 		)
 			throw new DraftError(422, "MEDIA_PRIVATE_DRAFT");
-		const draft = job.mediaPlan
-			? { ...job.snapshot, source: job.mediaPlan.source }
-			: job.snapshot;
-		if (job.mediaPlan?.dependencies.length) {
+		const draft =
+			!withdraw && job.mediaPlan
+				? { ...job.snapshot, source: job.mediaPlan.source }
+				: job.snapshot;
+		if (!withdraw && job.mediaPlan?.dependencies.length) {
 			if (!this.media) throw new DraftError(503, "MEDIA_NOT_CONFIGURED");
 			await this.update(
 				job,
@@ -426,7 +785,13 @@ export class JobService {
 				throw new DraftError(409, "REMOTE_CONFLICT");
 			if ((await this.drafts.sourceState(job.snapshot)).changed)
 				throw new DraftError(409, "SOURCE_CONFLICT");
-			await this.update(job, "candidate", "正在形成仅含目标内容的候选提交");
+			await this.update(
+				job,
+				"candidate",
+				withdraw
+					? "正在形成撤回公开文章的候选提交"
+					: "正在形成仅含目标内容的候选提交",
+			);
 			// Interrupted preparation is preserved for inspection and never mixed into another attempt.
 			try {
 				await lstat(directory);
@@ -454,6 +819,7 @@ export class JobService {
 				job.target,
 				job.kind === "preview",
 				distribution,
+				withdraw,
 			);
 			effects.commit = candidate.commit;
 			await this.update(job, "candidate", "候选提交已形成", effects);
@@ -479,22 +845,24 @@ export class JobService {
 			);
 		}
 		if (!effects.built) {
-			if (job.kind === "publish")
+			if (job.kind === "publish" || withdraw)
 				await executor.verifyCandidate(
 					directory,
 					effects.commit as string,
 					base,
 					draft,
 					effects.distributionHash,
+					withdraw,
 				);
-			await validateMedia(
-				draft,
-				join(directory, "input"),
-				this.config.mediaOrigins,
-				job.kind === "publish"
-					? job.mediaPlan?.dependencies.map((d) => d.url)
-					: [],
-			);
+			if (!withdraw)
+				await validateMedia(
+					draft,
+					join(directory, "input"),
+					this.config.mediaOrigins,
+					job.kind === "publish"
+						? job.mediaPlan?.dependencies.map((d) => d.url)
+						: [],
+				);
 			await this.update(job, "build", `开始 ${this.builder.mode} 构建`);
 			// Failed/interrupted outputs are never reused as completed artifacts.
 			try {
@@ -554,8 +922,9 @@ export class JobService {
 			base,
 			draft,
 			effects.distributionHash,
+			withdraw,
 		);
-		if (job.mediaPlan?.dependencies.length && this.media) {
+		if (!withdraw && job.mediaPlan?.dependencies.length && this.media) {
 			const owner = Number(
 				(
 					await this.db.query(

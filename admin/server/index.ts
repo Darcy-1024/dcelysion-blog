@@ -46,8 +46,13 @@ jobs?.kick();
 const jobTimer = setInterval(() => {
 	jobs?.kick();
 	media?.kick();
+	void jobs?.tickScheduled()?.catch((cause) => {
+		if (cause?.code !== "TARGET_NOT_CONFIGURED")
+			console.error("post scheduler failed", cause?.code || "POST_SCHEDULER");
+	});
 	void studio?.tickScheduled()?.catch((cause) => {
-		if (cause?.code !== "TARGET_NOT_CONFIGURED") console.error("studio scheduler failed", cause?.code || "STUDIO_SCHEDULER");
+		if (cause?.code !== "TARGET_NOT_CONFIGURED")
+			console.error("studio scheduler failed", cause?.code || "STUDIO_SCHEDULER");
 	});
 }, 3000);
 jobTimer.unref();

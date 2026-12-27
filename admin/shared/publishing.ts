@@ -59,6 +59,25 @@ export type Job = {
 	createdAt: string;
 	logs: { stage: string; message: string; created_at: string }[];
 };
+export type PostScheduleStatus =
+	| "scheduled"
+	| "enqueued"
+	| "cancelled"
+	| "failed";
+export type PostSchedule = {
+	id: string;
+	draftId: string;
+	revision: number;
+	path: string;
+	title: string;
+	target: PublishTarget;
+	scheduledAt: string;
+	status: PostScheduleStatus;
+	jobId: string | null;
+	error: string | null;
+	createdAt: string;
+	updatedAt: string;
+};
 export type Release = { id: string; digest: string; current: boolean };
 export type PublishingInfo = {
 	targets: PublishTarget[];

@@ -5,6 +5,7 @@ import { isConfiguration } from "../shared/configuration.js";
 import type { Draft } from "../shared/contracts.js";
 import type {
 	Job,
+	PostSchedule,
 	PublishingInfo,
 	PublishTarget,
 	Release,
@@ -27,6 +28,7 @@ let {
 let info = $state<PublishingInfo | null>(null);
 let targetId = $state("");
 let tasks = $state<Job[]>([]);
+let schedules = $state<PostSchedule[]>([]);
 let selected = $state<Job | null>(null);
 let versions = $state<Release[]>([]);
 let error = $state("");
@@ -134,13 +136,16 @@ async function loadAll() {
 	++releaseSerial;
 	error = "";
 	try {
-		const [config, list] = await Promise.all([
-			call<PublishingInfo>("/api/publishing"), call<Job[]>("/api/jobs"),
+		const [config, list, scheduleList] = await Promise.all([
+			call<PublishingInfo>("/api/publishing"),
+			call<Job[]>("/api/jobs"),
+			call<PostSchedule[]>("/api/schedules").catch(() => [] as PostSchedule[]),
 		]);
 		if (!active || serial !== loadSerial) return;
 		info = config;
 		targetId ||= info.targets[0]?.id || "";
 		tasks = list;
+		schedules = scheduleList;
 		syncTaskList(list);
 		await Promise.all([refreshReleases(), selectedId ? choose(selectedId) : Promise.resolve()]);
 	} catch (cause) {
@@ -263,6 +268,25 @@ async function rollback(id: string) {
 		() => performRollback(input),
 	);
 }
+async function cancelSchedule(id: string) {
+	busy = true;
+	error = "";
+	try {
+		await call<PostSchedule>(`/api/schedules/${encodeURIComponent(id)}/cancel`, {});
+		if (!active) return;
+		await loadAll();
+	} catch (cause) {
+		error = (cause as Error).message;
+	} finally {
+		busy = false;
+	}
+}
+const scheduleLabels: Record<PostSchedule["status"], string> = {
+	scheduled: "待执行",
+	enqueued: "已入队",
+	cancelled: "已取消",
+	failed: "已拦截",
+};
 async function performRollback(input: Record<string, unknown>) {
 	busy = true;
 	error = "";
@@ -319,10 +343,27 @@ $effect(() => {
   {#if draft}<div class="editor-actions"><button disabled={busy||locked||!target} onclick={()=>void inspect()}>{words.diff} · r{draft.revision}</button><button disabled={busy||locked||!plan||!info.available} onclick={()=>void create('preview')}>{words.preview}</button><button class="primary" disabled={busy||locked||!plan||!info.available} onclick={()=>void create('publish')}>{words.publish}</button></div>{#if locked}<p>先完成当前私有保存，再固定预览或发布快照。</p>{/if}{/if}
   {#if plan}<details open><summary>{plan.path} · 固定 r{plan.revision} · 基准 {plan.base.slice(0,12)}</summary><div class="publish-diff"><div><strong>远端基准</strong><pre>{plan.before||'（新内容）'}</pre></div><div><strong>候选快照</strong><pre>{plan.after}</pre></div></div></details>{/if}
  {/if}
+ {#if schedules.length}
+ <h3>{words.schedules}</h3>
+ <div class="publish-schedule-list">
+  {#each schedules as item}
+   <div class="release-row">
+    <div>
+     <strong>{item.title} · r{item.revision}</strong>
+     <span class="muted"> · {new Date(item.scheduledAt).toLocaleString("zh-CN")} · {scheduleLabels[item.status]}{item.error ? `（${apiMessage({ code: item.error })}）` : ""}</span>
+    </div>
+    <div>
+     {#if item.status === "scheduled"}<button disabled={busy} onclick={() => void cancelSchedule(item.id)}>{words.cancelSchedule}</button>{/if}
+     {#if item.jobId}<button disabled={busy} onclick={() => void choose(item.jobId!)}>查看任务</button>{/if}
+    </div>
+   </div>
+  {/each}
+ </div>
+ {/if}
  <h3>{words.queue}</h3>
  {#if !tasks.length}<p class="muted">{words.empty}</p>{/if}
- <div class="publish-task-list">{#each tasks as task}<button class:active={selected?.id===task.id} onclick={()=>void choose(task.id)}><strong>{task.snapshot.path} · r{task.revision} · {task.kind==='preview'?'预览':'发布'}</strong><span>{jobStatus(task)} / {words.stages[task.stage]||task.stage}</span></button>{/each}</div>
- {#if selected}<div class="job-detail"><h3>{selected.kind==='preview'?'预览':'发布'}任务 · {selected.id}</h3><p>{selected.target.label} · {selected.target.branch} · 第 {selected.revision} 版</p><details><summary>查看版本差异</summary><strong>原内容</strong><pre>{selected.snapshot.remoteBase??selected.snapshot.baseSource??"新内容"}</pre><strong>本次快照</strong><pre>{selected.mediaPlan?.source??selected.snapshot.source}</pre></details><p>{jobStatus(selected)} · {words.stages[selected.stage]||selected.stage}</p><p>候选提交：<code>{selected.effects.commit||'未形成'}</code><br/>Git 推送：{selected.effects.pushed?'已完成':'未完成'} · release 安装：{selected.effects.installed?'已完成':'未完成'}</p>{#if selected.effects.release}<p>release：<code>{selected.effects.release}</code></p>{/if}{#if selected.error}<p class="error">{apiMessage({code:selected.error})}（{selected.error}）</p>{/if}{#if selected.status==='failed'}<button disabled={busy} onclick={()=>void retry()}>{words.retry}</button>{/if}<ol class="job-logs">{#each selected.logs as log}<li>{words.stages[log.stage]||log.stage}：{log.message}</li>{/each}</ol>
+ <div class="publish-task-list">{#each tasks as task}<button class:active={selected?.id===task.id} onclick={()=>void choose(task.id)}><strong>{task.snapshot.path} · r{task.revision} · {task.kind==='preview'?'预览':task.kind==='withdraw'?'撤回':'发布'}</strong><span>{jobStatus(task)} / {words.stages[task.stage]||task.stage}</span></button>{/each}</div>
+ {#if selected}<div class="job-detail"><h3>{selected.kind==='preview'?'预览':selected.kind==='withdraw'?'撤回':'发布'}任务 · {selected.id}</h3><p>{selected.target.label} · {selected.target.branch} · 第 {selected.revision} 版</p><details><summary>查看版本差异</summary><strong>原内容</strong><pre>{selected.snapshot.remoteBase??selected.snapshot.baseSource??"新内容"}</pre><strong>{selected.kind==='withdraw'?'撤回后':'本次快照'}</strong><pre>{selected.kind==='withdraw'?'（撤回，移除公开文件）':selected.mediaPlan?.source??selected.snapshot.source}</pre></details><p>{jobStatus(selected)} · {words.stages[selected.stage]||selected.stage}</p><p>候选提交：<code>{selected.effects.commit||'未形成'}</code><br/>Git 推送：{selected.effects.pushed?'已完成':'未完成'} · release 安装：{selected.effects.installed?'已完成':'未完成'}</p>{#if selected.effects.release}<p>release：<code>{selected.effects.release}</code></p>{/if}{#if selected.error}<p class="error">{apiMessage({code:selected.error})}（{selected.error}）</p>{/if}{#if selected.status==='failed'}<button disabled={busy} onclick={()=>void retry()}>{words.retry}</button>{/if}<ol class="job-logs">{#each selected.logs as log}<li>{words.stages[log.stage]||log.stage}：{log.message}</li>{/each}</ol>
  {#if selected.kind==='preview'&&selected.status==='succeeded'}<p>受保护静态排版预览。脚本、表单、后台 API、外部媒体及统计请求已阻止。{selected.effects.buildMode==='fixture'?'当前是 fixture 页面。':''}</p><iframe title="受保护预览" sandbox="" src={`/api/previews/${selected.id}/${selected.snapshot.kind==='posts'?`posts/${selected.snapshot.contentId}/index.html`:'index.html'}`}></iframe>{/if}
  </div>{/if}
  {#if target?.deploy}<h3>{words.versions}</h3><p class="muted">回退整站产物，不改变 Git 或单篇内容历史。</p>{#if !versions.length}<p>暂无可校验的 release。</p>{/if}{#each versions as version}<div class="release-row"><code>{version.id}</code><span>{version.current?'当前版本':''}</span><button disabled={busy||version.current} onclick={()=>void rollback(version.id)}>{words.rollback}</button></div>{/each}{/if}
