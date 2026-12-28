@@ -974,8 +974,23 @@ function attachVinylController(
 	// AMLL owns manual scrolling. Read its suspension state for the existing button.
 	const player = lyricLines
 		? new (class extends DomLyricPlayer {
+				private preserveScroll = false;
+
 				get browsing() {
 					return this.scrollState.isAutoAlignSuspended;
+				}
+
+				withScrollPreserved(update: () => void) {
+					this.preserveScroll = true;
+					try {
+						update();
+					} finally {
+						this.preserveScroll = false;
+					}
+				}
+
+				override resetScroll() {
+					if (!this.preserveScroll) super.resetScroll();
 				}
 
 				syncHighlightedAnimations(timeMs: number) {
@@ -1023,6 +1038,11 @@ function attachVinylController(
 	let lyricPreviewTime: number | undefined;
 	let progressFrame: number | undefined;
 	let frameTimestamp: number | undefined;
+	let seekToken = 0;
+	let pendingSeek:
+		| { token: number; time: number; settled: boolean; deadline?: number }
+		| undefined;
+	let seekCalibrationTimers: number[] = [];
 
 	let clockRaw = Number.NaN;
 	let clockAnchor = 0;
@@ -1033,15 +1053,14 @@ function attachVinylController(
 
 	function resetLyricClock() {
 		clockRaw = Number.NaN;
+		clockAnchor = 0;
+		clockPerf = 0;
 		clockLast = Number.NaN;
 		animSyncPerf = Number.NaN;
+		animSyncAudioMs = 0;
 	}
 
 	function sampleLyricClock(raw: number, now = performance.now()) {
-		if (!isPlaying || isBuffering || lyricPreviewTime !== undefined) {
-			resetLyricClock();
-			return raw;
-		}
 		if (
 			Number.isNaN(clockRaw) ||
 			raw < clockRaw - 0.15 ||
@@ -1074,11 +1093,19 @@ function attachVinylController(
 	const lyricsVisible = () =>
 		deck.dataset.activeTab === "lyrics" && !document.hidden;
 	const lyricsReady = () => lyrics.length > 0 && lyricsVisible();
-	const lyricsPlaying = () =>
+	const canAdvanceLyrics = () =>
 		lyricsReady() &&
 		isPlaying &&
 		!isBuffering &&
 		lyricPreviewTime === undefined;
+	const lyricsPlaying = () => canAdvanceLyrics() && !pendingSeek;
+
+	function cancelLyricSeek() {
+		seekToken++;
+		pendingSeek = undefined;
+		for (const timer of seekCalibrationTimers) window.clearTimeout(timer);
+		seekCalibrationTimers = [];
+	}
 
 	function syncLyricReturn() {
 		if (lyricReturn) lyricReturn.hidden = !lyricsReady() || !player?.browsing;
@@ -1106,18 +1133,52 @@ function attachVinylController(
 
 	function stepLyricProgress(now: number) {
 		progressFrame = undefined;
-		if (!player || !lyricsPlaying()) return;
-		const time = sampleLyricClock(mgr.getPlaybackTime(), now);
+		if (!player || !canAdvanceLyrics()) return;
+		const raw = mgr.getPlaybackTime();
+		const sampledAt = performance.now();
+		const recovering = pendingSeek;
+		if (recovering) {
+			if (!recovering.settled || recovering.token !== seekToken) return;
+			// The animation stays paused until the raw clock advances or times out.
+			recovering.deadline ??= sampledAt + 600;
+			if (raw <= recovering.time && sampledAt < recovering.deadline) {
+				progressFrame = requestAnimationFrame(stepLyricProgress);
+				return;
+			}
+			pendingSeek = undefined;
+			resetLyricClock();
+			syncLyricPlayback();
+			seekCalibrationTimers = [100, 250, 500].map((delay) =>
+				window.setTimeout(() => {
+					if (
+						recovering.token !== seekToken ||
+						lyricEvents.signal.aborted ||
+						!lyricsPlaying()
+					)
+						return;
+					const timeMs = Math.round(mgr.getPlaybackTime() * 1000);
+					animSyncPerf = performance.now();
+					animSyncAudioMs = timeMs;
+					player.syncHighlightedAnimations(timeMs);
+				}, delay),
+			);
+		}
+		const time = sampleLyricClock(raw, sampledAt);
 		const timeMs = Math.round(time * 1000);
-		player.setCurrentTime(timeMs);
-		if (Number.isNaN(animSyncPerf)) {
-			animSyncPerf = now;
-			animSyncAudioMs = timeMs;
-		} else if (
-			Math.abs(timeMs - (animSyncAudioMs + (now - animSyncPerf))) >= 80
-		) {
+		if (recovering) {
+			player.withScrollPreserved(() => player.setCurrentTime(timeMs, true));
+		} else {
+			player.setCurrentTime(timeMs);
+		}
+		const hasAnimSync = !Number.isNaN(animSyncPerf);
+		const drift = timeMs - (animSyncAudioMs + (sampledAt - animSyncPerf));
+		const shouldSyncAnimations =
+			recovering || (hasAnimSync && Math.abs(drift) >= 80);
+		if (shouldSyncAnimations) {
 			player.syncHighlightedAnimations(timeMs);
-			animSyncPerf = now;
+		}
+		if (shouldSyncAnimations || !hasAnimSync) {
+			animSyncPerf = sampledAt;
 			animSyncAudioMs = timeMs;
 		}
 		player.update(now - (frameTimestamp ?? now));
@@ -1126,15 +1187,28 @@ function attachVinylController(
 		progressFrame = requestAnimationFrame(stepLyricProgress);
 	}
 
-	function refreshLyricTime(raw = mgr.getPlaybackTime(), seek = false) {
+	function refreshLyricTime(
+		raw = mgr.getPlaybackTime(),
+		seek = false,
+		resetScroll = seek,
+	) {
 		const wasPlaying = player?.getIsPlaying() ?? false;
 		syncLyricPlayback();
-		if (!lyricsPlaying() || seek) stopLyricProgress();
+		const shouldTick =
+			canAdvanceLyrics() && (!pendingSeek || pendingSeek.settled);
+		if (!shouldTick || seek) stopLyricProgress();
 		if (!player || !lyricsReady()) return;
-		const time = Math.round((lyricPreviewTime ?? raw) * 1000);
-		if (seek) player.resetScroll();
-		if (seek || progressFrame === undefined) {
-			player.setCurrentTime(time, seek);
+		const time = Math.round(
+			(lyricPreviewTime ?? pendingSeek?.time ?? raw) * 1000,
+		);
+		if (resetScroll) player.resetScroll();
+		if (seek || (!pendingSeek && progressFrame === undefined)) {
+			if (seek) {
+				// AMLL can reset scrolling internally even after our explicit reset.
+				player.withScrollPreserved(() => player.setCurrentTime(time, true));
+			} else {
+				player.setCurrentTime(time);
+			}
 			if (seek || !wasPlaying || !lyricsPlaying()) {
 				player.syncHighlightedAnimations(time);
 			}
@@ -1145,14 +1219,15 @@ function attachVinylController(
 			player.update(0);
 		}
 		syncLyricReturn();
-		if (lyricsPlaying())
-			progressFrame ??= requestAnimationFrame(stepLyricProgress);
+		if (shouldTick) progressFrame ??= requestAnimationFrame(stepLyricProgress);
 	}
 
 	function seekLyrics(seek: () => void, time: number) {
+		cancelLyricSeek();
 		lyricPreviewTime = undefined;
-		seek();
+		pendingSeek = { token: seekToken, time, settled: false };
 		refreshLyricTime(time, true);
+		seek();
 	}
 
 	function renderLyricLines(time = mgr.getPlaybackTime()) {
@@ -1160,19 +1235,23 @@ function attachVinylController(
 		if (lyrics === renderedLyrics && lyricDuration === renderedDuration) return;
 		renderedLyrics = lyrics;
 		renderedDuration = lyricDuration;
-		player.setLyricLines(
-			toAmllLyricLines(lyrics, lyricDuration),
-			Math.round((lyricPreviewTime ?? time) * 1000),
-		);
+		const rebuild = () =>
+			player.setLyricLines(
+				toAmllLyricLines(lyrics, lyricDuration),
+				Math.round((lyricPreviewTime ?? pendingSeek?.time ?? time) * 1000),
+			);
+		if (pendingSeek) player.withScrollPreserved(rebuild);
+		else rebuild();
 		for (const { mainLine } of player.currentLyricGroups) {
 			const row = mainLine.getElement();
 			row.tabIndex = 0;
 			row.setAttribute("role", "button");
 		}
-		refreshLyricTime(time, true);
+		refreshLyricTime(time, true, !pendingSeek);
 	}
 
 	function syncLyricPanel() {
+		cancelLyricSeek();
 		lyricPreviewTime = undefined;
 		stopLyricProgress();
 		renderLyricLines();
@@ -1261,6 +1340,7 @@ function attachVinylController(
 	forcedColors.addEventListener("change", syncLyricMotion, lyricSignal);
 	cleanups.push(() => {
 		lyricEvents.abort();
+		cancelLyricSeek();
 		stopLyricProgress();
 		player?.dispose();
 		playerElement?.remove();
@@ -1402,6 +1482,7 @@ function attachVinylController(
 		const detail = (e as CustomEvent<{ index: number; track: MusicTrack }>)
 			.detail;
 		const total = mgr.getState().playlist.length || queueRows.length;
+		cancelLyricSeek();
 		lyricDuration = 0;
 		lyricPreviewTime = undefined;
 		stopLyricProgress();
@@ -1416,6 +1497,7 @@ function attachVinylController(
 		isPlaying = Boolean(
 			(e as CustomEvent<{ isPlaying: boolean }>).detail.isPlaying,
 		);
+		if (!isPlaying) cancelLyricSeek();
 		syncPlaybackState();
 		refreshLyricTime();
 	});
@@ -1423,17 +1505,29 @@ function attachVinylController(
 		isBuffering = Boolean(
 			(e as CustomEvent<{ isBuffering: boolean }>).detail.isBuffering,
 		);
+		if (isBuffering && pendingSeek) pendingSeek.deadline = undefined;
 		syncPlaybackState();
 		refreshLyricTime();
+	});
+	onWindowEvent("fm:playing", () => {
+		if (pendingSeek?.settled) refreshLyricTime();
 	});
 	onWindowEvent("fm:seeked", (e: Event) => {
 		const d = (e as CustomEvent<{ currentTime: number; duration: number }>)
 			.detail;
+		if (pendingSeek) {
+			if (pendingSeek.settled) return;
+			pendingSeek.time = d.currentTime;
+			pendingSeek.settled = true;
+		} else {
+			cancelLyricSeek();
+		}
 		if (d.duration > 0 && lyricDuration !== d.duration) {
 			lyricDuration = d.duration;
 			renderLyricLines(d.currentTime);
 		}
-		refreshLyricTime(d.currentTime, true);
+		refreshLyricTime(d.currentTime, true, false);
+		if (!isPlaying) cancelLyricSeek();
 	});
 	onWindowEvent("fm:time", (e: Event) => {
 		const d = (
@@ -1606,9 +1700,11 @@ function attachVinylController(
 		progressWrap,
 		() => mgr.getState().progress / 100,
 		(ratio) => {
+			cancelLyricSeek();
 			lyricPreviewTime = undefined;
 			const { duration } = mgr.getState();
-			seekLyrics(() => mgr.seek(ratio), ratio * duration);
+			mgr.seek(ratio);
+			refreshLyricTime(ratio * duration, true);
 		},
 		cleanups,
 		(ratio) => {

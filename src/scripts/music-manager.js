@@ -714,7 +714,8 @@ export function ensureMusicManager() {
 		}
 	});
 	audio.addEventListener("seeked", () => {
-		if (!audio.seeking && (audio.paused || audio.readyState >= 3)) {
+		if (audio.seeking) return;
+		if (audio.paused || audio.readyState >= 3) {
 			setBuffering(false);
 		}
 		emitAudioTime();
@@ -750,6 +751,9 @@ export function ensureMusicManager() {
 		if (audio.paused || audio.error) return;
 		announcePlayback();
 		setBuffering(false);
+		emit("fm:playing", {
+			currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+		});
 		markMediaPlayed(audio);
 		const song = state.playlist[state.currentIndex]?.name?.trim();
 		if (
