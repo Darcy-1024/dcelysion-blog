@@ -1369,6 +1369,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 	gap: 0.7rem;
 	overflow-y: auto;
 	overflow-anchor: none;
+	contain: layout paint;
 	scroll-behavior: auto;
 	scrollbar-width: none;
 	padding: 1.5rem 0.75rem;
@@ -1464,6 +1465,23 @@ html:has([data-vinyl-page]) #content-wrapper {
 	display: inline;
 	-webkit-box-decoration-break: slice;
 	box-decoration-break: slice;
+	transition: none;
+}
+
+.am-lyric-word {
+	display: inline;
+	transition: none;
+}
+
+.am-lyric-word-group {
+	/* Keep syllables together in the line, with room to wrap an oversized word. */
+	display: inline-block;
+	max-inline-size: 100%;
+	white-space: nowrap;
+}
+
+.am-lyric-word-group > .am-lyric-word {
+	white-space: normal;
 }
 
 .am-lyric-sub {
@@ -1539,13 +1557,32 @@ html:has([data-vinyl-page]) #content-wrapper {
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
 	@supports (background-clip: text) {
 		.am-stage[data-active-tab="lyrics"][data-motion-enabled="true"]
-			.am-lyric-line[data-active="true"]:not(:hover, :focus-visible)
+			.am-lyric-line[data-active="true"]:not([data-word-mounted], :hover, :focus-visible)
 			.am-lyric-ink {
 			--am-lyric-edge: calc(var(--am-lyric-progress, 0%) * 1.16);
 			background-image: linear-gradient(
 				to right,
 				var(--music-text) calc(var(--am-lyric-edge) - 16%),
 				color-mix(in oklch, var(--music-text) 55%, transparent) var(--am-lyric-edge)
+			);
+			background-clip: text;
+			color: transparent;
+		}
+
+		.am-stage[data-active-tab="lyrics"][data-motion-enabled="true"]
+			.am-lyric-line[data-active="true"][data-word-mounted]:not(:hover, :focus-visible)
+			[data-word-state="idle"] {
+			color: color-mix(in oklch, var(--music-text) 50%, transparent);
+		}
+
+		.am-stage[data-active-tab="lyrics"][data-motion-enabled="true"]
+			.am-lyric-line[data-active="true"][data-word-mounted]:not(:hover, :focus-visible)
+			[data-word-state="active"][data-word-timed] {
+			--am-word-edge: calc(clamp(0%, var(--am-word-progress, 0%) * var(--am-word-scale, 1) - var(--am-word-offset, 0%), 100%) * 1.28);
+			background-image: linear-gradient(
+				to right,
+				var(--music-text) calc(var(--am-word-edge) - 28%),
+				color-mix(in oklch, var(--music-text) 50%, transparent) var(--am-word-edge)
 			);
 			background-clip: text;
 			color: transparent;

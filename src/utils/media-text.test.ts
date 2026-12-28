@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isInstrumentalLyrics, lyricIndexAt, parseLRC } from "./media-text";
+import {
+	isInstrumentalLyrics,
+	lyricIndexAt,
+	parseLRC,
+	wordProgressAt,
+} from "./media-text";
 
 test("parses standard LRC, metadata, BOM, mixed newlines and timestamp precision", () => {
 	assert.deepEqual(
@@ -99,4 +104,93 @@ test("lyric lookup follows exact boundaries, clears the screen and handles backw
 		),
 		[-1, 0, 0, 1, 1, 2, 2, 1, 0, -1],
 	);
+});
+
+test("parses Enhanced LRC punctuation, literal angles, rests and an open tail", () => {
+	const [line] = parseLRC(
+		"[00:01]<0:01.1>Hello, <00:01.25><00:01.500><Love>  <00:01.8>world! <3",
+	);
+	assert.deepEqual(line, {
+		time: 1,
+		text: "Hello, <Love>  world! <3",
+		words: [
+			{ text: "Hello, ", startMs: 1100, endMs: 1250 },
+			{ text: "<Love>  ", startMs: 1500, endMs: 1800 },
+			{ text: "world! <3", startMs: 1800 },
+		],
+	});
+	assert.equal(line.words?.map(({ text }) => text).join(""), line.text);
+});
+
+test("Enhanced LRC uses the last offset once for both lines and words", () => {
+	const input = "[00:00.1]<00:00.1> A<00:00.2>B <00:00.501>";
+	assert.deepEqual(parseLRC(`[offset:-250]\n${input}\n[offset:+300]`), [
+		{
+			time: 0,
+			text: "AB",
+			words: [
+				{ text: "A", startMs: 0, endMs: 0 },
+				{ text: "B", startMs: 0, endMs: 201 },
+			],
+		},
+	]);
+	assert.deepEqual(parseLRC(`[offset:-250]\n${input}`)[0].words, [
+		{ text: "A", startMs: 350, endMs: 450 },
+		{ text: "B", startMs: 450, endMs: 751 },
+	]);
+});
+
+test("falls back per line without leaking valid word tags or reordering text", () => {
+	for (const [source, expected] of [
+		["[00:01]<00:01>Only one<00:02>", [{ time: 1, text: "Only one" }]],
+		["[00:01]<00:02>A<00:01>B", [{ time: 1, text: "AB" }]],
+		["[00:01]<00:01>A<-00:02>B<00:03>C", [{ time: 1, text: "A<-00:02>BC" }]],
+		[
+			"[00:01]<00:01>A<00:60.000>B<00:03>C",
+			[{ time: 1, text: "A<00:60.000>BC" }],
+		],
+		[
+			"[00:01][00:04]<00:01>A<00:02>B",
+			[
+				{ time: 1, text: "AB" },
+				{ time: 4, text: "AB" },
+			],
+		],
+	] as const)
+		assert.deepEqual(parseLRC(source), expected);
+});
+
+test("chooses the word-synced primary and deduplicates by its clean text", () => {
+	const [line] = parseLRC(
+		"[00:01]Translation\n[00:01]A B\n[00:01]<00:01>A <00:02>B<00:03>\n[00:01]Extra",
+	);
+	assert.equal(line.text, "A B");
+	assert.equal(line.translation, "Translation");
+	assert.equal(line.words?.length, 2);
+});
+
+test("word progress distinguishes pauses, completion, and backwards seeks", () => {
+	const words = [
+		{ text: "A ", startMs: 1000, endMs: 1200 },
+		{ text: "B", startMs: 1300, endMs: 1500 },
+	];
+	assert.deepEqual(
+		[999, 1000, 1100, 1200, 1300, 1500, 1100, 0].map((ms) =>
+			wordProgressAt(words, ms),
+		),
+		[
+			{ state: "upcoming", index: -1 },
+			{ state: "active", index: 0, progress: 0 },
+			{ state: "active", index: 0, progress: 0.5 },
+			{ state: "pause", index: 0, progress: 1 },
+			{ state: "active", index: 1, progress: 0 },
+			{ state: "complete", index: 1, progress: 1 },
+			{ state: "active", index: 0, progress: 0.5 },
+			{ state: "upcoming", index: -1 },
+		],
+	);
+	assert.deepEqual(wordProgressAt([{ text: "A", startMs: 1000 }], 1000), {
+		state: "active",
+		index: 0,
+	});
 });

@@ -22,12 +22,18 @@ import {
 	parseWebStream,
 	TimestampFormat,
 } from "music-metadata";
+import { parse as parseYaml } from "yaml";
 import {
 	type MusicManifest,
 	musicManifestSchema,
 	validAsset,
 } from "../src/config/contracts/manifests";
-import { isInstrumentalLyrics, parseLRC } from "../src/utils/media-text";
+import {
+	isInstrumentalLyrics,
+	type LyricLine,
+	type LyricWord,
+	parseLRC,
+} from "../src/utils/media-text";
 
 const manifestPath = fileURLToPath(
 	new URL("../src/config/manifests/music.json", import.meta.url),
@@ -54,7 +60,15 @@ type LyricsObject = { sha256: string; key: string };
 const sha256 = (text: string) =>
 	createHash("sha256").update(text, "utf8").digest("hex");
 
-export function scanMusicManifest(input: unknown): ManifestStats {
+export function scanMusicManifest(input: unknown): ManifestStats;
+export function scanMusicManifest(
+	input: unknown,
+	options: { includeWordSynced: true },
+): ManifestStats & { wordSynced: number };
+export function scanMusicManifest(
+	input: unknown,
+	options?: { includeWordSynced: true },
+) {
 	const { tracks } = musicManifestSchema.parse(input);
 	const stats = {
 		total: tracks.length,
@@ -64,16 +78,299 @@ export function scanMusicManifest(input: unknown): ManifestStats {
 		instrumental: 0,
 		missing: 0,
 	};
+	let wordSynced = 0;
 	for (const track of tracks) {
 		if (track.removed) stats.removed++;
 		else {
 			stats.active++;
 			if (!track.lrc) stats.missing++;
-			else if (isInstrumentalLyrics(parseLRC(track.lrc))) stats.instrumental++;
-			else stats.existingLyrics++;
+			else {
+				const lines = parseLRC(track.lrc);
+				if (isInstrumentalLyrics(lines)) stats.instrumental++;
+				else {
+					stats.existingLyrics++;
+					if (lines.some(({ words }) => words)) wordSynced++;
+				}
+			}
 		}
 	}
-	return stats;
+	return options?.includeWordSynced ? { ...stats, wordSynced } : stats;
+}
+
+const normalizeLrcLayout = (input: string) =>
+	input.replace(/^\uFEFF/u, "").replace(/\r\n?/gu, "\n");
+const wordTagPattern = /<\d{1,3}:[0-5]\d(?:\.\d{1,3})?>/gu;
+const possibleWordTag = /<[+-]?\d+:[^<>]*>/u;
+const linePrefix = /^(\s*(?:\[\d+:[^\]]*\][ \t]*)+)(.*)$/u;
+const maxLrcTime = 60_000_000;
+const maxLineDriftMs = 500;
+
+function formatLrcTimestamp(ms: number) {
+	const minutes = String(Math.floor(ms / 60_000)).padStart(2, "0");
+	const seconds = String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+	return `${minutes}:${seconds}.${String(ms % 1000).padStart(3, "0")}`;
+}
+
+type TimedLine = {
+	startMs: number;
+	endMs?: number;
+	text: string;
+	words?: readonly LyricWord[];
+	reason?: string;
+	yrc?: true;
+};
+
+function validMs(value: number | undefined): value is number {
+	return (
+		value !== undefined &&
+		Number.isSafeInteger(value) &&
+		value >= 0 &&
+		value < maxLrcTime
+	);
+}
+
+function hasOverlap(words: readonly LyricWord[]) {
+	return words.some((word, i) => {
+		const previous = words[i - 1];
+		return (
+			previous &&
+			(previous.startMs >= word.startMs ||
+				(previous.endMs ?? previous.startMs) > word.startMs)
+		);
+	});
+}
+
+function checkedTiming(line: TimedLine): TimedLine {
+	const { words, startMs, endMs } = line;
+	let reason = line.reason;
+	if (words && hasOverlap(words))
+		reason = "Overlapping or out-of-order word timings";
+	if (
+		!reason &&
+		(!validMs(startMs) ||
+			(endMs !== undefined && (!validMs(endMs) || endMs <= startMs)) ||
+			words?.some(
+				(word) =>
+					!validMs(word.startMs) ||
+					(word.endMs !== undefined &&
+						(!validMs(word.endMs) || word.endMs <= word.startMs)) ||
+					(endMs !== undefined &&
+						(word.startMs < startMs || (word.endMs ?? word.startMs) > endMs)),
+			))
+	)
+		reason = "Invalid line or word timing";
+	if (!reason && (!words || words.filter(({ text }) => text.trim()).length < 2))
+		reason = "Insufficient word timings";
+	return reason
+		? { startMs, endMs, text: line.text, reason }
+		: { startMs, endMs, text: line.text, words };
+}
+
+function parseYrc(input: string): TimedLine[] {
+	return input.split("\n").flatMap((row) => {
+		const line = /^\s*\[(-?\d+),(-?\d+)\](.*)$/u.exec(row);
+		if (!line) return [];
+		const startMs = Number(line[1]);
+		const endMs = startMs + Number(line[2]);
+		const body = line[3];
+		const tags = [...body.matchAll(/\((-?\d+),(-?\d+),(-?\d+)\)/gu)];
+		const prefix = body.slice(0, tags[0]?.index);
+		const words = tags.map((tag, index) => ({
+			startMs: Number(tag[1]),
+			endMs: Number(tag[1]) + Number(tag[2]),
+			text: body.slice(tag.index + tag[0].length, tags[index + 1]?.index),
+		}));
+		const text = prefix + words.map((word) => word.text).join("");
+		const reason =
+			prefix.trim() || tags.some((tag) => tag[3] !== "0")
+				? "Unsupported YRC word layout"
+				: undefined;
+		const raw: TimedLine = {
+			startMs,
+			endMs,
+			text: text.trim(),
+			words,
+			reason,
+			yrc: true,
+		};
+		const checked = checkedTiming(raw);
+		if (!checked.words && !reason) {
+			const stripped = yrcWordsWithoutReadings(raw);
+			if (stripped) {
+				return [
+					{
+						startMs,
+						endMs,
+						text: stripped
+							.map((word) => word.text)
+							.join("")
+							.trim(),
+						words: stripped,
+						yrc: true,
+					},
+				];
+			}
+		}
+		return [{ ...checked, yrc: true }];
+	});
+}
+
+function ttmlTime(attributes: string, name: "begin" | "end") {
+	const value = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(["'])(.*?)\\1`, "u").exec(
+		attributes,
+	)?.[2];
+	if (!value) return Number.NaN;
+	if (/^\d+(?:\.\d{1,3})?s$/u.test(value))
+		return Math.round(Number(value.slice(0, -1)) * 1000);
+	const clock = /^(?:(\d+):)?(\d{2}):([0-5]\d)(?:\.(\d{1,3}))?$/u.exec(value);
+	if (!clock || (clock[1] && Number(clock[2]) >= 60)) return Number.NaN;
+	return (
+		(Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3])) *
+			1000 +
+		Number((clock[4] ?? "").padEnd(3, "0"))
+	);
+}
+
+function decodeTtmlText(value: string) {
+	return value.replace(
+		/&(amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);/gu,
+		(entity, code: string) => {
+			if (code.startsWith("#")) {
+				const point = code.startsWith("#x")
+					? Number.parseInt(code.slice(2), 16)
+					: Number(code.slice(1));
+				return point > 0 &&
+					point <= 0x10ffff &&
+					(point < 0xd800 || point > 0xdfff)
+					? String.fromCodePoint(point)
+					: entity;
+			}
+			return (
+				{ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" } as Record<
+					string,
+					string
+				>
+			)[code];
+		},
+	);
+}
+
+function parseTtml(input: string): TimedLine[] {
+	// Only flat, explicitly timed paragraphs and spans are supported.
+	return [...input.matchAll(/<p(?=[\s>])([^<>]*)>([\s\S]*?)<\/p\s*>/gu)].map(
+		([, attributes, body]) => {
+			const startMs = ttmlTime(attributes, "begin");
+			const endMs = ttmlTime(attributes, "end");
+			const spans = [
+				...body.matchAll(/<span(?=[\s>])([^<>]*)>([^<]*)<\/span\s*>/gu),
+			];
+			let cursor = 0;
+			let unsupported = false;
+			const words: LyricWord[] = [];
+			for (const span of spans) {
+				const between = body.slice(cursor, span.index);
+				if (between.trim() || /\r|\n/u.test(span[2])) unsupported = true;
+				const previous = words.at(-1);
+				if (previous && !between.trim() && !between.includes("\n"))
+					previous.text += between;
+				words.push({
+					text: decodeTtmlText(span[2]),
+					startMs: ttmlTime(span[1], "begin"),
+					endMs: ttmlTime(span[1], "end"),
+				});
+				cursor = span.index + span[0].length;
+			}
+			unsupported ||= Boolean(body.slice(cursor).trim());
+			const text = unsupported
+				? decodeTtmlText(body.replace(/<[^<>]*>/gu, "")).trim()
+				: words
+						.map((word) => word.text)
+						.join("")
+						.trim();
+			return checkedTiming({
+				startMs,
+				endMs,
+				text,
+				words,
+				reason: unsupported ? "Unsupported TTML span layout" : undefined,
+			});
+		},
+	);
+}
+
+export function parseLocalWordLyrics(
+	input: string,
+	extension: string,
+): TimedLine[] {
+	const source = normalizeLrcLayout(input);
+	let lines: TimedLine[];
+	switch (extension.toLowerCase()) {
+		case ".yrc":
+			lines = parseYrc(source);
+			break;
+		case ".ttml":
+			lines = parseTtml(source.replace(/<!--[\s\S]*?-->/gu, ""));
+			break;
+		case ".lrc":
+			lines = parseEnhancedSource(source);
+			break;
+		default:
+			throw new Error(`Unsupported word lyrics format: ${extension}`);
+	}
+	return rejectOverlappingLines(lines);
+}
+
+function rejectOverlappingLines(lines: TimedLine[]) {
+	const intervals = lines.map((line) => {
+		const last = line.words?.at(-1);
+		return {
+			start: Math.min(line.startMs, line.words?.[0].startMs ?? line.startMs),
+			end: Math.max(
+				line.endMs ?? line.startMs,
+				last?.endMs ?? last?.startMs ?? line.startMs,
+			),
+		};
+	});
+	return lines.map((line, index) => {
+		const { start, end } = intervals[index];
+		if (
+			!line.words ||
+			!intervals.some(
+				(other, i) =>
+					i !== index &&
+					(other.start === start || (start < other.end && other.start < end)),
+			)
+		)
+			return line;
+		return {
+			startMs: line.startMs,
+			endMs: line.endMs,
+			text: line.text,
+			reason: "Overlapping lyric lines",
+		};
+	});
+}
+
+function parseEnhancedSource(source: string): TimedLine[] {
+	const { offsetMs, lines } = readLrcTimeline(source);
+	if (!lines.length) return [];
+	const timed = source.split("\n").flatMap((row) => {
+		const match = linePrefix.exec(row);
+		if (!match || !possibleWordTag.test(match[2])) return [];
+		return parseLRC(`${row}\n[offset:${offsetMs}]`).map(
+			({ time, text, words }) => ({
+				...checkedTiming({ startMs: Math.round(time * 1000), text, words }),
+				endMs: words?.at(-1)?.endMs,
+			}),
+		);
+	});
+	return timed.length
+		? timed
+		: lines
+				.filter(({ text }) => text)
+				.map(({ rawMs, text }) =>
+					checkedTiming({ startMs: Math.max(0, rawMs - offsetMs), text }),
+				);
 }
 
 export function normalizeLrcContent(input: string): string | undefined {
@@ -86,7 +383,7 @@ export function normalizeLrcContent(input: string): string | undefined {
 }
 
 function readLrcTimeline(lrc: string) {
-	const source = lrc.replace(/^\uFEFF/u, "").replace(/\r\n?/gu, "\n");
+	const source = normalizeLrcLayout(lrc);
 	let offsetMs = 0;
 	for (const [, value] of source.matchAll(
 		/^\s*\[offset:([+-]?\d+)\][ \t]*$/gimu,
@@ -100,6 +397,484 @@ function readLrcTimeline(lrc: string) {
 		rawMs: Math.round(line.time * 1000),
 	}));
 	return { offsetMs, lines };
+}
+
+type UpgradeMetrics = {
+	upgradedLines: number;
+	wordSyncedLines: number;
+	coverage: number;
+	medianDeviationMs: number;
+	p95DeviationMs: number;
+};
+
+export function verifyLosslessUpgrade(
+	base: string,
+	candidate: string,
+): UpgradeMetrics {
+	const before = normalizeLrcLayout(base).split("\n");
+	const after = normalizeLrcLayout(candidate).split("\n");
+	const restored = new Map<number, readonly LyricWord[]>();
+	if (before.length !== after.length)
+		throw new Error("LRC line layout changed");
+	for (const [index, raw] of before.entries()) {
+		const upgraded = after[index];
+		if (raw === upgraded) continue;
+		const original = linePrefix.exec(raw);
+		const enhanced = linePrefix.exec(upgraded);
+		if (
+			!original ||
+			!enhanced ||
+			original[1] !== enhanced[1] ||
+			possibleWordTag.test(original[2]) ||
+			enhanced[2].replace(wordTagPattern, "") !== original[2]
+		)
+			throw new Error(`LRC text or timestamps changed on line ${index + 1}`);
+		const parsed = parseLRC(upgraded);
+		const words = parsed[0]?.words;
+		const rawMs = Math.round(parsed[0]?.time * 1000);
+		if (parsed.length !== 1 || !words || restored.has(rawMs))
+			throw new Error(`No unambiguous word timings on line ${index + 1}`);
+		restored.set(rawMs, words);
+	}
+	const previous = parseLRC(base);
+	const next = parseLRC(candidate);
+	const projection = ({ time, text, translation }: (typeof next)[number]) => [
+		time,
+		text,
+		translation,
+	];
+	if (
+		JSON.stringify(previous.map(projection)) !==
+			JSON.stringify(next.map(projection)) ||
+		isInstrumentalLyrics(previous) !== isInstrumentalLyrics(next)
+	)
+		throw new Error("LRC playback semantics changed");
+	if (isInstrumentalLyrics(next))
+		throw new Error("Instrumental LRC cannot be upgraded");
+
+	const { lines } = readLrcTimeline(candidate);
+	const existing = new Set(
+		readLrcTimeline(base)
+			.lines.filter(({ words }) => words)
+			.map(({ rawMs }) => rawMs),
+	);
+	const deviations: number[] = [];
+	for (const [index, { rawMs, words }] of lines.entries()) {
+		const inserted = restored.get(rawMs);
+		if (!inserted) continue;
+		if (
+			existing.has(rawMs) ||
+			JSON.stringify(words) !== JSON.stringify(inserted)
+		)
+			throw new Error("Inserted timings do not upgrade a new primary line");
+		const effective = next[index];
+		deviations.push(
+			Math.abs(
+				(effective.words?.[0].startMs ?? 0) - Math.round(effective.time * 1000),
+			),
+		);
+	}
+	if (!deviations.length || deviations.length !== restored.size)
+		throw new Error("No effective new word timings");
+	const sorted = deviations.sort((a, b) => a - b);
+	const middle = Math.floor(sorted.length / 2);
+	const wordSyncedLines = next.filter(({ words }) => words).length;
+	return {
+		upgradedLines: deviations.length,
+		wordSyncedLines,
+		coverage: wordSyncedLines / next.filter(({ text }) => text).length,
+		medianDeviationMs:
+			sorted.length % 2
+				? sorted[middle]
+				: (sorted[middle - 1] + sorted[middle]) / 2,
+		p95DeviationMs: sorted[Math.ceil(sorted.length * 0.95) - 1],
+	};
+}
+
+function injectTags(
+	rawText: string,
+	words: readonly LyricWord[],
+	offsetMs: number,
+) {
+	let position = rawText.length - rawText.trimStart().length;
+	let output = rawText.slice(0, position);
+	const tag = (ms: number) => `<${formatLrcTimestamp(ms + offsetMs)}>`;
+	for (const [index, word] of words.entries()) {
+		const startMs = word.startMs + offsetMs;
+		const endMs = word.endMs === undefined ? undefined : word.endMs + offsetMs;
+		if (!validMs(startMs) || (endMs !== undefined && !validMs(endMs))) return;
+		const text = rawText.slice(position, position + word.text.length);
+		if (text !== word.text) return;
+		output += tag(word.startMs) + text;
+		position += text.length;
+		if (word.endMs !== undefined && word.endMs !== words[index + 1]?.startMs)
+			output += tag(word.endMs);
+	}
+	return output + rawText.slice(position);
+}
+
+const lyricVariants = new Map<string, string>(
+	[
+		"后後",
+		"残殘",
+		"顷頃",
+		"个個",
+		"让讓",
+		"裡裏",
+		"万萬",
+		"国國",
+		"声聲",
+		"梦夢",
+		"见見",
+		"爱愛",
+		"时時",
+		"间間",
+		"归歸",
+		"来來",
+		"旧舊",
+		"会會",
+		"过過",
+		"对對",
+		"与與",
+		"为為",
+		"边邊",
+		"风風",
+		"无無",
+		"长長",
+		"远遠",
+		"别別",
+		"话話",
+		"现現",
+		"开開",
+		"门門",
+		"东東",
+		"听聽",
+		"说說",
+		"从從",
+		"还還",
+		"　 ",
+	].map(([variant, standard]) => [variant, standard] as const),
+);
+
+function normalizeLyricVariants(text: string) {
+	return [...text].map((char) => lyricVariants.get(char) ?? char).join("");
+}
+
+const yrcReadingPattern =
+	/(?<=\p{Script=Han})(?:（[\p{Script=Hiragana}\p{Script=Katakana}ー]+）|\([\p{Script=Hiragana}\p{Script=Katakana}ー]+\))/gu;
+
+function yrcWordsWithoutReadings(line: TimedLine) {
+	if (!line.yrc || !line.words) return;
+	const words: LyricWord[] = [];
+	const text = line.words.map((word) => word.text).join("");
+	const readings = [...text.matchAll(yrcReadingPattern)];
+	let start = 0;
+	for (const word of line.words) {
+		const end = start + word.text.length;
+		let remaining = word.text;
+		for (const reading of readings.toReversed()) {
+			const from = reading.index;
+			const to = from + reading[0].length;
+			if (start >= to || end <= from) continue;
+			// A word starting inside a reading has no independent time for a literal suffix.
+			if (start >= from && end > to) return;
+			remaining =
+				remaining.slice(0, Math.max(0, from - start)) +
+				remaining.slice(to - start);
+		}
+		if (remaining || !word.text) words.push({ ...word, text: remaining });
+		else {
+			const previous = words.at(-1);
+			if (!previous || !/\p{Script=Han}$/u.test(previous.text)) return;
+			previous.endMs = word.endMs;
+		}
+		start = end;
+	}
+	return checkedTiming({ ...line, words }).words;
+}
+
+function mapWordsToBase(
+	words: readonly LyricWord[],
+	text: string,
+	relaxed: boolean,
+) {
+	const trimmed = words.map((word) => ({ ...word }));
+	trimmed[0].text = trimmed[0].text.trimStart();
+	const last = trimmed[trimmed.length - 1];
+	last.text = last.text.trimEnd();
+	const source = trimmed.map((word) => word.text).join("");
+	if (source === text) return trimmed;
+	if (
+		!relaxed ||
+		normalizeLyricVariants(source) !== normalizeLyricVariants(text)
+	)
+		return;
+	const chars = [...text];
+	if ([...source].length !== chars.length) return;
+	let position = 0;
+	return trimmed.map((word) => {
+		const end = position + [...word.text].length;
+		const original = chars.slice(position, end).join("");
+		position = end;
+		return { ...word, text: original };
+	});
+}
+
+export function injectWordTimingsIntoLrc(
+	base: string,
+	source: readonly TimedLine[],
+): { content?: string; metrics?: UpgradeMetrics; reasons: string[] } {
+	const { offsetMs, lines } = readLrcTimeline(base);
+	const reasons = source.flatMap(({ startMs, reason }) =>
+		reason ? [`${startMs} ms: ${reason}`] : [],
+	);
+	const timings = source.map((line) => {
+		const words = yrcWordsWithoutReadings(line);
+		return {
+			line,
+			words,
+			normalized:
+				words &&
+				normalizeLyricVariants(
+					words
+						.map(({ text }) => text)
+						.join("")
+						.trim(),
+				),
+		};
+	});
+	const rows = normalizeLrcLayout(base).split("\n");
+	const targets = new Map<
+		number,
+		{ index: number; prefix: string; text: string }[]
+	>();
+	for (const [index, row] of rows.entries()) {
+		const match = linePrefix.exec(row);
+		if (!match) continue;
+		const parsed = parseLRC(row);
+		if (parsed.length !== 1 || (match[1].match(/\[/gu)?.length ?? 0) !== 1)
+			continue;
+		const rawMs = Math.round(parsed[0].time * 1000);
+		const group = targets.get(rawMs) ?? [];
+		group.push({ index, prefix: match[1], text: match[2] });
+		targets.set(rawMs, group);
+	}
+	for (const line of lines) {
+		if (!line.text || line.words) continue;
+		const choices = targets
+			.get(line.rawMs)
+			?.filter(
+				({ text }) =>
+					text.trim() === line.text ||
+					(possibleWordTag.test(text) &&
+						text.replace(wordTagPattern, "").trim() === line.text),
+			);
+		const nearby = timings.filter(
+			({ line: { startMs } }) =>
+				Math.abs(startMs - (line.rawMs - offsetMs)) <= maxLineDriftMs,
+		);
+		const exact = nearby.filter(
+			({ line: timing }) => timing.text === line.text,
+		);
+		const relaxed = exact.length === 0;
+		const normalizedText = normalizeLyricVariants(line.text);
+		const matches = relaxed
+			? nearby.filter(({ normalized }) => normalized === normalizedText)
+			: exact;
+		if (!matches.some((match) => (relaxed ? match.words : match.line.words))) {
+			if (
+				nearby.some(({ line: timing }) => timing.words) ||
+				timings.some(
+					({ line: timing, normalized }) =>
+						timing.words &&
+						(timing.text === line.text || normalized === normalizedText),
+				)
+			)
+				reasons.push(`${line.rawMs} ms: No reliable one-to-one word alignment`);
+			continue;
+		}
+		if (
+			matches.length !== 1 ||
+			choices?.length !== 1 ||
+			possibleWordTag.test(choices[0].text)
+		) {
+			reasons.push(`${line.rawMs} ms: Ambiguous text or timestamp alignment`);
+			continue;
+		}
+		const [target] = choices;
+		const [match] = matches;
+		const words = relaxed ? match.words : match.line.words;
+		if (!words?.length) continue;
+		const nearbyBase = lines.filter(
+			({ rawMs }) =>
+				Math.abs(match.line.startMs - (rawMs - offsetMs)) <= maxLineDriftMs,
+		);
+		const exactBase = nearbyBase.filter(({ text }) => text === match.line.text);
+		if (
+			relaxed
+				? exactBase.length > 0 ||
+					nearbyBase.filter(
+						({ text }) => normalizeLyricVariants(text) === match.normalized,
+					).length !== 1
+				: exactBase.length !== 1
+		) {
+			reasons.push(
+				`${line.rawMs} ms: Timing source matches multiple base lines`,
+			);
+			continue;
+		}
+		const aligned = mapWordsToBase(words, target.text.trim(), relaxed);
+		const tagged = aligned && injectTags(target.text, aligned, offsetMs);
+		const upgraded = tagged === undefined ? undefined : target.prefix + tagged;
+		if (upgraded === undefined || !parseLRC(upgraded)[0]?.words) {
+			reasons.push(
+				`${line.rawMs} ms: Word timings cannot be inserted losslessly`,
+			);
+			continue;
+		}
+		rows[target.index] = upgraded;
+	}
+	const content = rows.join("\n");
+	try {
+		return { content, metrics: verifyLosslessUpgrade(base, content), reasons };
+	} catch (error) {
+		return { reasons: [...reasons, (error as Error).message] };
+	}
+}
+
+const minVocalWordCoverage = 0.85;
+const maxYrcTranslationDriftMs = 1600;
+const lyricCreditPattern =
+	/^(?:(?:作)?[词詞]|(?:作)?曲|[编編]曲|[制製]作人|混音(?:[师師])?|[录錄]音(?:棚|[师師])?|母[带帶](?:[制製]作)?|演唱|原唱|翻[译譯]|和[声聲]|[监監]制|出品|指[挥揮]|[乐樂][队隊]|合唱|人[声聲]|吉他)\s*[:：]/u;
+
+function isVocalLine({ text }: Pick<LyricLine, "text">) {
+	return Boolean(text.trim()) && !lyricCreditPattern.test(text.trim());
+}
+
+function vocalWordCoverage(
+	lines: readonly Pick<LyricLine, "text" | "words">[],
+) {
+	const vocal = lines.filter(isVocalLine);
+	const wordSyncedLines = vocal.filter(({ words }) => words).length;
+	return {
+		vocalLines: vocal.length,
+		wordSyncedLines,
+		coverage: vocal.length ? wordSyncedLines / vocal.length : 0,
+	};
+}
+
+function insufficientVocalCoverage(
+	{
+		vocalLines,
+		wordSyncedLines,
+		coverage,
+	}: ReturnType<typeof vocalWordCoverage>,
+	minCoverage = minVocalWordCoverage,
+) {
+	if (wordSyncedLines < 2 || coverage < minCoverage)
+		return (
+			`Insufficient vocal word coverage: ${wordSyncedLines}/${vocalLines} ` +
+			`(${(coverage * 100).toFixed(1)}%); need at least 2 lines and ${minCoverage * 100}%`
+		);
+}
+
+function matchYrcTranslations(
+	vocalLines: readonly LyricLine[],
+	translations: readonly { ms: number; text: string }[],
+) {
+	const matched = new Map<number, string>();
+	if (!translations.length || !vocalLines.length) return matched;
+	// Maximize one-to-one matches in playback order, then exact matches, then proximity.
+	const exactBonus = translations.length * maxYrcTranslationDriftMs + 1;
+	const matchBonus = (translations.length + 1) * exactBonus;
+	const scores = Array.from(
+		{ length: translations.length + 1 },
+		() => new Float64Array(vocalLines.length + 1),
+	);
+	const matchScore = (i: number, j: number) => {
+		const translation = translations[i];
+		const line = vocalLines[j];
+		const drift = Math.abs(translation.ms - Math.round(line.time * 1000));
+		if (drift > maxYrcTranslationDriftMs || translation.text === line.text)
+			return Number.NEGATIVE_INFINITY;
+		return matchBonus + (drift === 0 ? exactBonus : -drift);
+	};
+	for (let i = translations.length - 1; i >= 0; i--) {
+		for (let j = vocalLines.length - 1; j >= 0; j--) {
+			scores[i][j] = Math.max(
+				scores[i + 1][j],
+				scores[i][j + 1],
+				matchScore(i, j) + scores[i + 1][j + 1],
+			);
+		}
+	}
+	for (let i = 0, j = 0; i < translations.length && j < vocalLines.length; ) {
+		if (scores[i][j] === matchScore(i, j) + scores[i + 1][j + 1]) {
+			matched.set(Math.round(vocalLines[j].time * 1000), translations[i].text);
+			i++;
+			j++;
+		} else if (scores[i][j] === scores[i][j + 1]) j++;
+		else i++;
+	}
+	return matched;
+}
+
+export function buildWordSyncedLrcFromYrc(
+	baseLrc: string,
+	yrcSource: readonly TimedLine[],
+	options?: { minCoverage?: number },
+) {
+	const reasons: string[] = [];
+	const translations = parseLRC(baseLrc)
+		.flatMap(({ time, translation }) =>
+			translation ? [{ ms: Math.round(time * 1000), text: translation }] : [],
+		)
+		.sort((a, b) => a.ms - b.ms);
+	const rows = [...yrcSource]
+		.sort((a, b) => a.startMs - b.startMs)
+		.flatMap((line) => {
+			if (!validMs(line.startMs)) {
+				reasons.push(`${line.startMs} ms: Invalid YRC line timestamp`);
+				return [];
+			}
+			const words = yrcWordsWithoutReadings({ ...line, yrc: true });
+			const text = line.text.replace(yrcReadingPattern, "");
+			const prefix = `[${formatLrcTimestamp(line.startMs)}]`;
+			const aligned = words && mapWordsToBase(words, text, false);
+			const tagged = aligned && injectTags(text, aligned, 0);
+			const row = prefix + (tagged ?? text);
+			return [{ row, prefix, ms: line.startMs }];
+		});
+	const lines = parseLRC(rows.map(({ row }) => row).join("\n"));
+	const metrics = {
+		...vocalWordCoverage(lines),
+		baseTranslations: translations.length,
+		preservedTranslations: 0,
+	};
+	const insufficient = insufficientVocalCoverage(metrics, options?.minCoverage);
+	const instrumental = isInstrumentalLyrics(lines);
+	if (insufficient) reasons.push(insufficient);
+	if (instrumental) reasons.push("Instrumental LRC cannot be upgraded");
+	if (insufficient || instrumental)
+		return { content: undefined, metrics, reasons };
+
+	const matched = matchYrcTranslations(lines.filter(isVocalLine), translations);
+	const bilingualRows = rows.flatMap(({ row, prefix, ms }, index) => {
+		const translation = matched.get(ms);
+		return translation && rows[index + 1]?.ms !== ms
+			? [row, prefix + translation]
+			: [row];
+	});
+	const content = `${bilingualRows.join("\n")}\n`;
+	metrics.preservedTranslations = parseLRC(content).filter(
+		({ time, translation }) =>
+			translation && matched.get(Math.round(time * 1000)) === translation,
+	).length;
+	if (metrics.preservedTranslations < metrics.baseTranslations)
+		reasons.push(
+			`Preserved ${metrics.preservedTranslations}/${metrics.baseTranslations} base translations`,
+		);
+	return { content, metrics, reasons };
 }
 
 export function mergeBilingualLrc(
@@ -369,16 +1144,40 @@ async function readDurationCache(path: string): Promise<Map<string, number>> {
 	}
 }
 
+type UpgradeEntry = {
+	trackId: string;
+	action: "upgrade-lrc";
+	mode?: "lossless" | "yrc-replace" | "timed-replace";
+	allowTranslationLoss?: boolean;
+	previousLrc: string;
+	previousSha256: string;
+	lrcFile: string;
+	sha256: string;
+};
+
+const upgradeEntry: z.ZodType<UpgradeEntry> = z.strictObject({
+	trackId: z.string().regex(trackIdPattern),
+	action: z.literal("upgrade-lrc"),
+	mode: z.enum(["lossless", "yrc-replace", "timed-replace"]).optional(),
+	allowTranslationLoss: z.boolean().optional(),
+	previousLrc: z.string().min(1),
+	previousSha256: z.string().regex(sha256Pattern),
+	lrcFile: z.string().trim().min(1),
+	sha256: z.string().regex(sha256Pattern),
+});
 const approvedEntries = z.array(
-	z.strictObject({
-		trackId: z.string().regex(trackIdPattern),
-		action: z.enum(["lrc", "instrumental", "skip"]),
-		lrcFile: z.string().trim().min(1).optional(),
-		url: z
-			.string()
-			.refine(isHttpsUrl, "Expected a trusted HTTPS URL")
-			.optional(),
-	}),
+	z.union([
+		z.strictObject({
+			trackId: z.string().regex(trackIdPattern),
+			action: z.enum(["lrc", "instrumental", "skip"]),
+			lrcFile: z.string().trim().min(1).optional(),
+			url: z
+				.string()
+				.refine(isHttpsUrl, "Expected a trusted HTTPS URL")
+				.optional(),
+		}),
+		upgradeEntry,
+	]),
 );
 const approvedPlan = z.union([
 	approvedEntries,
@@ -392,7 +1191,70 @@ type Backfill = {
 	trackId: string;
 	lrc: string;
 	upload?: { key: string; content: string };
+	upgrade?: {
+		entry: UpgradeEntry;
+		baselineSha256: string;
+		base: string;
+		content: string;
+		publicBase: string;
+	};
 };
+
+function checkWordUpgrade(
+	track: Track | undefined,
+	entry: UpgradeEntry,
+	base: string | undefined,
+	content: string | undefined,
+) {
+	if (!track || track.removed)
+		throw new Error(
+			`Cannot upgrade missing or removed track: ${entry.trackId}`,
+		);
+	if (track.lrc !== entry.previousLrc)
+		throw new Error(`Previous LRC reference changed: ${entry.trackId}`);
+	if (parseLRC(entry.previousLrc).length && base !== entry.previousLrc)
+		throw new Error(
+			`Inline LRC baseline differs from the manifest: ${entry.trackId}`,
+		);
+	if (base === undefined || sha256(base) !== entry.previousSha256)
+		throw new Error(`Missing or changed base LRC: ${entry.trackId}`);
+	if (content === undefined || sha256(content) !== entry.sha256)
+		throw new Error(`Missing or changed candidate LRC: ${entry.trackId}`);
+	const object = buildLyricsObjectKey(entry.trackId, content);
+	const lines = parseLRC(content);
+	if (entry.mode === "yrc-replace" || entry.mode === "timed-replace") {
+		if (!lines.length || isInstrumentalLyrics(lines))
+			throw new Error(
+				`Invalid or instrumental candidate LRC: ${entry.trackId}`,
+			);
+		if (lines.some(({ text }) => possibleWordTag.test(text)))
+			throw new Error(
+				`Candidate LRC contains leaked word tags: ${entry.trackId}`,
+			);
+		const baseTrans = parseLRC(base).filter(
+			({ translation }) => translation,
+		).length;
+		const candTrans = lines.filter(({ translation }) => translation).length;
+		if (
+			baseTrans > 0 &&
+			candTrans < Math.ceil(baseTrans * 0.85) &&
+			!entry.allowTranslationLoss
+		)
+			throw new Error(
+				`Preserved only ${candTrans}/${baseTrans} base translations: ${entry.trackId}`,
+			);
+		const previousPath = isHttpsUrl(entry.previousLrc)
+			? decodeURIComponent(new URL(entry.previousLrc).pathname)
+			: entry.previousLrc;
+		if (previousPath === object.key || previousPath.endsWith(`/${object.key}`))
+			throw new Error(
+				`Candidate LRC must use a new object key: ${entry.trackId}`,
+			);
+	} else verifyLosslessUpgrade(base, content);
+	const insufficient = insufficientVocalCoverage(vocalWordCoverage(lines));
+	if (insufficient) throw new Error(`${insufficient}: ${entry.trackId}`);
+	return object;
+}
 
 function checkBackfill(track: Track | undefined, { trackId, lrc }: Backfill) {
 	if (!track) throw new Error(`Unknown track ID: ${trackId}`);
@@ -407,6 +1269,7 @@ export function validateApprovedPlan(
 	plan: unknown,
 	options: {
 		readLrc: (file: string) => string | undefined;
+		readBaseLrc?: (trackId: string, previousLrc: string) => string | undefined;
 		uploadR2?: boolean;
 		publicBase?: string;
 	},
@@ -425,16 +1288,41 @@ export function validateApprovedPlan(
 	const tracks = new Map(manifest.tracks.map((track) => [track.id, track]));
 	const seen = new Set<string>();
 	const updates: Backfill[] = [];
-	for (const { trackId, action, lrcFile, url } of Array.isArray(approved)
-		? approved
-		: approved.entries) {
+	for (const entry of Array.isArray(approved) ? approved : approved.entries) {
+		const { trackId, action } = entry;
 		if (seen.has(trackId)) throw new Error(`Duplicate track ID: ${trackId}`);
 		seen.add(trackId);
 		const track = tracks.get(trackId);
 		if (!track) throw new Error(`Unknown track ID: ${trackId}`);
 		if (action === "skip") continue;
+		if (action === "upgrade-lrc") {
+			if (Array.isArray(approved))
+				throw new Error("Word upgrades require a manifest review baseline");
+			const base = parseLRC(entry.previousLrc).length
+				? entry.previousLrc
+				: options.readBaseLrc?.(trackId, entry.previousLrc);
+			const content = options.readLrc(entry.lrcFile);
+			const { key } = checkWordUpgrade(track, entry, base, content);
+			if (base === undefined || content === undefined)
+				throw new Error(`Missing upgrade inputs: ${trackId}`);
+			const root = publicBase.replace(/\/+$/u, "");
+			updates.push({
+				trackId,
+				lrc: `${root}/${key}`,
+				upgrade: {
+					entry,
+					baselineSha256: approved.baselineSha256,
+					base,
+					content,
+					publicBase: root,
+				},
+				...(options.uploadR2 ? { upload: { key, content } } : {}),
+			});
+			continue;
+		}
 		let update: Backfill = { trackId, lrc: instrumental };
 		if (action === "lrc") {
+			const { lrcFile, url } = entry;
 			if (!url && !options.uploadR2)
 				throw new Error(
 					`Provide a trusted HTTPS URL or --upload-r2 for ${trackId}`,
@@ -466,7 +1354,27 @@ export function applyApprovedBackfill(
 	for (const update of updates) {
 		if (byId.has(update.trackId))
 			throw new Error(`Duplicate track ID: ${update.trackId}`);
-		checkBackfill(tracks.get(update.trackId), update);
+		if (update.upgrade) {
+			const { entry, baselineSha256, base, content, publicBase } =
+				update.upgrade;
+			if (sha256(JSON.stringify(manifest)) !== baselineSha256)
+				throw new Error("Music manifest has changed since the review baseline");
+			const { key } = checkWordUpgrade(
+				tracks.get(update.trackId),
+				entry,
+				base,
+				content,
+			);
+			if (
+				entry.trackId !== update.trackId ||
+				!isHttpsUrl(publicBase) ||
+				/[?#]/u.test(publicBase) ||
+				update.lrc !== `${publicBase}/${key}` ||
+				(update.upload &&
+					(update.upload.key !== key || update.upload.content !== content))
+			)
+				throw new Error(`Invalid word upgrade object: ${update.trackId}`);
+		} else checkBackfill(tracks.get(update.trackId), update);
 		byId.set(update.trackId, update);
 	}
 	const next = {
@@ -503,14 +1411,17 @@ function localStems(track: Track): Set<string> {
 	);
 }
 
-async function indexLocalFiles(directory: string) {
+async function indexLocalFiles(directory: string, wordSources = false) {
 	const index = new Map<string, string[]>();
 	for (const entry of await readdir(directory, {
 		recursive: true,
 		withFileTypes: true,
 	})) {
 		const ext = extname(entry.name);
-		if (!entry.isFile() || !/^\.(?:lrc|flac|mp3|wav)$/iu.test(ext)) continue;
+		const extensions = wordSources
+			? /^\.(?:lrc|yrc|ttml)$/iu
+			: /^\.(?:lrc|flac|mp3|wav)$/iu;
+		if (!entry.isFile() || !extensions.test(ext)) continue;
 		const stem = cleanName(basename(entry.name, ext));
 		const files = index.get(stem) ?? [];
 		files.push(join(entry.parentPath, entry.name));
@@ -519,7 +1430,10 @@ async function indexLocalFiles(directory: string) {
 	return index;
 }
 
-export function embeddedLyrics(metadata: IAudioMetadata): string[] {
+export function embeddedLyrics(
+	metadata: IAudioMetadata,
+	onReview?: (reason: string) => void,
+): string[] {
 	const taggedLrc = Object.values(metadata.native)
 		.flatMap((tags) =>
 			tags.flatMap(({ id, value }) => {
@@ -542,29 +1456,50 @@ export function embeddedLyrics(metadata: IAudioMetadata): string[] {
 		if (taggedLrc.length && tag.text) return "";
 		if (tag.timeStampFormat !== TimestampFormat.milliseconds)
 			return tag.text ?? "";
-		return tag.syncText
-			.flatMap(({ timestamp, text }) => {
-				if (
-					timestamp === undefined ||
-					!Number.isSafeInteger(timestamp) ||
-					timestamp < 0
-				)
-					return [];
-				const minutes = String(Math.floor(timestamp / 60_000)).padStart(2, "0");
-				const seconds = String(Math.floor(timestamp / 1000) % 60).padStart(
-					2,
-					"0",
-				);
-				const ms = String(timestamp % 1000).padStart(3, "0");
-				return `[${minutes}:${seconds}.${ms}]${text.replace(/[\r\n]+/gu, " ")}`;
-			})
-			.join("\n");
+		const review = () => {
+			onReview?.(
+				"Millisecond SYLT lacks unambiguous line boundaries or timestamps",
+			);
+			return "";
+		};
+		if (
+			tag.syncText.length > 1 &&
+			!tag.syncText.some(({ text }) => /[\r\n]/u.test(text))
+		)
+			return review();
+		const lines: string[] = [];
+		let start: number | undefined;
+		let lastStart = -1;
+		let current = "";
+		for (const { timestamp, text } of tag.syncText) {
+			if (!validMs(timestamp)) return review();
+			for (const [index, part] of text.split(/\r\n?|\n/u).entries()) {
+				if (index && current.trim() && start !== undefined) {
+					if (start <= lastStart) return review();
+					lines.push(`[${formatLrcTimestamp(start)}]${current}`);
+					lastStart = start;
+					current = "";
+					start = undefined;
+				}
+				if (part) {
+					start ??= timestamp;
+					current += part;
+				}
+			}
+		}
+		if (current.trim() && start !== undefined) {
+			if (start <= lastStart) return review();
+			lines.push(`[${formatLrcTimestamp(start)}]${current}`);
+		}
+		return lines.join("\n");
 	});
 	return [...taggedLrc, ...syncedTags].filter(Boolean);
 }
 
 async function readLocalLrc(path: string): Promise<string> {
-	return new TextDecoder("utf-8", { fatal: true }).decode(await readFile(path));
+	return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+		await readFile(path),
+	);
 }
 
 const lrclibResult = z.object({
@@ -573,22 +1508,132 @@ const lrclibResult = z.object({
 	artistName: z.string(),
 	duration: z.number().nullish(),
 	syncedLyrics: z.string().nullish(),
+	hasWordSync: z.boolean().optional(),
+	lyricsfile: z.string().nullish(),
 });
 
+const lyricsfileInterval = z.object({
+	start_ms: z.number().int(),
+	end_ms: z.number().int().nullish(),
+	duration_ms: z.number().int().nullish(),
+});
+const lyricsfileWord = lyricsfileInterval.extend({
+	text: z.string().optional(),
+	word: z.string().optional(),
+});
+const lyricsfileLine = lyricsfileInterval.extend({
+	text: z.string().optional(),
+	words: z.array(lyricsfileWord),
+});
+
+function lyricsfileEnd(timing: z.infer<typeof lyricsfileInterval>) {
+	return (
+		timing.end_ms ??
+		(timing.duration_ms == null
+			? undefined
+			: timing.start_ms + timing.duration_ms)
+	);
+}
+
+function restoreLyricsfileSpaces(words: LyricWord[], text: string) {
+	let remaining = text.trim();
+	let previous: LyricWord | undefined;
+	for (const word of words) {
+		const token = word.text.trim();
+		const next = remaining.trimStart();
+		if (!token || !next.startsWith(token)) return false;
+		if (previous)
+			previous.text += remaining.slice(0, remaining.length - next.length);
+		word.text = token;
+		remaining = next.slice(token.length);
+		previous = word;
+	}
+	return !remaining;
+}
+
+function parseLyricsfile(source: string) {
+	const { lines } = z
+		.object({ lines: z.array(z.unknown()) })
+		.parse(parseYaml(source, { maxAliasCount: 0 }));
+	return rejectOverlappingLines(
+		lines.map((input) => {
+			const result = lyricsfileLine.safeParse(input);
+			if (!result.success)
+				return {
+					startMs: Number.NaN,
+					text: "",
+					reason: "Invalid LRCLIB lyricsfile line",
+				};
+			const row = result.data;
+			const startMs = row.start_ms;
+			const endMs = lyricsfileEnd(row);
+			const rawWords = row.words.map((word) => ({
+				startMs: word.start_ms,
+				endMs: lyricsfileEnd(word),
+				text: word.text ?? word.word ?? "",
+			}));
+			const joined = rawWords
+				.map((word) => word.text)
+				.join("")
+				.trim();
+			const text = row.text?.trim() ?? joined;
+			const line = { startMs, endMs, text };
+			if (!validMs(startMs) || !validMs(endMs) || startMs >= endMs)
+				return { ...line, reason: "Invalid LRCLIB line interval" };
+			if (
+				rawWords.some(({ text }) => !text || /[\r\n]/u.test(text)) ||
+				/[\r\n]/u.test(text) ||
+				(joined !== text && !restoreLyricsfileSpaces(rawWords, text))
+			)
+				return {
+					...line,
+					reason: "LRCLIB word text does not represent the line",
+				};
+			const cjk =
+				text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu)
+					?.length ?? 0;
+			if (
+				cjk > [...text.replace(/\s/gu, "")].length / 2 &&
+				cjk > 4 * rawWords.filter(({ text }) => text.trim()).length
+			)
+				return { ...line, reason: "Coarsely segmented LRCLIB line" };
+			const interpretations = [...new Set([0, startMs])]
+				.map((offset) =>
+					rawWords.map((word) => ({
+						...word,
+						startMs: word.startMs + offset,
+						endMs: word.endMs === undefined ? undefined : word.endMs + offset,
+					})),
+				)
+				.filter((words) =>
+					words.every(
+						(word) =>
+							word.startMs >= startMs &&
+							word.startMs < endMs &&
+							(word.endMs === undefined || word.endMs <= endMs),
+					),
+				);
+			if (interpretations.length !== 1)
+				return {
+					...line,
+					reason: "Ambiguous or out-of-bounds LRCLIB word times",
+				};
+			return checkedTiming({ ...line, words: interpretations[0] });
+		}),
+	);
+}
+
+const neteaseSearchSong = z.object({
+	id: z.number().int(),
+	name: z.string(),
+	artists: z.array(z.object({ name: z.string() })),
+	duration: z.number(),
+});
 const neteaseSearchResult = z.object({
 	code: z.literal(200),
 	result: z
 		.object({
-			songs: z
-				.array(
-					z.object({
-						id: z.number().int(),
-						name: z.string(),
-						artists: z.array(z.object({ name: z.string() })),
-						duration: z.number(),
-					}),
-				)
-				.optional(),
+			songs: z.array(neteaseSearchSong).optional(),
 		})
 		.optional(),
 });
@@ -597,14 +1642,18 @@ const neteaseLyricsResult = z.object({
 	nolyric: z.boolean().optional(),
 	lrc: z.object({ lyric: z.string().optional() }).nullish(),
 	tlyric: z.object({ lyric: z.string().optional() }).nullish(),
+	yrc: z.object({ lyric: z.string().optional() }).nullish(),
 });
 
-function createNeteaseClient() {
+function createNeteaseClient(
+	words = false,
+	wait: (ms: number) => Promise<void> = delay,
+) {
 	let nextRequest = 0;
 	let rateLimited = false;
 	async function request(path: string, params: Record<string, string>) {
 		if (rateLimited) throw new Error("NetEase search paused after HTTP 429");
-		await delay(Math.max(0, nextRequest - Date.now()));
+		await wait(Math.max(0, nextRequest - Date.now()));
 		const url = new URL(path, "https://music.163.com");
 		url.search = new URLSearchParams(params).toString();
 		try {
@@ -624,7 +1673,9 @@ function createNeteaseClient() {
 			}
 			return await response.json();
 		} finally {
-			nextRequest = Date.now() + 300;
+			nextRequest =
+				Date.now() +
+				(words ? (path === "/api/search/get/web" ? 1200 : 400) : 300);
 		}
 	}
 	return {
@@ -645,6 +1696,7 @@ function createNeteaseClient() {
 					id: String(id),
 					lv: "1",
 					tv: "1",
+					...(words ? { yv: "1", ytv: "1" } : {}),
 				}),
 			);
 		},
@@ -696,6 +1748,14 @@ type Candidate = {
 	versionMatches?: boolean;
 };
 
+function neteaseSong(result: z.infer<typeof neteaseSearchSong>) {
+	return {
+		name: result.name,
+		artist: result.artists.map(({ name }) => name).join(" / "),
+		duration: result.duration / 1000,
+	};
+}
+
 async function collectNetease(
 	client: ReturnType<typeof createNeteaseClient>,
 	track: Song,
@@ -705,11 +1765,7 @@ async function collectNetease(
 	let instrumentalSuggested = false;
 	try {
 		for (const result of await client.search(track)) {
-			const song = {
-				name: result.name,
-				artist: result.artists.map(({ name }) => name).join(" / "),
-				duration: result.duration / 1000,
-			};
+			const song = neteaseSong(result);
 			const confidence = compareSong(track, song);
 			if (!confidence) continue;
 			const lyrics = await client.lyrics(result.id);
@@ -759,7 +1815,7 @@ async function collectLocal(
 				if (uniqueTrack && validDuration(duration)) durations.add(duration);
 				if (!includeLyrics) continue;
 				const texts = audio
-					? embeddedLyrics(audio)
+					? embeddedLyrics(audio, (reason) => errors.push(`${file}: ${reason}`))
 					: [await readLocalLrc(file)];
 				for (const text of texts) {
 					const content = normalizeLrcContent(text);
@@ -799,7 +1855,13 @@ type LyricSource = (typeof lyricSourceValues)[number];
 const lyricSources = z.enum(lyricSourceValues);
 
 type ReportCandidate = Omit<Candidate, "content" | "withTranslation"> &
-	LyricsObject & { withTranslation: boolean; lrcFile: string };
+	LyricsObject & {
+		withTranslation: boolean;
+		lrcFile: string;
+		metrics?: Partial<UpgradeMetrics> &
+			Partial<ReturnType<typeof buildWordSyncedLrcFromYrc>["metrics"]>;
+		mode?: Exclude<UpgradeEntry["mode"], "lossless">;
+	};
 type TrackReport = {
 	trackId: string;
 	name: string;
@@ -838,17 +1900,344 @@ async function writeJson(path: string, value: unknown) {
 	}
 }
 
+type DryRunOptions = {
+	localDir?: string;
+	baseLyricsDir?: string;
+	target?: "words";
+	source?: LyricSource;
+	probeDuration?: boolean;
+	track?: string;
+	limit?: number;
+	outDir: string;
+	waitForNetease?: (ms: number) => Promise<void>;
+};
+
+function baseCachePath(outDir: string, trackId: string, reference: string) {
+	return join(
+		outDir,
+		"base-lyrics",
+		`${trackId}-${sha256(reference).slice(0, 12)}.lrc`,
+	);
+}
+
+async function readBaseLyrics(
+	trackId: string,
+	reference: string,
+	directory?: string,
+	cache?: { outDir: string; fetchMissing?: boolean },
+) {
+	if (parseLRC(reference).length) return reference;
+	if (!trackIdPattern.test(trackId)) return;
+	const file = basename(new URL(reference, defaultPublicBase).pathname);
+	const cached =
+		cache && isHttpsUrl(reference)
+			? baseCachePath(cache.outDir, trackId, reference)
+			: undefined;
+	const paths = directory
+		? [
+				...new Set([
+					`${trackId}.lrc`,
+					...(extname(file).toLowerCase() === ".lrc" ? [file] : []),
+					...(cached ? [basename(cached)] : []),
+				]),
+			].map((name) => join(directory, name))
+		: [];
+	if (cached) paths.push(cached);
+	for (const path of paths) {
+		try {
+			return await readLocalLrc(path);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		}
+	}
+	if (!cached || !cache?.fetchMissing) return;
+	const response = await fetch(reference, {
+		redirect: "error",
+		signal: AbortSignal.timeout(8000),
+	});
+	if (!response.ok) {
+		await response.body?.cancel();
+		throw new Error(`Base LRC HTTP ${response.status}`);
+	}
+	const content = new TextDecoder("utf-8", {
+		fatal: true,
+		ignoreBOM: true,
+	}).decode(await response.arrayBuffer());
+	if (!parseLRC(content).some(({ text }) => text))
+		throw new Error("Invalid remote base LRC");
+	await mkdir(dirname(cached), { recursive: true });
+	await writeCandidate(cached, content);
+	return content;
+}
+
+async function dryRunWordUpgrade(
+	manifest: MusicManifest,
+	baselineSha256: string,
+	options: DryRunOptions,
+): Promise<DryRunResult> {
+	const source = options.source ?? "local";
+	const files =
+		options.localDir && (source === "local" || source === "all")
+			? await indexLocalFiles(resolve(options.localDir), true)
+			: undefined;
+	const netease =
+		source === "all" || source === "netease"
+			? createNeteaseClient(true, options.waitForNetease)
+			: undefined;
+	const searchLrclib =
+		source === "all" || source === "lrclib" ? createLrclibSearch() : undefined;
+	const durationCache =
+		netease || searchLrclib
+			? await readDurationCache(join(options.outDir, "duration-cache.json"))
+			: undefined;
+	const active = manifest.tracks.filter(({ removed }) => !removed);
+	const stemCount = new Map<string, number>();
+	for (const track of active) {
+		for (const stem of localStems(track))
+			stemCount.set(stem, (stemCount.get(stem) ?? 0) + 1);
+	}
+	const targets = active
+		.filter(
+			({ id, lrc }) =>
+				lrc &&
+				!isInstrumentalLyrics(parseLRC(lrc)) &&
+				(!options.track || id === options.track),
+		)
+		.slice(0, options.limit);
+	const tracks: TrackReport[] = [];
+	const entries: z.infer<typeof approvedEntries> = [];
+	await mkdir(join(options.outDir, "lyrics"), { recursive: true });
+	for (const track of targets) {
+		const previousLrc = track.lrc;
+		if (!previousLrc) continue;
+		const errors: string[] = [];
+		const candidates: ReportCandidate[] = [];
+		const duration = [
+			track.duration,
+			track.durationSeconds,
+			durationCache?.get(track.url),
+		].find(validDuration);
+		let base: string | undefined;
+		try {
+			base = await readBaseLyrics(
+				track.id,
+				previousLrc,
+				options.baseLyricsDir,
+				{
+					outDir: options.outDir,
+					fetchMissing: true,
+				},
+			);
+		} catch (error) {
+			errors.push(`Base LRC: ${String(error)}`);
+		}
+		if (base === undefined) {
+			if (!errors.length) errors.push("Missing base LRC");
+		} else {
+			const lines = parseLRC(base).filter(({ text }) => text);
+			if (
+				lines.length &&
+				(isInstrumentalLyrics(lines) || lines.every(({ words }) => words))
+			)
+				continue;
+			if (!lines.length) errors.push("Invalid base LRC");
+			else {
+				const baseline = base;
+				const withTranslation = lines.some(({ translation }) =>
+					Boolean(translation),
+				);
+				async function addCandidate(
+					timings: readonly TimedLine[],
+					details: Omit<Candidate, "content" | "withTranslation">,
+					label: string,
+				) {
+					if (!timings.length) {
+						errors.push(`${label}: No recognized word timings`);
+						return;
+					}
+					const result = injectWordTimingsIntoLrc(baseline, timings);
+					const replacement =
+						details.source === "netease" &&
+						(!result.content ||
+							vocalWordCoverage(parseLRC(result.content)).coverage <
+								minVocalWordCoverage)
+							? buildWordSyncedLrcFromYrc(baseline, timings)
+							: undefined;
+					const reasons = replacement?.content
+						? replacement.reasons
+						: [...result.reasons, ...(replacement?.reasons ?? [])];
+					errors.push(...reasons.map((reason) => `${label}: ${reason}`));
+					const content = replacement ? replacement.content : result.content;
+					if (!content) return;
+					const object = buildLyricsObjectKey(track.id, content);
+					await writeCandidate(join(options.outDir, object.key), content);
+					candidates.push({
+						...details,
+						...object,
+						lrcFile: object.key,
+						...(replacement
+							? {
+									status: "review" as const,
+									mode: "yrc-replace" as const,
+									withTranslation:
+										replacement.metrics.preservedTranslations > 0,
+									metrics: replacement.metrics,
+								}
+							: { withTranslation, metrics: result.metrics }),
+					});
+				}
+				for (const stem of localStems(track)) {
+					for (const file of [...(files?.get(stem) ?? [])].sort()) {
+						try {
+							const extension = extname(file).toLowerCase();
+							const timings = parseLocalWordLyrics(
+								await readLocalLrc(file),
+								extension,
+							);
+							if (
+								extension === ".lrc" &&
+								timings.length &&
+								timings.every(
+									({ reason }) => reason === "Insufficient word timings",
+								)
+							)
+								continue;
+							await addCandidate(
+								timings,
+								{
+									file,
+									source: "local",
+									status: stemCount.get(stem) === 1 ? "matched" : "review",
+								},
+								file,
+							);
+						} catch (error) {
+							errors.push(`${file}: ${String(error)}`);
+						}
+					}
+				}
+				const songToMatch = { ...track, duration };
+				if (netease && !candidates.length) {
+					try {
+						for (const result of await netease.search(songToMatch)) {
+							const song = neteaseSong(result);
+							const confidence = compareSong(songToMatch, song);
+							if (!confidence) continue;
+							const label = `NetEase ${result.id}`;
+							try {
+								const lyrics = await netease.lyrics(result.id);
+								if (lyrics.nolyric || !lyrics.yrc?.lyric?.trim()) continue;
+								await addCandidate(
+									parseLocalWordLyrics(lyrics.yrc.lyric, ".yrc"),
+									{
+										...song,
+										...confidence,
+										source: "netease",
+										neteaseId: result.id,
+									},
+									label,
+								);
+							} catch (error) {
+								errors.push(`${label}: ${String(error)}`);
+							}
+						}
+					} catch (error) {
+						errors.push(String(error));
+					}
+				}
+				if (searchLrclib && !candidates.length) {
+					try {
+						for (const result of await searchLrclib(track)) {
+							if (result.hasWordSync !== true || !result.lyricsfile?.trim())
+								continue;
+							const song = {
+								name: result.trackName,
+								artist: result.artistName,
+								duration: result.duration ?? undefined,
+							};
+							const confidence = compareSong(songToMatch, song);
+							if (!confidence) continue;
+							const label = `LRCLIB ${result.id}`;
+							try {
+								await addCandidate(
+									parseLyricsfile(result.lyricsfile),
+									{
+										...song,
+										...confidence,
+										source: "lrclib",
+										lrclibId: result.id,
+									},
+									label,
+								);
+							} catch (error) {
+								errors.push(`${label}: ${String(error)}`);
+							}
+						}
+					} catch (error) {
+						errors.push(String(error));
+					}
+				}
+			}
+		}
+		const distinctCandidates = new Set(candidates.map(({ sha256 }) => sha256));
+		const status =
+			errors.length ||
+			candidates.some(({ status }) => status === "review") ||
+			distinctCandidates.size > 1
+				? "review"
+				: candidates.length
+					? "matched"
+					: "not-found";
+		tracks.push({
+			trackId: track.id,
+			name: track.name,
+			artist: track.artist,
+			duration,
+			status,
+			suggestedAction: undefined,
+			candidates,
+			errors,
+		});
+		const candidate = candidates[0];
+		if (base !== undefined && status === "matched") {
+			const { lrcFile, sha256: hash, mode } = candidate;
+			entries.push({
+				trackId: track.id,
+				action: "upgrade-lrc",
+				previousLrc,
+				previousSha256: sha256(base),
+				lrcFile,
+				sha256: hash,
+				...(mode ? { mode } : {}),
+			});
+		} else entries.push({ trackId: track.id, action: "skip" });
+	}
+	const summary = {
+		total: tracks.length,
+		matched: tracks.filter(({ status }) => status === "matched").length,
+		review: tracks.filter(({ status }) => status === "review").length,
+		instrumentalSuggested: 0,
+		notFound: tracks.filter(({ status }) => status === "not-found").length,
+		withTranslation: tracks.filter(({ candidates }) =>
+			candidates.some(({ withTranslation }) => withTranslation),
+		).length,
+	};
+	const reportPath = join(options.outDir, "report.json");
+	const draftPath = join(options.outDir, "approved.draft.json");
+	await writeJson(reportPath, {
+		baselineSha256,
+		target: "words",
+		summary,
+		tracks,
+	});
+	await writeJson(draftPath, { baselineSha256, entries });
+	return { reportPath, draftPath, summary, tracks };
+}
+
 export async function dryRun(
 	manifest: MusicManifest,
 	baselineSha256: string,
-	options: {
-		localDir?: string;
-		source: LyricSource;
-		probeDuration?: boolean;
-		track?: string;
-		limit?: number;
-		outDir: string;
-	},
+	options: DryRunOptions,
 ): Promise<DryRunResult> {
 	if (
 		options.track &&
@@ -856,6 +2245,9 @@ export async function dryRun(
 	) {
 		throw new Error(`Unknown track ID: ${options.track}`);
 	}
+	if (options.target === "words")
+		return dryRunWordUpgrade(manifest, baselineSha256, options);
+	const source = options.source ?? "all";
 	const targets = manifest.tracks
 		.filter(
 			(track) =>
@@ -873,13 +2265,11 @@ export async function dryRun(
 			stemCount.set(stem, (stemCount.get(stem) ?? 0) + 1);
 	}
 	const netease =
-		options.source === "all" || options.source === "netease"
+		source === "all" || source === "netease"
 			? createNeteaseClient()
 			: undefined;
 	const searchLrclib =
-		options.source === "all" || options.source === "lrclib"
-			? createLrclibSearch()
-			: undefined;
+		source === "all" || source === "lrclib" ? createLrclibSearch() : undefined;
 	const cachePath = join(options.outDir, "duration-cache.json");
 	const durationCache = await readDurationCache(cachePath);
 	let cacheChanged = false;
@@ -894,7 +2284,7 @@ export async function dryRun(
 			files,
 			localStems(track),
 			stemCount,
-			options.source === "all" || options.source === "local",
+			source === "all" || source === "local",
 		);
 		let duration = [track.duration, track.durationSeconds, audioDuration].find(
 			validDuration,
@@ -1029,35 +2419,102 @@ export async function dryRun(
 	return { reportPath, draftPath, summary, tracks };
 }
 
-async function uploadBackfill(updates: Backfill[], bucket: string) {
-	if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/u.test(bucket))
-		throw new Error("Invalid R2 bucket name");
+type LyricsUpload = NonNullable<Backfill["upload"]>;
+
+async function putLyricsObject(bucket: string, upload: LyricsUpload) {
 	const wrangler = fileURLToPath(
 		new URL("bin/wrangler.js", import.meta.resolve("wrangler/package.json")),
 	);
-	for (const { upload } of updates) {
-		if (!upload) continue;
-		const temp = join(tmpdir(), `music-lyrics-${randomUUID()}.lrc`);
+	const temp = join(tmpdir(), `music-lyrics-${randomUUID()}.lrc`);
+	try {
+		await writeFile(temp, upload.content, { encoding: "utf8", flag: "wx" });
+		await promisify(execFile)(process.execPath, [
+			wrangler,
+			"r2",
+			"object",
+			"put",
+			`${bucket}/${upload.key}`,
+			"--file",
+			temp,
+			"--content-type",
+			"text/plain; charset=utf-8",
+			"--cache-control",
+			"public, max-age=31536000, immutable",
+			"--remote",
+		]);
+	} finally {
+		await rm(temp, { force: true });
+	}
+}
+
+async function verifyUploadedLyrics(url: string, expectedSha256: string) {
+	const response = await fetch(url, {
+		method: "GET",
+		redirect: "error",
+		signal: AbortSignal.timeout(8000),
+	});
+	if (response.status !== 200) {
+		await response.body?.cancel();
+		throw new Error(
+			`Public lyrics verification failed for ${url}: HTTP ${response.status}`,
+		);
+	}
+	if (
+		!response.headers
+			.get("content-type")
+			?.toLowerCase()
+			.startsWith("text/plain")
+	) {
+		await response.body?.cancel();
+		throw new Error(
+			`Public lyrics verification failed for ${url}: expected text/plain`,
+		);
+	}
+	const body = new Uint8Array(await response.arrayBuffer());
+	if (createHash("sha256").update(body).digest("hex") !== expectedSha256)
+		throw new Error(
+			`Public lyrics verification failed for ${url}: SHA-256 mismatch`,
+		);
+}
+
+export async function uploadBackfill(
+	updates: Backfill[],
+	bucket: string,
+	publicBase: string,
+	{
+		putObject = putLyricsObject,
+		verifyPublicUrl = verifyUploadedLyrics,
+	}: {
+		putObject?: typeof putLyricsObject;
+		verifyPublicUrl?: typeof verifyUploadedLyrics;
+	} = {},
+) {
+	if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/u.test(bucket))
+		throw new Error("Invalid R2 bucket name");
+	const root = publicBase.replace(/\/+$/u, "");
+	const pending = updates.values();
+	let failed = false;
+	async function uploadWorker() {
 		try {
-			await writeFile(temp, upload.content, { encoding: "utf8", flag: "wx" });
-			await promisify(execFile)(process.execPath, [
-				wrangler,
-				"r2",
-				"object",
-				"put",
-				`${bucket}/${upload.key}`,
-				"--file",
-				temp,
-				"--content-type",
-				"text/plain; charset=utf-8",
-				"--cache-control",
-				"public, max-age=31536000, immutable",
-				"--remote",
-			]);
-		} finally {
-			await rm(temp, { force: true });
+			while (!failed) {
+				const { value, done } = pending.next();
+				if (done) return;
+				const { upload } = value;
+				if (!upload) continue;
+				await putObject(bucket, upload);
+				// A GET before the PUT completes could cache a 404 at the CDN.
+				await verifyPublicUrl(`${root}/${upload.key}`, sha256(upload.content));
+			}
+		} catch (error) {
+			failed = true;
+			throw error;
 		}
 	}
+	const results = await Promise.allSettled(
+		Array.from({ length: Math.min(4, updates.length) }, uploadWorker),
+	);
+	const failure = results.find(({ status }) => status === "rejected");
+	if (failure) throw failure.reason;
 }
 
 async function main() {
@@ -1068,6 +2525,8 @@ async function main() {
 			validate: { type: "boolean" },
 			apply: { type: "boolean" },
 			"local-dir": { type: "string" },
+			"base-lyrics-dir": { type: "string" },
+			target: { type: "string" },
 			source: { type: "string" },
 			limit: { type: "string" },
 			track: { type: "string" },
@@ -1088,14 +2547,22 @@ async function main() {
 		scan: [],
 		"dry-run": [
 			"local-dir",
+			"base-lyrics-dir",
+			"target",
 			"source",
 			"limit",
 			"track",
 			"out-dir",
 			"no-probe-duration",
 		],
-		validate: ["approved", "upload-r2", "public-base"],
-		apply: ["approved", "upload-r2", "bucket", "public-base"],
+		validate: ["approved", "base-lyrics-dir", "upload-r2", "public-base"],
+		apply: [
+			"approved",
+			"base-lyrics-dir",
+			"upload-r2",
+			"bucket",
+			"public-base",
+		],
 	};
 	for (const flag of Object.keys(values)) {
 		if (flag !== mode && !flags[mode].includes(flag))
@@ -1105,11 +2572,22 @@ async function main() {
 	const input: unknown = JSON.parse(original);
 	const manifest = musicManifestSchema.parse(input);
 	if (mode === "scan") {
-		console.log(JSON.stringify(scanMusicManifest(manifest), null, "\t"));
+		console.log(
+			JSON.stringify(
+				scanMusicManifest(manifest, { includeWordSynced: true }),
+				null,
+				"\t",
+			),
+		);
 		return;
 	}
 	if (mode === "dry-run") {
-		const source = lyricSources.parse(values.source ?? "all");
+		const target = z.literal("words").optional().parse(values.target);
+		const source = lyricSources.parse(
+			values.source ?? (target ? "local" : "all"),
+		);
+		if (!target && values["base-lyrics-dir"])
+			throw new Error("--base-lyrics-dir requires --target words in dry runs");
 		const limit = values.limit === undefined ? undefined : Number(values.limit);
 		if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1))
 			throw new Error("--limit must be a positive integer");
@@ -1118,11 +2596,16 @@ async function main() {
 			sha256(JSON.stringify(input)),
 			{
 				source,
+				target,
+				baseLyricsDir: values["base-lyrics-dir"],
 				probeDuration: !values["no-probe-duration"],
 				limit,
 				localDir: values["local-dir"],
 				track: values.track,
-				outDir: resolve(values["out-dir"] ?? ".tmp/music-lyrics-sync"),
+				outDir: resolve(
+					values["out-dir"] ??
+						(target ? ".tmp/music-lyrics-words" : ".tmp/music-lyrics-sync"),
+				),
 			},
 		);
 		console.log(`Review report: ${reportPath} (${summary.total} tracks)`);
@@ -1135,24 +2618,44 @@ async function main() {
 		JSON.parse(await readFile(approvedPath, "utf8")),
 	);
 	const files = new Map<string, string>();
+	const baseFiles = new Map<string, string>();
 	for (const entry of Array.isArray(plan) ? plan : plan.entries) {
-		if (entry.action === "lrc" && entry.lrcFile && !files.has(entry.lrcFile)) {
+		if (
+			(entry.action === "lrc" || entry.action === "upgrade-lrc") &&
+			entry.lrcFile &&
+			!files.has(entry.lrcFile)
+		) {
 			files.set(
 				entry.lrcFile,
 				await readLocalLrc(resolve(dirname(approvedPath), entry.lrcFile)),
 			);
 		}
+		if (entry.action === "upgrade-lrc") {
+			const base = await readBaseLyrics(
+				entry.trackId,
+				entry.previousLrc,
+				values["base-lyrics-dir"],
+				{ outDir: dirname(approvedPath) },
+			);
+			if (base !== undefined) baseFiles.set(entry.trackId, base);
+		}
 	}
 	const updates = validateApprovedPlan(input, plan, {
 		readLrc: (file) => files.get(file),
+		readBaseLrc: (trackId) => baseFiles.get(trackId),
 		uploadR2: values["upload-r2"],
 		publicBase: values["public-base"],
 	});
 	const next = applyApprovedBackfill(input as MusicManifest, updates);
 	if (mode === "validate") {
-		console.log(`Validated ${updates.length} lyrics backfills`);
+		const label = updates.some(({ upgrade }) => upgrade)
+			? "updates"
+			: "backfills";
+		console.log(`Validated ${updates.length} lyrics ${label}`);
 		return;
 	}
+	if (updates.some(({ upgrade, upload }) => upgrade && !upload))
+		throw new Error("Applying a word upgrade requires --upload-r2");
 	const changed = updates.filter(
 		({ trackId, lrc }) =>
 			manifest.tracks.find(({ id }) => id === trackId)?.lrc !== lrc,
@@ -1167,7 +2670,11 @@ async function main() {
 	};
 	await checkBaseline();
 	if (changed.some(({ upload }) => upload))
-		await uploadBackfill(changed, values.bucket ?? defaultBucket);
+		await uploadBackfill(
+			changed,
+			values.bucket ?? defaultBucket,
+			values["public-base"] ?? defaultPublicBase,
+		);
 	const json = JSON.stringify(next, null, "\t").replace(
 		/("(?:dominant|secondary|accent|neutral)": )\[\n\t+([-\d.]+),\n\t+([-\d.]+),\n\t+([-\d.]+)\n\t+\]/gu,
 		"$1[$2, $3, $4]",
