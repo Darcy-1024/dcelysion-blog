@@ -12,12 +12,23 @@ type MusicManager = NonNullable<Window["__fireflyMusic"]>;
 interface MotionData {
 	frames: Uint8Array;
 	flow: Float32Array;
+	melody: Float32Array;
 }
 
 const [ENERGY, BASS, BODY, BRIGHTNESS, ONSET, FLOW] = [0, 1, 2, 3, 4, 5];
 const BASELINE = "M0 14H320";
 const PAUSE_FADE_MS = 350;
 const POINTS = 56;
+const MELODY_STEP = 320 / (POINTS - 1);
+const MELODY_WINDOW = Array.from({ length: POINTS }, (_, i) =>
+	i === 0 || i === POINTS - 1
+		? 0
+		: Math.sin(Math.PI * (i / (POINTS - 1))) ** 1.5,
+);
+const MELODY_X = Array.from({ length: POINTS }, (_, i) => ({
+	x: (i * MELODY_STEP).toFixed(1),
+	midX: ((i + 0.5) * MELODY_STEP).toFixed(1),
+}));
 const cache = new Map<string, MotionData>();
 
 function readMotion(buffer: ArrayBuffer): MotionData | undefined {
@@ -43,6 +54,22 @@ function readMotion(buffer: ArrayBuffer): MotionData | undefined {
 
 	const frames = new Uint8Array(buffer, MUSIC_MOTION_HEADER_BYTES);
 	const flow = new Float32Array(frameCount);
+	const melody = new Float32Array(frameCount);
+	const signal = new Float64Array(frameCount);
+	const activity = new Float32Array(frameCount);
+	for (let i = 0; i < frameCount; i++) {
+		const offset = i * MUSIC_MOTION_CHANNELS;
+		const energy = frames[offset + ENERGY] / 255;
+		const bass = frames[offset + BASS] / 255;
+		const body = frames[offset + BODY] / 255;
+		const brightness = frames[offset + BRIGHTNESS] / 255;
+		const onset = frames[offset + ONSET] / 255;
+		signal[i] = 13 * body + 6 * onset + 4 * brightness + 3 * bass;
+		const level = Math.max(energy, body, bass);
+		const fade = Math.min(1, Math.max(0, (level - 0.02) / 0.08));
+		activity[i] = fade * fade * (3 - 2 * fade);
+	}
+
 	const radius = MUSIC_MOTION_SAMPLE_RATE;
 	const weight = (frame: number) => {
 		const offset = frame * MUSIC_MOTION_CHANNELS;
@@ -50,15 +77,42 @@ function readMotion(buffer: ArrayBuffer): MotionData | undefined {
 			(0.65 * frames[offset + ENERGY] + 0.35 * frames[offset + BODY]) / 255
 		);
 	};
-	let sum = 0;
+	const activeMagnitudes: number[] = [];
+	let flowSum = 0;
+	let signalSum = 0;
 	let start = 0;
 	let end = 0;
 	for (let i = 0; i < frameCount; i++) {
-		while (end < frameCount && end <= i + radius) sum += weight(end++);
-		while (start < i - radius) sum -= weight(start++);
-		flow[i] = sum / (end - start);
+		while (end < frameCount && end <= i + radius) {
+			flowSum += weight(end);
+			signalSum += signal[end];
+			end++;
+		}
+		while (start < i - radius) {
+			flowSum -= weight(start);
+			signalSum -= signal[start];
+			start++;
+		}
+		const windowLength = end - start;
+		flow[i] = flowSum / windowLength;
+		const detail = signal[i] - signalSum / windowLength;
+		const gate = activity[i];
+		melody[i] = gate === 0 ? 0 : detail * (0.45 + 0.55 * flow[i]) * gate;
+		if (gate >= 0.5) activeMagnitudes.push(Math.abs(melody[i]));
 	}
-	return { frames, flow };
+
+	let trackGain = 1;
+	if (activeMagnitudes.length >= 8) {
+		activeMagnitudes.sort((a, b) => a - b);
+		const p90 = activeMagnitudes[Math.ceil(0.9 * activeMagnitudes.length) - 1];
+		if (p90 >= 1e-4) {
+			trackGain = Math.min(2.2, Math.max(1.1, 3.5 / Math.max(p90, 0.1)));
+		}
+	}
+	for (let i = 0; i < frameCount; i++) {
+		melody[i] = 11 * Math.tanh((melody[i] * trackGain) / 11);
+	}
+	return { frames, flow, melody };
 }
 
 async function loadMotion(url: string, signal: AbortSignal) {
@@ -92,23 +146,24 @@ function sample(data: MotionData, time: number, channel: number) {
 
 function melodyPath(data: MotionData, time: number, gain: number) {
 	if (gain < 0.01) return BASELINE;
+	const { melody } = data;
+	const last = melody.length - 1;
 	const points = [];
-	const step = 320 / (POINTS - 1);
 	for (let i = 0; i < POINTS; i++) {
 		const ratio = i / (POINTS - 1);
 		const t = time - 1.6 + ratio * 3.5;
-		const body = sample(data, t, BODY);
-		const onset = sample(data, t, ONSET);
-		const brightness = sample(data, t, BRIGHTNESS);
-		const flow = sample(data, t, FLOW);
-		const window = Math.sin(Math.PI * ratio) ** 2;
-		const shape = 13 * (body - flow) + 6 * onset + 4 * (brightness - 0.5);
-		points.push(14 - shape * (0.45 + 0.55 * flow) * gain * window);
+		const position = Math.min(last, Math.max(0, t * MUSIC_MOTION_SAMPLE_RATE));
+		const index = Math.floor(position);
+		const displacement =
+			melody[index] +
+			(melody[Math.min(index + 1, last)] - melody[index]) * (position - index);
+		points.push(14 - displacement * gain * MELODY_WINDOW[i]);
 	}
 
 	let path = "M0 14";
 	for (let i = 1; i < POINTS - 1; i++) {
-		path += `Q${(i * step).toFixed(1)} ${points[i].toFixed(2)} ${((i + 0.5) * step).toFixed(1)} ${((points[i] + points[i + 1]) / 2).toFixed(2)}`;
+		const { x, midX } = MELODY_X[i];
+		path += `Q${x} ${points[i].toFixed(2)} ${midX} ${((points[i] + points[i + 1]) / 2).toFixed(2)}`;
 	}
 	return `${path}T320 14`;
 }
