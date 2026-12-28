@@ -104,7 +104,9 @@ function syncFloatingPanelState(panel: HTMLElement): void {
 	panel.setAttribute("aria-hidden", String(!isOpen));
 
 	for (const trigger of triggers) {
-		if (panel.id) trigger.setAttribute("aria-controls", panel.id);
+		if (panel.id && trigger.getAttribute("role") !== "combobox") {
+			trigger.setAttribute("aria-controls", panel.id);
+		}
 		if (!trigger.hasAttribute("data-floating-panel-no-expanded")) {
 			trigger.setAttribute("aria-expanded", String(isOpen));
 		}
@@ -202,7 +204,10 @@ export function toggleNavbarPanel(panelId: string): void {
 	setFloatingPanelOpen(panel, willOpen);
 }
 
-function returnPanelFocus(trigger: HTMLElement, options?: FocusOptions): void {
+export function returnPanelFocus(
+	trigger: HTMLElement,
+	options?: FocusOptions,
+): void {
 	try {
 		trigger.setAttribute(FOCUS_RETURN_ATTRIBUTE, "");
 		trigger.focus(options);

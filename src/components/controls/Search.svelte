@@ -8,6 +8,7 @@ import type { SearchResult } from "@/global";
 import { trackDeskSearch } from "@/utils/desk-events";
 import {
 	FLOATING_PANEL_CLOSE_EVENT,
+	returnPanelFocus,
 	toggleNavbarPanel,
 } from "@/utils/floating-panel-utils";
 import { searchPreview } from "@/utils/search-preview";
@@ -22,6 +23,8 @@ let searchFailed = false;
 let total = 0;
 let desktopInput: HTMLInputElement | null = null;
 let mobileInput: HTMLInputElement | null = null;
+let mobileTrigger: HTMLButtonElement | null = null;
+let focusOrigin: HTMLElement | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 let searchRequestId = 0;
 
@@ -41,9 +44,12 @@ const fakeResult: SearchResult[] = [
 ];
 
 // --- UI Logic ---
-const togglePanel = () => {
+const togglePanel = (
+	event: MouseEvent & { currentTarget: HTMLButtonElement },
+) => {
 	toggleNavbarPanel("search-panel");
 	if (document.getElementById("search-panel")?.inert === false) {
+		focusOrigin = event.currentTarget;
 		void window.__loadPagefind?.(true);
 		mobileInput?.focus();
 		search(keyword);
@@ -57,6 +63,7 @@ const handleDesktopFocus = (event: FocusEvent): void => {
 		input.hasAttribute("data-floating-panel-focus-return")
 	)
 		return;
+	if (input instanceof HTMLElement) focusOrigin = input;
 	void window.__loadPagefind?.(true);
 	search(keyword);
 };
@@ -124,11 +131,13 @@ const handleKeydown = (event: KeyboardEvent): void => {
 	}
 
 	if (event.key === "Escape") {
+		if (!isPanelOpen) return;
 		event.preventDefault();
 		closeSearchPanel();
-		if (event.currentTarget instanceof HTMLElement) {
-			event.currentTarget.blur();
-		}
+		const trigger = [focusOrigin, desktopInput, mobileTrigger].find(
+			(element) => element?.isConnected && element.getClientRects().length,
+		);
+		if (trigger) returnPanelFocus(trigger, { preventScroll: true });
 		return;
 	}
 
@@ -211,6 +220,11 @@ $: navUrls = isSearching
 			...result.map((item) => item.url),
 			...(hasViewMore ? [getSearchUrl(keyword.trim())] : []),
 		];
+const optionId = (index: number) => `navbar-search-option-${index}`;
+$: activeOptionId =
+	activeIndex >= 0 && activeIndex < navUrls.length
+		? optionId(activeIndex)
+		: undefined;
 </script>
 
 <!-- search bar for desktop view -->
@@ -228,9 +242,12 @@ $: navUrls = isSearching
 		aria-label={i18n(I18nKey.search)}
 		placeholder={i18n(I18nKey.search)}
 		bind:value={keyword}
-		aria-controls="search-panel"
+		role="combobox"
+		aria-autocomplete="list"
+		aria-expanded="false"
+		aria-controls="navbar-search-results"
+		aria-activedescendant={activeOptionId}
 		aria-keyshortcuts="Control+K Meta+K"
-		data-floating-panel-no-expanded
 		on:focus={handleDesktopFocus}
 		on:input={(e) => search(e.currentTarget.value)}
 		on:keydown={handleKeydown}
@@ -241,6 +258,7 @@ $: navUrls = isSearching
 
 <!-- toggle btn for phone/tablet view -->
 <button
+	bind:this={mobileTrigger}
 	on:click={togglePanel}
 	aria-label={i18n(I18nKey.search)}
 	aria-controls="search-panel"
@@ -257,7 +275,7 @@ $: navUrls = isSearching
 	class="float-panel float-panel-closed search-panel absolute md:w-120
 top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 	data-floating-panel
-	data-floating-panel-trigger="search-switch search-input-desktop"
+	data-floating-panel-trigger="search-switch search-input-desktop search-input-mobile"
 	inert
 	aria-hidden="true"
 >
@@ -274,8 +292,14 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 			class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"
 		/>
 		<input
+			id="search-input-mobile"
 			bind:this={mobileInput}
 			aria-label={i18n(I18nKey.search)}
+			role="combobox"
+			aria-autocomplete="list"
+			aria-expanded="false"
+			aria-controls="navbar-search-results"
+			aria-activedescendant={activeOptionId}
 			placeholder={i18n(I18nKey.search)}
 			bind:value={keyword}
 			on:input={(e) => search(e.currentTarget.value)}
@@ -286,19 +310,15 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 	</div>
 
 	<!-- search results -->
-	{#if isSearching}
-		<div role="status" class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
-			{i18n(I18nKey.searchLoading)}
-		</div>
-	{:else if searchFailed}
-		<div role="status" class="rounded-xl px-3 py-2 text-50">
-			{i18n(I18nKey.searchUnavailable)}
-			<button type="button" class="text-(--primary) underline" on:click={retrySearch}>{i18n(I18nKey.searchRetry)}</button>
-		</div>
-	{:else if result.length > 0}
+	<div id="navbar-search-results" role="listbox" aria-label={i18n(I18nKey.search)}>
+	{#if !isSearching && !searchFailed}
 		{#each result as item, index}
 			<a
 				href={item.url}
+				id={optionId(index)}
+				role="option"
+				aria-selected={activeIndex === index}
+				tabindex="-1"
 				data-search-nav-item
 				on:click={(e) => handleResultClick(e, item.url)}
 				class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block
@@ -338,6 +358,10 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 		{#if hasViewMore}
 			<a
 				href={getSearchUrl(keyword.trim())}
+				id={optionId(result.length)}
+				role="option"
+				aria-selected={activeIndex === result.length}
+				tabindex="-1"
 				data-search-nav-item
 				on:click={(e) => handleResultClick(e, getSearchUrl(keyword.trim()))}
 				class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block rounded-xl text-lg px-3 py-2 hover:bg-(--btn-plain-bg-hover) active:bg-(--btn-plain-bg-active) text-(--primary) font-bold text-center"
@@ -349,11 +373,22 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 				</span>
 			</a>
 		{/if}
-	{:else if keyword.trim()}
+	{/if}
+	</div>
+	{#if isSearching}
+		<div role="status" class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
+			{i18n(I18nKey.searchLoading)}
+		</div>
+	{:else if searchFailed}
+		<div role="status" class="rounded-xl px-3 py-2 text-50">
+			{i18n(I18nKey.searchUnavailable)}
+			<button type="button" class="text-(--primary) underline" on:click={retrySearch}>{i18n(I18nKey.searchRetry)}</button>
+		</div>
+	{:else if result.length === 0 && keyword.trim()}
 		<div role="status" class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
 			{i18n(I18nKey.searchNoResults)}
 		</div>
-	{:else}
+	{:else if result.length === 0}
 		<div role="status" class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
 			{i18n(I18nKey.searchTypeSomething)}
 		</div>

@@ -597,8 +597,10 @@ a.card-github.fetch-error {
 	position: fixed;
 	top: 0;
 	left: 0;
-	width: 100vw;
-	height: 100vh;
+	width: 100%;
+	height: 100dvh;
+	box-sizing: border-box;
+	padding-top: 64px;
 	background: rgba(0, 0, 0, 0.85);
 	z-index: 9999;
 	display: flex;
@@ -607,12 +609,10 @@ a.card-github.fetch-error {
 }
 
 .diagram-fs-content {
+	position: relative;
 	width: 90vw;
-	height: 85vh;
+	height: min(85dvh, calc(100dvh - 64px));
 	cursor: grab;
-	display: flex;
-	align-items: center;
-	justify-content: center;
 	overflow: hidden;
 	touch-action: none;
 }
@@ -621,10 +621,13 @@ a.card-github.fetch-error {
 	cursor: grabbing;
 }
 
-.diagram-fs-content svg,
-.diagram-fs-content img {
-	max-width: 100%;
-	max-height: 100%;
+.diagram-fs-content > * {
+	position: absolute;
+	inset: 0 auto auto 0;
+	max-width: none;
+	max-height: none;
+	transform-origin: top left;
+	transition: none;
 	user-select: none;
 	-webkit-user-drag: none;
 }
@@ -649,6 +652,10 @@ a.card-github.fetch-error {
 	border-radius: 8px;
 	background: rgba(255, 255, 255, 0.15);
 	color: #fff;
+}
+
+.diagram-fs-controls .diagram-ctrl-btn[hidden] {
+	display: none;
 }
 
 .diagram-fs-controls .diagram-ctrl-btn:hover {

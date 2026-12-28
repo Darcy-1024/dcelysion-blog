@@ -41,9 +41,14 @@ export function ensureMusicManager() {
 
 	// ── State ────────────────────────────────────────────────
 	var loadVersion = 0;
+	var widgetTrackLimit =
+		Number.isInteger(config.widgetTrackLimit) && config.widgetTrackLimit > 0
+			? config.widgetTrackLimit
+			: 0;
 	var state = {
 		playlist: [],
 		currentIndex: 0,
+		scope: document.querySelector("[data-vinyl-page]") ? "full" : "widget",
 		isPlaying: false,
 		isBuffering: false,
 		playMode: 0, // 0: list, 1: one, 2: random
@@ -56,6 +61,19 @@ export function ensureMusicManager() {
 		initializing: false,
 		error: null,
 	};
+
+	function setScope(scope) {
+		if (scope === "widget" || scope === "full") {
+			state.scope = scope;
+		}
+	}
+
+	function activePlaylistLength() {
+		if (state.scope === "widget" && widgetTrackLimit > 0) {
+			return Math.min(widgetTrackLimit, state.playlist.length);
+		}
+		return state.playlist.length;
+	}
 
 	// Map config playMode string to number
 	if (config.playMode === "random") state.playMode = 2;
@@ -263,6 +281,77 @@ export function ensureMusicManager() {
 	}
 	window.addEventListener("fm:request-pause", pause);
 
+	const playbackChannelName = "dc-music-playback";
+	const tabId =
+		globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+	let playbackChannel;
+	let latestPlayback;
+
+	function receivePlayback(message) {
+		if (
+			message?.type !== "play" ||
+			typeof message.tabId !== "string" ||
+			message.tabId === tabId ||
+			!Number.isFinite(message.ts)
+		)
+			return;
+		// Share an ordering across both transports so late duplicates cannot
+		// interrupt a newer request. Break same-millisecond ties by tab ID.
+		if (
+			latestPlayback &&
+			(message.ts < latestPlayback.ts ||
+				(message.ts === latestPlayback.ts &&
+					message.tabId <= latestPlayback.tabId))
+		)
+			return;
+		latestPlayback = message;
+		if (
+			playbackRequested ||
+			state.isPlaying ||
+			state.isBuffering ||
+			(!audio.paused && !audio.ended) ||
+			errorSkipTimeout !== null
+		) {
+			pause();
+		}
+	}
+
+	try {
+		playbackChannel = new BroadcastChannel(playbackChannelName);
+		playbackChannel.addEventListener("message", (event) => {
+			receivePlayback(event.data);
+		});
+	} catch {
+		// Some browsers only support the storage transport.
+	}
+	window.addEventListener("storage", (event) => {
+		if (event.key !== playbackChannelName || !event.newValue) return;
+		let message;
+		try {
+			if (event.storageArea !== localStorage) return;
+			message = JSON.parse(event.newValue);
+		} catch {
+			return;
+		}
+		receivePlayback(message);
+	});
+
+	function announcePlayback() {
+		const message = { type: "play", tabId, ts: Date.now() };
+		latestPlayback = message;
+		try {
+			playbackChannel?.postMessage(message);
+		} catch {
+			// The storage transport can still deliver the announcement.
+		}
+		try {
+			// Send to tabs that only support the storage transport as well.
+			localStorage.setItem(playbackChannelName, JSON.stringify(message));
+		} catch {
+			// Storage can be unavailable even when BroadcastChannel works.
+		}
+	}
+
 	function reportError(message) {
 		state.error = message;
 		setBuffering(false);
@@ -275,6 +364,7 @@ export function ensureMusicManager() {
 		const version = ++playVersion;
 		playbackRequested = true;
 		state.error = null;
+		announcePlayback();
 		setBuffering(audio.readyState < 3);
 		// Keep play() in the user gesture. Never reselect the source on resume.
 		audio.play().catch((error) => {
@@ -396,7 +486,8 @@ export function ensureMusicManager() {
 	}
 
 	function playNext(auto) {
-		if (!state.playlist.length) return;
+		var len = activePlaylistLength();
+		if (!len) return;
 		if (state.playMode === 1 && auto) {
 			audio.currentTime = 0;
 			requestPlayback();
@@ -404,21 +495,25 @@ export function ensureMusicManager() {
 		}
 		var nextIndex;
 		if (state.playMode === 2) {
-			nextIndex = Math.floor(Math.random() * state.playlist.length);
+			nextIndex = Math.floor(Math.random() * len);
+		} else if (state.currentIndex >= len) {
+			nextIndex = 0;
 		} else {
-			nextIndex = (state.currentIndex + 1) % state.playlist.length;
+			nextIndex = (state.currentIndex + 1) % len;
 		}
 		loadTrack(nextIndex, true);
 	}
 
 	function playPrev() {
+		var len = activePlaylistLength();
+		if (!len) return;
 		var prevIndex;
 		if (state.playMode === 2) {
-			prevIndex = Math.floor(Math.random() * state.playlist.length);
+			prevIndex = Math.floor(Math.random() * len);
+		} else if (state.currentIndex >= len) {
+			prevIndex = len - 1;
 		} else {
-			prevIndex =
-				(state.currentIndex - 1 + state.playlist.length) %
-				state.playlist.length;
+			prevIndex = (state.currentIndex - 1 + len) % len;
 		}
 		loadTrack(prevIndex, true);
 	}
@@ -478,7 +573,8 @@ export function ensureMusicManager() {
 		queueSeek(time, false);
 	}
 
-	function playTrackByIndex(index) {
+	function playTrackByIndex(index, scope) {
+		if (scope) setScope(scope);
 		if (index === state.currentIndex) {
 			togglePlay();
 		} else {
@@ -546,6 +642,7 @@ export function ensureMusicManager() {
 
 	audio.addEventListener("playing", () => {
 		if (audio.paused || audio.error) return;
+		announcePlayback();
 		setBuffering(false);
 		markMediaPlayed(audio);
 		const song = state.playlist[state.currentIndex]?.name?.trim();
@@ -605,8 +702,9 @@ export function ensureMusicManager() {
 				registerMediaActions();
 
 				var startIndex = 0;
-				if (state.playMode === 2) {
-					startIndex = Math.floor(Math.random() * state.playlist.length);
+				var poolLen = activePlaylistLength();
+				if (state.playMode === 2 && poolLen > 0) {
+					startIndex = Math.floor(Math.random() * poolLen);
 				}
 
 				state.initialized = true;
@@ -676,9 +774,12 @@ export function ensureMusicManager() {
 				currentLrcIndex: state.currentLrcIndex,
 				initialized: state.initialized,
 				error: state.error,
+				scope: state.scope,
+				widgetTrackLimit: widgetTrackLimit,
 				config: config,
 			};
 		},
+		setScope: setScope,
 		togglePlay: togglePlay,
 		playNext: () => {
 			playNext(false);

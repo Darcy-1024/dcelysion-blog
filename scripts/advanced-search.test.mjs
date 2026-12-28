@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { searchArticles } from "../src/utils/search-preview.ts";
 
 // Exercise the component's real production script with deferred Pagefind data.
 // DOM hydration and Swup navigation are checked separately in the browser.
@@ -53,6 +54,14 @@ function setup() {
 		I18nKey: {},
 		i18n: () => "",
 		formatUrl: (url) => url,
+		searchArticles: (query, isCurrent) => {
+			const prevWindow = globalThis.window;
+			globalThis.window = window;
+			return searchArticles(query, isCurrent).finally(() => {
+				if (prevWindow === undefined) delete globalThis.window;
+				else globalThis.window = prevWindow;
+			});
+		},
 		trackDeskSearch: (query, empty) => trackedSearches.push({ query, empty }),
 		setTimeout: (callback) => {
 			timers.add(callback);

@@ -5,6 +5,7 @@ import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
 import { trackDeskSearch } from "@/utils/desk-events";
+import { searchArticles } from "@/utils/search-preview";
 import { url as formatUrl } from "@/utils/url-utils";
 
 // --- Props ---
@@ -73,17 +74,10 @@ const search = async () => {
 
 	try {
 		if (import.meta.env.PROD) {
-			if (!window.pagefind) await window.__loadPagefind?.();
-			if (id !== requestId) return;
-			if (!window.pagefind) throw new Error("Pagefind unavailable");
-			const response = await window.pagefind.search(term);
-			if (id !== requestId) return;
-			const rawResults = await Promise.all(
-				response.results.map((item) => item.data()),
-			);
-			if (id === requestId) {
-				results = rawResults;
-				trackDeskSearch(term, rawResults.length === 0);
+			const matches = await searchArticles(term, () => id === requestId);
+			if (matches && id === requestId) {
+				results = matches;
+				trackDeskSearch(term, matches.length === 0);
 			}
 		} else if (import.meta.env.DEV) {
 			// 开发模式下的模拟结果

@@ -40,11 +40,7 @@
     },
     ready: (instance) => {
       syncWallpaperSlide(instance);
-      instance.getContainer()?.querySelector(downloadButton)?.addEventListener("click", (event) => {
-        if (event.isTrusted && isWallpaper(instance.getSlide())) {
-          trackDeskEvent("dc-wallpaper-download");
-        }
-      });
+      bindWallpaperDownload(instance);
     },
     "Carousel.change": (instance) => syncWallpaperSlide(instance),
     close: (instance) => cleanupInstance(instance),
@@ -53,6 +49,62 @@
       updateToggle1to1Title(instance, slide);
     },
   };
+
+  function bindWallpaperDownload(instance: FancyboxInstance) {
+    let downloading = false;
+    instance.getContainer()?.addEventListener("click", async (event) => {
+      if (!(event.target instanceof Element) || !event.target.closest(downloadButton)) return;
+      const slide = instance.getSlide();
+      if (slide?.type !== "image" || !slide.src || !isWallpaper(slide)) return;
+
+      let source: URL;
+      try {
+        source = new URL(slide.src, location.href);
+      } catch {
+        return;
+      }
+      if (source.protocol !== "https:" && source.protocol !== "http:") return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (downloading) return;
+      downloading = true;
+
+      try {
+        if (event.isTrusted) trackDeskEvent("dc-wallpaper-download");
+        const response = await fetchMedia(source.href);
+        const objectUrl = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = wallpaperFilename(source);
+        document.body.append(link);
+        try {
+          link.click();
+        } finally {
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        }
+      } catch {
+        window.open(source.href, "_blank", "noopener,noreferrer");
+      } finally {
+        downloading = false;
+      }
+    }, { capture: true });
+  }
+
+  function wallpaperFilename(source: URL): string {
+    const segment = source.pathname.split("/").pop() || "";
+    let filename: string;
+    try {
+      filename = decodeURIComponent(segment);
+    } catch {
+      filename = segment;
+    }
+    const safeName = filename
+      .replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, "_")
+      .replace(/^[.\s]+|[.\s]+$/g, "");
+    return safeName.includes(".") ? safeName : "wallpaper.avif";
+  }
 
   function syncWallpaperSlide(instance: FancyboxInstance) {
     const slide = instance.getSlide();

@@ -53,8 +53,11 @@ declare global {
 				currentLrcIndex: number;
 				initialized: boolean;
 				error: string | null;
+				scope: "widget" | "full";
+				widgetTrackLimit: number;
 				config: Record<string, unknown>;
 			};
+			setScope: (scope: "widget" | "full") => void;
 			togglePlay: () => void;
 			playNext: () => void;
 			playPrev: () => void;
@@ -63,7 +66,7 @@ declare global {
 			toggleMute: () => void;
 			seek: (percent: number) => void;
 			seekToTime: (time: number) => void;
-			playTrackByIndex: (index: number) => void;
+			playTrackByIndex: (index: number, scope?: "widget" | "full") => void;
 			loadTrack: (index: number, autoPlay: boolean) => void;
 		};
 		/** 樱花特效管理器,Worker 模式与主线程回退模式均实现该接口 */

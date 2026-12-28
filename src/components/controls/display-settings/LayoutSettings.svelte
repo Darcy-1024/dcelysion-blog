@@ -2,9 +2,13 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import Icon from "@/components/common/Icon.svelte";
+import { POST_LIST_MIN_WIDTH } from "@/utils/post-list-layout";
 import type { DisplaySettings } from "./display-settings.svelte";
 
 let { settings }: { settings: DisplaySettings } = $props();
+const isChinese =
+	typeof document !== "undefined" &&
+	/^zh(?:-|$)/i.test(document.documentElement.lang);
 </script>
 
 <!-- Layout Switch Section -->
@@ -26,7 +30,9 @@ let { settings }: { settings: DisplaySettings } = $props();
 			class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
 			class:opacity-60={settings.currentLayout !== 'list'}
 			class:bg-(--btn-regular-bg-hover)={settings.currentLayout === 'list'}
-			disabled={settings.isSwitching}
+			disabled={settings.isSwitching || settings.isListForcedGrid}
+			aria-disabled={settings.isListForcedGrid ? "true" : undefined}
+			aria-describedby={settings.isListForcedGrid ? "post-list-layout-width-hint" : undefined}
 			onclick={() => settings.switchLayout("list")}
 			title={i18n(I18nKey.postListLayoutList)}
 		>
@@ -50,5 +56,12 @@ let { settings }: { settings: DisplaySettings } = $props();
 			<span class="text-xs font-medium">{i18n(I18nKey.postListLayoutGrid)}</span>
 		</button>
 	</div>
+	{#if settings.isListForcedGrid}
+		<p id="post-list-layout-width-hint" class="mt-2 text-xs text-50">
+			{isChinese
+				? `视口窄于 ${POST_LIST_MIN_WIDTH}px 时仅支持网格。加宽视口后会恢复已保存的列表偏好。`
+				: `Only grid view is available below ${POST_LIST_MIN_WIDTH}px. Widen the viewport to restore your saved list preference.`}
+		</p>
+	{/if}
 </div>
 {/if}

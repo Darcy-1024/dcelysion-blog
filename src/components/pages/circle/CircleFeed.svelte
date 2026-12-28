@@ -59,6 +59,47 @@ const hasRemoteSource = $derived(
 	Boolean(sources.r2?.trim() || sources.tencent?.trim()),
 );
 
+const circleEntities: Record<string, string> = {
+	amp: "&",
+	lt: "<",
+	gt: ">",
+	quot: '"',
+	apos: "'",
+	nbsp: " ",
+	ldquo: "“",
+	rdquo: "”",
+	lsquo: "‘",
+	rsquo: "’",
+	mdash: "—",
+	ndash: "–",
+	hellip: "…",
+};
+
+function decodeCircleText(text: string): string {
+	let current = text;
+	for (let pass = 0; pass < 3; pass++) {
+		const decoded = current.replace(
+			/&(#x[\da-f]+|#\d+|[a-z]+);/gi,
+			(entity, value: string) => {
+				if (!value.startsWith("#")) {
+					const key = value.toLowerCase();
+					return Object.hasOwn(circleEntities, key)
+						? circleEntities[key]
+						: entity;
+				}
+				const hex = value[1]?.toLowerCase() === "x";
+				const code = Number.parseInt(value.slice(hex ? 2 : 1), hex ? 16 : 10);
+				return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
+					? String.fromCodePoint(code)
+					: "�";
+			},
+		);
+		if (decoded === current) break;
+		current = decoded;
+	}
+	return current;
+}
+
 const sortedArticles = $derived.by(() => {
 	const seen = new Set<string>();
 	const items: CircleArticle[] = [];
@@ -384,7 +425,7 @@ onDestroy(() => {
 					rel={spotlightInternal ? undefined : "noopener noreferrer"}
 				>
 					<span class="circle-spotlight-author">{spotlightArticle.author}</span>
-					<span class="circle-spotlight-title">{spotlightArticle.title}</span>
+					<span class="circle-spotlight-title">{decodeCircleText(spotlightArticle.title)}</span>
 				</a>
 			</div>
 
@@ -525,10 +566,10 @@ onDestroy(() => {
 									target={articleInternal ? undefined : "_blank"}
 									rel={articleInternal ? undefined : "noopener noreferrer"}
 								>
-									{article.title}
+									{decodeCircleText(article.title)}
 								</a>
 								{#if showSummary && article.summary}
-									<p class="circle-entry-summary">{article.summary}</p>
+									<p class="circle-entry-summary">{decodeCircleText(article.summary)}</p>
 								{/if}
 							</div>
 							{#if hasCover && article.cover}

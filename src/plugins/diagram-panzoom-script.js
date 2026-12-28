@@ -27,6 +27,8 @@
 			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
 		fullscreen:
 			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+		fitAll:
+			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>',
 		download:
 			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
 		close:
@@ -326,40 +328,81 @@
 
 		const clone = currentTarget.cloneNode(true);
 		clone.style.transform = "";
+		clone.style.transformOrigin = "";
+		if (currentTarget.tagName.toLowerCase() === "svg") {
+			const viewBox = currentTarget.viewBox?.baseVal;
+			const width = viewBox?.width || currentTarget.clientWidth;
+			const height = viewBox?.height || currentTarget.clientHeight;
+			clone.style.width = `${width}px`;
+			clone.style.height = `${height}px`;
+		}
 		content.appendChild(clone);
 
 		const fsControls = document.createElement("div");
 		fsControls.className = "diagram-fs-controls";
 
 		const st = { scale: 1, tx: 0, ty: 0 };
+		let width = 0;
+		let height = 0;
+		let fitScale = 1;
+		let resetScale = 1;
+		let isTall = false;
+		let preset = "reset";
+		const boundOffset = (offset, size, viewport) => {
+			const visible = Math.min(48, size, viewport);
+			return Math.min(viewport - visible, Math.max(visible - size, offset));
+		};
 		const apply = () => {
-			clone.style.transformOrigin = "center center";
+			st.tx = boundOffset(st.tx, width * st.scale, content.clientWidth);
+			st.ty = boundOffset(st.ty, height * st.scale, content.clientHeight);
 			clone.style.transform = `translate(${st.tx}px,${st.ty}px) scale(${st.scale})`;
 		};
-		const zoom = (f, ox, oy) => {
-			const prev = st.scale;
-			const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev * f));
-			if (next === prev) return;
-			if (typeof ox === "number" && typeof oy === "number") {
-				const r = clone.getBoundingClientRect();
-				const dx = ox - (r.left + r.width / 2);
-				const dy = oy - (r.top + r.height / 2);
-				const ratio = next / prev;
-				st.tx -= dx * (ratio - 1);
-				st.ty -= dy * (ratio - 1);
-			}
-			st.scale = next;
+		const showPreset = (mode) => {
+			preset = mode;
+			st.scale = mode === "fitAll" ? fitScale : resetScale;
+			st.tx = (content.clientWidth - width * st.scale) / 2;
+			st.ty = Math.max(0, (content.clientHeight - height * st.scale) / 2);
 			apply();
 		};
-		const rst = () => {
-			st.scale = 1;
-			st.tx = 0;
-			st.ty = 0;
+		const updateGeometry = () => {
+			width = clone.clientWidth;
+			height = clone.clientHeight;
+			if (!width || !height) return;
+			const fitWidth = content.clientWidth / width;
+			fitScale = Math.min(1, fitWidth, content.clientHeight / height);
+			isTall = height / width > 2.2;
+			resetScale = isTall
+				? Math.max(fitScale, Math.min(fitWidth, Math.max(1, 480 / width)))
+				: fitScale;
+			fitAllButton.hidden = resetScale === fitScale;
+			if (preset) showPreset(preset);
+			else apply();
+		};
+		const diagramPoint = (x, y) => ({
+			x: (x - st.tx) / st.scale,
+			y: (y - st.ty) / st.scale,
+		});
+		const zoomAt = (scale, x, y, point) => {
+			preset = null;
+			st.scale = Math.min(
+				isTall ? resetScale * MAX_SCALE : fitScale * MAX_SCALE,
+				Math.max(fitScale * MIN_SCALE, scale),
+			);
+			st.tx = x - point.x * st.scale;
+			st.ty = y - point.y * st.scale;
 			apply();
 		};
+		const zoom = (
+			factor,
+			x = content.clientWidth / 2,
+			y = content.clientHeight / 2,
+		) => zoomAt(st.scale * factor, x, y, diagramPoint(x, y));
+
+		const observer = new ResizeObserver(updateGeometry);
 
 		let entry = null;
 		const close = () => {
+			observer.disconnect();
 			document.removeEventListener("keydown", onKey);
 			overlay.remove();
 			if (entry) overlays.delete(entry);
@@ -369,107 +412,112 @@
 		};
 		entry = { overlay, close };
 
-		[
-			["zoomIn", "放大", () => zoom(SCALE_STEP)],
-			["zoomOut", "缩小", () => zoom(1 / SCALE_STEP)],
-			["reset", "重置视图", rst],
-			["download", "下载图片", () => downloadDiagram(container)],
-			["close", "关闭预览", close],
-		].forEach((b) => {
-			fsControls.appendChild(createCtrlBtn(b[0], b[1], b[2]));
-		});
+		const fitAllButton = createCtrlBtn("fitAll", "查看全图", () =>
+			showPreset("fitAll"),
+		);
+		fsControls.append(
+			createCtrlBtn("zoomIn", "放大", () => zoom(SCALE_STEP)),
+			createCtrlBtn("zoomOut", "缩小", () => zoom(1 / SCALE_STEP)),
+			createCtrlBtn("reset", "重置视图", () => showPreset("reset")),
+			fitAllButton,
+			createCtrlBtn("download", "下载图片", () => downloadDiagram(container)),
+			createCtrlBtn("close", "关闭预览", close),
+		);
 
 		// 全屏滚轮缩放
 		content.addEventListener(
 			"wheel",
 			(e) => {
 				e.preventDefault();
-				zoom(e.deltaY < 0 ? SCALE_STEP : 1 / SCALE_STEP, e.clientX, e.clientY);
+				const rect = content.getBoundingClientRect();
+				zoom(
+					e.deltaY < 0 ? SCALE_STEP : 1 / SCALE_STEP,
+					e.clientX - rect.left,
+					e.clientY - rect.top,
+				);
 			},
 			{ passive: false },
 		);
 
-		// 全屏拖拽平移（支持鼠标和触摸）
-		let fdrag = false;
-		let fsx = 0;
-		let fsy = 0;
-		let fstx = 0;
-		let fsty = 0;
+		// 鼠标和触控笔走 Pointer Events，触摸拖动和捏合共用同一份手势状态。
+		let drag = null;
+		let touchGesture = null;
 		content.addEventListener("pointerdown", (e) => {
-			if (e.target.closest(".diagram-fs-controls")) return;
-			if (e.pointerType === "touch" && e.isPrimary === false) return;
-			fdrag = true;
-			fsx = e.clientX;
-			fsy = e.clientY;
-			fstx = st.tx;
-			fsty = st.ty;
-			content.setPointerCapture?.(e.pointerId);
+			if (e.pointerType === "touch" || e.button !== 0 || touchGesture) return;
+			drag = {
+				id: e.pointerId,
+				x: e.clientX - st.tx,
+				y: e.clientY - st.ty,
+			};
+			content.setPointerCapture(e.pointerId);
 		});
 		content.addEventListener("pointermove", (e) => {
-			if (!fdrag) return;
-			st.tx = fstx + (e.clientX - fsx);
-			st.ty = fsty + (e.clientY - fsy);
+			if (drag?.id !== e.pointerId) return;
+			preset = null;
+			st.tx = e.clientX - drag.x;
+			st.ty = e.clientY - drag.y;
 			apply();
 		});
-		const fEnd = (e) => {
-			if (!fdrag) return;
-			fdrag = false;
-			content.releasePointerCapture?.(e.pointerId);
-		};
-		content.addEventListener("pointerup", fEnd);
-		content.addEventListener("pointercancel", fEnd);
+		content.addEventListener("lostpointercapture", (e) => {
+			if (drag?.id === e.pointerId) drag = null;
+		});
 
-		// 双指缩放（pinch-to-zoom）
-		let pinchDist = 0;
-		let pinchScale = 1;
-		let pinchTx = 0;
-		let pinchTy = 0;
-		let pinchCx = 0;
-		let pinchCy = 0;
+		const touchPosition = (touches) => {
+			const first = touches[0];
+			const second = touches[1] ?? first;
+			const rect = content.getBoundingClientRect();
+			return {
+				x: (first.clientX + second.clientX) / 2 - rect.left,
+				y: (first.clientY + second.clientY) / 2 - rect.top,
+				distance: Math.hypot(
+					first.clientX - second.clientX,
+					first.clientY - second.clientY,
+				),
+			};
+		};
+		const startTouchGesture = (touches) => {
+			if (touches.length === 0) {
+				touchGesture = null;
+				return;
+			}
+			// 手指数变化时，以当前变换为基准，结束上一段拖动或捏合。
+			const { x, y, distance } = touchPosition(touches);
+			touchGesture = { point: diagramPoint(x, y), distance, scale: st.scale };
+		};
+
 		content.addEventListener(
 			"touchstart",
 			(e) => {
-				if (e.touches.length === 2) {
-					e.preventDefault();
-					const t0 = e.touches[0];
-					const t1 = e.touches[1];
-					pinchDist = Math.hypot(
-						t1.clientX - t0.clientX,
-						t1.clientY - t0.clientY,
-					);
-					pinchScale = st.scale;
-					pinchTx = st.tx;
-					pinchTy = st.ty;
-					pinchCx = (t0.clientX + t1.clientX) / 2;
-					pinchCy = (t0.clientY + t1.clientY) / 2;
+				e.preventDefault();
+				if (drag) {
+					content.releasePointerCapture(drag.id);
+					drag = null;
 				}
+				startTouchGesture(e.touches);
 			},
 			{ passive: false },
 		);
 		content.addEventListener(
 			"touchmove",
 			(e) => {
-				if (e.touches.length === 2) {
-					e.preventDefault();
-					const t0 = e.touches[0];
-					const t1 = e.touches[1];
-					const newDist = Math.hypot(
-						t1.clientX - t0.clientX,
-						t1.clientY - t0.clientY,
-					);
-					const newScale = Math.min(
-						MAX_SCALE,
-						Math.max(MIN_SCALE, pinchScale * (newDist / pinchDist)),
-					);
-					const ratio = newScale / pinchScale;
-					st.scale = newScale;
-					st.tx = pinchCx - ratio * (pinchCx - pinchTx);
-					st.ty = pinchCy - ratio * (pinchCy - pinchTy);
-					apply();
+				if (!touchGesture || e.touches.length === 0) return;
+				e.preventDefault();
+				const { x, y, distance } = touchPosition(e.touches);
+				const { point, distance: pinchDist, scale } = touchGesture;
+				if (e.touches.length < 2) {
+					zoomAt(scale, x, y, point);
+				} else if (pinchDist > 0 && distance > 0) {
+					zoomAt(scale * (distance / pinchDist), x, y, point);
+				} else if (distance > 0) {
+					startTouchGesture(e.touches);
 				}
 			},
 			{ passive: false },
 		);
+		content.addEventListener("touchend", (e) => startTouchGesture(e.touches));
+		content.addEventListener("touchcancel", () => {
+			touchGesture = null;
+		});
 
 		// 背景点击关闭
 		overlay.addEventListener("click", (e) => {
@@ -479,6 +527,9 @@
 		overlay.appendChild(content);
 		overlay.appendChild(fsControls);
 		document.body.appendChild(overlay);
+		updateGeometry();
+		observer.observe(content);
+		observer.observe(clone);
 		overlays.add(entry);
 		document.addEventListener("keydown", onKey);
 	}

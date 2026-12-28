@@ -62,6 +62,7 @@ import {
 	getDefaultLayout,
 	getLayout,
 	layoutChangeEvent,
+	POST_LIST_MIN_WIDTH,
 	type PostListLayout,
 	setLayout,
 } from "@/utils/post-list-layout";
@@ -105,6 +106,7 @@ export class DisplaySettings {
 	routeExpanded: boolean = $state(false);
 	mounted: boolean = $state(false);
 	effectiveDefaultLayout: PostListLayout = $state(defaultLayout);
+	isListForcedGrid: boolean = $state(false);
 	isMobileViewport: boolean = $state(
 		typeof window !== "undefined" ? window.innerWidth < 1024 : false,
 	);
@@ -702,8 +704,10 @@ export class DisplaySettings {
 	};
 
 	checkScreenSize: () => void = () => {
-		this.isMobileViewport = window.innerWidth < 1024;
-		this.effectiveDefaultLayout = getDefaultLayout(window.innerWidth);
+		const width = window.innerWidth;
+		this.isMobileViewport = width < 1024;
+		this.isListForcedGrid = width < POST_LIST_MIN_WIDTH;
+		this.effectiveDefaultLayout = getDefaultLayout(width);
 		this.currentLayout = getLayout();
 	};
 
@@ -734,7 +738,12 @@ export class DisplaySettings {
 	};
 
 	switchLayout: (layout: PostListLayout) => void = (layout: PostListLayout) => {
-		if (!this.mounted || this.isSwitching || this.currentLayout === layout)
+		if (
+			!this.mounted ||
+			this.isSwitching ||
+			this.currentLayout === layout ||
+			(layout === "list" && window.innerWidth < POST_LIST_MIN_WIDTH)
+		)
 			return;
 		this.isSwitching = true;
 		this.currentLayout = setLayout(layout);

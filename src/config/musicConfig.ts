@@ -11,6 +11,9 @@ const defaults: MusicPlayerConfig = {
 	// 是否在侧边栏显示音乐播放器组件
 	showInSidebar: true,
 
+	// 非「我的歌单」页面（侧栏、导航栏、移动端抽屉等）仅展示并循环前 9 首曲目，其余仅在「我的歌单」展示
+	widgetTrackLimit: 9,
+
 	// 使用方式："meting" 使用 Meting API，"local" 使用本地音乐列表
 	mode: "local",
 

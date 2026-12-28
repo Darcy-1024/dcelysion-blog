@@ -38,6 +38,8 @@ const managerConfigStr = JSON.stringify({
 	mode: config.mode,
 	meting: config.meting,
 	localPlaylist: localPlaylist,
+	widgetTrackLimit:
+		config.mode === "local" ? config.widgetTrackLimit : undefined,
 	coverPalettes: Object.fromEntries(
 		Object.entries(config.local?.coverPalettes ?? {}).map(
 			([cover, palette]) => [

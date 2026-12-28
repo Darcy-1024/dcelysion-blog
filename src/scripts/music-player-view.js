@@ -39,6 +39,14 @@ import { ensureMusicManager } from "./music-manager.js";
 		else afterDomReady();
 	}
 
+	function getWidgetPlaylist(playlist) {
+		var limit = cfg.widgetTrackLimit;
+		if (Number.isInteger(limit) && limit > 0 && playlist.length > limit) {
+			return playlist.slice(0, limit);
+		}
+		return playlist;
+	}
+
 	function initWidget(widget) {
 		// ── UI element refs ──────────────────────────────────────
 		var ui = {
@@ -331,7 +339,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			itemEl.setAttribute("role", "option");
 			itemEl.setAttribute("aria-label", `${track.name} - ${track.artist}`);
 			itemEl.onclick = () => {
-				mgr.playTrackByIndex(idx);
+				mgr.playTrackByIndex(idx, "widget");
 			};
 
 			// Absolute positioning for virtual scroll
@@ -535,7 +543,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				return;
 			}
 
-			renderPlaylist(s.playlist, s.currentIndex);
+			renderPlaylist(getWidgetPlaylist(s.playlist), s.currentIndex);
 			if (s.track) updateTrackUI(s.track);
 			if (s.error) ui.title.textContent = s.error;
 			local.isPlaying = Boolean(s.isPlaying);
@@ -586,7 +594,10 @@ import { ensureMusicManager } from "./music-manager.js";
 			var d = e.detail;
 			setLoading(false);
 			if (d.playlist.length > 0) {
-				renderPlaylist(d.playlist, 0);
+				renderPlaylist(
+					getWidgetPlaylist(d.playlist),
+					mgr.getState().currentIndex,
+				);
 				updateModeUI(d.playMode);
 				updateVolumeUI(d.volume, d.isMuted);
 			} else {

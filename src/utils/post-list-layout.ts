@@ -4,6 +4,7 @@ export type PostListLayout = "list" | "grid";
 
 export const postListLayoutKey = "postListLayout";
 export const layoutChangeEvent = "layoutChange";
+export const POST_LIST_MIN_WIDTH = 380;
 export const defaultLayout: PostListLayout =
 	siteConfig.postListLayout.defaultMode || "list";
 export const mobileDefaultLayout: PostListLayout =
@@ -15,14 +16,21 @@ export function resolvePostListLayout(
 	saved: string | null,
 	desktop: PostListLayout,
 	mobile: PostListLayout,
+	minWidth = 380, // Match POST_LIST_MIN_WIDTH in the serialized first-paint script.
 ): PostListLayout {
-	if (width < 380) return "grid";
+	if (width < minWidth) return "grid";
 	if (saved === "list" || saved === "grid") return saved;
 	return width < 780 ? mobile : desktop;
 }
 
 export function getDefaultLayout(width: number): PostListLayout {
-	return resolvePostListLayout(width, null, defaultLayout, mobileDefaultLayout);
+	return resolvePostListLayout(
+		width,
+		null,
+		defaultLayout,
+		mobileDefaultLayout,
+		POST_LIST_MIN_WIDTH,
+	);
 }
 
 export function getLayout(): PostListLayout {
@@ -31,6 +39,7 @@ export function getLayout(): PostListLayout {
 		localStorage.getItem(postListLayoutKey),
 		defaultLayout,
 		mobileDefaultLayout,
+		POST_LIST_MIN_WIDTH,
 	);
 }
 

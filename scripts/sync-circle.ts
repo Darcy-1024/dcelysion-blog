@@ -68,36 +68,53 @@ const entities: Record<string, string> = {
 	quot: '"',
 	apos: "'",
 	nbsp: " ",
+	ldquo: "\u201C",
+	rdquo: "\u201D",
+	lsquo: "\u2018",
+	rsquo: "\u2019",
+	mdash: "\u2014",
+	ndash: "\u2013",
+	hellip: "\u2026",
 };
 
 function decodeEntities(text: string): string {
-	return text.replace(
-		/&(#x[\da-f]+|#\d+|[a-z]+);/gi,
-		(entity, value: string) => {
-			if (!value.startsWith("#"))
-				return Object.hasOwn(entities, value) ? entities[value] : entity;
-			const hex = value[1]?.toLowerCase() === "x";
-			const code = Number.parseInt(value.slice(hex ? 2 : 1), hex ? 16 : 10);
-			return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
-				? String.fromCodePoint(code)
-				: "\uFFFD";
-		},
-	);
+	let current = text;
+	for (let pass = 0; pass < 3; pass++) {
+		const decoded = current.replace(
+			/&(#x[\da-f]+|#\d+|[a-z]+);/gi,
+			(entity, value: string) => {
+				if (!value.startsWith("#")) {
+					const key = value.toLowerCase();
+					return Object.hasOwn(entities, key) ? entities[key] : entity;
+				}
+				const hex = value[1]?.toLowerCase() === "x";
+				const code = Number.parseInt(value.slice(hex ? 2 : 1), hex ? 16 : 10);
+				return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
+					? String.fromCodePoint(code)
+					: "\uFFFD";
+			},
+		);
+		if (decoded === current) break;
+		current = decoded;
+	}
+	return current;
 }
 
+const htmlTags = /<\/?[a-z][\w.:-]*(?:\s(?:[^<>"']|"[^"]*"|'[^']*')*)?\/?>/gi;
+
 function plainText(text: string): string {
-	const tags = /<\/?[a-z][\w.:-]*(?:\s(?:[^<>"']|"[^"]*"|'[^']*')*)?\/?>/gi;
-	return decodeEntities(
-		text
-			.replace(
-				/<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>/g,
-				(_, cdata?: string) => cdata ?? "",
-			)
-			.replace(tags, " "),
-	)
-		.replace(tags, " ")
-		.replace(/\s+/g, " ")
-		.trim();
+	let value = text.replace(
+		/<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>/g,
+		(_, cdata?: string) => cdata ?? "",
+	);
+	for (let pass = 0; pass < 3; pass++) {
+		const next = decodeEntities(value)
+			.replace(htmlTags, " ")
+			.replace(/\s+/g, " ");
+		if (next === value) break;
+		value = next;
+	}
+	return value.trim();
 }
 
 function attr(element: Element, name: string): string {

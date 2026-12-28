@@ -44,6 +44,8 @@ const photoItems = photos.map((src) => {
 	return {
 		src,
 		previewSrc: preview?.src || src,
+		width: preview?.width,
+		height: preview?.height,
 		lqipSrc: getGalleryLqipSource(src, galleryConfig),
 	};
 });
@@ -182,9 +184,7 @@ const coverLqipProps = cover
             >
               {photoItems.map((photo, index) => (
                 <PhotoCard
-                  src={photo.src}
-                  previewSrc={photo.previewSrc}
-                  lqipSrc={photo.lqipSrc}
+                  {...photo}
                   albumId={albumMeta.id}
                   index={index + 1}
                 />
@@ -200,9 +200,7 @@ const coverLqipProps = cover
               <PhotoCard
                 sourceLabel={albumId==="automatic"?galleryConfig.sources.get(photo.src):undefined}
                 wallpaper={albumId === "automatic" && galleryConfig.wallpaperImages.has(photo.src)}
-                src={photo.src}
-                previewSrc={photo.previewSrc}
-                lqipSrc={photo.lqipSrc}
+                {...photo}
                 albumId={albumMeta.id}
                 index={index + 1}
               />

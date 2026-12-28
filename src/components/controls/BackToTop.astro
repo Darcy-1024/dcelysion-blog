@@ -17,6 +17,13 @@ import { i18n } from "@/i18n/translation";
 
 <script is:raw is:inline>
   function backToTop() {
+    if (window.location.hash) {
+      history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
     window.scroll({ top: 0, behavior: "smooth" });
   }
 

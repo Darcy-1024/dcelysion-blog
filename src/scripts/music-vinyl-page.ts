@@ -153,21 +153,81 @@ function bindPanels(
 	if (!deck || !side || !close) return null;
 	const buttons = root.querySelectorAll<HTMLButtonElement>("[data-am-tab]");
 	const panels = side.querySelectorAll<HTMLElement>("[data-am-panel]");
+	const queuePanel = side.querySelector<HTMLElement>('[data-am-panel="queue"]');
+	const nowEl = root.querySelector<HTMLElement>(".am-now");
+	const artworkWrap = root.querySelector<HTMLElement>(".am-artwork-wrap");
 	const key = "music-vinyl-panel";
 	const controller = new AbortController();
 	const { signal } = controller;
 	cleanups.push(() => controller.abort());
 
+	// Keep mobile mini-artwork GPU scale in sync with container dimensions.
+	if (nowEl && artworkWrap) {
+		const updateMiniScale = () => {
+			const sizePx = artworkWrap.offsetWidth;
+			if (sizePx <= 0) return;
+			const rem =
+				Number.parseFloat(
+					getComputedStyle(document.documentElement).fontSize,
+				) || 16;
+			const vh = (window.visualViewport?.height ?? window.innerHeight) / 100;
+			const miniPx = Math.min(4.5 * rem, Math.max(3.2 * rem, 8 * vh));
+			const scale = Math.min(1, Math.max(0.05, miniPx / sizePx));
+			nowEl.style.setProperty("--am-mini-scale", scale.toFixed(4));
+		};
+		updateMiniScale();
+		if (typeof ResizeObserver !== "undefined") {
+			const ro = new ResizeObserver(updateMiniScale);
+			ro.observe(nowEl);
+			cleanups.push(() => ro.disconnect());
+		} else {
+			window.addEventListener("resize", updateMiniScale, { signal });
+		}
+	}
+
+	let queueObserver: IntersectionObserver | undefined;
 	let queueLoaded = false;
-	const display = (tab: string, remember = true) => {
-		// A translated, inert panel can still intersect the native lazy-load margin.
-		if (tab === "queue" && !queueLoaded) {
-			queueLoaded = true;
-			for (const thumb of side.querySelectorAll<HTMLImageElement>(
-				"img[data-src]",
-			)) {
-				if (thumb.dataset.src) assignMedia(thumb, thumb.dataset.src);
+	const startQueueThumbLoader = () => {
+		if (queueLoaded) return;
+		queueLoaded = true;
+		const thumbs = Array.from(
+			side.querySelectorAll<HTMLImageElement>("img[data-src]"),
+		);
+		if (thumbs.length === 0) return;
+		if (!queuePanel || typeof IntersectionObserver === "undefined") {
+			for (const thumb of thumbs) {
+				if (thumb.dataset.src) {
+					assignMedia(thumb, thumb.dataset.src);
+					thumb.removeAttribute("data-src");
+				}
 			}
+			return;
+		}
+		queueObserver = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					const img = entry.target as HTMLImageElement;
+					const src = img.dataset.src;
+					if (src) {
+						assignMedia(img, src);
+						img.removeAttribute("data-src");
+					}
+					queueObserver?.unobserve(img);
+				}
+			},
+			{ root: queuePanel, rootMargin: "240px 0px" },
+		);
+		for (const thumb of thumbs) {
+			queueObserver.observe(thumb);
+		}
+		cleanups.push(() => queueObserver?.disconnect());
+	};
+
+	const display = (tab: string, remember = true) => {
+		// Lazily observe queue thumbnails only once the queue is actually opened.
+		if (tab === "queue") {
+			startQueueThumbLoader();
 		}
 		const closed = tab === "closed";
 		if (closed && side.contains(document.activeElement)) {
@@ -989,11 +1049,7 @@ function attachVinylController(
 		const idx = Number.parseInt(row.dataset.index ?? "-1", 10);
 		if (idx >= 0) {
 			bindClick(row, () => {
-				if (idx === currentIndex) {
-					mgr.togglePlay();
-				} else {
-					mgr.playTrackByIndex(idx);
-				}
+				mgr.playTrackByIndex(idx, "full");
 			});
 		}
 	}
@@ -1115,6 +1171,13 @@ function attachVinylController(
 		cleanups,
 	);
 
+	mgr.setScope("full");
+	cleanups.push(() => {
+		const s = mgr.getState();
+		if (s.widgetTrackLimit > 0 && s.currentIndex < s.widgetTrackLimit) {
+			mgr.setScope("widget");
+		}
+	});
 	cleanups.push(scheduleWarmUp(root, mgr));
 	if (mgr.getState().initialized) {
 		syncAll();

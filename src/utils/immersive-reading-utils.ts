@@ -19,6 +19,61 @@ if (typeof window.ImmersiveReading === "undefined") {
 
 const IR = window.ImmersiveReading;
 const IMMERSIVE_READING_PREFERENCE_KEY = "immersiveReadingEnabled";
+const READING_BLOCK_SELECTOR =
+	"p, h1, h2, h3, h4, h5, h6, li, pre, figure, table, blockquote, .diagram-container";
+
+interface ReadingPosition {
+	element: Element | null;
+	offset: number;
+	progress: number;
+}
+
+let readingPositionFrame = 0;
+
+function maxScrollTop(): number {
+	const root = document.scrollingElement ?? document.documentElement;
+	return Math.max(0, root.scrollHeight - root.clientHeight);
+}
+
+function captureReadingPosition(): ReadingPosition {
+	if (window.scrollY <= 8) return { element: null, offset: 0, progress: 0 };
+
+	const progress = Math.min(1, window.scrollY / Math.max(1, maxScrollTop()));
+	const content = document.querySelector("#post-container .markdown-content");
+	for (const element of content?.querySelectorAll(READING_BLOCK_SELECTOR) ??
+		[]) {
+		const rect = element.getBoundingClientRect();
+		if (rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
+			return { element, offset: rect.top, progress };
+		}
+	}
+	return { element: null, offset: 0, progress };
+}
+
+function cancelReadingPositionRestore(): void {
+	cancelAnimationFrame(readingPositionFrame);
+	readingPositionFrame = 0;
+}
+
+function restoreReadingPosition(position: ReadingPosition): void {
+	cancelReadingPositionRestore();
+	readingPositionFrame = requestAnimationFrame(() => {
+		readingPositionFrame = requestAnimationFrame(() => {
+			readingPositionFrame = 0;
+			const rect = position.element?.isConnected
+				? position.element.getBoundingClientRect()
+				: null;
+			const maxTop = maxScrollTop();
+			const top = rect?.height
+				? window.scrollY + rect.top - position.offset
+				: position.progress * maxTop;
+			window.scrollTo({
+				top: Math.min(maxTop, Math.max(0, top)),
+				behavior: "instant",
+			});
+		});
+	});
+}
 
 /** 用内联 !important 强制内容面板贴顶到 1rem——内联 important 优先于一切样式表规则 */
 function clampContentTop(): void {
@@ -140,8 +195,8 @@ function enterImmersiveReading(rememberPreference = false): void {
 	if (!isPostPage() || !isDesktop()) return;
 	if (rememberPreference) setStoredImmersiveReadingPreference(true);
 	if (IR.isImmersive) return;
+	const position = captureReadingPosition();
 	IR.isImmersive = true;
-	IR.prevScroll = window.scrollY;
 
 	document.body.classList.add("immersive-reading");
 	clampContentTop();
@@ -159,8 +214,7 @@ function enterImmersiveReading(rememberPreference = false): void {
 	// 目录栏 & 窄屏目录开关
 	setupImmersiveTOC();
 
-	// 类 PDF：回到文章顶部开始阅读
-	window.scrollTo({ top: 0, behavior: "instant" });
+	restoreReadingPosition(position);
 
 	document.dispatchEvent(
 		new CustomEvent("immersiveReadingChange", { detail: { on: true } }),
@@ -170,6 +224,7 @@ function enterImmersiveReading(rememberPreference = false): void {
 function exitImmersiveReading(rememberPreference = false): void {
 	if (rememberPreference) setStoredImmersiveReadingPreference(false);
 	if (!IR.isImmersive) return;
+	const position = captureReadingPosition();
 	IR.isImmersive = false;
 
 	document.body.classList.remove("immersive-reading");
@@ -195,8 +250,7 @@ function exitImmersiveReading(rememberPreference = false): void {
 	// 重新计算按钮可见性：文章页 + 桌面端应恢复「进入」按钮
 	updateImmersiveReadingVisibility();
 
-	// 恢复进入前的滚动位置
-	window.scrollTo({ top: IR.prevScroll || 0, behavior: "instant" });
+	restoreReadingPosition(position);
 
 	document.dispatchEvent(
 		new CustomEvent("immersiveReadingChange", { detail: { on: false } }),
@@ -304,6 +358,7 @@ export function initImmersiveReading(): void {
 
 		onBeforeSwap("immersive-reading-cleanup", () => {
 			cancelImmersiveInitTimer();
+			cancelReadingPositionRestore();
 			if (immersiveResizeFrame) {
 				cancelAnimationFrame(immersiveResizeFrame);
 				immersiveResizeFrame = 0;

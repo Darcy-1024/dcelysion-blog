@@ -91,6 +91,7 @@ async function collect() {
 		);
 		if (src) wallpaperImages.add(src);
 	}
+	const wallpaperRefCount = refs.length;
 	for (const post of await getSortedPosts()) {
 		const base = getFileDirFromPath(
 			(post.filePath || "").replaceAll("\\", "/"),
@@ -98,7 +99,11 @@ async function collect() {
 		for (const src of articleImages(post))
 			await add(src, post.data.title, base);
 	}
-	return { photos: projectAlbum(refs), wallpaperImages };
+	return {
+		photos: projectAlbum(refs),
+		wallpaperImages,
+		hasArticleImages: refs.length > wallpaperRefCount,
+	};
 }
 let result: ReturnType<typeof collect> | undefined;
 function automaticGallery(): ReturnType<typeof collect> {
@@ -114,10 +119,16 @@ export async function automaticPhotos(): Promise<AlbumEntry[]> {
 export async function publicGallery(): Promise<
 	GalleryConfig & { sources: Map<string, string>; wallpaperImages: Set<string> }
 > {
-	const { photos, wallpaperImages } = await automaticGallery();
+	const { photos, wallpaperImages, hasArticleImages } =
+		await automaticGallery();
+	const tags = [];
+	if (wallpaperImages.size) tags.push("壁纸");
+	if (hasArticleImages) tags.push("插画");
+	if (photos.length > 1) tags.push("合集");
 	const album: GalleryAlbum = {
 		id: "automatic",
 		name: i18n(I18nKey.galleryAutomatic),
+		tags,
 		photos: photos.map(({ src }, i) => ({ id: `auto-${i}`, original: src })),
 	};
 	if (galleryConfig.albums.some((a) => a.id === album.id))

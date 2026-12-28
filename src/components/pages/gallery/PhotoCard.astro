@@ -7,6 +7,8 @@ import { mediaImageProps } from "@/utils/media-image-props";
 interface Props {
 	src: string;
 	previewSrc?: string;
+	width?: number;
+	height?: number;
 	lqipSrc?: string;
 	albumId: string;
 	alt?: string;
@@ -18,6 +20,8 @@ interface Props {
 const {
 	src,
 	previewSrc = src,
+	width,
+	height,
 	lqipSrc,
 	albumId,
 	alt = "",
@@ -29,6 +33,9 @@ const {
 // LQIP 渐变占位
 const lqipProps = getLqipProps(lqipSrc || src, undefined, true);
 const imageMediaProps = mediaImageProps(previewSrc);
+const [imageWidth, imageHeight] =
+	width && height && width > 0 && height > 0 ? [width, height] : [4, 3];
+const imageRatio = `aspect-ratio: auto ${imageWidth} / ${imageHeight}`;
 const ariaLabel =
 	alt ||
 	(index !== undefined
@@ -51,14 +58,27 @@ const ariaLabel =
     <img
       {...imageMediaProps}
       alt={alt}
+      width={imageWidth}
+      height={imageHeight}
+      style={imageRatio}
       loading="lazy"
       decoding="async"
-      class="w-full h-auto object-cover opacity-0 transition-all duration-500 ease-out group-hover:scale-105"
+      class="gallery-photo-image w-full h-auto object-cover opacity-0 transition-all duration-500 ease-out group-hover:scale-105"
     />
-    {imageMediaProps["data-media-src"] && <noscript><img src={previewSrc} alt={alt} /></noscript>}
+    {imageMediaProps["data-media-src"] && (
+      <noscript>
+        <img src={previewSrc} alt={alt} width={imageWidth} height={imageHeight} style={imageRatio} loading="lazy" class="w-full h-auto" />
+      </noscript>
+    )}
   </div>
   {sourceLabel&&<small class="block mt-1 px-1 text-(--text-50) break-words">{sourceLabel}</small>}
 </div>
+
+<style>
+  .gallery-photo-image:not([src]):has(+ noscript > img) {
+    display: none;
+  }
+</style>
 
 <script>
   const w = window as Window & { __galleryPhotoKeydownBound?: boolean };
