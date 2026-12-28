@@ -2428,20 +2428,28 @@ async function putLyricsObject(bucket: string, upload: LyricsUpload) {
 	const temp = join(tmpdir(), `music-lyrics-${randomUUID()}.lrc`);
 	try {
 		await writeFile(temp, upload.content, { encoding: "utf8", flag: "wx" });
-		await promisify(execFile)(process.execPath, [
-			wrangler,
-			"r2",
-			"object",
-			"put",
-			`${bucket}/${upload.key}`,
-			"--file",
-			temp,
-			"--content-type",
-			"text/plain; charset=utf-8",
-			"--cache-control",
-			"public, max-age=31536000, immutable",
-			"--remote",
-		]);
+		for (let attempt = 1; ; attempt++) {
+			try {
+				await promisify(execFile)(process.execPath, [
+					wrangler,
+					"r2",
+					"object",
+					"put",
+					`${bucket}/${upload.key}`,
+					"--file",
+					temp,
+					"--content-type",
+					"text/plain; charset=utf-8",
+					"--cache-control",
+					"public, max-age=31536000, immutable",
+					"--remote",
+				]);
+				break;
+			} catch (error) {
+				if (attempt >= 3) throw error;
+				await delay(2000 * attempt);
+			}
+		}
 	} finally {
 		await rm(temp, { force: true });
 	}
