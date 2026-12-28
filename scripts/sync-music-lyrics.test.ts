@@ -794,12 +794,16 @@ test("public upload verification rejects HTTP errors, wrong media types, and mis
 	assert.ok(upload);
 	let putFinished = false;
 	let response: Response;
-	const fetch = t.mock.method(globalThis, "fetch", (url, options) => {
-		assert.ok(putFinished);
-		assert.equal(url, `${publicBase}${upload.key}`);
-		assert.equal(options.method, "GET");
-		return response;
-	});
+	const fetch = t.mock.method(
+		globalThis,
+		"fetch",
+		(url: string | URL | Request, options?: RequestInit) => {
+			assert.ok(putFinished);
+			assert.equal(url, `${publicBase}${upload.key}`);
+			assert.equal(options?.method, "GET");
+			return Promise.resolve(response);
+		},
+	);
 	const putObject = async (bucket: string, object: typeof upload) => {
 		assert.equal(bucket, "fixture-bucket");
 		assert.deepEqual(object, upload);

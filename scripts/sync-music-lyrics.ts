@@ -2521,7 +2521,9 @@ export async function uploadBackfill(
 	const results = await Promise.allSettled(
 		Array.from({ length: Math.min(4, updates.length) }, uploadWorker),
 	);
-	const failure = results.find(({ status }) => status === "rejected");
+	const failure = results.find(
+		(result): result is PromiseRejectedResult => result.status === "rejected",
+	);
 	if (failure) throw failure.reason;
 }
 
