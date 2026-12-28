@@ -346,14 +346,16 @@ export class DisplaySettings {
 
 		onMount(() => {
 			this.mounted = true;
-			this.routeSource = mediaRouter().preferred;
-			this.routeStorage = mediaRouter().storageAvailable;
-			void initializeMedia().then(() => {
-				if (this.mounted) {
-					this.routeSource = mediaRouter().preferred;
-					this.routeStorage = mediaRouter().storageAvailable;
-				}
-			});
+			const router = mediaRouter();
+			const syncRoute = () => {
+				this.routeUnavailable =
+					router.preferred === "tencent" && !router.hasTencentCapacity;
+				this.routeSource = this.routeUnavailable ? "r2" : router.preferred;
+				this.routeStorage = router.storageAvailable;
+			};
+			syncRoute();
+			router.addEventListener("change", syncRoute);
+			void initializeMedia();
 			this.checkScreenSize();
 
 			// 从localStorage读取保存的壁纸模式
@@ -406,6 +408,7 @@ export class DisplaySettings {
 
 			return () => {
 				this.mounted = false;
+				router.removeEventListener("change", syncRoute);
 				window.removeEventListener("resize", this.checkScreenSize);
 			};
 		});
@@ -507,10 +510,7 @@ export class DisplaySettings {
 		this.routeUnavailable = false;
 		try {
 			await initializeMedia();
-			const source = await mediaRouter().start(true);
-			if (!this.mounted) return;
-			this.routeSource = source;
-			this.routeStorage = mediaRouter().storageAvailable;
+			await mediaRouter().start(true);
 		} finally {
 			this.routePending = false;
 		}

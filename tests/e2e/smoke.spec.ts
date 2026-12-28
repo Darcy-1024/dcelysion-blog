@@ -483,13 +483,13 @@ test("歌词入口常驻，纯音乐和无歌词时保留面板", async ({ page 
 	await expect(page.locator(".am-queue-list")).toBeHidden();
 	await updateLyrics(page, ["第一行", "第二行"]);
 	await expect(message).toBeHidden();
-	await expect(page.locator(".am-lyric-line")).toHaveCount(2);
+	await expect(page.locator('[data-amll-role="line"]')).toHaveCount(2);
 	await updateLyrics(page, []);
 	await expect(message).toHaveText("暂无歌词");
 	await updateLyrics(page, [], "instrumental");
 	await expect(message).toHaveText("纯音乐，请欣赏");
 	await expect(lyrics).toHaveAttribute("aria-expanded", "true");
-	await expect(page.locator(".am-lyric-line")).toHaveCount(0);
+	await expect(page.locator('[data-amll-role="line"]')).toHaveCount(0);
 	await page.locator('[data-am-tab="queue"]').click();
 	await expect(page.locator(".am-queue-list")).toBeVisible();
 });

@@ -54,7 +54,13 @@ def main():
         assert not url.query and not url.fragment
         assert obj['purpose'] in ('article', 'gallery', 'wallpaper', 'music')
         assert isinstance(obj['size'], int) and obj['size'] > 0
-        assert obj['mime'].startswith(('image/', 'audio/', 'video/', 'text/'))
+        is_music_motion = (
+            obj['purpose'] == 'music'
+            and obj['key'].startswith('motion/')
+            and obj['key'].endswith('.bin')
+            and obj['mime'] == 'application/octet-stream'
+        )
+        assert obj['mime'].startswith(('image/', 'audio/', 'video/', 'text/')) or is_music_motion
         assert not obj['key'].startswith(('admin-runtime-it/', 'stage3-validation/'))
         assert obj['localKey'] not in seen
         seen.add(obj['localKey'])

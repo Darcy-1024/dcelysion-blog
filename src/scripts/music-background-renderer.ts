@@ -16,12 +16,14 @@ const fragmentSource = `#version 300 es
 precision highp float;
 in vec2 vUV;
 out vec4 outColor;
-uniform sampler2D uCurrent;
-uniform sampler2D uTarget;
+uniform highp sampler2D uCurrent;
+uniform highp sampler2D uTarget;
 uniform vec2 uAspect;
-uniform vec2 uPhase;
+uniform vec3 uPhase;
 uniform float uTransition;
+uniform float uStagger;
 uniform float uDark;
+uniform bool uDecodeSrgb;
 
 vec2 aspectCorrect(vec2 uv) {
 	return (uv - 0.5) * uAspect;
@@ -35,35 +37,59 @@ vec3 encodeSrgb(vec3 linear) {
 	);
 }
 
+vec3 decodeSrgb(vec3 encoded) {
+	return mix(
+		pow((encoded + 0.055) / 1.055, vec3(2.4)),
+		encoded / 12.92,
+		lessThanEqual(encoded, vec3(0.04045))
+	);
+}
+
 void main() {
 	vec2 p = aspectCorrect(vUV);
-	vec2 warpA = 0.085 * vec2(
-		sin(dot(p, vec2(2.65, 4.15)) + uPhase.x),
-		sin(dot(p, vec2(-3.85, 2.25)) - uPhase.x + 1.4)
-	);
-	vec2 q = p + warpA;
-	vec2 warpB = 0.036 * vec2(
-		sin(dot(q, vec2(-4.55, 5.35)) - uPhase.y + 0.9),
-		sin(dot(q, vec2(5.65, 3.45)) + uPhase.y)
-	);
-	vec2 edge = 4.0 * vUV * (1.0 - vUV);
-	vec2 sampleUV = clamp(
-		mix(vec2(0.08), vec2(0.92), vUV) + edge * (warpA + warpB) / uAspect,
-		vec2(0.06), vec2(0.94)
-	);
-	vec3 color = mix(
-		texture(uCurrent, sampleUV).rgb,
-		texture(uTarget, sampleUV).rgb,
-		uTransition
+	vec2 center = vec2(-0.12 * uAspect.x, 0.02);
+	vec2 radial = p - center;
+	float envelope = 1.0 / (1.0 + 1.6 * dot(radial, radial));
+	float angle = uPhase.z + 0.21 * envelope * sin(dot(radial, vec2(2.3, 1.7)));
+	float s = sin(angle);
+	float c = cos(angle);
+	vec2 q = mix(p, center + mat2(c, s, -s, c) * radial, 0.26 * envelope);
+	q.x += 0.091 * sin(4.15 * q.y + 1.3 * q.x + uPhase.x);
+	q.y += 0.075 * sin(4.05 * q.x - 1.8 * q.y - uPhase.x + 1.4);
+	q += 0.039 * vec2(
+		sin(dot(q, vec2(1.6, -2.1)) - uPhase.y + 0.9),
+		cos(dot(q, vec2(2.25, 1.35)) + uPhase.y)
 	);
 	float right = smoothstep(0.45, 1.0, vUV.x);
+	float motionMask = 1.0 - 0.38 * right;
+	vec2 baseUV = mix(vec2(0.14), vec2(0.86), vUV);
+	vec2 offset = (q - p) / uAspect * motionMask;
+	vec2 margin = mix(baseUV - 0.04, 0.96 - baseUV, greaterThanEqual(offset, vec2(0.0)));
+	// Compress the displacement smoothly before it reaches the texture boundary.
+	vec2 relativeOffset = offset / margin;
+	vec2 sampleUV = baseUV + offset * inversesqrt(1.0 + relativeOffset * relativeOffset);
+	vec3 current = texture(uCurrent, sampleUV).rgb;
+	vec3 target = texture(uTarget, sampleUV).rgb;
+	if (uDecodeSrgb) {
+		current = decodeSrgb(current);
+		target = decodeSrgb(target);
+	}
+	float t = uTransition;
+	float amplitude = uStagger * 4.0 * t * (1.0 - t);
+	if (amplitude > 0.0) {
+		float staggerField = 0.5 * (sin(2.4 * sampleUV.x + 1.7 * sampleUV.y)
+			+ cos(1.9 * sampleUV.x - 2.6 * sampleUV.y));
+		t += amplitude * staggerField;
+	}
+	float tLocal = smoothstep(0.0, 1.0, clamp(t, 0.0, 1.0));
+	vec3 color = mix(current, target, tLocal);
 	vec2 corner = abs(2.0 * vUV - 1.0);
 	float protection = 0.64 * right + 0.36 * smoothstep(0.18, 1.0, corner.x * corner.y);
 	color = mix(mix(color, vec3(1.0), protection * 0.047),
 		color * (1.0 - protection * 0.14), uDark);
 	float dither = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy),
 		vec2(0.06711056, 0.00583715)))) - 0.5;
-	color = encodeSrgb(color) + dither / 255.0;
+	color = encodeSrgb(color) + dither * (0.75 / 255.0);
 	outColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }`;
 
@@ -130,24 +156,36 @@ function createResources(gl: Context) {
 	const aspect = gl.getUniformLocation(program, "uAspect");
 	const phase = gl.getUniformLocation(program, "uPhase");
 	const transition = gl.getUniformLocation(program, "uTransition");
+	const stagger = gl.getUniformLocation(program, "uStagger");
 	const dark = gl.getUniformLocation(program, "uDark");
-	let useFloat = true;
+	const decodeSrgb = gl.getUniformLocation(program, "uDecodeSrgb");
+	const formats = [gl.RGBA16F, gl.SRGB8_ALPHA8, gl.RGBA8];
+	let formatIndex = 0;
 	let bytes: Uint8Array | undefined;
 
-	const upload = (index: number, field: BackgroundField) => {
+	const upload = (index: number, field: BackgroundField, format: number) => {
 		gl.activeTexture(gl.TEXTURE0 + index);
+		const useFloat = format === gl.RGBA16F;
 		let pixels: BackgroundField | Uint8Array = field;
 		if (!useFloat) {
 			bytes ??= new Uint8Array(field.length);
 			for (let i = 0; i < field.length; i++) {
-				bytes[i] = Math.round(255 * Math.max(0, Math.min(1, field[i])));
+				const value = Math.max(0, Math.min(1, field[i]));
+				let encoded = value;
+				if (i % 4 !== 3) {
+					encoded =
+						value <= 0.0031308
+							? 12.92 * value
+							: 1.055 * value ** (1 / 2.4) - 0.055;
+				}
+				bytes[i] = Math.round(255 * encoded);
 			}
 			pixels = bytes;
 		}
 		gl.texImage2D(
 			gl.TEXTURE_2D,
 			0,
-			useFloat ? gl.RGBA16F : gl.RGBA8,
+			format,
 			FIELD_SIZE,
 			FIELD_SIZE,
 			0,
@@ -156,32 +194,49 @@ function createResources(gl: Context) {
 			pixels,
 		);
 	};
-	const uploadPair = (current: BackgroundField, target: BackgroundField) => {
-		upload(0, current);
-		upload(1, target);
+	const uploadPair = (
+		current: BackgroundField,
+		target: BackgroundField,
+		format: number,
+	) => {
+		while (!gl.isContextLost() && gl.getError() !== gl.NO_ERROR) {
+			// Discard errors from earlier operations before testing this format.
+		}
+		if (gl.isContextLost()) return false;
+		upload(0, current, format);
+		upload(1, target, format);
 		return gl.getError() === gl.NO_ERROR && !gl.isContextLost();
 	};
 
 	return {
 		release,
 		setFields(current: BackgroundField, target: BackgroundField) {
-			if (uploadPair(current, target)) return true;
-			if (!useFloat || gl.isContextLost()) return false;
-			useFloat = false;
-			return uploadPair(current, target);
+			while (!gl.isContextLost()) {
+				const format = formats[formatIndex];
+				if (uploadPair(current, target, format)) {
+					gl.uniform1i(decodeSrgb, Number(format === gl.RGBA8));
+					return true;
+				}
+				if (formatIndex === formats.length - 1) break;
+				formatIndex++;
+			}
+			return false;
 		},
 		draw(
 			width: number,
 			height: number,
 			phaseA: number,
 			phaseB: number,
+			phaseC: number,
 			mix: number,
 			darkMix: number,
+			staggerMix: number,
 		) {
 			const shortSide = Math.min(width, height);
 			gl.uniform2f(aspect, width / shortSide, height / shortSide);
-			gl.uniform2f(phase, phaseA, phaseB);
+			gl.uniform3f(phase, phaseA, phaseB, phaseC);
 			gl.uniform1f(transition, mix);
+			gl.uniform1f(stagger, staggerMix);
 			gl.uniform1f(dark, darkMix);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		},
@@ -192,7 +247,14 @@ interface MusicBackgroundRenderer {
 	readonly available: boolean;
 	destroy(): void;
 	setFields(current: BackgroundField, target: BackgroundField): boolean;
-	draw(phaseA: number, phaseB: number, mix: number, dark: number): boolean;
+	draw(
+		phaseA: number,
+		phaseB: number,
+		phaseC: number,
+		mix: number,
+		dark: number,
+		stagger: number,
+	): boolean;
 }
 
 export function createMusicBackgroundRenderer(
@@ -253,13 +315,13 @@ export function createMusicBackgroundRenderer(
 		setFields(current: BackgroundField, target: BackgroundField) {
 			return resources?.setFields(current, target) ?? false;
 		},
-		draw(phaseA: number, phaseB: number, mix: number, dark: number) {
+		draw(phaseA, phaseB, phaseC, mix, dark, stagger) {
 			if (!resources || context.isContextLost()) return false;
 			const { drawingBufferWidth: width, drawingBufferHeight: height } =
 				context;
 			if (!width || !height) return false;
 			context.viewport(0, 0, width, height);
-			resources.draw(width, height, phaseA, phaseB, mix, dark);
+			resources.draw(width, height, phaseA, phaseB, phaseC, mix, dark, stagger);
 			return true;
 		},
 	};

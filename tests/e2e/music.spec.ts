@@ -1,10 +1,68 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
 	mockMusicMedia,
 	SILENT_WAV,
 	swupNavigate,
 	waitForSwup,
 } from "./music-fixture";
+
+const routingPrimary = "https://music.dcelysion.cn/fixture.wav";
+const routingBackup = "https://media-tx.dcelysion.cn/media/objects/fixture.wav";
+const routingCapacity = "https://media-tx.dcelysion.cn/media/capacity";
+const distributionPattern = "**/media-routing/distribution-v1.json";
+
+async function mockMusicRouting(page: Page, permit: boolean): Promise<void> {
+	await page.addInitScript((permit) => {
+		Object.defineProperty(navigator, "connection", {
+			value: { saveData: true },
+		});
+		sessionStorage.setItem(
+			"dcelysion.media.route.v1",
+			JSON.stringify({
+				version: 1,
+				phase: "ready",
+				preferred: "r2",
+				tencentExpiresAt: permit ? Date.now() + 30_000 : undefined,
+			}),
+		);
+	}, permit);
+	await page.route(distributionPattern, (route) =>
+		route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			json: {
+				version: 1,
+				snapshot: "fixture",
+				entries: [
+					{
+						id: "test",
+						key: "fixture.wav",
+						variant: "original",
+						sha256: "a".repeat(64),
+						size: SILENT_WAV.length,
+						mime: "audio/wav",
+						defaultUrl: routingPrimary,
+						sources: { r2: routingPrimary, tencent: routingBackup },
+					},
+				],
+			},
+		}),
+	);
+}
+
+async function loadRoutingTrack(page: Page): Promise<void> {
+	const distribution = page.waitForResponse(distributionPattern);
+	await page.goto("/music/");
+	await distribution;
+	await page.waitForFunction(
+		() => window.__fireflyMusic?.getState().initialized,
+	);
+	await page.evaluate((url) => {
+		const mgr = window.__fireflyMusic;
+		if (!mgr) throw new Error("missing manager");
+		mgr.getState().playlist[0].url = url;
+		mgr.loadTrack(0, false);
+	}, routingPrimary);
+}
 
 test.beforeEach(async ({ page }) => {
 	await mockMusicMedia(page);
@@ -91,45 +149,9 @@ test("旧的 play 拒绝不会中断下一首，暂停后不再响应过期回�
 test("首选线路失败只切一次，双源失败保留错误并允许点击重试", async ({
 	page,
 }) => {
-	await page.addInitScript(() =>
-		Object.defineProperty(navigator, "connection", {
-			value: { saveData: true },
-		}),
-	);
-	const primary = "https://music.dcelysion.cn/fixture.wav";
-	const backup = "https://media-tx.dcelysion.cn/media/objects/fixture.wav";
-	await page.addInitScript(() =>
-		sessionStorage.setItem(
-			"dcelysion.media.route.v1",
-			JSON.stringify({
-				version: 1,
-				phase: "ready",
-				preferred: "r2",
-				tencentAllowed: true,
-			}),
-		),
-	);
-	await page.route("**/media-routing/distribution-v1.json", (route) =>
-		route.fulfill({
-			headers: { "access-control-allow-origin": "*" },
-			json: {
-				version: 1,
-				snapshot: "fixture",
-				entries: [
-					{
-						id: "test",
-						key: "fixture.wav",
-						variant: "original",
-						sha256: "a".repeat(64),
-						size: SILENT_WAV.length,
-						mime: "audio/wav",
-						defaultUrl: primary,
-						sources: { r2: primary, tencent: backup },
-					},
-				],
-			},
-		}),
-	);
+	await mockMusicRouting(page, true);
+	const primary = routingPrimary;
+	const backup = routingBackup;
 	const seen: string[] = [];
 	let fail = true;
 	for (const url of [primary, backup])
@@ -139,13 +161,7 @@ test("首选线路失败只切一次，双源失败保留错误并允许点击�
 				? route.fulfill({ status: 503, body: "" })
 				: route.fulfill({ contentType: "audio/wav", body: SILENT_WAV });
 		});
-	await page.goto("/music/");
-	await page.evaluate((url) => {
-		const mgr = window.__fireflyMusic;
-		if (!mgr) throw new Error("missing manager");
-		mgr.getState().playlist[0].url = url;
-		mgr.loadTrack(0, false);
-	}, primary);
+	await loadRoutingTrack(page);
 	const play = page.locator("[data-vinyl-play]");
 	await play.click();
 	await expect(page.locator("[data-vinyl-status]")).toHaveText("播放器错误");
@@ -165,6 +181,42 @@ test("首选线路失败只切一次，双源失败保留错误并允许点击�
 		"true",
 	);
 	expect(seen).toHaveLength(4);
+});
+
+test("a seek while switching media sources survives the capacity wait", async ({
+	page,
+}) => {
+	await mockMusicRouting(page, false);
+	let allowCapacity!: () => void;
+	const gate = new Promise<void>((resolve) => {
+		allowCapacity = resolve;
+	});
+	await page.route(routingCapacity, async (route) => {
+		await gate;
+		await route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			json: { allowed: true, expiresAt: Date.now() + 20_000 },
+		});
+	});
+	await loadRoutingTrack(page);
+	await page.evaluate(() => window.__fireflyMusic?.seek(0.2));
+	const audio = page.locator("body > audio");
+	await expect(audio).toHaveJSProperty("currentTime", 3);
+	const requested = page.waitForRequest(routingCapacity);
+	const switched = page.evaluate(() =>
+		window.__fireflyMusic?.switchSourceAndResume(),
+	);
+	try {
+		await requested;
+		await page.evaluate(() => window.__fireflyMusic?.seek(0.6));
+		await expect(audio).toHaveJSProperty("currentTime", 9);
+	} finally {
+		allowCapacity();
+	}
+	expect(await switched).toBe(true);
+	await expect(audio).toHaveAttribute("src", routingBackup);
+	await expect(audio).toHaveJSProperty("currentTime", 9);
+	await expect(audio).toHaveJSProperty("paused", true);
 });
 
 test("按需加载歌词，切歌取消未完成的请求，失败状态跨页保留且可重试", async ({
@@ -229,7 +281,7 @@ test("按需加载歌词，切歌取消未完成的请求，失败状态跨页�
 	expect(reads).toBe(1);
 	await lyrics.click();
 	await lyrics.click();
-	await expect(page.locator(".am-lyric-line")).toHaveText(["A", "B"]);
+	await expect(page.locator('[data-amll-role="line"]')).toHaveText(["A", "B"]);
 	expect(reads).toBe(2);
 });
 

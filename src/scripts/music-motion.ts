@@ -1,3 +1,4 @@
+import { fetchMedia } from "@/utils/media-client";
 import {
 	MUSIC_MOTION_CHANNELS,
 	MUSIC_MOTION_HEADER_BYTES,
@@ -119,8 +120,7 @@ async function loadMotion(url: string, signal: AbortSignal) {
 	for (const candidate of resolveMotionUrls(url, import.meta.env.DEV)) {
 		if (signal.aborted) return;
 		try {
-			const response = await fetch(candidate, { signal });
-			if (!response.ok) continue;
+			const response = await fetchMedia(candidate, signal);
 			const data = readMotion(await response.arrayBuffer());
 			if (data) return data;
 		} catch {
@@ -179,12 +179,14 @@ export function bindMusicMotion({
 	manager,
 	reducedMotion,
 	enabled = true,
+	onEnergy,
 }: {
 	root: HTMLElement;
 	deck: HTMLElement;
 	manager: MusicManager;
 	reducedMotion: MediaQueryList;
 	enabled?: boolean;
+	onEnergy?: (bass: number, flow: number) => void;
 }): MusicMotionController {
 	let isEnabled = enabled;
 	const melody = root.querySelector<SVGPathElement>(".am-melody-wrap path");
@@ -256,6 +258,7 @@ export function bindMusicMotion({
 		}
 		setMotionActive(deck, active);
 		setMotionActive(eq, active);
+		onEnergy?.(active ? values[BASS] : 0, active ? values[FLOW] : 0);
 	}
 
 	function reset(active = false) {

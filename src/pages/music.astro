@@ -76,6 +76,16 @@ const vinylI18n = JSON.stringify({
 	failedLyrics: i18n(I18nKey.musicFailedLyrics),
 	invalidLyrics: i18n(I18nKey.musicInvalidLyrics),
 	error: i18n(I18nKey.musicError),
+	route: {
+		auto: i18n(I18nKey.musicRouteAuto),
+		r2: i18n(I18nKey.mediaSourceR2),
+		tencent: i18n(I18nKey.mediaSourceTencent),
+		local: i18n(I18nKey.musicRouteLocal),
+		idle: i18n(I18nKey.musicRouteIdle),
+		pending: i18n(I18nKey.mediaRoutePending),
+		unavailable: i18n(I18nKey.musicRouteUnavailable),
+		switchUnavailable: i18n(I18nKey.musicRouteSwitchUnavailable),
+	},
 });
 ---
 
@@ -104,7 +114,13 @@ const vinylI18n = JSON.stringify({
 					</a>
 					{tracks.length > 0 && (
 						<div class="am-topbar-end">
-							<p class="am-error-pill hidden" role="alert" data-vinyl-error></p>
+							<div class="am-route-recovery">
+								<p class="am-error-pill hidden" role="alert" data-vinyl-error></p>
+								<button type="button" class="am-route-button" data-vinyl-route-switch hidden>
+									{i18n(I18nKey.musicRouteSwitch)}
+								</button>
+								<p class="am-route-note" role="status" data-vinyl-route-feedback hidden></p>
+							</div>
 							<div class="am-visuals-wrap" data-vinyl-visuals-wrap>
 								<button
 									type="button"
@@ -161,6 +177,39 @@ const vinylI18n = JSON.stringify({
 											<span class="am-switch-thumb"></span>
 										</span>
 									</button>
+									<div class="am-route-settings" role="region" aria-labelledby="am-route-title">
+										<div class="am-route-head">
+											<h2 id="am-route-title" class="am-visual-title">{i18n(I18nKey.musicRouteTitle)}</h2>
+											<button type="button" class="am-route-retest" data-vinyl-route-retest>
+												<svg class="am-route-retest-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+													<path d="M21 12a9 9 0 1 1-2.64-6.36" />
+													<path d="M21 3v6h-6" />
+												</svg>
+												<span>{i18n(I18nKey.mediaReroute)}</span>
+											</button>
+										</div>
+										<div class="am-route-options" role="group" aria-labelledby="am-route-title">
+											<span class="am-route-thumb" aria-hidden="true"></span>
+											<button type="button" class="am-route-segment" data-vinyl-route-choice="auto" aria-pressed="true">
+												{i18n(I18nKey.musicRouteAuto)}
+											</button>
+											<button type="button" class="am-route-segment" data-vinyl-route-choice="r2" aria-pressed="false">
+												{i18n(I18nKey.mediaSourceR2)}
+											</button>
+											<button type="button" class="am-route-segment" data-vinyl-route-choice="tencent" aria-pressed="false">
+												{i18n(I18nKey.mediaSourceTencent)}
+											</button>
+										</div>
+										<div class="am-route-meta">
+											<span class="am-route-meta-label">
+												<span class="am-route-dot" aria-hidden="true"></span>
+												<span>{i18n(I18nKey.musicRouteCurrent)}</span>
+											</span>
+											<span class="am-route-meta-value" data-vinyl-route-active>{i18n(I18nKey.musicRouteIdle)}</span>
+											<span class="sr-only" data-vinyl-route-preferred>{i18n(I18nKey.musicRouteAuto)}</span>
+										</div>
+										<p class="am-route-note" role="status" data-vinyl-route-status hidden></p>
+									</div>
 								</div>
 							</div>
 						</div>

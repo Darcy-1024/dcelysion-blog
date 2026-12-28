@@ -45,6 +45,7 @@
 		"test:e2e": "playwright test --config playwright.e2e.config.ts"
 	},
 	"dependencies": {
+		"@applemusic-like-lyrics/core": "^0.7.2",
 		"@astrojs/check": "^0.9.12",
 		"@astrojs/cloudflare": "^14.4.9",
 		"@astrojs/markdown-remark": "^7.3.10",

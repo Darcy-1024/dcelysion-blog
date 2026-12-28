@@ -2,10 +2,177 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	isInstrumentalLyrics,
+	lyricDisplayWords,
 	lyricIndexAt,
+	lyricLeadTime,
+	lyricLongWordGlow,
+	lyricLongWordIntensity,
+	lyricSpringFrequency,
+	lyricWordFloat,
+	lyricWordSweep,
 	parseLRC,
+	toAmllLyricLines,
 	wordProgressAt,
 } from "./media-text";
+
+test("converts enhanced LRC words and translation with inferred final timing", () => {
+	const lines = parseLRC(
+		"[00:01.00]<00:01.20>Hello <00:01.60>there\n[00:01.00]你好\n[00:01.85]",
+	);
+	assert.deepEqual(toAmllLyricLines(lines, 20), [
+		{
+			words: [
+				{ word: "Hello ", startTime: 1200, endTime: 1600, obscene: false },
+				{ word: "there", startTime: 1600, endTime: 1850, obscene: false },
+			],
+			startTime: 1200,
+			endTime: 1850,
+			translatedLyric: "你好",
+			romanLyric: "",
+			isBG: false,
+			isDuet: false,
+		},
+	]);
+	assert.equal(lines[0].words?.at(-1)?.endMs, undefined);
+});
+
+test("keeps explicit enhanced LRC end timestamps", () => {
+	const lines = parseLRC("[00:01]<00:01>One <00:02>two<00:03>\n[00:09]Next");
+	const converted = toAmllLyricLines(lines, 12);
+	assert.equal(converted[0].endTime, 3000);
+	assert.equal(converted[1].startTime, 9000);
+	assert.equal(converted[1].endTime, 12000);
+	assert.deepEqual(converted[1].words, [
+		{ word: "Next", startTime: 9000, endTime: 9001, obscene: false },
+	]);
+});
+
+test("uses the next timestamp, including blank markers, for ordinary LRC", () => {
+	const lines = parseLRC("[00:01]First\n[00:03]Second\n[00:05]\n[00:12]Last");
+	const converted = toAmllLyricLines(lines, 15.25);
+	assert.deepEqual(
+		converted.map(({ startTime, endTime, words }) => [
+			startTime,
+			endTime,
+			words[0].word,
+		]),
+		[
+			[1000, 3000, "First"],
+			[3000, 5000, "Second"],
+			[12000, 15250, "Last"],
+		],
+	);
+	assert.deepEqual(converted[1].words, [
+		{ word: "Second", startTime: 3000, endTime: 5000, obscene: false },
+	]);
+	assert.equal(converted[1].translatedLyric, "");
+	assert.equal(toAmllLyricLines(lines, 0).at(-1)?.endTime, 16000);
+});
+
+test("estimates the final word from the median sung duration without mutating LRC", () => {
+	const words = [
+		{ text: "a", startMs: 0, endMs: 300 },
+		{ text: "b", startMs: 300, endMs: 750 },
+		{ text: "!", startMs: 750, endMs: 770 },
+		{ text: "c", startMs: 770 },
+	];
+	const display = lyricDisplayWords(words, 1500, 2000);
+	assert.deepEqual(display.at(-1), { text: "c", startMs: 770, endMs: 1145 });
+	assert.deepEqual(wordProgressAt(display, 957.5), {
+		state: "active",
+		index: 3,
+		progress: 0.5,
+	});
+	assert.deepEqual(words.at(-1), { text: "c", startMs: 770 });
+	assert.equal(lyricDisplayWords(words, 900, 2000).at(-1)?.endMs, 900);
+	assert.equal(lyricDisplayWords(words, 1500, 850).at(-1)?.endMs, 850);
+	assert.equal(lyricDisplayWords(words, 760, 850).at(-1)?.endMs, 770);
+	assert.equal(lyricDisplayWords(display, 1500, 2000), display);
+});
+
+test("lyric spring frequency blends continuously across phrase lengths", () => {
+	assert.equal(lyricSpringFrequency(0.15), 16);
+	assert.ok(lyricSpringFrequency(0.38) > 14.5);
+	assert.equal(lyricSpringFrequency(0.85), 13);
+	assert.equal(lyricSpringFrequency(1.225), 12);
+	assert.equal(lyricSpringFrequency(1.6), 11);
+	assert.equal(lyricSpringFrequency(Number.POSITIVE_INFINITY), 11);
+	for (const boundary of [0.15, 0.85, 1.6]) {
+		assert.ok(
+			lyricSpringFrequency(boundary - 0.001) >
+				lyricSpringFrequency(boundary + 0.001),
+		);
+		assert.ok(
+			lyricSpringFrequency(boundary - 0.001) -
+				lyricSpringFrequency(boundary + 0.001) <
+				0.001,
+		);
+	}
+});
+
+test("lyric prediction shortens for quick phrases and allows a longer entrance after silence", () => {
+	assert.equal(lyricLeadTime(0.2, false), 0.12);
+	assert.equal(lyricLeadTime(0.5, false), 0.16);
+	assert.equal(lyricLeadTime(0.69, false), 0.22);
+	assert.equal(lyricLeadTime(1.5, false), 0.32);
+	assert.equal(lyricLeadTime(1.5, true), 0.4);
+	assert.equal(lyricLeadTime(4, false), 0.4);
+});
+
+test("the sweep overlaps neighboring words only across a short gap", () => {
+	const words = [
+		{ text: "a", startMs: 0, endMs: 150 },
+		{ text: "b", startMs: 180, endMs: 330 },
+		{ text: "c", startMs: 381, endMs: 531 },
+	];
+	assert.equal(lyricWordSweep(words, 1, 116), "idle");
+	assert.deepEqual(lyricWordSweep(words, 1, 150), {
+		position: 0,
+		feather: 0.5,
+	});
+	assert.deepEqual(lyricWordSweep(words, 1, 180), {
+		position: 0,
+		feather: 0.5,
+	});
+	assert.deepEqual(lyricWordSweep(words, 0, 215), {
+		position: 1,
+		feather: 0.75,
+	});
+	assert.equal(lyricWordSweep(words, 0, 250), "done");
+	assert.equal(lyricWordSweep(words, 1, 330), "done");
+	assert.equal(lyricWordSweep(words, 2, 380), "idle");
+});
+
+test("short words finish their sweep before lift, while long notes fade after their explicit end", () => {
+	assert.equal(lyricWordFloat(0, 150), 0);
+	assert.ok(lyricWordFloat(150, 150) < lyricWordFloat(500, 150));
+	assert.ok(lyricWordFloat(900, 150) < 1);
+	assert.equal(lyricWordFloat(950, 150), 1);
+	assert.ok(lyricWordFloat(950, 2600) < 1);
+	assert.equal(lyricWordFloat(1500, 2600), 1);
+	assert.equal(lyricLongWordIntensity({ text: "a", startMs: 0 }), 0);
+	assert.equal(
+		lyricLongWordIntensity({ text: "!", startMs: 0, endMs: 2500 }),
+		0,
+	);
+	assert.equal(
+		lyricLongWordIntensity({ text: "a", startMs: 0, endMs: 900 }),
+		0,
+	);
+	assert.equal(
+		lyricLongWordIntensity({ text: "a", startMs: 0, endMs: 1700 }),
+		0.5,
+	);
+	assert.equal(
+		lyricLongWordIntensity({ text: "a", startMs: 0, endMs: 2500 }),
+		1,
+	);
+	assert.equal(lyricLongWordGlow(0, 2500), 0);
+	assert.equal(lyricLongWordGlow(1000, 2500), 1);
+	assert.equal(lyricLongWordGlow(2500, 2500), 0.35);
+	assert.ok(lyricLongWordGlow(2640, 2500) > 0);
+	assert.equal(lyricLongWordGlow(2780, 2500), 0);
+});
 
 test("parses standard LRC, metadata, BOM, mixed newlines and timestamp precision", () => {
 	assert.deepEqual(

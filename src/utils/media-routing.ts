@@ -10,12 +10,27 @@ type RouteState = {
 	version: 1;
 	phase: "pending" | "ready";
 	preferred: MediaSource;
-	tencentAllowed?: boolean;
+	manual?: boolean;
+	tencentExpiresAt?: number;
 };
 const storageKey = "dcelysion.media.route.v1";
-export class MediaRouter {
+const capacityCooldownMs = 30_000;
+
+function largeAudio(entry: PublicMedia): boolean {
+	return (
+		entry.mime.startsWith("audio/") &&
+		(/^(?:flac|wav|wave|x-flac|x-wav|vnd\.wave)$/i.test(
+			entry.mime.slice(6).split(";")[0],
+		) ||
+			entry.size >= 4 * 1024 * 1024)
+	);
+}
+
+export class MediaRouter extends EventTarget {
 	private state: RouteState;
 	private pending?: Promise<MediaSource>;
+	private capacityPending?: Promise<boolean>;
+	private capacityRetryAt = 0;
 	private urls = new Map<string, PublicMedia>();
 
 	storageAvailable = true;
@@ -28,6 +43,7 @@ export class MediaRouter {
 		private request: typeof fetch = fetch.bind(globalThis),
 		private revision = "",
 	) {
+		super();
 		this.updateEntries(manifest.entries);
 		this.state = { version: 1, phase: "ready", preferred: "r2" };
 		try {
@@ -38,15 +54,18 @@ export class MediaRouter {
 				["ready", "pending"].includes(cached.phase)
 			) {
 				// Interrupted probes are consumed rounds too; refresh never starts another round.
-				this.state =
-					cached.phase === "pending"
-						? {
-								version: 1,
-								phase: "ready",
-								preferred: "r2",
-								tencentAllowed: false,
-							}
-						: cached;
+				this.state = {
+					version: 1,
+					phase: "ready",
+					preferred: cached.phase === "pending" ? "r2" : cached.preferred,
+					manual: cached.phase === "ready" && cached.manual === true,
+					tencentExpiresAt:
+						cached.phase === "ready" &&
+						Number.isFinite(cached.tencentExpiresAt) &&
+						cached.tencentExpiresAt <= Date.now() + capacityCooldownMs
+							? cached.tencentExpiresAt
+							: undefined,
+				};
 				this.persist();
 				return;
 			}
@@ -61,6 +80,18 @@ export class MediaRouter {
 	get phase(): "pending" | "ready" {
 		return this.state.phase;
 	}
+	get manual(): boolean {
+		return this.state.manual === true;
+	}
+	get hasTencentCapacity(): boolean {
+		return (this.state.tencentExpiresAt ?? 0) > Date.now();
+	}
+	get capacityUnavailable(): boolean {
+		return (
+			!this.hasTencentCapacity &&
+			(this.preferred === "tencent" || this.capacityRetryAt > Date.now())
+		);
+	}
 	private persist() {
 		try {
 			if (!this.storage) throw new Error("storage unavailable");
@@ -68,63 +99,80 @@ export class MediaRouter {
 		} catch {
 			this.storageAvailable = false;
 		}
+		this.dispatchEvent(new Event("change"));
 	}
 	async selectSource(source: MediaSource): Promise<MediaSource> {
 		// Finish any active round before applying the explicit choice.
 		while (this.pending) await this.pending;
-		return this.start(true, source);
+		await this.start(true, source);
+		return source === "tencent" && !this.hasTencentCapacity
+			? "r2"
+			: this.preferred;
 	}
 	start(manual = false, source?: MediaSource): Promise<MediaSource> {
 		if (this.pending) return this.pending;
 		if (!manual && this.state.phase === "ready")
 			return Promise.resolve(this.preferred);
 		this.state.phase = "pending";
-		this.persist();
-		const controller = new AbortController();
-		const timer = setTimeout(() => controller.abort(), this.policy.timeoutMs);
-		this.pending = this.choose(controller.signal, source)
+		this.pending = this.choose(source, manual && !source)
 			.catch(() => this.safeDefault())
-			.then((source) => {
-				this.state = {
-					version: 1,
-					phase: "ready",
-					preferred: source,
-					tencentAllowed: this.state.tencentAllowed,
-				};
-				this.persist();
-				return source;
+			.then((chosen) => {
+				this.state.phase = "ready";
+				this.state.preferred = source ?? chosen;
+				this.state.manual = source !== undefined;
+				return this.preferred;
 			})
 			.finally(() => {
-				clearTimeout(timer);
 				this.pending = undefined;
+				this.persist();
 			});
+		this.persist();
 		return this.pending;
 	}
 	private safeDefault(): MediaSource {
 		// Without a fresh capacity permit, never allocate a new Tencent session.
-		return this.state.tencentAllowed ? this.policy.defaultSource : "r2";
+		return this.hasTencentCapacity ? this.policy.defaultSource : "r2";
 	}
-	private async choose(
-		signal: AbortSignal,
-		source?: MediaSource,
-	): Promise<MediaSource> {
-		this.state.tencentAllowed = false;
+	refreshCapacity(force = false): Promise<boolean> {
+		if (this.capacityPending) return this.capacityPending;
+		if (!force && this.hasTencentCapacity) return Promise.resolve(true);
+		const url = this.manifest.capacityUrl;
 		if (
 			!this.policy.enabled ||
-			!this.manifest.capacityUrl ||
-			!this.manifest.entries.some(dualReady)
+			!url ||
+			this.urls.size === 0 ||
+			(!force && Date.now() < this.capacityRetryAt)
 		)
-			return this.safeDefault();
-		if (source === "r2" || (!source && this.policy.mode === "r2")) return "r2";
-		const capacity = await this.request(this.manifest.capacityUrl, {
+			return Promise.resolve(false);
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), this.policy.timeoutMs);
+		this.capacityPending = this.requestCapacity(url, controller.signal)
+			.catch(() => undefined)
+			.then((expiresAt) => {
+				this.state.tencentExpiresAt = expiresAt;
+				this.capacityRetryAt = expiresAt ? 0 : Date.now() + capacityCooldownMs;
+				return this.hasTencentCapacity;
+			})
+			.finally(() => {
+				clearTimeout(timer);
+				this.capacityPending = undefined;
+				this.persist();
+			});
+		return this.capacityPending;
+	}
+	private async requestCapacity(
+		url: string,
+		signal: AbortSignal,
+	): Promise<number | undefined> {
+		const capacity = await this.request(url, {
 			signal,
 			cache: "no-store",
 			credentials: "omit",
 			redirect: "error",
 		});
 		if (!capacity.ok || Number(capacity.headers.get("content-length")) > 1024)
-			return "r2";
-		if (!capacity.body) return "r2";
+			return undefined;
+		if (!capacity.body) return undefined;
 		const reader = capacity.body.getReader();
 		let bytes = new Uint8Array(0);
 		try {
@@ -146,10 +194,17 @@ export class MediaRouter {
 			permit.allowed !== true ||
 			!Number.isFinite(permit.expiresAt) ||
 			permit.expiresAt <= Date.now() ||
-			permit.expiresAt > Date.now() + 30000
+			permit.expiresAt > Date.now() + capacityCooldownMs
 		)
-			return "r2";
-		this.state.tencentAllowed = true;
+			return undefined;
+		return permit.expiresAt;
+	}
+	private async choose(
+		source: MediaSource | undefined,
+		retest: boolean,
+	): Promise<MediaSource> {
+		if (source === "r2" || (!source && this.policy.mode === "r2")) return "r2";
+		if (!(await this.refreshCapacity(retest))) return "r2";
 		if (source === "tencent" || this.policy.mode === "tencent")
 			return "tencent";
 		const entry = this.manifest.entries.find(
@@ -159,6 +214,7 @@ export class MediaRouter {
 		);
 		if (!entry || !dualReady(entry) || entry.size > this.policy.probeBytes)
 			return "r2";
+		const signal = AbortSignal.timeout(this.policy.timeoutMs);
 		const results = await Promise.allSettled(
 			(["r2", "tencent"] as const).map(async (source) => {
 				const before = performance.now();
@@ -233,19 +289,23 @@ export class MediaRouter {
 		this.manifest.entries = entries;
 		this.urls = urls;
 	}
-	attempt(url: string): MediaAttempt {
+	attempt(url: string, options?: { forceSource?: MediaSource }): MediaAttempt {
 		const entry = this.policy.enabled ? this.entry(url) : undefined;
-		const tencentAllowed =
-			this.state.phase === "ready" && this.state.tencentAllowed === true;
-		const source =
-			tencentAllowed && this.preferred === "tencent" && entry?.sources.tencent
-				? "tencent"
-				: "r2";
+		if (!entry)
+			return new MediaAttempt(url, undefined, url ? "local" : undefined);
+		const preferred = options?.forceSource ?? this.preferred;
+		if (preferred === "tencent" && !this.hasTencentCapacity)
+			void this.refreshCapacity();
+		const useTencent =
+			preferred === "tencent" &&
+			this.hasTencentCapacity &&
+			(options?.forceSource === "tencent" || this.manual || !largeAudio(entry));
+		const source = useTencent ? "tencent" : "r2";
 		return new MediaAttempt(
-			entry?.sources[source] || url,
+			entry.sources[source] || url,
 			entry,
 			source,
-			tencentAllowed,
+			() => this.hasTencentCapacity,
 		);
 	}
 	startedAttempt(url: string): MediaAttempt {
@@ -258,7 +318,7 @@ export class MediaRouter {
 				: entry?.sources.r2 === url
 					? "r2"
 					: "local",
-			this.state.tencentAllowed === true,
+			() => this.hasTencentCapacity,
 		);
 	}
 }
@@ -268,21 +328,24 @@ export class MediaAttempt {
 	constructor(
 		public url: string,
 		readonly entry: PublicMedia | undefined = undefined,
-		private source: MediaSource | "local" | undefined = undefined,
-		private tencentAllowed = true,
+		public activeSource: MediaSource | "local" | undefined = undefined,
+		private hasTencentCapacity = () => false,
 	) {}
+	get alternateSource(): MediaSource | undefined {
+		const source = this.activeSource === "r2" ? "tencent" : "r2";
+		const url = this.entry?.sources[source];
+		return url && url !== this.url ? source : undefined;
+	}
 	backup(): string | undefined {
-		if (
-			this.retried ||
-			this.played ||
-			!this.entry ||
-			(this.source === "r2" && !this.tencentAllowed)
-		)
+		if (this.retried || this.played) return undefined;
+		const source = this.alternateSource;
+		if (!source || (source === "tencent" && !this.hasTencentCapacity()))
 			return undefined;
+		const url = this.entry?.sources[source];
+		if (!url) return undefined;
 		this.retried = true;
-		const next = this.entry.sources[this.source === "r2" ? "tencent" : "r2"];
-		if (next === this.url) return undefined;
-		if (next) this.url = next;
-		return next;
+		this.activeSource = source;
+		this.url = url;
+		return url;
 	}
 }

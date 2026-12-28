@@ -40,16 +40,19 @@ test("manual media choice skips probes, respects capacity and preserves active a
 		);
 		assert.deepEqual(calls, [value.capacityUrl]);
 		assert.equal(old.url, value.entries[0].sources.r2);
-		assert.equal(
-			router.attempt(value.entries[0].defaultUrl).url,
-			value.entries[0].sources[allowed ? "tencent" : "r2"],
-		);
+		assert.equal(router.preferred, "tencent");
+		assert.equal(router.manual, true);
+		const active = router.attempt(value.entries[0].defaultUrl);
+		const actualSource = allowed ? "tencent" : "r2";
+		assert.equal(active.url, value.entries[0].sources[actualSource]);
+		assert.equal(active.activeSource, actualSource);
 		const restored = new MediaRouter(
 			manifest(),
 			{ ...defaultMediaPolicy, enabled: true },
 			saved,
 		);
-		assert.equal(restored.preferred, allowed ? "tencent" : "r2");
+		assert.equal(restored.preferred, "tencent");
+		assert.equal(restored.manual, true);
 		if (!allowed)
 			assert.equal(
 				router.attempt(value.entries[0].defaultUrl).backup(),

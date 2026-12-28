@@ -1,8 +1,13 @@
+import {
+	DomLyricPlayer,
+	LayoutReason,
+	type LyricLineMouseEvent,
+} from "@applemusic-like-lyrics/core";
 import { createMusicBackground } from "@/scripts/music-background";
 import { bindMusicMotion } from "@/scripts/music-motion";
 import { normalizeCoverKey } from "@/utils/color/palette";
-import { assignMedia } from "@/utils/media-client";
-import { formatTime, lyricIndexAt, wordProgressAt } from "@/utils/media-text";
+import { assignMedia, mediaRouter } from "@/utils/media-client";
+import { formatTime, toAmllLyricLines } from "@/utils/media-text";
 import {
 	applyMusicThemeVars,
 	clearMusicThemeVars,
@@ -17,84 +22,6 @@ type MusicManagerApi = NonNullable<Window["__fireflyMusic"]>;
 type MusicManagerState = ReturnType<MusicManagerApi["getState"]>;
 type MusicTrack = MusicManagerState["playlist"][number];
 type LyricLine = MusicManagerState["lyrics"][number];
-
-const lyricWordBudget = 200;
-
-function createLyricWordInk(
-	text: string,
-	words: NonNullable<LyricLine["words"]>,
-) {
-	if (words.length > lyricWordBudget) return;
-	const fragment = document.createDocumentFragment();
-	const parts = words.map(() => [] as HTMLSpanElement[]);
-	const ends: number[] = [];
-	let length = 0;
-	for (const word of words) {
-		length += word.text.length;
-		ends.push(length);
-	}
-	let count = 0;
-	let offset = 0;
-	let index = 0;
-	const appendUntil = (
-		end: number,
-		parent: DocumentFragment | HTMLSpanElement,
-	) => {
-		while (offset < end && count <= lyricWordBudget) {
-			const stop = Math.min(end, ends[index]);
-			const part = document.createElement("span");
-			part.className = "am-lyric-word";
-			part.dataset.wordState = "idle";
-			const word = words[index];
-			if (word.endMs !== undefined) {
-				part.dataset.wordTimed = "";
-				const size = stop - offset;
-				if (size > 0 && size < word.text.length) {
-					// A group boundary can divide a timed segment into inline spans.
-					const start = ends[index] - word.text.length;
-					part.style.setProperty(
-						"--am-word-scale",
-						String(word.text.length / size),
-					);
-					part.style.setProperty(
-						"--am-word-offset",
-						`${((offset - start) / size) * 100}%`,
-					);
-				}
-			}
-			part.textContent = text.slice(offset, stop);
-			parent.append(part);
-			parts[index].push(part);
-			count++;
-			offset = stop;
-			if (stop === ends[index]) index++;
-		}
-	};
-
-	// Group only Latin words that cross a timing boundary. The spaces and
-	// punctuation outside the group keep their normal line-breaking behavior.
-	let boundary = 0;
-	for (const token of text.matchAll(
-		/\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:['’][\p{Script=Latin}\p{M}]+)*/gu,
-	)) {
-		const start = token.index;
-		const end = start + token[0].length;
-		while (ends[boundary] <= start) boundary++;
-		if (ends[boundary] >= end) continue;
-		appendUntil(start, fragment);
-		const group = document.createElement("span");
-		group.className = "am-lyric-word-group";
-		fragment.append(group);
-		count++;
-		appendUntil(end, group);
-		if (count > lyricWordBudget) return;
-	}
-	appendUntil(text.length, fragment);
-	if (count > lyricWordBudget) return;
-	return { fragment, parts, count, completed: 0, active: -1, progress: -1 };
-}
-
-type LyricWordInk = NonNullable<ReturnType<typeof createLyricWordInk>>;
 
 interface VinylI18n {
 	nowPlaying: string;
@@ -115,6 +42,17 @@ interface VinylI18n {
 	failedLyrics: string;
 	invalidLyrics: string;
 	error: string;
+	route: Record<
+		| "auto"
+		| "r2"
+		| "tencent"
+		| "local"
+		| "idle"
+		| "pending"
+		| "unavailable"
+		| "switchUnavailable",
+		string
+	>;
 }
 
 function bindSlider(
@@ -656,6 +594,140 @@ function bindVisualSettings(
 	return prefs;
 }
 
+function bindPlaybackRoutes(
+	root: HTMLElement,
+	labels: VinylI18n["route"],
+	mgr: MusicManagerApi,
+	cleanups: Array<() => void>,
+): void {
+	const choices = root.querySelectorAll<HTMLButtonElement>(
+		"[data-vinyl-route-choice]",
+	);
+	const retest = root.querySelector<HTMLButtonElement>(
+		"[data-vinyl-route-retest]",
+	);
+	const active = root.querySelector<HTMLElement>("[data-vinyl-route-active]");
+	const preferred = root.querySelector<HTMLElement>(
+		"[data-vinyl-route-preferred]",
+	);
+	const status = root.querySelector<HTMLElement>("[data-vinyl-route-status]");
+	const recover = root.querySelector<HTMLButtonElement>(
+		"[data-vinyl-route-switch]",
+	);
+	const feedback = root.querySelector<HTMLElement>(
+		"[data-vinyl-route-feedback]",
+	);
+	const settings = root.querySelector<HTMLButtonElement>(
+		"[data-vinyl-visuals-btn]",
+	);
+	if (!retest || !active || !preferred || !status || !recover || !feedback)
+		return;
+
+	const router = mediaRouter();
+	const controller = new AbortController();
+	const { signal } = controller;
+	cleanups.push(() => controller.abort());
+	let switching = false;
+	let selecting = false;
+	let trackVersion = 0;
+
+	const sync = () => {
+		const state = mgr.getState();
+		const choice = router.manual ? router.preferred : "auto";
+		const pending = router.phase === "pending" || selecting;
+		active.textContent = labels[state.activeSource ?? "idle"];
+		preferred.textContent = labels[choice];
+		for (const button of choices) {
+			button.disabled = pending;
+			button.setAttribute(
+				"aria-pressed",
+				String(button.dataset.vinylRouteChoice === choice),
+			);
+		}
+		retest.disabled = pending;
+		status.textContent = pending
+			? labels.pending
+			: router.capacityUnavailable
+				? labels.unavailable
+				: "";
+		status.hidden = !status.textContent;
+		recover.hidden =
+			!state.canSwitchSource || !(state.error || state.slowBuffering);
+		recover.disabled = switching;
+		if (recover.hidden) feedback.hidden = true;
+	};
+
+	const select = async (choice: string | undefined) => {
+		selecting = true;
+		sync();
+		try {
+			if (choice === "r2" || choice === "tencent")
+				await router.selectSource(choice);
+			else await router.start(true);
+		} finally {
+			selecting = false;
+			if (!signal.aborted) sync();
+		}
+	};
+	for (const button of choices) {
+		button.addEventListener(
+			"click",
+			() => void select(button.dataset.vinylRouteChoice),
+			{ signal },
+		);
+	}
+	retest.addEventListener("click", () => void select("auto"), { signal });
+	settings?.addEventListener("click", sync, { signal });
+
+	recover.addEventListener(
+		"click",
+		async () => {
+			const hadFocus = document.activeElement === recover;
+			switching = true;
+			feedback.hidden = true;
+			sync();
+			const version = trackVersion;
+			const switched = await mgr.switchSourceAndResume();
+			switching = false;
+			if (signal.aborted) return;
+			sync();
+			if (
+				switched &&
+				hadFocus &&
+				recover.hidden &&
+				document.activeElement === document.body
+			) {
+				settings?.focus({ preventScroll: true });
+			} else if (!switched && version === trackVersion && !recover.hidden) {
+				feedback.textContent = labels.switchUnavailable;
+				feedback.hidden = false;
+			}
+		},
+		{ signal },
+	);
+
+	router.addEventListener("change", sync, { signal });
+	window.addEventListener(
+		"fm:track",
+		() => {
+			trackVersion++;
+			feedback.hidden = true;
+			sync();
+		},
+		{ signal },
+	);
+	for (const event of [
+		"fm:init",
+		"fm:play-state",
+		"fm:buffering",
+		"fm:source",
+		"fm:error",
+	]) {
+		window.addEventListener(event, sync, { signal });
+	}
+	sync();
+}
+
 function attachVinylController(
 	root: HTMLElement,
 	labels: VinylI18n,
@@ -666,6 +738,7 @@ function attachVinylController(
 	queueSearch: QueueSearchController,
 	queueRows: HTMLButtonElement[],
 ): void {
+	bindPlaybackRoutes(root, labels.route, mgr, cleanups);
 	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
 	const artworkFrame = root.querySelector<HTMLElement>(
 		"[data-vinyl-artwork-frame]",
@@ -898,413 +971,70 @@ function attachVinylController(
 		if (durationEl) durationEl.textContent = durationStr;
 	}
 
-	const lyricRows: HTMLButtonElement[] = [];
-	const lyricPositions = new Map<number, number>();
-	const lyricWordRows = new Map<number, LyricWordInk>();
+	// AMLL owns manual scrolling. Read its suspension state for the existing button.
+	const player = lyricLines
+		? new (class extends DomLyricPlayer {
+				get browsing() {
+					return this.scrollState.isAutoAlignSuspended;
+				}
+
+				syncHighlightedAnimations(timeMs: number) {
+					const playing = this.getIsPlaying();
+					for (const index of this.timelineController.getSnapshot()
+						.highlightedGroups) {
+						this.currentLyricGroups[index]?.enable(timeMs, playing);
+					}
+				}
+
+				override calcLayout(reason: LayoutReason) {
+					super.calcLayout(reason);
+					// Commit layouts from AMLL's observers and scroll handlers while paused.
+					if (
+						!this.getIsPlaying() &&
+						(reason === LayoutReason.Resize ||
+							reason === LayoutReason.ContinuousScroll ||
+							reason === LayoutReason.DiscreteScroll)
+					) {
+						this.update(0);
+					}
+				}
+			})()
+		: undefined;
+	const playerElement = player?.getElement();
+	if (playerElement) lyricLines?.append(playerElement);
+	player?.setLyricProcessConfig({
+		optimizeOptions: {
+			normalizeSpaces: false,
+			resetLineTimestamps: false,
+			cleanUnintentionalOverlaps: false,
+			tryAdvanceStartTime: false,
+		},
+	});
+
 	const lyricEvents = new AbortController();
+	const lyricSignal = { signal: lyricEvents.signal };
+	const forcedColors = window.matchMedia("(forced-colors: active)");
 	const translationKey = "dc-music-lyrics-translation";
-	let showTranslation = true;
-	let lyrics: LyricLine[] = [];
+	let showTranslation = readBoolPref(translationKey, true);
+	let lyrics: readonly LyricLine[] = [];
 	let lyricDuration = 0;
-	let highlighted = -1;
-	let followState: "FOLLOW" | "BROWSE" | "RETURN" = "FOLLOW";
-	let followTimer: number | undefined;
-	let touchingLyrics = false;
-	let positioned = false;
-	let lyricAnchor = 0;
-	let lyricTarget: number | null = null;
-	let maxLyricScroll = 0;
-	let scrollFrame: number | undefined;
-	let scrollPosition = 0;
-	let scrollVelocity = 0;
-	let scrollTimestamp = 0;
-	let scrollFrequency = 14;
-	let progressFrame: number | undefined;
-	let lyricProgress = -1;
-	let lyricWordCenter: number | undefined;
+	let renderedLyrics: readonly LyricLine[] | undefined;
+	let renderedDuration = 0;
 	let lyricPreviewTime: number | undefined;
+	let progressFrame: number | undefined;
+	let frameTimestamp: number | undefined;
+
 	let clockRaw = Number.NaN;
 	let clockAnchor = 0;
 	let clockPerf = 0;
 	let clockLast = Number.NaN;
-	try {
-		showTranslation = localStorage.getItem(translationKey) !== "false";
-	} catch {
-		// Use the default when storage is unavailable.
-	}
-
-	function syncTranslation() {
-		if (lyricLines)
-			lyricLines.dataset.showTranslation = String(showTranslation);
-		lyricTranslation?.setAttribute("aria-pressed", String(showTranslation));
-		for (const position of lyricWordRows.keys()) labelLyricWordRow(position);
-	}
-
-	function syncLyricReturn() {
-		if (!lyricReturn || !lyricsBox) return;
-		lyricReturn.hidden =
-			followState !== "BROWSE" ||
-			lyricTarget === null ||
-			Math.abs(lyricTarget - lyricsBox.scrollTop) < 12;
-	}
-
-	function setLyricFollow(state: typeof followState) {
-		followState = state;
-		if (lyricsBox) lyricsBox.dataset.followPaused = String(state === "BROWSE");
-		syncLyricReturn();
-	}
-
-	const lyricsVisible = () =>
-		deck.dataset.activeTab === "lyrics" && !document.hidden;
-	const lyricMotionEnabled = () => prefs.motion && !reducedMotion.matches;
-	const clamp = (value: number, min: number, max: number) =>
-		Math.min(max, Math.max(min, value));
-
-	function stopLyricScroll() {
-		if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame);
-		scrollFrame = undefined;
-		scrollVelocity = 0;
-	}
-
-	function stepLyricScroll(timestamp: number) {
-		if (!lyricsBox || lyricTarget === null) {
-			stopLyricScroll();
-			return;
-		}
-		const dt = clamp((timestamp - scrollTimestamp) / 1000, 0, 0.05);
-		scrollTimestamp = timestamp;
-		const error = scrollPosition - lyricTarget;
-		// Exact critically damped solution for the current target and velocity.
-		const slope = scrollVelocity + scrollFrequency * error;
-		const decay = Math.exp(-scrollFrequency * dt);
-		const next = lyricTarget + (error + slope * dt) * decay;
-		scrollPosition = clamp(next, 0, maxLyricScroll);
-		scrollVelocity =
-			next === scrollPosition
-				? (scrollVelocity - scrollFrequency * slope * dt) * decay
-				: 0;
-
-		if (
-			Math.abs(scrollPosition - lyricTarget) < 0.5 &&
-			Math.abs(scrollVelocity) < 5
-		) {
-			lyricsBox.scrollTop = lyricTarget;
-			stopLyricScroll();
-			setLyricFollow("FOLLOW");
-			return;
-		}
-		lyricsBox.scrollTop = scrollPosition;
-		scrollFrame = requestAnimationFrame(stepLyricScroll);
-	}
-
-	function positionLyric(instant = false) {
-		if (!lyricsBox || !lyricsVisible()) return;
-		const row = lyricRows[highlighted];
-		const height = lyricsBox.clientHeight;
-		if (!row || !height) {
-			lyricTarget = null;
-			stopLyricScroll();
-			if (followState === "RETURN") setLyricFollow("FOLLOW");
-			syncLyricReturn();
-			return;
-		}
-		const rowHeight = row.offsetHeight;
-		// Match the opaque part of the panel mask, pinning oversized rows at the top.
-		const rowTop = clamp(
-			lyricAnchor - rowHeight / 2,
-			18,
-			Math.max(18, height - 28 - rowHeight),
-		);
-		maxLyricScroll = Math.max(0, lyricsBox.scrollHeight - height);
-		lyricTarget = clamp(row.offsetTop - rowTop, 0, maxLyricScroll);
-		if (followState === "BROWSE") {
-			syncLyricReturn();
-			return;
-		}
-		const distance = Math.abs(lyricTarget - lyricsBox.scrollTop);
-		if (
-			instant ||
-			!positioned ||
-			!lyricMotionEnabled() ||
-			!isPlaying ||
-			isBuffering ||
-			lyricPreviewTime !== undefined ||
-			distance > 1.5 * height ||
-			(scrollFrame === undefined && distance < 0.5)
-		) {
-			stopLyricScroll();
-			lyricsBox.scrollTop = lyricTarget;
-			positioned = true;
-			setLyricFollow("FOLLOW");
-			return;
-		}
-		const index = Number(row.dataset.index);
-		const gap = (lyrics[index + 1]?.time ?? lyricDuration) - lyrics[index].time;
-		scrollFrequency = gap > 0 && gap < 0.85 ? 22 : 14;
-		const speedLimit = height * 8;
-		scrollVelocity = clamp(scrollVelocity, -speedLimit, speedLimit);
-		if (scrollFrame === undefined) {
-			scrollPosition = lyricsBox.scrollTop;
-			scrollTimestamp = performance.now();
-			scrollFrame = requestAnimationFrame(stepLyricScroll);
-		}
-	}
-
-	function returnToLyric() {
-		window.clearTimeout(followTimer);
-		setLyricFollow("RETURN");
-		positionLyric();
-	}
-
-	function scheduleLyricReturn() {
-		window.clearTimeout(followTimer);
-		if (!touchingLyrics) followTimer = window.setTimeout(returnToLyric, 3000);
-	}
-
-	function browseLyrics() {
-		if (!lyricRows.length || !lyricsVisible()) return;
-		stopLyricScroll();
-		setLyricFollow("BROWSE");
-		scheduleLyricReturn();
-	}
-
-	function updateLyricInsets() {
-		if (!lyricsBox || !lyricsVisible()) return;
-		const height = lyricsBox.clientHeight;
-		if (!height) return;
-		const anchor = height >= 520 ? 0.38 : height >= 360 ? 0.42 : 0.48;
-		lyricAnchor = height * anchor;
-		lyricsBox.style.setProperty("--am-lyrics-inset-top", `${lyricAnchor}px`);
-		lyricsBox.style.setProperty(
-			"--am-lyrics-inset-bottom",
-			`${height - lyricAnchor}px`,
-		);
-	}
-
-	const lyricSignal = { signal: lyricEvents.signal };
-	const passiveLyricSignal = { ...lyricSignal, passive: true };
-	if (lyricsBox) lyricsBox.tabIndex = 0;
-	lyricsBox?.addEventListener("wheel", browseLyrics, passiveLyricSignal);
-	const onLyricTouch = () => {
-		touchingLyrics = true;
-		browseLyrics();
-	};
-	const onLyricTouchEnd = (event: TouchEvent) => {
-		if (event.touches.length) return;
-		touchingLyrics = false;
-		if (followState === "BROWSE") scheduleLyricReturn();
-	};
-	lyricsBox?.addEventListener("touchstart", onLyricTouch, passiveLyricSignal);
-	lyricsBox?.addEventListener("touchmove", onLyricTouch, passiveLyricSignal);
-	lyricsBox?.addEventListener("touchend", onLyricTouchEnd, passiveLyricSignal);
-	lyricsBox?.addEventListener(
-		"touchcancel",
-		onLyricTouchEnd,
-		passiveLyricSignal,
-	);
-	lyricsBox?.addEventListener(
-		"keydown",
-		(event) => {
-			if (
-				["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(
-					event.key,
-				) ||
-				(event.key === " " && event.target === lyricsBox)
-			) {
-				event.stopPropagation();
-				browseLyrics();
-			}
-		},
-		lyricSignal,
-	);
-	lyricsBox?.addEventListener(
-		"scroll",
-		() => {
-			if (followState === "BROWSE") syncLyricReturn();
-		},
-		passiveLyricSignal,
-	);
-	lyricReturn?.addEventListener(
-		"click",
-		() => {
-			lyricRows[highlighted]?.focus({ preventScroll: true });
-			returnToLyric();
-		},
-		lyricSignal,
-	);
-	lyricRetry?.addEventListener(
-		"click",
-		() => void mgr.requestLyrics(),
-		lyricSignal,
-	);
-	lyricTranslation?.addEventListener(
-		"click",
-		() => {
-			showTranslation = !showTranslation;
-			syncTranslation();
-			try {
-				localStorage.setItem(translationKey, String(showTranslation));
-			} catch {
-				// Only persistence depends on storage.
-			}
-			positionLyric(true);
-		},
-		lyricSignal,
-	);
-	lyricLines?.addEventListener(
-		"click",
-		(event) => {
-			if (!(event.target instanceof Element)) return;
-			const row = event.target.closest<HTMLButtonElement>(".am-lyric-line");
-			const line = lyrics[Number(row?.dataset.index)];
-			if (!line) return;
-			mgr.seekToTime(line.time);
-			refreshLyricTime();
-		},
-		lyricSignal,
-	);
-	const lyricsObserver = new ResizeObserver(() => {
-		updateLyricInsets();
-		positionLyric(true);
-	});
-	if (lyricsBox) lyricsObserver.observe(lyricsBox);
-	cleanups.push(() => {
-		lyricEvents.abort();
-		lyricsObserver.disconnect();
-		window.clearTimeout(followTimer);
-		stopLyricScroll();
-		stopLyricProgress();
-		clearLyricWordWindow();
-		if (panels) panels.onTabChange = undefined;
-	});
-	syncTranslation();
-
-	function syncLyricHighlight(index: number) {
-		const next = lyricPositions.get(index) ?? -1;
-		if (next === highlighted) return false;
-		const previous = highlighted;
-		highlighted = next;
-		lyricRows[previous]?.removeAttribute("data-active");
-		lyricRows[previous]?.style.removeProperty("--am-lyric-progress");
-		lyricRows[next]?.setAttribute("data-active", "true");
-		lyricProgress = -1;
-		for (const center of [previous, next]) {
-			if (center < 0) continue;
-			for (let offset = -2; offset <= 2; offset++) {
-				const position = center + offset;
-				const row = lyricRows[position];
-				if (!row) continue;
-				const distance = position - next;
-				if (next >= 0 && Math.abs(distance) <= 2)
-					row.dataset.distance = String(distance);
-				else delete row.dataset.distance;
-			}
-		}
-		return true;
-	}
-
-	function labelLyricWordRow(position: number) {
-		const row = lyricRows[position];
-		const { text, translation } = lyrics[Number(row.dataset.index)];
-		row.setAttribute(
-			"aria-label",
-			showTranslation && translation ? `${text} ${translation}` : text,
-		);
-	}
-
-	function unmountLyricWordRow(position: number) {
-		const row = lyricRows[position];
-		const ink = row.querySelector<HTMLElement>(".am-lyric-ink");
-		if (ink) ink.textContent = lyrics[Number(row.dataset.index)].text;
-		delete row.dataset.wordMounted;
-		row.removeAttribute("aria-label");
-		lyricWordRows.delete(position);
-	}
-
-	function clearLyricWordWindow() {
-		for (const position of lyricWordRows.keys()) unmountLyricWordRow(position);
-		lyricWordCenter = undefined;
-		if (lyricProgress !== -1) {
-			lyricRows[highlighted]?.style.removeProperty("--am-lyric-progress");
-			lyricProgress = -1;
-		}
-	}
-
-	function syncLyricWordWindow() {
-		if (highlighted === lyricWordCenter) return;
-		lyricWordCenter = highlighted;
-		const planned = new Map<number, LyricWordInk>();
-		let count = 0;
-		if (highlighted >= 0) {
-			for (const offset of [0, -1, 1]) {
-				const position = highlighted + offset;
-				const row = lyricRows[position];
-				if (!row?.dataset.wordSynced) continue;
-				const { text, words } = lyrics[Number(row.dataset.index)];
-				const mounted =
-					lyricWordRows.get(position) ??
-					(words && createLyricWordInk(text, words));
-				if (!mounted || count + mounted.count > lyricWordBudget) {
-					planned.delete(highlighted - 1);
-					break;
-				}
-				count += mounted.count;
-				planned.set(position, mounted);
-			}
-		}
-		for (const position of lyricWordRows.keys()) {
-			if (!planned.has(position)) unmountLyricWordRow(position);
-		}
-		for (const [position, mounted] of planned) {
-			if (lyricWordRows.has(position)) continue;
-			const row = lyricRows[position];
-			const ink = row.querySelector<HTMLElement>(".am-lyric-ink");
-			if (!ink) continue;
-			ink.replaceChildren(mounted.fragment);
-			row.dataset.wordMounted = "true";
-			labelLyricWordRow(position);
-			lyricWordRows.set(position, mounted);
-		}
-	}
-
-	function syncLyricWordProgress(
-		mounted: LyricWordInk,
-		words: NonNullable<LyricLine["words"]>,
-		time: number,
-	) {
-		const result = wordProgressAt(words, time * 1000);
-		const active = result.state === "active" ? result.index : -1;
-		const completed = active >= 0 ? active : result.index + 1;
-		if (completed !== mounted.completed || active !== mounted.active) {
-			for (const [index, parts] of mounted.parts.entries()) {
-				const state =
-					index < completed ? "done" : index === active ? "active" : "idle";
-				for (const part of parts) {
-					if (part.dataset.wordState !== state) part.dataset.wordState = state;
-				}
-			}
-			mounted.completed = completed;
-		}
-		if (active !== mounted.active) {
-			if (mounted.progress >= 0) {
-				for (const part of mounted.parts[mounted.active])
-					part.style.removeProperty("--am-word-progress");
-			}
-			mounted.active = active;
-			mounted.progress = -1;
-		}
-		if (result.state === "active" && result.progress !== undefined) {
-			const progress = Math.round(result.progress * 1000) / 10;
-			if (progress === mounted.progress) return;
-			for (const part of mounted.parts[active])
-				part.style.setProperty("--am-word-progress", `${progress}%`);
-			mounted.progress = progress;
-		}
-	}
+	let animSyncPerf = Number.NaN;
+	let animSyncAudioMs = 0;
 
 	function resetLyricClock() {
 		clockRaw = Number.NaN;
 		clockLast = Number.NaN;
+		animSyncPerf = Number.NaN;
 	}
 
 	function sampleLyricClock(raw: number, now = performance.now()) {
@@ -1341,117 +1071,220 @@ function attachVinylController(
 		return monotonic;
 	}
 
+	const lyricsVisible = () =>
+		deck.dataset.activeTab === "lyrics" && !document.hidden;
+	const lyricsReady = () => lyrics.length > 0 && lyricsVisible();
+	const lyricsPlaying = () =>
+		lyricsReady() &&
+		isPlaying &&
+		!isBuffering &&
+		lyricPreviewTime === undefined;
+
+	function syncLyricReturn() {
+		if (lyricReturn) lyricReturn.hidden = !lyricsReady() || !player?.browsing;
+	}
+
 	function stopLyricProgress() {
 		if (progressFrame !== undefined) cancelAnimationFrame(progressFrame);
 		progressFrame = undefined;
+		frameTimestamp = undefined;
 		resetLyricClock();
 	}
 
-	function refreshLyricTime(
-		playbackTime = mgr.getPlaybackTime(),
-		instant = false,
-		now?: number,
-	) {
-		if (!lyricsVisible()) return;
-		if (instant) resetLyricClock();
-		const time =
-			lyricPreviewTime ??
-			(instant ? playbackTime : sampleLyricClock(playbackTime, now));
-		const index = lyricIndexAt(lyrics, time);
-		const changed = syncLyricHighlight(index);
-		const motionEnabled = lyricMotionEnabled();
-		if (motionEnabled) syncLyricWordWindow();
-		if (
-			changed ||
-			instant ||
-			(scrollFrame !== undefined && (!isPlaying || isBuffering))
-		)
-			positionLyric(instant);
-		const row = lyricRows[highlighted];
-		if (!row || !motionEnabled) {
-			stopLyricProgress();
-			return;
+	function syncLyricPlayback() {
+		if (!player) return;
+		const playing = lyricsPlaying();
+		const motion =
+			prefs.motion && !reducedMotion.matches && !forcedColors.matches;
+		const spring = motion && playing;
+		if (player.getEnableSpring() !== spring) player.setEnableSpring(spring);
+		if (player.getIsPlaying() !== playing) {
+			if (playing) player.resume();
+			else player.pause();
 		}
-		const mounted = lyricWordRows.get(highlighted);
-		const { time: start, words } = lyrics[index];
-		if (mounted && words) {
-			syncLyricWordProgress(mounted, words, time);
-		} else {
-			const interval = (lyrics[index + 1]?.time ?? lyricDuration) - start;
-			const fraction =
-				interval < 0.35
-					? 1
-					: clamp((time - start) / Math.min(10, interval * 0.9), 0, 1);
-			const progress = Math.round(fraction * 1000) / 10;
-			if (progress !== lyricProgress) {
-				row.style.setProperty("--am-lyric-progress", `${progress}%`);
-				lyricProgress = progress;
+	}
+
+	function stepLyricProgress(now: number) {
+		progressFrame = undefined;
+		if (!player || !lyricsPlaying()) return;
+		const time = sampleLyricClock(mgr.getPlaybackTime(), now);
+		const timeMs = Math.round(time * 1000);
+		player.setCurrentTime(timeMs);
+		if (Number.isNaN(animSyncPerf)) {
+			animSyncPerf = now;
+			animSyncAudioMs = timeMs;
+		} else if (
+			Math.abs(timeMs - (animSyncAudioMs + (now - animSyncPerf))) >= 80
+		) {
+			player.syncHighlightedAnimations(timeMs);
+			animSyncPerf = now;
+			animSyncAudioMs = timeMs;
+		}
+		player.update(now - (frameTimestamp ?? now));
+		frameTimestamp = now;
+		syncLyricReturn();
+		progressFrame = requestAnimationFrame(stepLyricProgress);
+	}
+
+	function refreshLyricTime(raw = mgr.getPlaybackTime(), seek = false) {
+		const wasPlaying = player?.getIsPlaying() ?? false;
+		syncLyricPlayback();
+		if (!lyricsPlaying() || seek) stopLyricProgress();
+		if (!player || !lyricsReady()) return;
+		const time = Math.round((lyricPreviewTime ?? raw) * 1000);
+		if (seek) player.resetScroll();
+		if (seek || progressFrame === undefined) {
+			player.setCurrentTime(time, seek);
+			if (!seek && (!wasPlaying || !lyricsPlaying())) {
+				player.syncHighlightedAnimations(time);
 			}
+			if (lyricsPlaying()) {
+				animSyncPerf = performance.now();
+				animSyncAudioMs = time;
+			}
+			player.update(0);
 		}
-		if (isPlaying && !isBuffering && lyricPreviewTime === undefined) {
-			progressFrame ??= requestAnimationFrame((frameNow) => {
-				progressFrame = undefined;
-				refreshLyricTime(mgr.getPlaybackTime(), false, frameNow);
-			});
-		} else {
-			stopLyricProgress();
+		syncLyricReturn();
+		if (lyricsPlaying())
+			progressFrame ??= requestAnimationFrame(stepLyricProgress);
+	}
+
+	function seekLyrics(seek: () => void, time: number) {
+		lyricPreviewTime = undefined;
+		seek();
+		refreshLyricTime(time, true);
+	}
+
+	function renderLyricLines(time = mgr.getPlaybackTime()) {
+		if (!player || !lyricsReady()) return;
+		if (lyrics === renderedLyrics && lyricDuration === renderedDuration) return;
+		renderedLyrics = lyrics;
+		renderedDuration = lyricDuration;
+		player.setLyricLines(
+			toAmllLyricLines(lyrics, lyricDuration),
+			Math.round((lyricPreviewTime ?? time) * 1000),
+		);
+		for (const { mainLine } of player.currentLyricGroups) {
+			const row = mainLine.getElement();
+			row.tabIndex = 0;
+			row.setAttribute("role", "button");
 		}
+		refreshLyricTime(time, true);
 	}
 
 	function syncLyricPanel() {
-		window.clearTimeout(followTimer);
-		touchingLyrics = false;
-		stopLyricScroll();
+		lyricPreviewTime = undefined;
 		stopLyricProgress();
-		setLyricFollow("FOLLOW");
-		if (!lyricsVisible()) {
-			lyricPreviewTime = undefined;
-			clearLyricWordWindow();
-			return;
-		}
-		positioned = false;
-		updateLyricInsets();
-		refreshLyricTime();
-		if (!positioned) positionLyric(true);
+		renderLyricLines();
+		refreshLyricTime(undefined, true);
+		syncLyricReturn();
 	}
 
+	function syncLyricMotion() {
+		const enabled =
+			prefs.motion && !reducedMotion.matches && !forcedColors.matches;
+		if (lyricsBox) lyricsBox.dataset.lyricMotion = String(enabled);
+		player?.setEnableBlur(enabled);
+		player?.setEnableScale(enabled);
+		syncLyricPlayback();
+		if (lyricsReady()) {
+			player?.calcLayout(LayoutReason.Resize);
+			player?.update(0);
+		}
+	}
+
+	function syncTranslation() {
+		if (lyricsBox) lyricsBox.dataset.showTranslation = String(showTranslation);
+		lyricTranslation?.setAttribute("aria-pressed", String(showTranslation));
+		if (lyricsReady()) {
+			// AMLL's ResizeObserver updates measured row heights after display changes.
+			player?.calcLayout(LayoutReason.Resize);
+			player?.update(0);
+		}
+	}
+
+	player?.addEventListener(
+		"line-click",
+		(event) => {
+			const { startTime } = (event as LyricLineMouseEvent).line.getLine();
+			const time = startTime / 1000;
+			seekLyrics(() => mgr.seekToTime(time), time);
+		},
+		lyricSignal,
+	);
+	playerElement?.addEventListener(
+		"keydown",
+		(event) => {
+			if (event.key !== "Enter" && event.key !== " ") return;
+			const row = event.target;
+			if (
+				!(row instanceof HTMLElement) ||
+				row.getAttribute("role") !== "button"
+			)
+				return;
+			event.preventDefault();
+			row.click();
+		},
+		lyricSignal,
+	);
+	playerElement?.addEventListener("wheel", syncLyricReturn, lyricSignal);
+	playerElement?.addEventListener("touchmove", syncLyricReturn, lyricSignal);
+	lyricReturn?.addEventListener(
+		"click",
+		() => {
+			player?.resetScroll();
+			player?.calcLayout(LayoutReason.Resize);
+			player?.update(0);
+			syncLyricReturn();
+		},
+		lyricSignal,
+	);
+	lyricRetry?.addEventListener(
+		"click",
+		() => void mgr.requestLyrics(),
+		lyricSignal,
+	);
+	lyricTranslation?.addEventListener(
+		"click",
+		() => {
+			showTranslation = !showTranslation;
+			writeBoolPref(translationKey, showTranslation);
+			syncTranslation();
+		},
+		lyricSignal,
+	);
+	syncTranslation();
+	syncLyricMotion();
 	if (panels) panels.onTabChange = syncLyricPanel;
 	document.addEventListener("visibilitychange", syncLyricPanel, lyricSignal);
-	function syncLyricMotion() {
-		stopLyricScroll();
-		stopLyricProgress();
-		if (!lyricMotionEnabled()) clearLyricWordWindow();
-		refreshLyricTime(undefined, true);
-	}
 	reducedMotion.addEventListener("change", syncLyricMotion, lyricSignal);
+	forcedColors.addEventListener("change", syncLyricMotion, lyricSignal);
+	cleanups.push(() => {
+		lyricEvents.abort();
+		stopLyricProgress();
+		player?.dispose();
+		playerElement?.remove();
+		if (panels) panels.onTabChange = undefined;
+	});
 
 	function syncLyrics(
-		lines: LyricLine[],
+		lines: readonly LyricLine[],
 		status: MusicManagerState["lyricsStatus"],
 	) {
-		if (!lyricsBox || !lyricLines || !message) return;
-		window.clearTimeout(followTimer);
-		stopLyricScroll();
+		if (!lyricsBox || !message) return;
 		stopLyricProgress();
-		clearLyricWordWindow();
-		lyricPreviewTime = undefined;
-		lyrics = lines;
-		lyricRows.length = 0;
-		lyricPositions.clear();
-		highlighted = -1;
-		lyricTarget = null;
-		touchingLyrics = false;
-		positioned = false;
-		setLyricFollow("FOLLOW");
-		lyricLines.replaceChildren();
-		lyricsBox.scrollTop = 0;
+		lyrics = status === "loaded" ? lines : [];
 		lyricsBox.dataset.hasLines = String(status === "loaded");
 		if (lyricTranslation)
 			lyricTranslation.hidden =
 				status !== "loaded" || !lines.some((line) => line.translation);
 		if (lyricRetry) lyricRetry.hidden = status !== "failed";
 		if (lyricSub) lyricSub.hidden = status !== "instrumental";
-		if (status !== "loaded") {
+		if (status === "loaded") {
+			renderLyricLines();
+		} else {
+			if (renderedLyrics) player?.setLyricLines([]);
+			renderedLyrics = undefined;
 			message.textContent = {
 				none: labels.noLyrics,
 				idle: labels.loadingLyrics,
@@ -1460,35 +1293,8 @@ function attachVinylController(
 				failed: labels.failedLyrics,
 				invalid: labels.invalidLyrics,
 			}[status];
-			return;
 		}
-		const fragment = document.createDocumentFragment();
-		lines.forEach((line, index) => {
-			if (!line.text) return;
-			const btn = document.createElement("button");
-			btn.type = "button";
-			btn.className = "am-lyric-line";
-			btn.dataset.index = String(index);
-			if (line.words?.length) btn.dataset.wordSynced = "true";
-			const main = document.createElement("span");
-			main.className = "am-lyric-main";
-			const ink = document.createElement("span");
-			ink.className = "am-lyric-ink";
-			ink.textContent = line.text;
-			main.append(ink);
-			btn.append(main);
-			if (line.translation) {
-				const sub = document.createElement("span");
-				sub.className = "am-lyric-sub";
-				sub.textContent = line.translation;
-				btn.append(sub);
-			}
-			lyricPositions.set(index, lyricRows.length);
-			lyricRows.push(btn);
-			fragment.append(btn);
-		});
-		lyricLines.append(fragment);
-		updateLyricInsets();
+		syncLyricReturn();
 	}
 
 	function syncTrack(
@@ -1598,11 +1404,13 @@ function attachVinylController(
 		const total = mgr.getState().playlist.length || queueRows.length;
 		lyricDuration = 0;
 		lyricPreviewTime = undefined;
-		clearLyricWordWindow();
+		stopLyricProgress();
 		syncTrack(detail.index, detail.track, total, true);
+		renderLyricLines(0);
 		if (el.deck.dataset.activeTab === "lyrics") void mgr.requestLyrics();
 		syncProgress(0, 0, 0);
 		refreshLyricTime(0, true);
+		syncLyricReturn();
 	});
 	onWindowEvent("fm:play-state", (e: Event) => {
 		isPlaying = Boolean(
@@ -1624,12 +1432,11 @@ function attachVinylController(
 				Pick<MusicManagerState, "progress" | "currentTime" | "duration">
 			>
 		).detail;
-		lyricDuration = d.duration;
-		if (progressFrame !== undefined && lyricPreviewTime === undefined) {
-			sampleLyricClock(d.currentTime);
-		} else {
-			refreshLyricTime(d.currentTime);
+		if (lyricDuration !== d.duration) {
+			lyricDuration = d.duration;
+			renderLyricLines(d.currentTime);
 		}
+		if (progressFrame === undefined) refreshLyricTime(d.currentTime);
 		if (el.progressTrack.dataset.dragging === "true") return;
 		syncProgress(d.progress, d.currentTime, d.duration);
 	});
@@ -1648,12 +1455,15 @@ function attachVinylController(
 				status: MusicManagerState["lyricsStatus"];
 			}>
 		).detail;
+		const sameTrack = currentIndex === mgr.getState().currentIndex;
+		if (!sameTrack) {
+			lyricDuration = 0;
+			lyricPreviewTime = undefined;
+		}
 		syncLyrics(d.lyrics, d.status);
-		if (currentIndex === mgr.getState().currentIndex) refreshLyricTime();
+		if (sameTrack) refreshLyricTime();
 	});
-	onWindowEvent("fm:lrc-index", () => {
-		if (currentIndex === mgr.getState().currentIndex) refreshLyricTime();
-	});
+	onWindowEvent("fm:source", () => syncError(mgr.getState().error));
 	onWindowEvent("fm:error", (e: Event) => {
 		const d = (e as CustomEvent<{ message?: string }>).detail;
 		syncError(d.message || labels.error);
@@ -1788,8 +1598,8 @@ function attachVinylController(
 		() => mgr.getState().progress / 100,
 		(ratio) => {
 			lyricPreviewTime = undefined;
-			mgr.seek(ratio);
-			refreshLyricTime(undefined, true);
+			const { duration } = mgr.getState();
+			seekLyrics(() => mgr.seek(ratio), ratio * duration);
 		},
 		cleanups,
 		(ratio) => {
@@ -1832,6 +1642,9 @@ function attachVinylController(
 		manager: mgr,
 		reducedMotion,
 		enabled: prefs.motion,
+		onEnergy: background
+			? (bass, flow) => background.setAudioEnergy?.(bass, flow)
+			: undefined,
 	});
 	prefs.onMotionChange = (enabled) => {
 		motion.setEnabled(enabled);

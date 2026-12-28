@@ -4,9 +4,12 @@ import { trackDeskEvent } from "../utils/desk-events";
 import {
 	assignMedia,
 	backupMedia,
+	canSwitchMediaSource,
 	fetchMedia,
+	getMediaSource,
 	managedMedia,
 	markMediaPlayed,
+	mediaRouter,
 } from "../utils/media-client";
 import {
 	formatTime,
@@ -56,6 +59,7 @@ export function ensureMusicManager() {
 		scope: document.querySelector("[data-vinyl-page]") ? "full" : "widget",
 		isPlaying: false,
 		isBuffering: false,
+		slowBuffering: false,
 		playMode: 0, // 0: list, 1: one, 2: random
 		volume: initialVolume(),
 		isMuted: false,
@@ -131,11 +135,22 @@ export function ensureMusicManager() {
 		emit("fm:play-state", { isPlaying });
 	}
 
+	let slowBufferingTimer;
 	function setBuffering(isBuffering) {
-		var next = Boolean(isBuffering);
-		if (state.isBuffering === next) return;
-		state.isBuffering = next;
-		emit("fm:buffering", { isBuffering: next });
+		if (!isBuffering) {
+			clearTimeout(slowBufferingTimer);
+			slowBufferingTimer = undefined;
+			state.slowBuffering = false;
+		} else if (playbackRequested && slowBufferingTimer === undefined) {
+			slowBufferingTimer = setTimeout(() => {
+				if (!playbackRequested || !state.isBuffering) return;
+				state.slowBuffering = true;
+				emit("fm:buffering", { isBuffering: true, slowBuffering: true });
+			}, 10_000);
+		}
+		if (state.isBuffering === isBuffering) return;
+		state.isBuffering = isBuffering;
+		emit("fm:buffering", { isBuffering, slowBuffering: false });
 	}
 
 	function registerMediaActions() {
@@ -277,6 +292,7 @@ export function ensureMusicManager() {
 	var currentTrackUrlIndex = 0;
 	var errorSkipTimeout = null;
 	var playbackRequested = false;
+	let resumeAfterError = false;
 
 	// A pause, source fallback or retry can invalidate a play promise even
 	// within the same track. Never let that rejection settle a newer request.
@@ -287,6 +303,7 @@ export function ensureMusicManager() {
 	function pause() {
 		playVersion++;
 		playbackRequested = false;
+		resumeAfterError = false;
 		clearTimeout(errorSkipTimeout);
 		errorSkipTimeout = null;
 		audio.pause();
@@ -367,6 +384,8 @@ export function ensureMusicManager() {
 	}
 
 	function reportError(message) {
+		resumeAfterError = playbackRequested;
+		playbackRequested = false;
 		state.error = message;
 		setBuffering(false);
 		setPlaying(false);
@@ -377,6 +396,7 @@ export function ensureMusicManager() {
 		warming = false;
 		const version = ++playVersion;
 		playbackRequested = true;
+		resumeAfterError = false;
 		state.error = null;
 		announcePlayback();
 		setBuffering(audio.readyState < 3);
@@ -385,8 +405,8 @@ export function ensureMusicManager() {
 			// The native error event owns source fallback, including when it
 			// arrives after NotSupportedError.
 			if (version !== playVersion || audio.error) return;
-			playbackRequested = false;
 			if (error.name === "AbortError") {
+				playbackRequested = false;
 				setBuffering(false);
 				setPlaying(false);
 				return;
@@ -397,8 +417,53 @@ export function ensureMusicManager() {
 	}
 
 	function selectSource() {
+		const router = mediaRouter();
+		if (router.preferred === "tencent" && !router.hasTencentCapacity)
+			void router.refreshCapacity();
 		audio.preload = "metadata";
 		assignMedia(audio, currentTrackUrls[currentTrackUrlIndex]);
+		emit("fm:source");
+	}
+
+	async function switchSourceAndResume() {
+		const url = currentTrackUrls[currentTrackUrlIndex];
+		if (!url || !audio.hasAttribute("src") || !canSwitchMediaSource(audio))
+			return false;
+		const source = getMediaSource(audio);
+		const nextSource = source === "r2" ? "tencent" : "r2";
+		const intent = playbackRequested || resumeAfterError;
+		const trackVersion = loadVersion;
+		const requestVersion = playVersion;
+		const router = mediaRouter();
+		if (
+			nextSource === "tencent" &&
+			!router.hasTencentCapacity &&
+			!(await router.refreshCapacity())
+		)
+			return false;
+		if (
+			trackVersion !== loadVersion ||
+			requestVersion !== playVersion ||
+			source !== getMediaSource(audio) ||
+			!router.entry(url) ||
+			(nextSource === "tencent" && !router.hasTencentCapacity)
+		)
+			return false;
+
+		playVersion++;
+		clearTimeout(errorSkipTimeout);
+		errorSkipTimeout = null;
+		resumeAfterError = false;
+		warming = false;
+		state.error = null;
+		// A seek may have been queued or applied while waiting for capacity.
+		pendingSeek ??= { value: audio.currentTime, relative: false };
+		setBuffering(false);
+		setPlaying(false);
+		assignMedia(audio, url, undefined, { forceSource: nextSource });
+		emit("fm:source");
+		if (intent) requestPlayback();
+		return true;
 	}
 
 	// A hint, not a byte cap. Let the browser buffer the current track on
@@ -438,7 +503,9 @@ export function ensureMusicManager() {
 		playVersion++;
 		pendingSeek = undefined;
 		warming = false;
+		resumeAfterError = false;
 		state.error = null;
+		setBuffering(false);
 		// An idle playlist should not start a media request, even on browsers
 		// that ignore the preload hint. Release any previously selected source.
 		if (!autoPlay) {
@@ -563,7 +630,12 @@ export function ensureMusicManager() {
 	}
 
 	function applySeek() {
-		if (!pendingSeek || !Number.isFinite(audio.duration)) return;
+		if (
+			!pendingSeek ||
+			audio.readyState < 1 ||
+			!Number.isFinite(audio.duration)
+		)
+			return;
 		const { value, relative } = pendingSeek;
 		pendingSeek = undefined;
 		const time = relative ? value * audio.duration : value;
@@ -673,8 +745,10 @@ export function ensureMusicManager() {
 	audio.addEventListener("error", () => {
 		if (!audio.error || !audio.hasAttribute("src")) return;
 		playVersion++;
+		setBuffering(false);
 		const managed = managedMedia(audio);
 		if (managed && backupMedia(audio)) {
+			emit("fm:source");
 			if (playbackRequested) requestPlayback();
 			return;
 		}
@@ -688,7 +762,6 @@ export function ensureMusicManager() {
 		// Keep audio.error so the next gesture starts a fresh routed attempt.
 		if (warming) return;
 		const skip = !managed && playbackRequested;
-		playbackRequested = false;
 		reportError(config.i18n.error);
 		if (skip) {
 			const ver = loadVersion;
@@ -766,6 +839,7 @@ export function ensureMusicManager() {
 		init: init,
 		warmUp,
 		requestLyrics,
+		switchSourceAndResume,
 		getPlaybackTime: () => {
 			const time = audio.currentTime;
 			return Number.isFinite(time) ? time : 0;
@@ -778,6 +852,12 @@ export function ensureMusicManager() {
 				track: track,
 				isPlaying: state.isPlaying,
 				isBuffering: state.isBuffering,
+				slowBuffering: state.slowBuffering,
+				activeSource: audio.hasAttribute("src")
+					? getMediaSource(audio)
+					: undefined,
+				canSwitchSource:
+					audio.hasAttribute("src") && canSwitchMediaSource(audio),
 				playMode: state.playMode,
 				volume: state.volume,
 				isMuted: state.isMuted,

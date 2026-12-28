@@ -20,21 +20,43 @@ const linearBytes = Array.from({ length: 256 }, (_, byte) => toLinear(byte));
 const sampleWeights = Array.from({ length: GRID }, (_, point) =>
 	Array.from({ length: IMAGE_SIZE }, (_, pixel) => {
 		const distance = (pixel + 0.5) / IMAGE_SIZE - point / (GRID - 1);
-		return Math.exp(-(distance * distance) / (2 * 0.18 ** 2));
+		return Math.exp(-(distance * distance) / (2 * 0.16 ** 2));
 	}),
 );
 
 export type BackgroundField = Float32Array;
+
+export function easeBackgroundMix(t: number): number {
+	const progress = clamp(t, 0, 1);
+	return progress * progress * (3 - 2 * progress);
+}
 
 export function blendBackgroundFields(
 	a: BackgroundField,
 	b: BackgroundField,
 	t: number,
 	out: BackgroundField = new Float32Array(FIELD_LENGTH),
+	stagger = 0,
 ): BackgroundField {
-	const mix = clamp(t, 0, 1);
-	for (let i = 0; i < FIELD_LENGTH; i++) {
-		out[i] = a[i] + (b[i] - a[i]) * mix;
+	const progress = clamp(t, 0, 1);
+	const mix = easeBackgroundMix(progress);
+	const amplitude = stagger * 4 * progress * (1 - progress);
+	for (let y = 0; y < FIELD_SIZE; y++) {
+		for (let x = 0; x < FIELD_SIZE; x++) {
+			let localMix = mix;
+			if (amplitude > 0) {
+				// Match the shader at each texture texel center.
+				const u = (x + 0.5) / FIELD_SIZE;
+				const v = (y + 0.5) / FIELD_SIZE;
+				const staggerField =
+					0.5 * (Math.sin(2.4 * u + 1.7 * v) + Math.cos(1.9 * u - 2.6 * v));
+				localMix = easeBackgroundMix(progress + amplitude * staggerField);
+			}
+			const i = (y * FIELD_SIZE + x) * 4;
+			for (let channel = i; channel < i + 4; channel++) {
+				out[channel] = a[channel] + (b[channel] - a[channel]) * localMix;
+			}
+		}
 	}
 	return out;
 }
@@ -159,7 +181,7 @@ function controlPoints(
 		let total = 0;
 		colors.forEach(([l, a, b], i) => {
 			const [ax, ay] = anchors[i];
-			const weight = Math.exp(-((x - ax) ** 2 + (y - ay) ** 2) / 0.14);
+			const weight = Math.exp(-((x - ax) ** 2 + (y - ay) ** 2) / 0.1);
 			lab[0] += l * weight;
 			lab[1] += a * weight;
 			lab[2] += b * weight;

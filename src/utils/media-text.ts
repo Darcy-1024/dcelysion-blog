@@ -1,3 +1,5 @@
+import type { LyricLine as AmllLyricLine } from "@applemusic-like-lyrics/core";
+
 export function formatTime(seconds: number): string {
 	if (!Number.isFinite(seconds) || seconds < 0) return "--:--";
 	const min = Math.floor(seconds / 60);
@@ -156,6 +158,181 @@ export function wordProgressAt(
 		index,
 		progress: 1,
 	};
+}
+
+export function lyricDisplayWords(
+	words: readonly LyricWord[],
+	nextLineMs: number,
+	trackEndMs: number,
+): readonly LyricWord[] {
+	const last = words.at(-1);
+	if (!last || last.endMs !== undefined) return words;
+	const durations = words
+		.filter(({ text }) => /[\p{L}\p{N}]/u.test(text))
+		.map(({ startMs, endMs }) => (endMs ?? startMs) - startMs)
+		.filter((duration) => duration > 0)
+		.sort((a, b) => a - b);
+	const middle = Math.floor(durations.length / 2);
+	const typical = durations.length
+		? (durations[middle] + durations[Math.floor((durations.length - 1) / 2)]) /
+			2
+		: 420;
+	const endMs = Math.max(
+		last.startMs,
+		Math.min(
+			last.startMs + Math.min(700, Math.max(250, typical)),
+			nextLineMs,
+			trackEndMs,
+		),
+	);
+	return [...words.slice(0, -1), { ...last, endMs }];
+}
+
+export function toAmllLyricLines(
+	lines: readonly LyricLine[],
+	durationSec: number,
+): AmllLyricLine[] {
+	const trackEndMs =
+		Number.isFinite(durationSec) && durationSec > 0
+			? Math.round(durationSec * 1000)
+			: Number.POSITIVE_INFINITY;
+	const hasWordTiming = lines.some(
+		(line) => Boolean(line.text.trim()) && (line.words?.length ?? 0) > 1,
+	);
+
+	return lines.flatMap((line, index) => {
+		if (!line.text.trim()) return [];
+		const next = lines[index + 1];
+		const nextMs = next
+			? Math.round(next.time * 1000)
+			: Number.POSITIVE_INFINITY;
+		const startMs = Math.round(line.time * 1000);
+		const lineLimitMs = Math.min(nextMs, trackEndMs);
+		if (line.words?.length) {
+			const words = lyricDisplayWords(line.words, nextMs, trackEndMs).map(
+				(word) => ({
+					word: word.text,
+					startTime: word.startMs,
+					endTime: Math.round(word.endMs ?? word.startMs),
+					obscene: false,
+				}),
+			);
+			return {
+				words,
+				startTime: words[0].startTime,
+				endTime: words[words.length - 1].endTime,
+				translatedLyric: line.translation ?? "",
+				romanLyric: "",
+				isBG: false,
+				isDuet: false,
+			};
+		}
+		const lineEndMs = Math.max(
+			startMs,
+			Number.isFinite(lineLimitMs) ? lineLimitMs : startMs + 4000,
+		);
+		return {
+			words: [
+				{
+					word: line.text,
+					startTime: startMs,
+					// In mixed word-timed lyrics, AMLL applies karaoke mask sweeps to
+					// every line. Reveal untimed lines immediately instead of sweeping
+					// slowly across the gap until the next line.
+					endTime: hasWordTiming ? Math.min(lineEndMs, startMs + 1) : lineEndMs,
+					obscene: false,
+				},
+			],
+			startTime: startMs,
+			endTime: lineEndMs,
+			translatedLyric: line.translation ?? "",
+			romanLyric: "",
+			isBG: false,
+			isDuet: false,
+		};
+	});
+}
+
+export function lyricSpringFrequency(gap: number): number {
+	if (!Number.isFinite(gap) || gap <= 0) return 11;
+	return (
+		16 -
+		3 * lyricEase(lyricRatio((gap - 0.15) / 0.7)) -
+		2 * lyricEase(lyricRatio((gap - 0.85) / 0.75))
+	);
+}
+
+export function lyricLeadTime(gap: number, silence: boolean): number {
+	if (silence) return 0.4;
+	if (gap > 0 && gap < 0.7) return Math.min(0.22, Math.max(0.12, gap * 0.32));
+	return 0.32 + 0.08 * lyricEase(lyricRatio((gap - 1.6) / 2));
+}
+
+const lyricRatio = (value: number) => Math.min(1, Math.max(0, value));
+const lyricEase = (progress: number) =>
+	progress * progress * (3 - 2 * progress);
+
+export function lyricWordSweep(
+	words: readonly LyricWord[],
+	index: number,
+	timeMs: number,
+): { position: number; feather: number } | "idle" | "done" {
+	const word = words[index];
+	const previous = words[index - 1];
+	const next = words[index + 1];
+	const previousEndMs = previous?.endMs;
+	const endMs = word.endMs;
+	const fromPrevious =
+		previousEndMs !== undefined && word.startMs - previousEndMs <= 50;
+	const toNext = endMs !== undefined && next && next.startMs - endMs <= 50;
+	const end = toNext ? Math.min(endMs, next.startMs) : endMs;
+	if (timeMs < word.startMs) {
+		if (!fromPrevious) return "idle";
+		const previousEnd = Math.min(previousEndMs, word.startMs);
+		const warmup = Math.max(1, (previousEnd - previous.startMs) * 0.22);
+		const progress = lyricRatio(1 + (timeMs - previousEnd) / warmup);
+		return progress > 0 ? { position: 0, feather: progress / 2 } : "idle";
+	}
+	if (end === undefined) return { position: 0, feather: 0 };
+	const elapsed = timeMs - word.startMs;
+	if (timeMs < end) {
+		const position = elapsed / (end - word.startMs);
+		const entry = fromPrevious ? 0.5 : 0;
+		const exit = toNext ? 0.5 : 1;
+		return { position, feather: entry + (exit - entry) * position };
+	}
+	if (toNext && timeMs < next.startMs + 70) {
+		return {
+			position: 1,
+			feather: 0.5 + 0.5 * lyricRatio((timeMs - next.startMs) / 70),
+		};
+	}
+	return "done";
+}
+
+export function lyricWordFloat(elapsed: number, duration: number): number {
+	const floatDuration = Math.min(
+		1500,
+		Math.max(750, Math.max(950, duration * 1.15)),
+	);
+	const progress = lyricRatio(elapsed / floatDuration);
+	return Math.expm1(-5 * progress) / Math.expm1(-5);
+}
+
+export function lyricLongWordIntensity(word: LyricWord): number {
+	const duration = (word.endMs ?? word.startMs) - word.startMs;
+	return duration >= 900 && /[\p{L}\p{N}]/u.test(word.text)
+		? lyricEase(lyricRatio((duration - 900) / 1600))
+		: 0;
+}
+
+export function lyricLongWordGlow(elapsed: number, duration: number): number {
+	if (elapsed <= duration) {
+		const attack = lyricEase(lyricRatio(elapsed / 180));
+		const release = lyricEase(lyricRatio((duration - elapsed) / 240));
+		return attack * (0.35 + 0.65 * release);
+	}
+	return 0.35 * (1 - lyricEase(lyricRatio((elapsed - duration) / 280)));
 }
 
 export function isInstrumentalLyrics(lines: readonly LyricLine[]): boolean {

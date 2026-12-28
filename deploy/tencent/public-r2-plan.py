@@ -72,7 +72,13 @@ def public_plan():
                 with signed_request(endpoint, access, secret, 'HEAD', bucket, key) as head:
                     mime = head.headers.get_content_type()
                     sha = head.headers.get('x-amz-meta-sha256')
-                if not mime.startswith(('image/', 'audio/', 'video/')) and not key.endswith('.lrc'):
+                is_music_motion = (
+                    purpose == 'music'
+                    and key.startswith('motion/')
+                    and key.endswith('.bin')
+                    and mime == 'application/octet-stream'
+                )
+                if not mime.startswith(('image/', 'audio/', 'video/')) and not key.endswith('.lrc') and not is_music_motion:
                     excluded.append({'bucket': bucket, 'key': key, 'reason': 'non-media'})
                     continue
                 obj = {'purpose': purpose, 'key': key, 'size': size, 'mime': mime,

@@ -753,7 +753,7 @@ function isVocalLine({ text }: Pick<LyricLine, "text">) {
 
 function vocalWordCoverage(
 	lines: readonly Pick<LyricLine, "text" | "words">[],
-) {
+): { vocalLines: number; wordSyncedLines: number; coverage: number } {
 	const vocal = lines.filter(isVocalLine);
 	const wordSyncedLines = vocal.filter(({ words }) => words).length;
 	return {
@@ -823,7 +823,14 @@ export function buildWordSyncedLrcFromYrc(
 	baseLrc: string,
 	yrcSource: readonly TimedLine[],
 	options?: { minCoverage?: number },
-) {
+): {
+	content: string | undefined;
+	metrics: ReturnType<typeof vocalWordCoverage> & {
+		baseTranslations: number;
+		preservedTranslations: number;
+	};
+	reasons: string[];
+} {
 	const reasons: string[] = [];
 	const translations = parseLRC(baseLrc)
 		.flatMap(({ time, translation }) =>
@@ -2421,7 +2428,10 @@ export async function dryRun(
 
 type LyricsUpload = NonNullable<Backfill["upload"]>;
 
-async function putLyricsObject(bucket: string, upload: LyricsUpload) {
+async function putLyricsObject(
+	bucket: string,
+	upload: LyricsUpload,
+): Promise<void> {
 	const wrangler = fileURLToPath(
 		new URL("bin/wrangler.js", import.meta.resolve("wrangler/package.json")),
 	);
@@ -2455,7 +2465,10 @@ async function putLyricsObject(bucket: string, upload: LyricsUpload) {
 	}
 }
 
-async function verifyUploadedLyrics(url: string, expectedSha256: string) {
+async function verifyUploadedLyrics(
+	url: string,
+	expectedSha256: string,
+): Promise<void> {
 	const response = await fetch(url, {
 		method: "GET",
 		redirect: "error",
@@ -2496,7 +2509,7 @@ export async function uploadBackfill(
 		putObject?: typeof putLyricsObject;
 		verifyPublicUrl?: typeof verifyUploadedLyrics;
 	} = {},
-) {
+): Promise<void> {
 	if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/u.test(bucket))
 		throw new Error("Invalid R2 bucket name");
 	const root = publicBase.replace(/\/+$/u, "");

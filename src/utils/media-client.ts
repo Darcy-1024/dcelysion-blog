@@ -3,6 +3,7 @@ import { manifestMediaPolicy } from "../config/manifest-adapters";
 import distribution from "../config/manifests/media-distribution.json";
 import {
 	defaultMediaPolicy,
+	type MediaSource,
 	parsePublicMediaManifest,
 	publicMediaManifestUrl,
 } from "./media-contract";
@@ -100,12 +101,25 @@ const attempts = new WeakMap<
 	HTMLMediaElement | HTMLImageElement,
 	MediaAttempt
 >();
+export function getMediaSource(
+	element: HTMLMediaElement | HTMLImageElement,
+): MediaAttempt["activeSource"] {
+	return attempts.get(element)?.activeSource;
+}
+
+export function canSwitchMediaSource(
+	element: HTMLMediaElement | HTMLImageElement,
+): boolean {
+	return Boolean(attempts.get(element)?.alternateSource);
+}
+
 export function assignMedia(
 	element: HTMLMediaElement | HTMLImageElement,
 	url: string,
 	srcset?: string,
+	options?: { forceSource?: MediaSource },
 ): void {
-	const attempt = mediaRouter().attempt(url);
+	const attempt = mediaRouter().attempt(url, options);
 	attempts.set(element, attempt);
 	if (element instanceof HTMLImageElement) {
 		if (!imageListeners.has(element)) {

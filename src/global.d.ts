@@ -1,5 +1,6 @@
 import type { SakuraManagerLike } from "./types/sakura-worker";
 import type { WavesManagerLike } from "./types/waves";
+import type { MediaSource } from "./utils/media-contract";
 import type { LyricLine } from "./utils/media-text";
 
 declare global {
@@ -22,6 +23,7 @@ declare global {
 		__fireflyMusic?: {
 			warmUp: () => void;
 			requestLyrics: () => Promise<void>;
+			switchSourceAndResume: () => Promise<boolean>;
 			init: () => Promise<void>;
 			getPlaybackTime: () => number;
 			getState: () => {
@@ -42,6 +44,9 @@ declare global {
 				} | null;
 				isPlaying: boolean;
 				isBuffering: boolean;
+				slowBuffering: boolean;
+				activeSource: MediaSource | "local" | undefined;
+				canSwitchSource: boolean;
 				playMode: number;
 				volume: number;
 				isMuted: boolean;
