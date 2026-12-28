@@ -41,6 +41,19 @@
 - 新增或更换站点访问域时，必须同步公开媒体桶 R2 CORS 的精确 Origin。双源目标为 EdgeOne 规范域 `https://blog.dcelysion.cn` 和 Cloudflare 海外入口 `https://blog.elysion.moe`，保留 `https://dcelysion-blog.lin507793465.workers.dev`、`http://localhost:4321` 和 `http://127.0.0.1:4321`。本次仅修改仓库配置，未修改线上 R2 CORS。先添加海外域，确认新双源的媒体访问通过后，再随旧入口退役移除 `https://blog-eo.dcelysion.cn` 的 CORS 规则。规则变化后清理对应媒体域名的 CDN 缓存；音视频验证 Range/实际播放，相册验证 HTTP 200、正确图片 MIME/长度和实际显示。
 - 2026-10-11 已通过官方 MCP 为 music、wallpapers、gallery、admin-public 四个公开桶添加当时的新域 `https://blog-eo.dcelysion.cn` 的 GET/HEAD 规则并回读，按四个媒体域名刷新缓存；当时的接入与播放/显示验收状态见 [阶段 A 交接](../plans/2026-10-11-blog-routing-stage-a-handoff.md)。
 
+### 音乐歌词同步与命名规范
+
+以下命令均以 `corepack pnpm exec tsx scripts/sync-music-lyrics.ts` 开头。
+
+- `--scan` 离线统计曲目。`existingLyrics`、`instrumental` 与 `missing` 分别统计未移除的普通歌词、纯音乐标记与缺歌词曲目。
+- `--dry-run [--local-dir <dir>] [--source <local|netease|lrclib|all>] [--no-probe-duration] [--limit <n>] [--track <id>] [--out-dir <dir>]` 跳过已移除和已有歌词的曲目。默认 `--source all`，依次查本地、网易云音乐和 LRCLIB，前一来源已有高置信度匹配时跳过后续来源。本地按曲目 ID、名称、歌手加曲名或音频文件名匹配 `.lrc` 及 FLAC、MP3、WAV 内嵌同步歌词。网易云候选将相差最多 150 ms 的原文和译文写成同时间戳双行，优先采用带译文的高置信度候选。
+- 曲目缺少可用时长时，向 HTTPS 音频地址请求前 64 KiB。R2 的 FLAC 通过 STREAMINFO 样本数和采样率计算时长，其他格式视头部信息尝试解析。成功结果按音频 URL 缓存到输出目录的 `duration-cache.json`，失败时继续处理。完全离线检查用 `--source local --no-probe-duration`，仍可复用已有时长缓存。
+- 候选、含 `summary` 的 `report.json` 与 `approved.draft.json` 默认写入 `.tmp/music-lyrics-sync`。审批草稿预填高置信度候选的 `lrc`、网易云纯音乐提示的 `instrumental`，其余预填 `skip`。纯音乐提示保留 `review` 状态。人工核对后在同一目录另存确认清单，再进行校验或回填。
+- `--validate --approved <path>` 离线校验人工清单。清单为 `{ trackId, action, lrcFile?, url? }` 数组，也可用 `{ baselineSha256, entries }` 携带报告基线，阻止基线发生变化后误用旧清单。`action` 支持 `lrc`、`instrumental` 和 `skip`。`lrc` 需要 UTF-8 文件，路径相对于确认清单，文件经校验后可复用人工确认的 HTTPS URL。计划上传时可在校验命令加 `--upload-r2` 检查待上传条目，校验期间保持离线。
+- `--apply --approved <path> [--upload-r2] [--bucket <name>] [--public-base <url>]` 按曲目 ID 回填歌词字段。没有可信 URL 的 LRC 必须显式上传，默认目标为 `dcelysion-music` / `https://music.dcelysion.cn`。人工确认纯音乐后写入 `[00:00.00]纯音乐`。
+
+对象键为 `lyrics/<trackId>-<hash12>.lrc`，取规范化 UTF-8（无 BOM、LF 换行）文件 SHA-256 的前 12 位，报告记录完整哈希。上传使用 `text/plain; charset=utf-8` 和 `public, max-age=31536000, immutable`。公开音乐桶的 `.lrc` 对象沿用现有 `dc-public-media-sync.timer` 双源同步，完成腾讯副本与回执校验后才具备双源资格。
+
 ### 全部自有公开媒体接入（2026-10-12 新增阶段）
 
 - 显示设置保留首次自动选路，面板底部提供“媒体加载慢？”折叠区（回退提示或会话存储受限时自动展开），折叠标题旁回显当前生效线路（“海外线路”对应 `r2`、“国内线路”对应 `tencent`），展开后可手动切换线路或点击“重新测速”；点击按钮仅切换当前标签页后续媒体的来源，不修改站点自动策略。手选 `tencent` 重新检查容量许可，不再竞速；许可拒绝或异常时回显 `r2`。已有加载、播放和备用次数不重置，点击“重新测速”仍按站点自动策略决定。

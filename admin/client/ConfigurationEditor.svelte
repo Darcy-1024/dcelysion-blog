@@ -59,10 +59,16 @@ import {
 	type Album,
 	type Configuration,
 	type ConfigurationKind,
+	editMusicLyrics,
+	type MusicLyricsDraft,
+	type MusicLyricsMode,
+	musicLyricsError,
+	musicLyricsValue,
 	type Photo,
 	protectedAsset,
 	serializeConfiguration,
 	settingsFields,
+	summarizeMusicLyrics,
 	type Track,
 } from "../shared/configuration.js";
 import type { DraftDetail } from "../shared/contracts.js";
@@ -109,7 +115,13 @@ let pendingCreate: {
 	path: string;
 	fromSource: true;
 } | null = null;
-let lyricPreview = $state("");
+let lyricDrafts = $state<Record<string, MusicLyricsDraft>>({});
+let savedLyrics = new Map<string, string | undefined>();
+let lyricPreview = $state.raw<ReturnType<typeof summarizeMusicLyrics> | null>(null);
+let lyricNotice = $state("");
+let lyricFailure = $state("");
+let lyricLoading = $state(false);
+let lyricRequest: AbortController | undefined;
 let paletteBusy = $state(false);
 let paletteFailure = $state<{ key: string; message: string } | null>(null);
 const mediaPolicy = $derived({
@@ -126,6 +138,12 @@ function updateMediaPolicy(key: string, value: unknown) {
 const tracks = $derived(data.tracks || []);
 const albums = $derived(data.albums || []);
 const selectedTrack = $derived(tracks.find((row) => row.id === selection));
+const lyricDraft = $derived(
+	selectedTrack && Object.hasOwn(lyricDrafts, selectedTrack.id)
+		? lyricDrafts[selectedTrack.id]
+		: editMusicLyrics(selectedTrack?.lrc),
+);
+const lyricMode = $derived(lyricDraft.mode);
 const coverKey = $derived(normalizeCoverKey(selectedTrack?.cover ?? ""));
 const coverPalette = $derived(
 	coverKey && Object.hasOwn(data.coverPalettes ?? {}, coverKey)
@@ -142,6 +160,7 @@ const view = $derived.by(() => {
 		dirty: session?.dirty || false,
 		state: session?.state || "saved",
 		error: session?.error || "",
+		errorMessage: session?.errorMessage || "",
 		busy: session?.busy || false,
 		detail: session?.detail || detail,
 	};
@@ -179,25 +198,26 @@ async function list() {
 }
 function install(next: DraftDetail) {
 	session?.dispose();
+	clearLyricPreview();
+	lyricDrafts = {};
 	detail = next;
 	data = JSON.parse(next.draft.source);
+	savedLyrics = new Map(data.tracks?.map(({ id, lrc }) => [id, lrc]));
 	selection = data.tracks?.[0]?.id || data.albums?.[0]?.id || "";
 	picker = null;
-	lyricPreview = "";
 	session = new EditorSession(
 		next,
 		async (input) => {
-			const result = (await (
-				await fetch(`/api/drafts/${next.draft.id}/save`, {
-					method: "POST",
-					headers: { "content-type": "application/json" },
-					body: JSON.stringify(input),
-					cache: "no-store",
-					credentials: "same-origin",
-				})
-			).json()) as SaveResult;
+			const response = await fetch(`/api/drafts/${next.draft.id}/save`, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify(input),
+				cache: "no-store",
+				credentials: "same-origin",
+			});
+			const result = await response.json() as SaveResult;
 			if (!result.ok && result.error.code === "UNAUTHORIZED") onexpired();
-			return result;
+			return result.ok ? result : { ...result, status: response.status };
 		},
 		() => {
 			version++;
@@ -257,8 +277,23 @@ async function open(id?: string) {
 	}
 }
 async function save() {
-	await session?.save();
-	if (session?.state === "saved") await list();
+	const current = session;
+	if (!current) return;
+	for (const track of tracks) {
+		if (!Object.hasOwn(lyricDrafts, track.id)) continue;
+		const invalid = musicLyricsError(lyricDrafts[track.id]);
+		if (!invalid) continue;
+		selectRow(track.id);
+		error = invalid;
+		return;
+	}
+	error = "";
+	const revision = current.revision;
+	await current.save();
+	if (current !== session || current.revision === revision) return;
+	const saved: Configuration = JSON.parse(current.savedSource);
+	savedLyrics = new Map(saved.tracks?.map(({ id, lrc }) => [id, lrc]));
+	if (current.state === "saved") await list();
 }
 async function copy() {
 	if (!session) return;
@@ -296,7 +331,7 @@ function add() {
 		};
 		data.tracks ||= [];
 		data.tracks.push(row);
-		selection = row.id;
+		selectRow(row.id);
 	} else {
 		const row: Album = {
 			id: `album-${crypto.randomUUID()}`,
@@ -308,7 +343,7 @@ function add() {
 		};
 		data.albums ||= [];
 		data.albums.push(row);
-		selection = row.id;
+		selectRow(row.id);
 	}
 	changed();
 }
@@ -340,35 +375,94 @@ function pick(media: Media) {
 		};
 		album.photos.push(photo);
 	} else {
+		if (picker.field === "lrc") {
+			if (session?.busy) return;
+			setLyrics(picker.record as Track, mediaMarker(media.id), "file");
+			picker = null;
+			return;
+		}
 		picker.record[picker.field] = mediaMarker(media.id);
 		picker = null;
 	}
 	changed();
 }
-async function lyrics(track: Track) {
-	lyricPreview = "";
-	if (!track.lrc) return;
-	if (track.lrc.startsWith("[")) {
-		lyricPreview = track.lrc;
+function clearLyricPreview() {
+	lyricRequest?.abort();
+	lyricRequest = undefined;
+	lyricLoading = false;
+	lyricPreview = null;
+	lyricNotice = "";
+	lyricFailure = "";
+}
+function selectRow(id: string) {
+	if (selection !== id) clearLyricPreview();
+	selection = id;
+	picker = null;
+}
+function updateLyrics(track: Track, draft: MusicLyricsDraft) {
+	clearLyricPreview();
+	lyricDrafts[track.id] = draft;
+	const value = musicLyricsValue(draft, savedLyrics.get(track.id));
+	if (track.lrc !== value) {
+		track.lrc = value;
+		changed();
+	} else {
+		error = "";
+	}
+}
+function setLyrics(track: Track, value: string, mode: "file" | "inline") {
+	updateLyrics(track, { ...lyricDraft, [mode]: value });
+}
+function selectLyricMode(track: Track, mode: MusicLyricsMode) {
+	if (mode === lyricMode) return;
+	picker = null;
+	updateLyrics(track, { ...lyricDraft, mode });
+}
+function lyricTime(seconds: number) {
+	const ms = Math.round(seconds * 1000);
+	const minutes = String(Math.floor(ms / 60000)).padStart(2, "0");
+	const rest = ((ms % 60000) / 1000).toFixed(3).padStart(6, "0");
+	return `${minutes}:${rest}`;
+}
+async function loadLyrics(track: Track) {
+	clearLyricPreview();
+	const source = lyricDraft.file.trim();
+	if (!source) return;
+	const invalid = musicLyricsError(lyricDraft);
+	if (invalid) {
+		lyricFailure = invalid;
 		return;
 	}
-	const target = protectedAsset(track.lrc);
-	if (!target.startsWith("/api/library/")) {
-		lyricPreview = "外部歌词由前台播放器按原地址读取；后台不代理外部文件。";
+	const target = protectedAsset(source);
+	if (target === source) {
+		lyricNotice = words.lyrics.external;
 		return;
 	}
+	const controller = new AbortController();
+	lyricRequest = controller;
+	lyricLoading = true;
+	const current = () => lyricRequest === controller && selection === track.id;
 	try {
 		const response = await fetch(target, {
 			credentials: "same-origin",
 			cache: "no-store",
+			redirect: "error",
+			signal: controller.signal,
 		});
+		if (!current()) return;
 		if (!response.ok) {
 			if (response.status === 401) onexpired();
-			throw new Error("歌词读取失败");
+			throw new Error(words.lyrics.readFailure);
 		}
-		lyricPreview = await response.text();
-	} catch (cause) {
-		error = (cause as Error).message;
+		const content = await response.text();
+		if (current()) lyricPreview = summarizeMusicLyrics(content);
+	} catch {
+		if (current()) lyricFailure = words.lyrics.readFailure;
+	} finally {
+		if (current()) {
+			lyricRequest = undefined;
+			lyricLoading = false;
+		}
 	}
 }
 onMount(() => {
@@ -381,11 +475,29 @@ onMount(() => {
 	};
 	window.addEventListener("beforeunload", before);
 	return () => {
+		lyricRequest?.abort();
+		lyricRequest = undefined;
 		session?.dispose();
 		window.removeEventListener("beforeunload", before);
 	};
 });
 </script>
+
+{#snippet lyricSummary(summary: ReturnType<typeof summarizeMusicLyrics>)}
+	<div aria-live="polite">
+		{#if summary.formatIssue}
+			<p class="error">{words.lyrics.invalid}</p>
+		{:else if summary.startTime !== null && summary.endTime !== null}
+			<p class="muted">
+				{words.lyrics.summary(summary.lineCount, summary.hasTranslation)}
+				· {lyricTime(summary.startTime)} – {lyricTime(summary.endTime)}
+				{#if summary.instrumental} · {words.lyrics.modes.instrumental}{/if}
+			</p>
+		{:else}
+			<p class="muted">{words.lyrics.empty}</p>
+		{/if}
+	</div>
+{/snippet}
 
 {#snippet musicPaletteControls(
 	record: CoverPaletteRecord | undefined,
@@ -443,7 +555,7 @@ onMount(() => {
  </details>
  {#if detail}
  <section class="panel configuration-editor"><div class="editor-actions"><strong>r{view.detail?.draft.revision} · {editorWords[view.state]}</strong><button class="primary" disabled={operation || view.busy || !view.dirty || view.state === 'conflict'} onclick={() => void save()}>{words.save}</button>{#if view.state === 'conflict'}<button disabled={operation} onclick={() => void copy()}>{editorWords.copy}</button>{/if}</div>
- {#if view.error}<p class="error" role="alert">{apiMessage({ code: view.error })}</p>{/if}{#if view.state === 'conflict'}<p class="error">保存已停止，当前输入保留。重新打开最新修订或另存私有副本后核对差异；副本仍不能覆盖已变化来源。</p><details><summary>已保存版本与本地输入</summary><div class="publish-diff"><pre>{session?.conflict?.saved.draft.source}</pre><pre>{session?.source}</pre></div></details>{/if}
+ {#if view.error}<p class="error" role="alert">{view.errorMessage || apiMessage({ code: view.error })}</p>{/if}{#if view.state === 'conflict'}<p class="error">保存已停止，当前输入保留。重新打开最新修订或另存私有副本后核对差异；副本仍不能覆盖已变化来源。</p><details><summary>已保存版本与本地输入</summary><div class="publish-diff"><pre>{session?.conflict?.saved.draft.source}</pre><pre>{session?.source}</pre></div></details>{/if}
  {#if kind === 'settings'}
  <fieldset class="configuration-fields"><legend>{words.mediaRouting}</legend>
  <label><input type="checkbox" checked={mediaPolicy.enabled} onchange={event => updateMediaPolicy("enabled", event.currentTarget.checked)} />{words.mediaEnabled}</label>
@@ -455,12 +567,43 @@ onMount(() => {
  <p class="muted">{words.mediaBoundary}</p></fieldset>
   <div class="configuration-fields">{#each settingsFields as key}<label>{words.settingsFields[key]}{#if key === 'keywords'}<textarea rows="5" value={data.keywords?.join('\n') || ''} oninput={(event) => {data.keywords = event.currentTarget.value ? event.currentTarget.value.split('\n') : []; changed();}}></textarea>{:else if key === 'description'}<textarea rows="3" bind:value={data.description} oninput={changed}></textarea>{:else}<input bind:value={data[key]} oninput={changed} />{/if}</label>{/each}</div><p class="muted">{words.readonly}</p>
  {:else}
-  <div class="configuration-columns"><div class="configuration-list"><div class="collection-list-heading"><h2>{workspace.list}</h2><span>{(kind === 'music' ? tracks : albums).length} {workspace.item}</span></div><button class="collection-add" onclick={add}>{kind === 'music' ? words.addTrack : words.addAlbum}</button>{#each kind === 'music' ? tracks : albums as row, index (row.id)}<article class:active={selection === row.id}><button class="configuration-select" onclick={() => {selection=row.id;picker=null;lyricPreview='';}}>{index+1}. {row.name || '（未命名）'}</button><div class="editor-actions"><button aria-label={`${row.name}上移`} disabled={index===0} onclick={() => move(kind==='music'?tracks:albums,index,-1)}>{words.up}</button><button aria-label={`${row.name}下移`} disabled={index===(kind==='music'?tracks:albums).length-1} onclick={() => move(kind==='music'?tracks:albums,index,1)}>{words.down}</button><button onclick={() => { (kind==='music'?tracks:albums).splice(index,1); if(selection===row.id) selection='';changed();}}>{words.remove}</button></div></article>{/each}</div>
+  <div class="configuration-columns"><div class="configuration-list"><div class="collection-list-heading"><h2>{workspace.list}</h2><span>{(kind === 'music' ? tracks : albums).length} {workspace.item}</span></div><button class="collection-add" onclick={add}>{kind === 'music' ? words.addTrack : words.addAlbum}</button>{#each kind === 'music' ? tracks : albums as row, index (row.id)}<article class:active={selection === row.id}><button class="configuration-select" onclick={() => selectRow(row.id)}>{index+1}. {row.name || '（未命名）'}</button><div class="editor-actions"><button aria-label={`${row.name}上移`} disabled={index===0} onclick={() => move(kind==='music'?tracks:albums,index,-1)}>{words.up}</button><button aria-label={`${row.name}下移`} disabled={index===(kind==='music'?tracks:albums).length-1} onclick={() => move(kind==='music'?tracks:albums,index,1)}>{words.down}</button><button onclick={() => { (kind==='music'?tracks:albums).splice(index,1); if(selection===row.id) selectRow('');changed();}}>{words.remove}</button></div></article>{/each}</div>
   <div class="configuration-fields collection-fields">
   {#if selectedTrack}<p class="muted">稳定 ID：{selectedTrack.id}</p><label>曲名<input bind:value={selectedTrack.name} oninput={changed} /></label><label>作者<input bind:value={selectedTrack.artist} oninput={changed} /></label><label>音频地址<input bind:value={selectedTrack.url} oninput={changed} /></label><button onclick={() => picker={record:selectedTrack!,field:'url',role:'audio'}}>{words.select} · 音频</button><label>封面地址<input bind:value={selectedTrack.cover} oninput={changed} /></label><button onclick={() => picker={record:selectedTrack!,field:'cover',role:'image'}}>{words.select} · 封面</button>{#if coverKey}
    {@render musicPaletteControls(coverPalette, sharesCover, paletteBusy, operation || view.busy || view.state === "conflict", paletteFailure?.key === coverKey ? paletteFailure.message : "", () => void regeneratePalette(), updatePalette)}
   {/if}
-<label>歌词（LRC 内容或文件地址）<textarea rows="4" bind:value={selectedTrack.lrc} oninput={changed}></textarea></label><button onclick={() => picker={record:selectedTrack!,field:'lrc',role:'text'}}>{words.select} · 歌词</button><div class="configuration-audition">{#if selectedTrack.cover}<img alt="歌曲封面预览" src={protectedAsset(selectedTrack.cover)} />{/if}{#key selectedTrack.url}<audio aria-label="歌曲试听" controls preload="none" src={protectedAsset(selectedTrack.url)}></audio>{/key}</div><button onclick={() => void lyrics(selectedTrack!)}>查看歌词</button>{#if lyricPreview}<pre class="configuration-lyrics">{lyricPreview}</pre>{/if}
+<label>{words.lyrics.mode}
+ <select value={lyricMode} disabled={view.busy} onchange={(event) => selectLyricMode(selectedTrack!, event.currentTarget.value as MusicLyricsMode)}>
+  {#each Object.entries(words.lyrics.modes) as [mode, label] (mode)}
+   <option value={mode}>{label}</option>
+  {/each}
+ </select>
+</label>
+{#if lyricMode === "file"}
+ <label>{words.lyrics.address}
+  <input value={lyricDraft.file} disabled={view.busy} oninput={(event) => setLyrics(selectedTrack!, event.currentTarget.value, "file")} />
+ </label>
+ <div class="editor-actions">
+  <button type="button" disabled={view.busy} onclick={() => picker={record:selectedTrack!,field:'lrc',role:'text'}}>{words.lyrics.pick}</button>
+  <button type="button" disabled={lyricLoading || !lyricDraft.file.trim()} onclick={() => void loadLyrics(selectedTrack!)}>{lyricLoading ? words.loading : words.lyrics.view}</button>
+ </div>
+ {#if lyricNotice}<p class="muted" role="status">{lyricNotice}</p>{/if}
+ {#if lyricFailure}<p class="error" role="alert">{lyricFailure}</p>{/if}
+ {#if lyricPreview}
+  {@render lyricSummary(lyricPreview)}
+  {#if lyricPreview.lines.length}
+   <pre class="configuration-lyrics" aria-label={words.lyrics.preview}>{lyricPreview.lines.map(({ time, text, translation }) =>
+    "[" + lyricTime(time) + "] " + text + (translation ? "\n            " + translation : ""),
+   ).join("\n")}</pre>
+  {/if}
+ {/if}
+{:else if lyricMode === "inline"}
+ <label>{words.lyrics.modes.inline}
+  <textarea rows="5" value={lyricDraft.inline} disabled={view.busy} oninput={(event) => setLyrics(selectedTrack!, event.currentTarget.value, "inline")}></textarea>
+ </label>
+ {@render lyricSummary(summarizeMusicLyrics(lyricDraft.inline))}
+{/if}
+<div class="configuration-audition">{#if selectedTrack.cover}<img alt="歌曲封面预览" src={protectedAsset(selectedTrack.cover)} />{/if}{#key selectedTrack.url}<audio aria-label="歌曲试听" controls preload="none" src={protectedAsset(selectedTrack.url)}></audio>{/key}</div>
   {:else if selectedAlbum}<p class="muted">相册 ID / URL：{selectedAlbum.id}</p><label>相册标题<input bind:value={selectedAlbum.name} oninput={changed} /></label><label>描述<textarea rows="3" bind:value={selectedAlbum.description} oninput={changed}></textarea></label><label>日期<input type="date" bind:value={selectedAlbum.date} oninput={changed} /></label><label>地点<input bind:value={selectedAlbum.location} oninput={changed} /></label><label>标签（每行一个）<textarea rows="3" value={selectedAlbum.tags?.join('\n') || ''} oninput={(event) => {selectedAlbum!.tags=event.currentTarget.value?event.currentTarget.value.split('\n'):[];changed();}}></textarea></label><label>封面地址（留空使用自动封面）<input bind:value={selectedAlbum.cover} oninput={changed} /></label><button onclick={() => picker={record:selectedAlbum!,field:'cover',role:'image'}}>{words.select} · 封面</button>{#if selectedAlbum.cover}<img class="configuration-cover" alt="相册封面预览" src={protectedAsset(selectedAlbum.cover)} />{/if}<p class="muted">相册密码只是页面展示保护。移除图片只移除引用，不删除原件；历史 release 继续保留。</p>{#if selectedAlbum.photos === undefined}<p>兼容目录扫描 / urls.txt（只读图片来源）。请在可信源码导入显式清单后管理图片。</p>{:else}<button onclick={() => picker={record:selectedAlbum!,field:'photos',role:'image'}}>{words.select} · 批量添加图片</button><div class="configuration-photos">{#each selectedAlbum.photos as photo,index (photo.id)}<article><a href={protectedAsset(photo.original)} target="_blank" rel="noreferrer"><img alt={`图片 ${index+1}`} loading="lazy" src={protectedAsset(photo.preview || photo.original)} /></a><small>{index+1} · {photo.width || '—'}×{photo.height || '—'}</small><div class="editor-actions"><button disabled={index===0} onclick={() => move(selectedAlbum!.photos!,index,-1)}>{words.up}</button><button disabled={index===selectedAlbum.photos.length-1} onclick={() => move(selectedAlbum!.photos!,index,1)}>{words.down}</button><button onclick={() => {selectedAlbum!.cover=photo.original;changed();}}>设为封面</button><button onclick={() => {selectedAlbum!.photos!.splice(index,1);changed();}}>{words.remove}</button></div></article>{/each}</div>{/if}
   {:else}<div class="collection-selection-empty"><Icon icon={workspace.icon} /><h3>{(kind === 'music' ? tracks : albums).length ? '选择一个项目开始编辑' : kind === 'music' ? '还没有歌曲' : '还没有相册'}</h3><p>{workspace.select}</p><button onclick={add}>{kind === 'music' ? words.addTrack : words.addAlbum}</button></div>{/if}
   </div></div>

@@ -1,6 +1,7 @@
 import { z } from "astro/zod";
 import type { GalleryAlbum, GalleryPhoto } from "../../types/galleryConfig";
 import type { CoverPaletteRecord } from "../../utils/color/palette";
+import { parseLRC } from "../../utils/media-text.js";
 import { type Desk, deskSchema } from "./desk.js";
 
 type Extensions = Record<string, unknown>;
@@ -108,6 +109,16 @@ const records = <S extends z.ZodType<{ id: string }>>(row: S, max: number) =>
 const labels = (error: string) =>
 	z.array(z.string({ error }).max(100, error), { error }).max(50, error);
 
+export function validLyricsFile(value: string): boolean {
+	return /^(?:https:\/\/|\/)/iu.test(value) && validAsset(value);
+}
+
+export const inlineLyricsSchema: z.ZodType<string> = text(262144).refine(
+	(value) =>
+		!/^(?:https?:)?\//iu.test(value.trim()) && parseLRC(value).length > 0,
+	"歌词需要至少一行有效的同步 LRC",
+);
+
 const track = z.looseObject({
 	id,
 	name: text(300),
@@ -116,8 +127,11 @@ const track = z.looseObject({
 	cover: optionalAsset("封面 URL 无效"),
 	lrc: text(262144)
 		.refine(
-			(s) => s === "" || s.startsWith("[") || validAsset(s),
-			"歌词需要 LRC 内容或有效地址",
+			(s) =>
+				s === "" ||
+				validLyricsFile(s) ||
+				inlineLyricsSchema.safeParse(s).success,
+			"歌词需要有效的同步 LRC、受管媒体、安全 HTTPS 地址或站点绝对路径",
 		)
 		.optional(),
 	removed: z.boolean().optional(),

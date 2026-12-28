@@ -8,7 +8,12 @@ import {
 	managedMedia,
 	markMediaPlayed,
 } from "../utils/media-client";
-import { formatTime, lyricIndexAt, parseLRC } from "../utils/media-text";
+import {
+	formatTime,
+	isInstrumentalLyrics,
+	lyricIndexAt,
+	parseLRC,
+} from "../utils/media-text";
 import { setMusicThemeCover } from "../utils/music-theme";
 export function ensureMusicManager() {
 	// Singleton guard – only create once
@@ -206,8 +211,8 @@ export function ensureMusicManager() {
 	// ── Lyrics ───────────────────────────────────────────────
 	let lyricsRequest;
 
-	function syncLyricIndex() {
-		const index = lyricIndexAt(state.lyrics, audio.currentTime);
+	function syncLyricIndex(time = audio.currentTime) {
+		const index = lyricIndexAt(state.lyrics, time);
 		if (index === state.currentLrcIndex) return;
 		state.currentLrcIndex = index;
 		emit("fm:lrc-index", { index });
@@ -220,26 +225,36 @@ export function ensureMusicManager() {
 		emit("fm:lyrics", { lyrics, status });
 	}
 
+	function isLyricsUrl(source) {
+		return (
+			/^(https?:)?\//i.test(source) ||
+			/^[^\s[\]]+\.(lrc|txt)([?#].*)?$/i.test(source)
+		);
+	}
+
+	function applyLyricsText(text, time) {
+		const lines = parseLRC(text);
+		if (!lines.length) return setLyrics("invalid");
+		if (isInstrumentalLyrics(lines)) return setLyrics("instrumental");
+		setLyrics("loaded", lines);
+		syncLyricIndex(time);
+	}
+
 	function prepareLyrics(track) {
 		lyricsRequest?.abort();
 		lyricsRequest = undefined;
-		const source = track.lrc;
-		if (!source || typeof source !== "string") return setLyrics("none");
-		if (/^(https?:)?\//.test(source) || /\.(lrc|txt)(\?|#|$)/i.test(source)) {
-			setLyrics("idle");
-			return;
-		}
-		const lines = parseLRC(source);
-		setLyrics(lines.length ? "loaded" : "none", lines);
+		const source = typeof track.lrc === "string" ? track.lrc.trim() : "";
+		if (!source) return setLyrics("none");
+		if (isLyricsUrl(source)) return setLyrics("idle");
+		applyLyricsText(source, 0);
 	}
 
 	// URL lyrics are only needed for playback or an open lyrics panel.
 	// Keep the deadline active through body consumption, including a stalled body.
 	async function requestLyrics() {
-		if (state.lyricsStatus !== "idle" && state.lyricsStatus !== "failed")
-			return;
-		const source = state.playlist[state.currentIndex]?.lrc;
-		if (!source) return;
+		if (!["idle", "failed", "invalid"].includes(state.lyricsStatus)) return;
+		const source = state.playlist[state.currentIndex]?.lrc?.trim();
+		if (!source || !isLyricsUrl(source)) return;
 		const controller = new AbortController();
 		lyricsRequest = controller;
 		const timer = setTimeout(() => controller.abort(), 10000);
@@ -248,9 +263,8 @@ export function ensureMusicManager() {
 			const response = await fetchMedia(source, controller.signal);
 			const text = await response.text();
 			if (lyricsRequest !== controller) return;
-			const lines = parseLRC(text);
-			setLyrics(lines.length ? "loaded" : "none", lines);
-			syncLyricIndex();
+			controller.signal.throwIfAborted();
+			applyLyricsText(text);
 		} catch {
 			if (lyricsRequest === controller) setLyrics("failed");
 		} finally {
@@ -554,6 +568,7 @@ export function ensureMusicManager() {
 		pendingSeek = undefined;
 		const time = relative ? value * audio.duration : value;
 		audio.currentTime = Math.max(0, Math.min(time, audio.duration));
+		syncLyricIndex();
 		syncMediaPosition();
 	}
 

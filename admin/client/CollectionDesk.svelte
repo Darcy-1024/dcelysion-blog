@@ -3,9 +3,15 @@ import { onMount, tick } from "svelte";
 import { type CoverPaletteRecord, normalizeCoverKey } from "../../src/utils/color/palette.js";
 import {
 	type Configuration,
+	editMusicLyrics,
+	type MusicLyricsMode,
+	musicLyricsError,
+	musicLyricsValue,
+	protectedAsset,
+	serializeConfiguration,
+	summarizeMusicLyrics,
 	type Track,
 	type Wallpaper,
-	serializeConfiguration,
 } from "../shared/configuration.js";
 import type { DraftDetail } from "../shared/contracts.js";
 import { type Media, mediaMarker } from "../shared/media.js";
@@ -21,7 +27,7 @@ import {
 } from "./CollectionMedia.js";
 import { musicPaletteControls, requestMusicPalette } from "./ConfigurationEditor.svelte";
 import { EditorSession, type SaveResult } from "./editor-session.js";
-import { apiMessage, editorWords } from "./i18n.js";
+import { apiMessage, configurationWords, editorWords } from "./i18n.js";
 import { pushSnackbar } from "./task-center.js";
 import type { PrimaryActionState } from "./Workspace.svelte";
 import Icon from "./Icon.svelte";
@@ -55,6 +61,7 @@ const groups = [
 	{ value: "desktop", text: "桌面" },
 	{ value: "mobile", text: "手机" },
 ] as const;
+const lyricsWords = configurationWords.lyrics;
 let configuration = $state<Configuration>({ version: 1 });
 let session = $state.raw<EditorSession | null>(null);
 let refresh = $state(0);
@@ -78,6 +85,17 @@ let lengths = $state<Record<string, number>>({});
 let dialog = $state<Dialog | null>(null);
 let selected = $state<Wallpaper | null>(null);
 let trackEdits = $state<Track | null>(null);
+let lyricsDraft = $state(editMusicLyrics());
+const lyricsMode = $derived(lyricsDraft.mode);
+let songSaveError = $state("");
+let lyricsInput = $state<HTMLInputElement>();
+let lyricsUploading = $state(false);
+let lyricsUploadError = $state("");
+let lyricsRequest: AbortController | undefined;
+let lyricsLoading = $state(false);
+let lyricsMessage = $state("");
+let lyricsError = $state("");
+let lyricsPreview = $state.raw<ReturnType<typeof summarizeMusicLyrics> | null>(null);
 let trackPalette = $state<CoverPaletteRecord>();
 let paletteEdited = $state(false);
 let paletteBusy = $state(false);
@@ -172,7 +190,8 @@ function install(detail: DraftDetail) {
 		async (input) => {
 			const request = await fetch(`/api/drafts/${detail.draft.id}/save`, post(input));
 			if (request.status === 401) onexpired();
-			return await request.json() as SaveResult;
+			const result = await request.json() as SaveResult;
+			return result.ok ? result : { ...result, status: request.status };
 		},
 		() => { refresh++; },
 	);
@@ -250,6 +269,7 @@ onMount(() => {
 	void load();
 	return () => {
 		stopped = true;
+		clearLyricsPreview();
 		session?.dispose();
 		audio?.pause();
 		audio?.removeAttribute("src");
@@ -283,6 +303,8 @@ async function change(mutator: () => void, success: string) {
 			status = success;
 			return true;
 		}
+		if (next.error === "CONFIG_INVALID")
+			issue = next.errorMessage || apiMessage({ code: next.error });
 	} catch (error) {
 		issue = (error as Error).message;
 	} finally {
@@ -446,6 +468,7 @@ async function open(surface: Dialog) {
 }
 
 function close() {
+	clearLyricsPreview();
 	modal?.close();
 }
 
@@ -455,7 +478,11 @@ function viewWallpaper(row: Wallpaper) {
 }
 
 function editSong(track: Track) {
+	clearLyricsPreview();
 	trackEdits = { ...track };
+	lyricsDraft = editMusicLyrics(track.lrc);
+	songSaveError = "";
+	lyricsUploadError = "";
 	loadTrackPalette(normalizeCoverKey(track.cover ?? ""));
 	coverReceipt = null;
 	coverAttempt = null;
@@ -509,18 +536,130 @@ async function addCover(item: BatchItem) {
 	}
 }
 
-function saveSong() {
+function clearLyricsPreview() {
+	lyricsRequest?.abort();
+	lyricsRequest = undefined;
+	lyricsLoading = false;
+	lyricsMessage = "";
+	lyricsError = "";
+	lyricsPreview = null;
+}
+
+function setLyrics(mode: "inline" | "file", value: string) {
+	clearLyricsPreview();
+	lyricsUploadError = "";
+	songSaveError = "";
+	lyricsDraft[mode] = value;
+}
+
+function selectLyricsMode(mode: MusicLyricsMode) {
+	if (mode === lyricsMode) return;
+	clearLyricsPreview();
+	lyricsUploadError = "";
+	songSaveError = "";
+	lyricsDraft.mode = mode;
+}
+
+async function uploadLyrics(file: File) {
+	const track = trackEdits;
+	if (blocked || !track || lyricsMode !== "file") return;
+	if (!/\.(lrc|txt)$/iu.test(file.name)) {
+		lyricsUploadError = "请选择 .lrc 或 .txt 歌词文件。";
+		return;
+	}
+	clearLyricsPreview();
+	lyricsUploadError = "";
+	lyricsUploading = true;
+	busy = true;
+	try {
+		const media = await sendFile({ id: crypto.randomUUID(), file, device: "desktop", error: "" }, "music");
+		if (!stopped && trackEdits === track && modal.open && lyricsMode === "file")
+			setLyrics("file", mediaMarker(media.id));
+	} catch (error) {
+		lyricsUploadError = (error as Error).message;
+	} finally {
+		lyricsUploading = false;
+		busy = false;
+	}
+}
+
+async function viewLyrics() {
+	clearLyricsPreview();
+	const source = lyricsDraft.file.trim();
+	if (!source) return;
+	const invalid = musicLyricsError(lyricsDraft);
+	if (invalid) {
+		lyricsError = invalid;
+		return;
+	}
+	const target = protectedAsset(source);
+	if (target === source) {
+		lyricsMessage = lyricsWords.external;
+		return;
+	}
+	const controller = new AbortController();
+	const current = () => lyricsRequest === controller && modal.open;
+	lyricsRequest = controller;
+	lyricsLoading = true;
+	try {
+		const result = await fetch(target, {
+			credentials: "same-origin",
+			cache: "no-store",
+			redirect: "error",
+			signal: controller.signal,
+		});
+		if (!current()) return;
+		if (!result.ok) {
+			if (result.status === 401) onexpired();
+			throw new Error(lyricsWords.readFailure);
+		}
+		const content = await result.text();
+		if (current()) lyricsPreview = summarizeMusicLyrics(content);
+	} catch {
+		if (current()) lyricsError = lyricsWords.readFailure;
+	} finally {
+		if (current()) {
+			lyricsRequest = undefined;
+			lyricsLoading = false;
+		}
+	}
+}
+
+function lyricsTime(seconds: number) {
+	const milliseconds = Math.round(seconds * 1000);
+	const minutes = String(Math.floor(milliseconds / 60000)).padStart(2, "0");
+	const remainder = ((milliseconds % 60000) / 1000).toFixed(3).padStart(6, "0");
+	return `${minutes}:${remainder}`;
+}
+
+async function saveSong() {
 	if (!trackEdits?.name.trim() || blocked) return;
+	songSaveError = musicLyricsError(lyricsDraft);
+	if (songSaveError) return;
 	const { id, name, artist, cover } = trackEdits;
+	const lrc = musicLyricsValue(lyricsDraft, trackEdits.lrc);
 	const palette = paletteEdited && trackPalette ? $state.snapshot(trackPalette) : undefined;
-	close();
-	void change(() => {
+	let before: Configuration | undefined;
+	const saved = await change(() => {
 		const track = configuration.tracks?.find((row) => row.id === id);
 		if (!track) throw new Error("歌曲可能已更改，请重新读取");
+		before = $state.snapshot(configuration);
 		Object.assign(track, { name, artist, ...(cover === undefined ? {} : { cover }) });
+		if (lyricsMode === "none" || lrc !== undefined) track.lrc = lrc;
 		if (palette && cover)
 			configuration.coverPalettes = { ...configuration.coverPalettes, [normalizeCoverKey(cover)]: palette };
 	}, `已保存歌曲：${name}`);
+	if (stopped) return;
+	if (session?.error === "CONFIG_INVALID" && before) {
+		songSaveError = issue;
+		issue = "";
+		configuration = before;
+		session.edit(serializeConfiguration(before));
+	} else if (saved || saveState === "failed" || saveState === "conflict") {
+		close();
+	} else {
+		songSaveError = issue;
+	}
 }
 
 function playbackState() {
@@ -755,8 +894,11 @@ async function download(row: Wallpaper) {
 	<audio bind:this={audio} preload="none" onplay={playbackState} onpause={playbackState} ontimeupdate={playbackState} onloadedmetadata={playbackState} onended={playbackState}></audio>
 
 	<dialog bind:this={modal} class="collection-dialog" aria-labelledby="collection-dialog-title"
-		onclose={() => { dialog = null; queuedFiles = []; }}
-		oncancel={(event) => { if ((busy || paletteBusy) && dialog === "track") event.preventDefault(); }}>
+		onclose={() => { clearLyricsPreview(); dialog = null; queuedFiles = []; }}
+		oncancel={(event) => {
+			if ((busy || paletteBusy) && dialog === "track") event.preventDefault();
+			else clearLyricsPreview();
+		}}>
 		{#if dialog}
 			<header>
 				<h2 id="collection-dialog-title">{dialog === "track" ? "编辑歌曲" : dialog === "wallpaper" ? selected?.name : dialog === "trash" ? "回收站" : dialog === "album" ? "自动相册" : "选择壁纸分组"}</h2>
@@ -784,7 +926,7 @@ async function download(row: Wallpaper) {
 									event.currentTarget.value = "";
 								}} />
 							<button class="soft" type="button" disabled={blocked} onclick={() => coverInput?.click()}><Icon name="photo-album" />{trackEdits.cover ? "更换封面" : "添加封面"}</button>
-							{#if busy}<small role="status">正在转换封面…</small>
+							{#if busy && !lyricsUploading}<small role="status">正在转换封面…</small>
 							{:else if coverFailure}
 								<small role="alert">{coverFailure}</small>
 								<button type="button" class="plain" onclick={() => { if (coverAttempt) void addCover(coverAttempt); }}>重试</button>
@@ -795,8 +937,53 @@ async function download(row: Wallpaper) {
 						{#if coverKey}
 							{@render musicPaletteControls(trackPalette, sharesCover, paletteBusy, blocked, paletteFailure, () => void regeneratePalette(), updateTrackPalette)}
 						{/if}
-						<label>歌名<input required maxlength="300" bind:value={trackEdits.name} /></label>
-						<label>歌手<input maxlength="300" bind:value={trackEdits.artist} /></label>
+						<label>歌名<input required maxlength="300" bind:value={trackEdits.name} disabled={busy} /></label>
+						<label>歌手<input maxlength="300" bind:value={trackEdits.artist} disabled={busy} /></label>
+						<label>{lyricsWords.mode}
+							<select value={lyricsMode} disabled={busy}
+								onchange={(event) => selectLyricsMode(event.currentTarget.value as MusicLyricsMode)}>
+								{#each Object.entries(lyricsWords.modes) as [value, label] (value)}
+									<option {value}>{label}</option>
+								{/each}
+							</select>
+						</label>
+						{#if lyricsMode === "file"}
+							<label>{lyricsWords.address}
+								<input value={lyricsDraft.file} disabled={busy}
+									oninput={(event) => setLyrics("file", event.currentTarget.value)} />
+							</label>
+							<input class="collection-file" type="file" accept=".lrc,.txt" bind:this={lyricsInput}
+								onchange={(event) => {
+									const file = event.currentTarget.files?.[0];
+									if (file) void uploadLyrics(file);
+									event.currentTarget.value = "";
+								}} />
+							<div class="collection-lyrics-actions">
+								<button class="soft" type="button" disabled={blocked} onclick={() => lyricsInput?.click()}>
+									{lyricsUploading ? "正在上传歌词…" : "上传歌词"}
+								</button>
+								<button class="soft" type="button" disabled={busy || lyricsLoading || !lyricsDraft.file.trim()}
+									onclick={() => void viewLyrics()}>{lyricsLoading ? configurationWords.loading : lyricsWords.view}</button>
+							</div>
+							{#if lyricsUploadError}<small class="error" role="alert">{lyricsUploadError}</small>{/if}
+							{#if lyricsMessage}<small class="muted" role="status">{lyricsMessage}</small>{/if}
+							{#if lyricsError}<small class="error" role="alert">{lyricsError}</small>{/if}
+							{#if lyricsPreview}
+								{@render lyricsSummary(lyricsPreview)}
+								{#if lyricsPreview.lineCount}
+									<pre class="collection-lyrics-preview" aria-label={lyricsWords.preview}>{lyricsPreview.lines.map(({ time, text, translation }) =>
+										`[${lyricsTime(time)}] ${text}` + (translation ? `\n             ${translation}` : ""),
+									).join("\n")}</pre>
+								{/if}
+							{/if}
+						{:else if lyricsMode === "inline"}
+							<label>{lyricsWords.modes.inline}
+								<textarea rows="5" maxlength="262144" value={lyricsDraft.inline} disabled={busy}
+									oninput={(event) => setLyrics("inline", event.currentTarget.value)}></textarea>
+							</label>
+							{@render lyricsSummary(summarizeMusicLyrics(lyricsDraft.inline))}
+						{/if}
+						{#if songSaveError}<small class="error" role="alert">{songSaveError}</small>{/if}
 					</form>
 				{:else if dialog === "trash"}
 					<p class="bin-help">恢复的项目将在发布后重新显示。历史文件仍会保留。</p>
@@ -848,3 +1035,17 @@ async function download(row: Wallpaper) {
 		{/if}
 	</dialog>
 </section>
+
+{#snippet lyricsSummary(summary: ReturnType<typeof summarizeMusicLyrics>)}
+	<small class={summary.formatIssue ? "error" : "muted"} role="status">
+		{#if summary.formatIssue}
+			{lyricsWords.invalid}
+		{:else if summary.startTime !== null && summary.endTime !== null}
+			{lyricsWords.summary(summary.lineCount, summary.hasTranslation)}
+			· {lyricsTime(summary.startTime)} – {lyricsTime(summary.endTime)}
+			{#if summary.instrumental} · {lyricsWords.modes.instrumental}{/if}
+		{:else}
+			{lyricsWords.empty}
+		{/if}
+	</small>
+{/snippet}

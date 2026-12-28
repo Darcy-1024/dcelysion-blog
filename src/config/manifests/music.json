@@ -92,7 +92,8 @@
 			"name": "星座になれたら",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-7e75256ea7.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-12-76bfa6606d84.lrc"
 		},
 		{
 			"id": "track-13",
@@ -106,7 +107,8 @@
 			"name": "WHITE ALBUM Live at Campus Fes (TV anime ver.)",
 			"artist": "小木曽雪菜 / 米澤円",
 			"url": "https://music.dcelysion.cn/tracks/white-album-live-at-campus-fes-tv-anime-ve-71d7c7ff2c.flac",
-			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-tv-anime-ve-eb5c011b.avif"
+			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-tv-anime-ve-eb5c011b.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-14-6d72bf13b3e6.lrc"
 		},
 		{
 			"id": "track-15",
@@ -120,35 +122,40 @@
 			"name": "恋人を射ち堕とした日",
 			"artist": "Sound Horizon",
 			"url": "https://music.dcelysion.cn/tracks/track-08c50edcaa.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-14a8c403.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-14a8c403.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-16-d918944e72e4.lrc"
 		},
 		{
 			"id": "track-17",
 			"name": "恋文",
 			"artist": "やなぎなぎ",
 			"url": "https://music.dcelysion.cn/tracks/track-1cba7438cc.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-8d20722f.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-8d20722f.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-17-6ba88ab32e54.lrc"
 		},
 		{
 			"id": "track-18",
 			"name": "Komm, süsser Tod ／甘き死よ、来たれ (M-10 Director’s Edit. Version)",
 			"artist": "arianne schreiber",
 			"url": "https://music.dcelysion.cn/tracks/komm-susser-tod-m-10-director-s-edit-versi-ad989961d8.flac",
-			"cover": "https://music.dcelysion.cn/covers/komm-susser-tod-m-10-director-s-edit-versi-e3499b5e.avif"
+			"cover": "https://music.dcelysion.cn/covers/komm-susser-tod-m-10-director-s-edit-versi-e3499b5e.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-18-5369fcb9f564.lrc"
 		},
 		{
 			"id": "track-19",
 			"name": "恋ひ恋ふ縁",
 			"artist": "Famishin / KOTOKO",
 			"url": "https://music.dcelysion.cn/tracks/track-f0b542030a.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-80f1a288.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-80f1a288.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-19-0e629af3d1f6.lrc"
 		},
 		{
 			"id": "track-20",
 			"name": "桜流し (2021 Remastered)",
 			"artist": "宇多田ヒカル",
 			"url": "https://music.dcelysion.cn/tracks/2021-remastered-459f904f8a.flac",
-			"cover": "https://music.dcelysion.cn/covers/2021-remastered-52cecfb3.avif"
+			"cover": "https://music.dcelysion.cn/covers/2021-remastered-52cecfb3.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-20-9e9e4da29af9.lrc"
 		},
 		{
 			"id": "track-21",
@@ -169,7 +176,8 @@
 			"name": "月夜に舞う恋の花",
 			"artist": "ういにゃす",
 			"url": "https://music.dcelysion.cn/tracks/track-026f7a0794.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-0e0dec0f.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-0e0dec0f.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-23-9f0352fd172c.lrc"
 		},
 		{
 			"id": "track-24",
@@ -190,42 +198,48 @@
 			"name": "Sis puella magica!",
 			"artist": "梶浦由記",
 			"url": "https://music.dcelysion.cn/tracks/sis-puella-magica-1a59fe1d0a.flac",
-			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif"
+			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-26-0543133ddcf8.lrc"
 		},
 		{
 			"id": "track-27",
 			"name": "翼をください",
 			"artist": "林原めぐみ",
 			"url": "https://music.dcelysion.cn/tracks/track-b0b73bb747.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-c89087a6.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-c89087a6.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-27-f9ff339ba9a9.lrc"
 		},
 		{
 			"id": "track-28",
 			"name": "メフィスト",
 			"artist": "QUEEN BEE",
 			"url": "https://music.dcelysion.cn/tracks/track-8b45917ac5.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-af4f3704.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-af4f3704.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-28-21bb55f2cd53.lrc"
 		},
 		{
 			"id": "track-29",
 			"name": "メガネを外して",
 			"artist": "乃紫",
 			"url": "https://music.dcelysion.cn/tracks/track-018a9175c5.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-2705e645.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-2705e645.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-29-f0de206ddfff.lrc"
 		},
 		{
 			"id": "track-30",
 			"name": "Magia",
 			"artist": "Kalafina",
 			"url": "https://music.dcelysion.cn/tracks/magia-7afd532484.flac",
-			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif"
+			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-30-a265f1e93403.lrc"
 		},
 		{
 			"id": "track-31",
 			"name": "Drown",
 			"artist": "milet",
 			"url": "https://music.dcelysion.cn/tracks/drown-048f00f76f.flac",
-			"cover": "https://music.dcelysion.cn/covers/drown-7507c0b1.avif"
+			"cover": "https://music.dcelysion.cn/covers/drown-7507c0b1.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-31-8ab251f6087f.lrc"
 		},
 		{
 			"id": "track-32",
@@ -267,28 +281,32 @@
 			"name": "only my railgun",
 			"artist": "fripSide",
 			"url": "https://music.dcelysion.cn/tracks/only-my-railgun-81a59b7b89.flac",
-			"cover": "https://music.dcelysion.cn/covers/only-my-railgun-5ca176fc.avif"
+			"cover": "https://music.dcelysion.cn/covers/only-my-railgun-5ca176fc.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-37-ce8862b14c6d.lrc"
 		},
 		{
 			"id": "track-38",
 			"name": "Peaceful Times the London Tokyo meeting",
 			"artist": "鷺巣詩郎",
 			"url": "https://music.dcelysion.cn/tracks/peaceful-times-the-london-tokyo-meeting-00882293a9.flac",
-			"cover": "https://music.dcelysion.cn/covers/peaceful-times-the-london-tokyo-meeting-d81492e6.avif"
+			"cover": "https://music.dcelysion.cn/covers/peaceful-times-the-london-tokyo-meeting-d81492e6.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-38-6db80de5289d.lrc"
 		},
 		{
 			"id": "track-39",
 			"name": "One Last Kiss",
 			"artist": "宇多田ヒカル",
 			"url": "https://music.dcelysion.cn/tracks/one-last-kiss-dbcd390b0b.flac",
-			"cover": "https://music.dcelysion.cn/covers/one-last-kiss-d8e43bc9.avif"
+			"cover": "https://music.dcelysion.cn/covers/one-last-kiss-d8e43bc9.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-39-fab89f980c6c.lrc"
 		},
 		{
 			"id": "track-40",
 			"name": "You",
 			"artist": "雪野五月",
 			"url": "https://music.dcelysion.cn/tracks/you-8c157be1e3.flac",
-			"cover": "https://music.dcelysion.cn/covers/you-bea7e4b4.avif"
+			"cover": "https://music.dcelysion.cn/covers/you-bea7e4b4.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-40-a09f485d7c89.lrc"
 		},
 		{
 			"id": "track-41",
@@ -323,14 +341,16 @@
 			"name": "FURYON 狂怒觉醒",
 			"artist": "三Z-STUDIO / HOYO-MiX / Alaina Cross",
 			"url": "https://music.dcelysion.cn/tracks/furyon-765a5ea22a.flac",
-			"cover": "https://music.dcelysion.cn/covers/furyon-cda5509e.avif"
+			"cover": "https://music.dcelysion.cn/covers/furyon-cda5509e.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-45-2f1afc5bfc09.lrc"
 		},
 		{
 			"id": "track-46",
 			"name": "For フルーツバスケット",
 			"artist": "岡崎律子",
 			"url": "https://music.dcelysion.cn/tracks/for-e10bdfb256.flac",
-			"cover": "https://music.dcelysion.cn/covers/for-ee2355f9.avif"
+			"cover": "https://music.dcelysion.cn/covers/for-ee2355f9.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-46-587659e252b6.lrc"
 		},
 		{
 			"id": "track-47",
@@ -372,7 +392,8 @@
 			"name": "小さな海",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-a1e43fa8cd.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-52-df332168d665.lrc"
 		},
 		{
 			"id": "track-53",
@@ -386,7 +407,8 @@
 			"name": "Ding-dong",
 			"artist": "阿部真央",
 			"url": "https://music.dcelysion.cn/tracks/ding-dong-34f67abedd.flac",
-			"cover": "https://music.dcelysion.cn/covers/ding-dong-6ed9a20b.avif"
+			"cover": "https://music.dcelysion.cn/covers/ding-dong-6ed9a20b.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-54-8f847bbfcb55.lrc"
 		},
 		{
 			"id": "track-55",
@@ -400,7 +422,8 @@
 			"name": "Sincerely",
 			"artist": "TRUE",
 			"url": "https://music.dcelysion.cn/tracks/sincerely-6c21591854.flac",
-			"cover": "https://music.dcelysion.cn/covers/sincerely-d4836bce.avif"
+			"cover": "https://music.dcelysion.cn/covers/sincerely-d4836bce.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-56-c88e3fbb51b9.lrc"
 		},
 		{
 			"id": "track-57",
@@ -414,14 +437,16 @@
 			"name": "今日の日はさようなら",
 			"artist": "林原めぐみ",
 			"url": "https://music.dcelysion.cn/tracks/track-1e7c138032.flac",
-			"cover": "https://music.dcelysion.cn/covers/komm-susser-tod-m-10-director-s-edit-versi-e3499b5e.avif"
+			"cover": "https://music.dcelysion.cn/covers/komm-susser-tod-m-10-director-s-edit-versi-e3499b5e.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-58-26696dcfab47.lrc"
 		},
 		{
 			"id": "track-59",
 			"name": "SAKURA",
 			"artist": "いきものがかり",
 			"url": "https://music.dcelysion.cn/tracks/sakura-921641cebf.flac",
-			"cover": "https://music.dcelysion.cn/covers/sakura-4e770826.avif"
+			"cover": "https://music.dcelysion.cn/covers/sakura-4e770826.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-59-575078a7a88b.lrc"
 		},
 		{
 			"id": "track-60",
@@ -435,7 +460,8 @@
 			"name": "三原色",
 			"artist": "YOASOBI",
 			"url": "https://music.dcelysion.cn/tracks/track-cb13843f60.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-0e3f53ac.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-0e3f53ac.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-61-d74790759d80.lrc"
 		},
 		{
 			"id": "track-62",
@@ -449,14 +475,16 @@
 			"name": "Everything's Alright",
 			"artist": "Kan R. Gao / Laura Shigihara",
 			"url": "https://music.dcelysion.cn/tracks/everything-s-alright-13ff60335f.flac",
-			"cover": "https://music.dcelysion.cn/covers/everything-s-alright-a69fb9f6.avif"
+			"cover": "https://music.dcelysion.cn/covers/everything-s-alright-a69fb9f6.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-63-6d69511eedb2.lrc"
 		},
 		{
 			"id": "track-64",
 			"name": "スパークル (movie ver.)",
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/movie-ver-85e3a487be.flac",
-			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif"
+			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-64-db7dc6e2c026.lrc"
 		},
 		{
 			"id": "track-65",
@@ -477,7 +505,8 @@
 			"name": "storia",
 			"artist": "Kalafina",
 			"url": "https://music.dcelysion.cn/tracks/storia-d80833ff7c.flac",
-			"cover": "https://music.dcelysion.cn/covers/storia-6c1c65d9.avif"
+			"cover": "https://music.dcelysion.cn/covers/storia-6c1c65d9.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-67-ddef0035c7df.lrc"
 		},
 		{
 			"id": "track-68",
@@ -491,7 +520,8 @@
 			"name": "相爱很难",
 			"artist": "梅艳芳 / 张学友",
 			"url": "https://music.dcelysion.cn/tracks/track-e3d585412c.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-d684c754.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-d684c754.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-69-2776e43c2400.lrc"
 		},
 		{
 			"id": "track-70",
@@ -533,14 +563,16 @@
 			"name": "フラッシュバッカー",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-4638fa34eb.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-75-1e07492117e4.lrc"
 		},
 		{
 			"id": "track-76",
 			"name": "エルフ",
 			"artist": "Ado",
 			"url": "https://music.dcelysion.cn/tracks/track-6ffb8376f0.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-51a8dbc2.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-51a8dbc2.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-76-9eb548a91340.lrc"
 		},
 		{
 			"id": "track-77",
@@ -582,14 +614,16 @@
 			"name": "青春コンプレックス",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-fe473909c3.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-82-2a42791dd187.lrc"
 		},
 		{
 			"id": "track-83",
 			"name": "届かない恋",
 			"artist": "上原れな",
 			"url": "https://music.dcelysion.cn/tracks/track-6755fdcdeb.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-531a7aa8.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-531a7aa8.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-83-ea316d39eb75.lrc"
 		},
 		{
 			"id": "track-84",
@@ -610,7 +644,8 @@
 			"name": "アルカテイル",
 			"artist": "鈴木このみ / VISUAL ARTS / Key",
 			"url": "https://music.dcelysion.cn/tracks/track-68fc7d4361.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-d73727f6.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-d73727f6.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-86-692c3ad2465c.lrc"
 		},
 		{
 			"id": "track-87",
@@ -638,7 +673,8 @@
 			"name": "WHITE ALBUM Live at Campus Fes",
 			"artist": "小木曽雪菜",
 			"url": "https://music.dcelysion.cn/tracks/white-album-live-at-campus-fes-8b6f4e3ba0.flac",
-			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-b1c9691e.avif"
+			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-b1c9691e.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-90-c0fb966f78b6.lrc"
 		},
 		{
 			"id": "track-91",
@@ -666,7 +702,8 @@
 			"name": "红玫瑰",
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-382530ce5f.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-1ce7e6b8.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-1ce7e6b8.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-94-09dd8816b7cd.lrc"
 		},
 		{
 			"id": "track-95",
@@ -680,7 +717,8 @@
 			"name": "すずめ feat.十明",
 			"artist": "RADWIMPS / 十明",
 			"url": "https://music.dcelysion.cn/tracks/feat-d08c4ca30f.flac",
-			"cover": "https://music.dcelysion.cn/covers/feat-db2cd328.avif"
+			"cover": "https://music.dcelysion.cn/covers/feat-db2cd328.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-96-bd1e5ceba4b1.lrc"
 		},
 		{
 			"id": "track-97",
@@ -694,14 +732,16 @@
 			"name": "打上花火",
 			"artist": "米津玄師",
 			"url": "https://music.dcelysion.cn/tracks/track-de8a04a285.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-784b6d06.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-784b6d06.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-98-a813e1da98c3.lrc"
 		},
 		{
 			"id": "track-99",
 			"name": "ひとりぼっち東京",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-d77079de1a.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-99-db4867cef4b9.lrc"
 		},
 		{
 			"id": "track-100",
@@ -764,21 +804,24 @@
 			"name": "群青",
 			"artist": "YOASOBI",
 			"url": "https://music.dcelysion.cn/tracks/track-974e8db5b2.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-ca2dca81.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-ca2dca81.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-108-7f455ac040e7.lrc"
 		},
 		{
 			"id": "track-109",
 			"name": "ギターと孤独と蒼い惑星",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-997a3acee5.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-109-ad49e0a42113.lrc"
 		},
 		{
 			"id": "track-110",
 			"name": "PERSONAL (ED Theme to Hell's Paradise: Jigokuraku Season 2)",
 			"artist": "女王蜂",
 			"url": "https://music.dcelysion.cn/tracks/personal-ed-theme-to-hell-s-paradise-jigok-b588924237.flac",
-			"cover": "https://music.dcelysion.cn/covers/personal-ed-theme-to-hell-s-paradise-jigok-294652ce.avif"
+			"cover": "https://music.dcelysion.cn/covers/personal-ed-theme-to-hell-s-paradise-jigok-294652ce.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-110-5cb07e4a5dd2.lrc"
 		},
 		{
 			"id": "track-111",
@@ -799,21 +842,24 @@
 			"name": "花の唄",
 			"artist": "Aimer",
 			"url": "https://music.dcelysion.cn/tracks/track-2be5ce2977.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-fdc85110.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-fdc85110.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-113-cb7e1bb7eb55.lrc"
 		},
 		{
 			"id": "track-114",
 			"name": "美しきもの",
 			"artist": "Sound Horizon",
 			"url": "https://music.dcelysion.cn/tracks/track-31d58be5b2.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-2561c9a6.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-2561c9a6.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-114-3770bbfd6ce3.lrc"
 		},
 		{
 			"id": "track-115",
 			"name": "アイドル",
 			"artist": "YOASOBI",
 			"url": "https://music.dcelysion.cn/tracks/track-0f84af07c1.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-2c8d7bd7.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-2c8d7bd7.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-115-78e975525a23.lrc"
 		},
 		{
 			"id": "track-116",
@@ -834,14 +880,16 @@
 			"name": "如风",
 			"artist": "王菲",
 			"url": "https://music.dcelysion.cn/tracks/track-d936bda1fc.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-5cdc3516.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-5cdc3516.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-118-dd46b316ee02.lrc"
 		},
 		{
 			"id": "track-119",
 			"name": "コネクト",
 			"artist": "ClariS",
 			"url": "https://music.dcelysion.cn/tracks/track-49d809a6df.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-8826f2e9.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-8826f2e9.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-119-6952f6e73d89.lrc"
 		},
 		{
 			"id": "track-120",
@@ -869,7 +917,8 @@
 			"name": "勇者",
 			"artist": "YOASOBI",
 			"url": "https://music.dcelysion.cn/tracks/track-6b1be85b83.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7e52326d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7e52326d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-123-f96c706638f8.lrc"
 		},
 		{
 			"id": "track-124",
@@ -883,7 +932,8 @@
 			"name": "届かない恋 Live at Campus Fes",
 			"artist": "小木曽雪菜",
 			"url": "https://music.dcelysion.cn/tracks/live-at-campus-fes-47015399dd.flac",
-			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-b1c9691e.avif"
+			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-b1c9691e.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-125-2e4f7049e326.lrc"
 		},
 		{
 			"id": "track-126",
@@ -897,14 +947,16 @@
 			"name": "You",
 			"artist": "Dai",
 			"url": "https://music.dcelysion.cn/tracks/you-ca4209683b.flac",
-			"cover": "https://music.dcelysion.cn/covers/you-083d66f0.avif"
+			"cover": "https://music.dcelysion.cn/covers/you-083d66f0.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-127-1dc43273d2e4.lrc"
 		},
 		{
 			"id": "track-128",
 			"name": "一番の宝物 (Original Version)",
 			"artist": "karuta",
 			"url": "https://music.dcelysion.cn/tracks/original-version-59f3b00900.flac",
-			"cover": "https://music.dcelysion.cn/covers/original-version-0b910db5.avif"
+			"cover": "https://music.dcelysion.cn/covers/original-version-0b910db5.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-128-e34563536bdc.lrc"
 		},
 		{
 			"id": "track-129",
@@ -925,21 +977,24 @@
 			"name": "STYX HELIX",
 			"artist": "MYTH & ROID",
 			"url": "https://music.dcelysion.cn/tracks/styx-helix-d938712987.flac",
-			"cover": "https://music.dcelysion.cn/covers/styx-helix-e0ef6449.avif"
+			"cover": "https://music.dcelysion.cn/covers/styx-helix-e0ef6449.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-131-1beb0b97a709.lrc"
 		},
 		{
 			"id": "track-132",
 			"name": "春泥棒",
 			"artist": "ヨルシカ",
 			"url": "https://music.dcelysion.cn/tracks/track-7d7669c0ec.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-2b43c6bb.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-2b43c6bb.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-132-2379457f95da.lrc"
 		},
 		{
 			"id": "track-133",
 			"name": "カワキヲアメク",
 			"artist": "美波",
 			"url": "https://music.dcelysion.cn/tracks/track-c8c89d5d4f.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-af8eb874.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-af8eb874.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-133-453d7f8fc7bc.lrc"
 		},
 		{
 			"id": "track-134",
@@ -953,14 +1008,16 @@
 			"name": "I beg you",
 			"artist": "Aimer",
 			"url": "https://music.dcelysion.cn/tracks/i-beg-you-6a8d604bd7.flac",
-			"cover": "https://music.dcelysion.cn/covers/i-beg-you-5cd737dd.avif"
+			"cover": "https://music.dcelysion.cn/covers/i-beg-you-5cd737dd.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-135-1c04f000ea5c.lrc"
 		},
 		{
 			"id": "track-136",
 			"name": "一丝不挂",
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-5fa4099ea4.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-2ac203c1.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-2ac203c1.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-136-588f206a448d.lrc"
 		},
 		{
 			"id": "track-137",
@@ -981,14 +1038,16 @@
 			"name": "Kawakiwoameku",
 			"artist": "minami",
 			"url": "https://music.dcelysion.cn/tracks/kawakiwoameku-45c69b7c07.flac",
-			"cover": "https://music.dcelysion.cn/covers/kawakiwoameku-01888878.avif"
+			"cover": "https://music.dcelysion.cn/covers/kawakiwoameku-01888878.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-139-453d7f8fc7bc.lrc"
 		},
 		{
 			"id": "track-140",
 			"name": "いつも何度でも",
 			"artist": "木村弓",
 			"url": "https://music.dcelysion.cn/tracks/track-0be238bfdf.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-5556d8f7.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-5556d8f7.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-140-effc7d35837e.lrc"
 		},
 		{
 			"id": "track-141",
@@ -1016,7 +1075,8 @@
 			"name": "愛にできることはまだあるかい (Movie edit)",
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/movie-edit-babc132ac9.flac",
-			"cover": "https://music.dcelysion.cn/covers/movie-edit-87386c8b.avif"
+			"cover": "https://music.dcelysion.cn/covers/movie-edit-87386c8b.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-144-c58acb017133.lrc"
 		},
 		{
 			"id": "track-145",
@@ -1058,7 +1118,8 @@
 			"name": "暗涌",
 			"artist": "王菲",
 			"url": "https://music.dcelysion.cn/tracks/track-3b1e8466d2.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-c139f9e5.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-c139f9e5.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-150-326c16e16c04.lrc"
 		},
 		{
 			"id": "track-151",
@@ -1086,7 +1147,8 @@
 			"name": "oblivious",
 			"artist": "Kalafina",
 			"url": "https://music.dcelysion.cn/tracks/oblivious-076ae434be.flac",
-			"cover": "https://music.dcelysion.cn/covers/oblivious-6700ba2c.avif"
+			"cover": "https://music.dcelysion.cn/covers/oblivious-6700ba2c.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-154-e759184e6d6f.lrc"
 		},
 		{
 			"id": "track-155",
@@ -1114,7 +1176,8 @@
 			"name": "合久必婚",
 			"artist": "李克勤",
 			"url": "https://music.dcelysion.cn/tracks/track-3d4d4a4e8a.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-8e8d45b1.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-8e8d45b1.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-158-ae6af6109674.lrc"
 		},
 		{
 			"id": "track-159",
@@ -1135,7 +1198,8 @@
 			"name": "弥敦道",
 			"artist": "洪卓立",
 			"url": "https://music.dcelysion.cn/tracks/track-c7a0675cbd.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-45ced494.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-45ced494.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-161-723fa6cfa34a.lrc"
 		},
 		{
 			"id": "track-162",
@@ -1156,7 +1220,8 @@
 			"name": "勇气",
 			"artist": "梁静茹",
 			"url": "https://music.dcelysion.cn/tracks/track-c3b40cb7a5.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-9a71f010.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-9a71f010.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-164-b4454e722b63.lrc"
 		},
 		{
 			"id": "track-165",
@@ -1177,14 +1242,16 @@
 			"name": "一事无成",
 			"artist": "周柏豪 / 郑融",
 			"url": "https://music.dcelysion.cn/tracks/track-ed81e881cc.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-17b09ac5.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-17b09ac5.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-167-d13c3210c077.lrc"
 		},
 		{
 			"id": "track-168",
 			"name": "ラブソングが歌えない",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-552323aad1.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-168-4cf3fad25096.lrc"
 		},
 		{
 			"id": "track-169",
@@ -1198,7 +1265,8 @@
 			"name": "sister's noise",
 			"artist": "fripSide",
 			"url": "https://music.dcelysion.cn/tracks/sister-s-noise-cee4a0998e.flac",
-			"cover": "https://music.dcelysion.cn/covers/sister-s-noise-e41acc53.avif"
+			"cover": "https://music.dcelysion.cn/covers/sister-s-noise-e41acc53.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-170-6767956f0369.lrc"
 		},
 		{
 			"id": "track-171",
@@ -1219,7 +1287,8 @@
 			"name": "不如不见",
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-047c98445a.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-29c3d3a9.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-29c3d3a9.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-173-ca0032365653.lrc"
 		},
 		{
 			"id": "track-174",
@@ -1240,7 +1309,8 @@
 			"name": "葡萄成熟时",
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-259998be72.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-e9deab66.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-e9deab66.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-176-c67be655afc8.lrc"
 		},
 		{
 			"id": "track-177",
@@ -1275,14 +1345,16 @@
 			"name": "轻涟 La vaguelette",
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/la-vaguelette-8a7423015a.flac",
-			"cover": "https://music.dcelysion.cn/covers/la-vaguelette-d3bbbdb1.avif"
+			"cover": "https://music.dcelysion.cn/covers/la-vaguelette-d3bbbdb1.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-181-1fce67948763.lrc"
 		},
 		{
 			"id": "track-182",
 			"name": "Shall We Talk (Tre Lune MMXIX)",
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/shall-we-talk-tre-lune-mmxix-c4e7d19a29.flac",
-			"cover": "https://music.dcelysion.cn/covers/shall-we-talk-tre-lune-mmxix-54c286bf.avif"
+			"cover": "https://music.dcelysion.cn/covers/shall-we-talk-tre-lune-mmxix-54c286bf.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-182-12d9f8896ea4.lrc"
 		},
 		{
 			"id": "track-183",
@@ -1310,7 +1382,8 @@
 			"name": "Avid",
 			"artist": "SawanoHiroyuki[nZk] / 瑞葵(mizuki)",
 			"url": "https://music.dcelysion.cn/tracks/avid-b9363041df.flac",
-			"cover": "https://music.dcelysion.cn/covers/avid-5ea17d0d.avif"
+			"cover": "https://music.dcelysion.cn/covers/avid-5ea17d0d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-186-c2503031fb20.lrc"
 		},
 		{
 			"id": "track-187",
@@ -1324,7 +1397,8 @@
 			"name": "昨天今天下雨天",
 			"artist": "彭家丽",
 			"url": "https://music.dcelysion.cn/tracks/track-b4731d9d47.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-e03c7a83.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-e03c7a83.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-188-399e5b833830.lrc"
 		},
 		{
 			"id": "track-189",
@@ -1345,7 +1419,8 @@
 			"name": "白玫瑰",
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-35ffeed7cc.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-29c3d3a9.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-29c3d3a9.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-191-11196ce6f8d5.lrc"
 		},
 		{
 			"id": "track-192",
@@ -1366,7 +1441,8 @@
 			"name": "エルの楽園 [→ side:E →]",
 			"artist": "Sound Horizon",
 			"url": "https://music.dcelysion.cn/tracks/side-e-af953df75e.flac",
-			"cover": "https://music.dcelysion.cn/covers/side-e-9683f6ef.avif"
+			"cover": "https://music.dcelysion.cn/covers/side-e-9683f6ef.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-194-6d2c3b578358.lrc"
 		},
 		{
 			"id": "track-195",
@@ -1401,14 +1477,16 @@
 			"name": "有心人",
 			"artist": "张国荣",
 			"url": "https://music.dcelysion.cn/tracks/track-640583f3fc.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-36af0c2f.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-36af0c2f.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-199-672c94224666.lrc"
 		},
 		{
 			"id": "track-200",
 			"name": "Ref:rain",
 			"artist": "Aimer",
 			"url": "https://music.dcelysion.cn/tracks/ref-rain-7689d4dc45.flac",
-			"cover": "https://music.dcelysion.cn/covers/ref-rain-4bb4a234.avif"
+			"cover": "https://music.dcelysion.cn/covers/ref-rain-4bb4a234.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-200-7dd5d1690316.lrc"
 		},
 		{
 			"id": "track-201",
@@ -1443,7 +1521,8 @@
 			"name": "让风告诉你",
 			"artist": "花玲 / 喵☆酱 / 宴宁 / kinsen",
 			"url": "https://music.dcelysion.cn/tracks/track-1e276ba0ef.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-eccc5af4.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-eccc5af4.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-205-c59115f2065e.lrc"
 		},
 		{
 			"id": "track-206",
@@ -1464,7 +1543,8 @@
 			"name": "再见悲哀",
 			"artist": "林忆莲",
 			"url": "https://music.dcelysion.cn/tracks/track-c4c359b71c.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-e2278daa.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-e2278daa.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-208-bb841b41dcf7.lrc"
 		},
 		{
 			"id": "track-209",
@@ -1499,7 +1579,8 @@
 			"name": "忘れてやらない",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-fe10a684d3.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-213-25e4ee933a32.lrc"
 		},
 		{
 			"id": "track-214",
@@ -1513,7 +1594,8 @@
 			"name": "君の銀の庭",
 			"artist": "Kalafina",
 			"url": "https://music.dcelysion.cn/tracks/track-88b0981dad.flac",
-			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif"
+			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-215-e7016f2b7afa.lrc"
 		},
 		{
 			"id": "track-216",
@@ -1534,7 +1616,8 @@
 			"name": "千千阙歌",
 			"artist": "陈慧娴",
 			"url": "https://music.dcelysion.cn/tracks/track-b384d5646c.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-c7fce7ab.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-c7fce7ab.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-218-4926b77f7711.lrc"
 		},
 		{
 			"id": "track-219",
@@ -1562,7 +1645,8 @@
 			"name": "My Dearest",
 			"artist": "supercell",
 			"url": "https://music.dcelysion.cn/tracks/my-dearest-06f815fc56.flac",
-			"cover": "https://music.dcelysion.cn/covers/my-dearest-59be58de.avif"
+			"cover": "https://music.dcelysion.cn/covers/my-dearest-59be58de.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-222-9284fb9326e2.lrc"
 		},
 		{
 			"id": "track-223",
@@ -1576,7 +1660,8 @@
 			"name": "月亮",
 			"artist": "陈慧娴",
 			"url": "https://music.dcelysion.cn/tracks/track-2d2717b135.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-10872734.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-10872734.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-224-b931bf68ec49.lrc"
 		},
 		{
 			"id": "track-225",
@@ -1590,7 +1675,8 @@
 			"name": "Vogel im Kafig",
 			"artist": "澤野弘之 / Cyua",
 			"url": "https://music.dcelysion.cn/tracks/vogel-im-kafig-230a85aef3.flac",
-			"cover": "https://music.dcelysion.cn/covers/vogel-im-kafig-0beb8822.avif"
+			"cover": "https://music.dcelysion.cn/covers/vogel-im-kafig-0beb8822.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-226-92a0535b31a1.lrc"
 		},
 		{
 			"id": "track-227",
@@ -1611,7 +1697,8 @@
 			"name": "ray (超かぐや姫！ Version)",
 			"artist": "かぐや(cv.夏吉ゆうこ) / 月見ヤチヨ(cv.早見沙織) / 超かぐや姫！",
 			"url": "https://music.dcelysion.cn/tracks/ray-version-20e9a5ecb9.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-330542c2.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-330542c2.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-229-28dd86a3529a.lrc"
 		},
 		{
 			"id": "track-230",
@@ -1632,7 +1719,8 @@
 			"name": "电灯胆",
 			"artist": "邓丽欣",
 			"url": "https://music.dcelysion.cn/tracks/track-7e70033371.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-140673ee.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-140673ee.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-232-07d93339d0b1.lrc"
 		},
 		{
 			"id": "track-233",
@@ -1646,7 +1734,8 @@
 			"name": "炉心融解",
 			"artist": "iroha(sasaki) / kuma / 鏡音リン",
 			"url": "https://music.dcelysion.cn/tracks/track-46bd27e59d.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-f54a0995.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-f54a0995.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-234-d74592e89332.lrc"
 		},
 		{
 			"id": "track-235",
@@ -1667,14 +1756,16 @@
 			"name": "Anytime Anywhere",
 			"artist": "milet",
 			"url": "https://music.dcelysion.cn/tracks/anytime-anywhere-9dbefce737.flac",
-			"cover": "https://music.dcelysion.cn/covers/anytime-anywhere-46b67f09.avif"
+			"cover": "https://music.dcelysion.cn/covers/anytime-anywhere-46b67f09.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-237-1efcaf8fc07f.lrc"
 		},
 		{
 			"id": "track-238",
 			"name": "LEVEL5-judgelight-",
 			"artist": "fripSide",
 			"url": "https://music.dcelysion.cn/tracks/level5-judgelight-c8951ab539.flac",
-			"cover": "https://music.dcelysion.cn/covers/level5-judgelight-afb60f8b.avif"
+			"cover": "https://music.dcelysion.cn/covers/level5-judgelight-afb60f8b.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-238-38e4649e5751.lrc"
 		},
 		{
 			"id": "track-239",
@@ -1688,7 +1779,8 @@
 			"name": "小白",
 			"artist": "周柏豪",
 			"url": "https://music.dcelysion.cn/tracks/track-ba226afbdb.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-4a786898.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-4a786898.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-240-fde7e8f47fbc.lrc"
 		},
 		{
 			"id": "track-241",
@@ -1702,7 +1794,8 @@
 			"name": "晚风心里吹",
 			"artist": "阿梨粤",
 			"url": "https://music.dcelysion.cn/tracks/track-dbc170ce89.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-1a93ab6b.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-1a93ab6b.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-242-979dba3b4a31.lrc"
 		},
 		{
 			"id": "track-243",
@@ -1716,14 +1809,16 @@
 			"name": "late in autumn",
 			"artist": "fripSide",
 			"url": "https://music.dcelysion.cn/tracks/late-in-autumn-83278e67d3.flac",
-			"cover": "https://music.dcelysion.cn/covers/only-my-railgun-5ca176fc.avif"
+			"cover": "https://music.dcelysion.cn/covers/only-my-railgun-5ca176fc.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-244-1426225adec6.lrc"
 		},
 		{
 			"id": "track-245",
 			"name": "あのバンド",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-b9d1a509f2.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-245-15bead115be0.lrc"
 		},
 		{
 			"id": "track-246",
@@ -1737,7 +1832,8 @@
 			"name": "高山低谷",
 			"artist": "林奕匡",
 			"url": "https://music.dcelysion.cn/tracks/track-c0a56253ab.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-43978215.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-43978215.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-247-9664705882f3.lrc"
 		},
 		{
 			"id": "track-248",
@@ -1765,21 +1861,24 @@
 			"name": "爱得太迟",
 			"artist": "古巨基",
 			"url": "https://music.dcelysion.cn/tracks/track-78245ebc84.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-b7d5a501.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-b7d5a501.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-251-8df4484e9e56.lrc"
 		},
 		{
 			"id": "track-252",
 			"name": "転がる岩、君に朝が降る",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-eb5e759ab0.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-252-89961348d456.lrc"
 		},
 		{
 			"id": "track-253",
 			"name": "吴哥窟",
 			"artist": "吴雨霏",
 			"url": "https://music.dcelysion.cn/tracks/track-3b744604d9.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-3a36ea9b.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-3a36ea9b.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-253-77212399847e.lrc"
 		},
 		{
 			"id": "track-254",
@@ -1793,7 +1892,8 @@
 			"name": "十年",
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-ad94e0260a.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-45ee7ecd.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-45ee7ecd.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-255-8801e17fa50c.lrc"
 		},
 		{
 			"id": "track-256",
@@ -1821,7 +1921,8 @@
 			"name": "花がら",
 			"artist": "tayori / 倚水",
 			"url": "https://music.dcelysion.cn/tracks/track-def611a724.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-a55b85e6.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-a55b85e6.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-259-185facae30b8.lrc"
 		},
 		{
 			"id": "track-260",
@@ -1835,7 +1936,8 @@
 			"name": "春夏秋冬",
 			"artist": "张国荣",
 			"url": "https://music.dcelysion.cn/tracks/track-944e07d353.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-d33d735d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-d33d735d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-261-04bcfd94d978.lrc"
 		},
 		{
 			"id": "track-262",
@@ -1849,7 +1951,8 @@
 			"name": "劣等上等",
 			"artist": "Giga / 鏡音リン / 鏡音レン",
 			"url": "https://music.dcelysion.cn/tracks/track-9489d899bd.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-d28faf18.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-d28faf18.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-263-a90d7f6a821a.lrc"
 		},
 		{
 			"id": "track-264",
@@ -1863,7 +1966,8 @@
 			"name": "ありがとう・・・",
 			"artist": "KOKIA",
 			"url": "https://music.dcelysion.cn/tracks/track-87f00c26bb.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-675a23ee.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-675a23ee.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-265-ba48cb599c74.lrc"
 		},
 		{
 			"id": "track-266",
@@ -1884,7 +1988,8 @@
 			"name": "Duvet",
 			"artist": "Bôa",
 			"url": "https://music.dcelysion.cn/tracks/duvet-8dc887f75f.flac",
-			"cover": "https://music.dcelysion.cn/covers/duvet-2c3da372.avif"
+			"cover": "https://music.dcelysion.cn/covers/duvet-2c3da372.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-268-dc17dc1cb58d.lrc"
 		},
 		{
 			"id": "track-269",
@@ -1898,7 +2003,8 @@
 			"name": "飘雪",
 			"artist": "陈慧娴",
 			"url": "https://music.dcelysion.cn/tracks/track-dc5c87214f.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-10872734.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-10872734.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-270-a89685305b98.lrc"
 		},
 		{
 			"id": "track-271",
@@ -1912,14 +2018,16 @@
 			"name": "纳塔 Natlan",
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/natlan-4c696e1b00.flac",
-			"cover": "https://music.dcelysion.cn/covers/anthem-of-the-savannah-cae77376.avif"
+			"cover": "https://music.dcelysion.cn/covers/anthem-of-the-savannah-cae77376.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-272-ab193abf0eaa.lrc"
 		},
 		{
 			"id": "track-273",
 			"name": "心墙",
 			"artist": "郭静",
 			"url": "https://music.dcelysion.cn/tracks/track-13f042d61e.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-4a1c916e.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-4a1c916e.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-273-3b0961b31bfd.lrc"
 		},
 		{
 			"id": "track-274",
@@ -1961,7 +2069,8 @@
 			"name": "僕の戦争",
 			"artist": "神聖かまってちゃん",
 			"url": "https://music.dcelysion.cn/tracks/track-8feee81ad5.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-6d37cb0f.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-6d37cb0f.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-279-acef72565bf8.lrc"
 		},
 		{
 			"id": "track-280",
@@ -1975,7 +2084,8 @@
 			"name": "夢灯籠",
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/track-39ce7d14f3.flac",
-			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif"
+			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-281-9964483f7bdc.lrc"
 		},
 		{
 			"id": "track-282",
@@ -1989,7 +2099,8 @@
 			"name": "越难越爱",
 			"artist": "吴若希",
 			"url": "https://music.dcelysion.cn/tracks/track-fd3ecec030.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-e103dd4a.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-e103dd4a.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-283-e7fc4cd3290d.lrc"
 		},
 		{
 			"id": "track-284",
@@ -2010,14 +2121,16 @@
 			"name": "カラカラ",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-4a5b5d07b3.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-286-666d0ba234af.lrc"
 		},
 		{
 			"id": "track-287",
 			"name": "下一个天亮",
 			"artist": "郭静",
 			"url": "https://music.dcelysion.cn/tracks/track-f463316e2d.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-4b3cc172.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-4b3cc172.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-287-28c51cbaa3b6.lrc"
 		},
 		{
 			"id": "track-288",
@@ -2031,7 +2144,8 @@
 			"name": "留下了心事",
 			"artist": "邝美云",
 			"url": "https://music.dcelysion.cn/tracks/track-37eba5fc02.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-da80c999.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-da80c999.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-289-35e921e80b12.lrc"
 		},
 		{
 			"id": "track-290",
@@ -2059,7 +2173,8 @@
 			"name": "前前前世 (movie ver.)",
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/movie-ver-309b76a33a.flac",
-			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif"
+			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-293-933cb7074066.lrc"
 		},
 		{
 			"id": "track-294",
@@ -2073,7 +2188,8 @@
 			"name": "THANATOS -IF I CAN'T BE YOURS-",
 			"artist": "Loren / MASH",
 			"url": "https://music.dcelysion.cn/tracks/thanatos-if-i-can-t-be-yours-935cf07859.flac",
-			"cover": "https://music.dcelysion.cn/covers/thanatos-if-i-can-t-be-yours-26d2f130.avif"
+			"cover": "https://music.dcelysion.cn/covers/thanatos-if-i-can-t-be-yours-26d2f130.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-295-0a24214a374d.lrc"
 		},
 		{
 			"id": "track-296",
@@ -2087,21 +2203,24 @@
 			"name": "樱花树下",
 			"artist": "张敬轩",
 			"url": "https://music.dcelysion.cn/tracks/track-203c025fde.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-b4ee6cfd.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-b4ee6cfd.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-297-c4b13740fba3.lrc"
 		},
 		{
 			"id": "track-298",
 			"name": "Distortion!!",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/distortion-8ebb376bfb.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-298-5bdc128015f1.lrc"
 		},
 		{
 			"id": "track-299",
 			"name": "愛にできることはまだあるかい",
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/track-2e63526b85.flac",
-			"cover": "https://music.dcelysion.cn/covers/movie-edit-87386c8b.avif"
+			"cover": "https://music.dcelysion.cn/covers/movie-edit-87386c8b.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-299-c021c7b52383.lrc"
 		},
 		{
 			"id": "track-300",
@@ -2115,7 +2234,8 @@
 			"name": "我本人",
 			"artist": "吴雨霏",
 			"url": "https://music.dcelysion.cn/tracks/track-1123b1a521.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-3a36ea9b.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-3a36ea9b.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-301-17ef968390d3.lrc"
 		},
 		{
 			"id": "track-302",
@@ -2143,21 +2263,24 @@
 			"name": "晴る",
 			"artist": "ヨルシカ",
 			"url": "https://music.dcelysion.cn/tracks/track-e8fa3ded6c.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-a6e39be0.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-a6e39be0.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-305-da36eedb7afb.lrc"
 		},
 		{
 			"id": "track-306",
 			"name": "光るなら",
 			"artist": "Goose house",
 			"url": "https://music.dcelysion.cn/tracks/track-4c296e1429.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-c4475e50.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-c4475e50.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-306-2fcb12636a79.lrc"
 		},
 		{
 			"id": "track-307",
 			"name": "小城大事",
 			"artist": "杨千嬅",
 			"url": "https://music.dcelysion.cn/tracks/track-509500d898.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-0b3d31ad.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-0b3d31ad.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-307-c2fe6dd6597c.lrc"
 		},
 		{
 			"id": "track-308",
@@ -2185,7 +2308,8 @@
 			"name": "なんでもないや (movie ver.)",
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/movie-ver-732b649146.flac",
-			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif"
+			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-311-e2bceea3c99f.lrc"
 		},
 		{
 			"id": "track-312",
@@ -2206,7 +2330,8 @@
 			"name": "なにが悪い",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-ed0be869b3.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-314-fad91348f8bf.lrc"
 		},
 		{
 			"id": "track-315",
@@ -2227,7 +2352,8 @@
 			"name": "ひみつ基地",
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-bb78b78854.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-317-feaf59c76454.lrc"
 		},
 		{
 			"id": "track-318",
@@ -2241,7 +2367,8 @@
 			"name": "カナタハルカ",
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/track-41b6fd9db8.flac",
-			"cover": "https://music.dcelysion.cn/covers/feat-db2cd328.avif"
+			"cover": "https://music.dcelysion.cn/covers/feat-db2cd328.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-319-60b19efac9ba.lrc"
 		},
 		{
 			"id": "track-320",
@@ -2255,7 +2382,8 @@
 			"name": "少女的祈祷",
 			"artist": "杨千嬅",
 			"url": "https://music.dcelysion.cn/tracks/track-831ade3e25.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-cae01b4d.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-cae01b4d.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-321-ed6ae8afe7c3.lrc"
 		},
 		{
 			"id": "track-322",
@@ -2269,7 +2397,8 @@
 			"name": "岁月神偷",
 			"artist": "金玟岐",
 			"url": "https://music.dcelysion.cn/tracks/track-ea397ec1ee.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-dbad6b99.avif"
+			"cover": "https://music.dcelysion.cn/covers/cover-dbad6b99.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-323-55a67b1c2b1e.lrc"
 		}
 	],
 	"coverPalettes": {

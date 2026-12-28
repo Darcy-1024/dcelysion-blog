@@ -1,18 +1,88 @@
 import type { Desk } from "../../src/config/contracts/desk.js";
 import {
 	galleryManifestSchema,
+	inlineLyricsSchema,
 	legacyWallpaperPath,
 	musicManifestSchema,
 	settingsManifestSchema,
+	validLyricsFile,
 	type Wallpaper,
 } from "../../src/config/contracts/manifests.js";
 import type { CoverPaletteRecord } from "../../src/utils/color/palette.js";
+import { isInstrumentalLyrics, parseLRC } from "../../src/utils/media-text.js";
 
 export type { Wallpaper } from "../../src/config/contracts/manifests.js";
 export { validAsset } from "../../src/config/contracts/manifests.js";
 export type ConfigurationKind = "music" | "gallery" | "settings";
 export type DraftKind = "posts" | "dynamic" | ConfigurationKind;
 export const musicPaletteEndpoint = "/api/configuration/music/extract-palette";
+export const instrumentalLyrics = "[00:00.00]纯音乐";
+export type MusicLyricsMode = "none" | "instrumental" | "file" | "inline";
+export type MusicLyricsDraft = {
+	mode: MusicLyricsMode;
+	inline: string;
+	file: string;
+	instrumental: string;
+};
+
+export function editMusicLyrics(lrc = ""): MusicLyricsDraft {
+	const mode = musicLyricsMode(lrc);
+	return {
+		mode,
+		inline: mode === "inline" ? lrc : "",
+		file: mode === "file" ? lrc : "",
+		instrumental: mode === "instrumental" ? lrc : instrumentalLyrics,
+	};
+}
+
+export function musicLyricsValue(draft: MusicLyricsDraft, saved?: string) {
+	if (draft.mode === "none") return undefined;
+	const value = draft[draft.mode];
+	if (!value.trim()) return saved;
+	return draft.mode === "file" ? value.trim() : value;
+}
+
+export function musicLyricsError(draft: MusicLyricsDraft): string {
+	if (
+		draft.mode === "file" &&
+		draft.file.trim() &&
+		!validLyricsFile(draft.file.trim())
+	)
+		return "歌词文件需要受管媒体、安全 HTTPS 地址或站点绝对路径";
+	if (draft.mode === "inline" && draft.inline.trim()) {
+		const result = inlineLyricsSchema.safeParse(draft.inline);
+		if (!result.success) return result.error.issues[0].message;
+	}
+	return "";
+}
+
+export function musicLyricsMode(lrc?: string): MusicLyricsMode {
+	const value = lrc?.trim();
+	if (!value) return "none";
+	if (
+		!value.startsWith("[") &&
+		!/\r|\n/u.test(value) &&
+		(/^(?:https?:\/\/|\/)/iu.test(value) ||
+			/^[^\s<>]+\.(?:lrc|txt)(?:[?#]\S*)?$/iu.test(value))
+	)
+		return "file";
+	if (isInstrumentalLyrics(parseLRC(value))) return "instrumental";
+	return "inline";
+}
+
+export function summarizeMusicLyrics(lrc = "") {
+	const lines = parseLRC(lrc).filter(({ text }) => text.trim());
+	return {
+		lines,
+		lineCount: lines.length,
+		hasTranslation: lines.some(({ translation }) => Boolean(translation)),
+		startTime: lines[0]?.time ?? null,
+		endTime: lines.at(-1)?.time ?? null,
+		instrumental: isInstrumentalLyrics(lines),
+		formatIssue:
+			lrc.trim() && !lines.length ? ("no-timed-lyrics" as const) : null,
+	};
+}
 export const isConfiguration = (kind: string): kind is ConfigurationKind =>
 	["music", "gallery", "settings"].includes(kind);
 export const configurationPaths = {
@@ -109,7 +179,7 @@ export function configurationReferences(
 			if (track.removed && !includeRemoved) continue;
 			add(track, "url", "audio", "music");
 			add(track, "cover", "image", "music");
-			if (track.lrc && !track.lrc.startsWith("["))
+			if (track.lrc && validLyricsFile(track.lrc))
 				add(track, "lrc", "text", "music");
 		}
 	if (kind === "gallery")

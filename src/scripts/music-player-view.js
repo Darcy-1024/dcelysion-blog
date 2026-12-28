@@ -1,4 +1,6 @@
 // biome-ignore-all lint/correctness/noInnerDeclarations: Preserve var scoping in the existing widget callbacks during extraction.
+import I18nKey from "../i18n/i18nKey";
+import { i18n } from "../i18n/translation";
 import { assignMedia } from "../utils/media-client";
 import { ensureMusicManager } from "./music-manager.js";
 
@@ -107,6 +109,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			ui.itemTemplate,
 		];
 		if (_critical.some((el) => !el)) return;
+		ui.lrcDrawer.inert = ui.lrcDrawer.style.gridTemplateRows !== "1fr";
 
 		// ── Local state (drawers, user scrolling, virtual scroll) ──
 		var ITEM_H = 42;
@@ -468,34 +471,45 @@ import { ensureMusicManager } from "./music-manager.js";
 		function renderLyricsUI(lyrics, status) {
 			local.currentLrcIndex = -1;
 			if (!cfg.showLyrics) return;
-			ui.lrcContainer.innerHTML = "";
-			if (status === "loading") {
-				ui.lrcContainer.innerHTML =
-					'<div class="text-neutral-400 text-sm py-10">' +
-					cfg.i18n.loadingLyrics +
-					"</div>";
-				return;
-			}
-			if (status === "failed") {
-				ui.lrcContainer.innerHTML =
-					'<div class="text-neutral-400 text-sm py-10">' +
-					cfg.i18n.failedLyrics +
-					"</div>";
-				return;
-			}
-			if (!lyrics || lyrics.length === 0) {
-				ui.lrcContainer.innerHTML =
-					'<div class="text-neutral-400 text-sm py-10" role="option">' +
-					cfg.i18n.noLyrics +
-					"</div>";
+			ui.lrcContainer.replaceChildren();
+			ui.lrcContainer.scrollTop = 0;
+			ui.lrcContainer.classList.toggle("py-24", status === "loaded");
+			ui.lrcContainer.classList.toggle("justify-center", status !== "loaded");
+			ui.lrcContainer.setAttribute(
+				"role",
+				status === "loaded" ? "listbox" : "region",
+			);
+			if (status !== "loaded") {
+				const message = document.createElement("div");
+				message.className = "text-neutral-400 text-sm";
+				message.setAttribute("role", "status");
+				message.textContent =
+					{
+						idle: cfg.i18n.loadingLyrics,
+						loading: cfg.i18n.loadingLyrics,
+						failed: cfg.i18n.failedLyrics,
+						invalid: i18n(I18nKey.musicInvalidLyrics),
+						instrumental: i18n(I18nKey.musicVinylInstrumental),
+					}[status] ?? cfg.i18n.noLyrics;
+				ui.lrcContainer.append(message);
+				if (status === "failed") {
+					const retry = document.createElement("button");
+					retry.type = "button";
+					retry.className = "text-sm text-(--primary) underline";
+					retry.textContent = i18n(I18nKey.musicLyricsRetry);
+					retry.onclick = () => void mgr.requestLyrics();
+					ui.lrcContainer.append(retry);
+				}
 				return;
 			}
 			lyrics.forEach((line, index) => {
-				var lineEl = document.createElement("div");
+				if (!line.text) return;
+				const lineEl = document.createElement("button");
+				lineEl.type = "button";
 				lineEl.className =
 					"lrc-line transition-all duration-300 text-sm text-neutral-400 py-1 cursor-pointer hover:text-(--primary)";
 				lineEl.textContent = line.text;
-				lineEl.dataset.index = index;
+				lineEl.dataset.index = String(index);
 				lineEl.setAttribute("role", "option");
 				lineEl.setAttribute("aria-label", line.text);
 				lineEl.onclick = () => {
@@ -505,28 +519,33 @@ import { ensureMusicManager } from "./music-manager.js";
 			});
 		}
 
+		function lyricRow(index) {
+			return ui.lrcContainer.querySelector(`.lrc-line[data-index="${index}"]`);
+		}
+
 		function updateLrcHighlight(index) {
 			if (!cfg.showLyrics || index === local.currentLrcIndex) return;
-			const lines = ui.lrcContainer.children;
-			const previous = lines[local.currentLrcIndex];
+			const previous = lyricRow(local.currentLrcIndex);
+			const line = lyricRow(index);
 			previous?.classList.remove("text-(--primary)", "font-bold", "text-base");
 			previous?.classList.add("text-neutral-400", "text-sm");
-			lines[index]?.classList.add("text-(--primary)", "font-bold", "text-base");
-			lines[index]?.classList.remove("text-neutral-400", "text-sm");
+			line?.classList.add("text-(--primary)", "font-bold", "text-base");
+			line?.classList.remove("text-neutral-400", "text-sm");
 			local.currentLrcIndex = index;
 
 			// Auto-scroll unless user is scrolling
-			if (index !== -1 && !local.isUserScrolling) {
-				var line = ui.lrcContainer.querySelector(
-					`.lrc-line[data-index="${index}"]`,
-				);
-				if (line) {
-					var containerHeight = ui.lrcContainer.clientHeight;
-					var lineOffset = line.offsetTop;
-					var lineHeight = line.offsetHeight;
-					var targetScroll = lineOffset - containerHeight / 2 + lineHeight / 2;
-					ui.lrcContainer.scrollTo({ top: targetScroll, behavior: "smooth" });
-				}
+			if (line && !local.isUserScrolling) {
+				var containerHeight = ui.lrcContainer.clientHeight;
+				var lineOffset = line.offsetTop;
+				var lineHeight = line.offsetHeight;
+				var targetScroll = lineOffset - containerHeight / 2 + lineHeight / 2;
+				const reduceMotion = window.matchMedia(
+					"(prefers-reduced-motion: reduce)",
+				).matches;
+				ui.lrcContainer.scrollTo({
+					top: targetScroll,
+					behavior: reduceMotion ? "instant" : "smooth",
+				});
 			}
 		}
 
@@ -609,6 +628,11 @@ import { ensureMusicManager } from "./music-manager.js";
 			var d = e.detail;
 			updateTrackUI(d.track);
 			updatePlaylistActiveUI(d.index);
+			if (
+				ui.lrcDrawer.style.gridTemplateRows === "1fr" &&
+				mgr.getState().lyricsStatus === "idle"
+			)
+				void mgr.requestLyrics();
 		});
 
 		on("fm:play-state", (e) => {
@@ -641,11 +665,6 @@ import { ensureMusicManager } from "./music-manager.js";
 
 		on("fm:lyrics", (e) => {
 			renderLyricsUI(e.detail.lyrics, e.detail.status);
-			if (
-				e.detail.status === "idle" &&
-				ui.lrcDrawer.style.gridTemplateRows === "1fr"
-			)
-				void mgr.requestLyrics();
 		});
 
 		on("fm:lrc-index", (e) => {
@@ -728,6 +747,7 @@ import { ensureMusicManager } from "./music-manager.js";
 		// ── Drawer logic (local state) ───────────────────────────
 		ui.btnLrc.addEventListener("click", () => {
 			var isOpen = ui.lrcDrawer.style.gridTemplateRows === "1fr";
+			ui.lrcDrawer.inert = isOpen;
 			if (isOpen) {
 				ui.lrcDrawer.style.gridTemplateRows = "0fr";
 				ui.lrcDrawer.classList.remove("opacity-100");
@@ -767,6 +787,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				local.vs.drawerOpen = false;
 			} else {
 				// Close lyrics if open
+				ui.lrcDrawer.inert = true;
 				ui.lrcDrawer.style.gridTemplateRows = "0fr";
 				ui.lrcDrawer.classList.remove("opacity-100");
 				ui.lrcDrawer.classList.add("opacity-0");

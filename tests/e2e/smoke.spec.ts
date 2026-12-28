@@ -452,14 +452,24 @@ test("歌单主控与移动迷你条互斥，跨页后恢复", async ({ page }) 
 	await expect(mini).toHaveAttribute("aria-hidden", "true");
 });
 
-async function updateLyrics(page: Page, lines: string[]) {
-	await page.evaluate((texts) => {
-		window.dispatchEvent(
-			new CustomEvent("fm:lyrics", {
-				detail: { lyrics: texts.map((text, time) => ({ time, text })) },
-			}),
-		);
-	}, lines);
+async function updateLyrics(
+	page: Page,
+	lines: string[],
+	status: "loaded" | "none" | "instrumental" = lines.length ? "loaded" : "none",
+) {
+	await page.evaluate(
+		({ texts, status }) => {
+			window.dispatchEvent(
+				new CustomEvent("fm:lyrics", {
+					detail: {
+						lyrics: texts.map((text, time) => ({ time, text })),
+						status,
+					},
+				}),
+			);
+		},
+		{ texts: lines, status },
+	);
 }
 
 test("歌词入口常驻，纯音乐和无歌词时保留面板", async ({ page }) => {
@@ -476,7 +486,7 @@ test("歌词入口常驻，纯音乐和无歌词时保留面板", async ({ page 
 	await expect(page.locator(".am-lyric-line")).toHaveCount(2);
 	await updateLyrics(page, []);
 	await expect(message).toHaveText("暂无歌词");
-	await updateLyrics(page, ["纯音乐"]);
+	await updateLyrics(page, [], "instrumental");
 	await expect(message).toHaveText("纯音乐，请欣赏");
 	await expect(lyrics).toHaveAttribute("aria-expanded", "true");
 	await expect(page.locator(".am-lyric-line")).toHaveCount(0);

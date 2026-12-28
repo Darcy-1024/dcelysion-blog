@@ -7,7 +7,19 @@ export type SaveRequest = {
 };
 export type SaveResult =
 	| { ok: true; data: DraftDetail }
-	| { ok: false; error: { code: string; details?: Conflict } };
+	| { ok: false; status?: number; error: { code: string; details?: unknown } };
+
+function isConflict(details: unknown): details is Conflict {
+	if (!details || typeof details !== "object") return false;
+	const { reason, saved } = details as Partial<Conflict>;
+	return (
+		(reason === "revision" || reason === "source") &&
+		typeof saved?.draft?.source === "string" &&
+		Number.isInteger(saved.draft.revision) &&
+		typeof saved.sourceState?.changed === "boolean" &&
+		Boolean(saved.metadata)
+	);
+}
 // One in-flight request per editor. Keep its immutable snapshot for uncertain network retries.
 export class EditorSession {
 	source: string;
@@ -15,6 +27,7 @@ export class EditorSession {
 	revision: number;
 	state: "saved" | "dirty" | "saving" | "failed" | "conflict" = "saved";
 	error = "";
+	errorMessage = "";
 	conflict: Conflict | null = null;
 	pending: SaveRequest | null = null;
 	busy = false;
@@ -36,6 +49,10 @@ export class EditorSession {
 	}
 	edit(source: string) {
 		this.source = source;
+		if (this.error === "CONFIG_INVALID") {
+			this.error = "";
+			this.errorMessage = "";
+		}
 		if (!this.busy && this.state !== "conflict" && this.state !== "failed")
 			this.state = this.dirty ? "dirty" : "saved";
 		this.changed();
@@ -52,20 +69,39 @@ export class EditorSession {
 		this.busy = true;
 		this.state = "saving";
 		this.error = "";
+		this.errorMessage = "";
 		this.changed();
 		try {
 			const result = await this.transport(request);
 			if (this.disposed) return;
 			if (!result.ok) {
-				this.error = result.error.code;
+				const { code, details } = result.error;
+				this.error = code;
+				if (code === "CONFIG_INVALID") {
+					this.pending = null;
+					this.state = this.dirty ? "dirty" : "saved";
+					if (
+						details &&
+						typeof details === "object" &&
+						"message" in details &&
+						typeof details.message === "string"
+					)
+						this.errorMessage = details.message;
+					return;
+				}
 				if (
 					["INPUT", "PATH", "REQUEST_REUSE", "NOT_FOUND"].includes(
 						result.error.code,
 					)
 				)
 					this.pending = null;
-				if (result.error.details) {
-					this.conflict = result.error.details;
+				if (
+					(result.status === 409 ||
+						code === "REVISION_CONFLICT" ||
+						code === "SOURCE_CONFLICT") &&
+					isConflict(details)
+				) {
+					this.conflict = details;
 					this.state = "conflict";
 					this.pending = null;
 				} else this.state = "failed";

@@ -5,21 +5,74 @@ export function formatTime(seconds: number): string {
 	return `${min}:${sec < 10 ? "0" : ""}${sec}`;
 }
 
-export function parseLRC(lrc: string): { time: number; text: string }[] {
-	const result: { time: number; text: string }[] = [];
-	const timeReg = /\[(\d{2}):(\d{2})\.(\d{2,3})\]/g;
-	for (const line of lrc.split("\n")) {
-		const text = line.replace(timeReg, "").trim();
-		if (!text) continue;
-		for (const match of line.matchAll(timeReg)) {
-			const m = Number.parseInt(match[1], 10);
-			const s = Number.parseInt(match[2], 10);
-			const ms = Number.parseInt(match[3], 10);
-			const time = m * 60 + s + ms / (match[3].length === 3 ? 1000 : 100);
-			result.push({ time, text });
+export interface LyricLine {
+	time: number;
+	text: string;
+	translation?: string;
+}
+
+export function parseLRC(lrc: string): LyricLine[] {
+	const source = lrc
+		.replace(/^\uFEFF/, "")
+		.replace(/\r\n?/g, "\n")
+		.trim();
+	if (/^<(?:!doctype\b|html\b|head\b|body\b|!--)/i.test(source)) return [];
+
+	const offsets = source.matchAll(/^\s*\[offset:([+-]?\d+)\][ \t]*$/gim);
+	let offsetMs = 0;
+	for (const [, value] of offsets) {
+		const offset = Number(value);
+		if (Number.isSafeInteger(offset)) offsetMs = offset;
+	}
+
+	const linesByTime = new Map<number, LyricLine>();
+	for (const line of source.split("\n")) {
+		const content = line.trimStart();
+		const tagged = content.match(/^(?:\[\d+:[^\]]*\][ \t]*)+/);
+		if (!tagged) continue;
+		const text = content.slice(tagged[0].length).trim();
+		if (text && /^[\uFFFD\s]+$/.test(text)) continue;
+
+		for (const [, minutes, seconds, fraction = ""] of tagged[0].matchAll(
+			/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g,
+		)) {
+			if (Number(seconds) >= 60) continue;
+			const rawMs =
+				Number(minutes) * 60_000 +
+				Number(seconds) * 1_000 +
+				Number(fraction.padEnd(3, "0"));
+			const existing = linesByTime.get(rawMs);
+			if (!existing) {
+				linesByTime.set(rawMs, {
+					time: Math.max(0, rawMs - offsetMs) / 1_000,
+					text,
+				});
+			} else if (text) {
+				if (!existing.text) existing.text = text;
+				else if (!existing.translation && text !== existing.text)
+					existing.translation = text;
+			}
 		}
 	}
-	return result.sort((a, b) => a.time - b.time);
+
+	const lines = [...linesByTime.entries()]
+		.sort(([a], [b]) => a - b)
+		.map(([, line]) => line);
+	return lines.some(({ text }) => text) ? lines : [];
+}
+
+export function isInstrumentalLyrics(lines: readonly LyricLine[]): boolean {
+	const marker =
+		/^(?:(?:纯音乐|純音樂)(?:[，, ]\s*(?:请欣赏|請欣賞))?|instrumental)$/i;
+	const content = lines.filter(({ text }) => text.trim());
+	return (
+		content.length > 0 &&
+		content.every(
+			({ text, translation }) =>
+				marker.test(text.trim()) &&
+				(!translation || marker.test(translation.trim())),
+		)
+	);
 }
 
 // parseLRC sorts timestamps. Choose the last line at or before the playhead,

@@ -10,14 +10,23 @@ import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { musicFromManifest } from "../../src/config/manifest-adapters.js";
+import { PALETTE_ALGORITHM_VERSION } from "../../src/utils/color/palette.js";
+import { EditorSession, type SaveRequest } from "../client/editor-session.js";
 import { CandidateExecutor } from "../server/candidate.js";
 import { configurationMedia } from "../server/configuration.js";
 import { command } from "../server/executor.js";
 import {
 	type ConfigurationKind,
 	configurationPaths,
+	configurationReferences,
+	editMusicLyrics,
+	instrumentalLyrics,
+	musicLyricsError,
+	musicLyricsMode,
+	musicLyricsValue,
 	parseConfiguration,
 	serializeConfiguration,
+	summarizeMusicLyrics,
 } from "../shared/configuration.js";
 import { mediaMarker } from "../shared/media.js";
 import { configurationFixture, fixtureWav } from "./configuration-fixture.js";
@@ -29,6 +38,193 @@ import {
 	legacyMusic,
 	legacyPreviews,
 } from "./fixtures/configuration-legacy.js";
+
+const bilingualLrc =
+	"[00:05.250]第二句\n[00:01.50]第一句\n[00:01.500]First line\n[00:07.00]";
+
+test("music lyric modes recognize file-like inputs and register allowed references", () => {
+	const cases = [
+		[undefined, "none"],
+		["", "none"],
+		[" \n ", "none"],
+		[instrumentalLyrics, "instrumental"],
+		["[00:00.00]純音樂\n[00:00]Instrumental", "instrumental"],
+		["[00:00.00]回声.txt", "inline"],
+		["无时间标签的歌词", "inline"],
+		[bilingualLrc, "inline"],
+		[mediaMarker("12345678-1234-1234-1234-123456789abc"), "file", true],
+		["https://lyrics.example.invalid/track?version=2", "file", true],
+		["http://lyrics.example.invalid/track", "file"],
+		["/lyrics/track", "file", true],
+		["lyrics/track.LRC?version=2", "file"],
+		["track.txt", "file"],
+	] as const;
+	const tracks = cases.map(([lrc, mode], index) => {
+		assert.equal(musicLyricsMode(lrc), mode);
+		return {
+			id: `track-${index}`,
+			name: "测试曲目",
+			artist: "测试",
+			url: "/music/track.wav",
+			lrc,
+		};
+	});
+	assert.deepEqual(
+		configurationReferences("music", { version: 1, tracks }).filter(
+			({ field }) => field === "lrc",
+		),
+		tracks.flatMap((record, index) =>
+			cases[index][2]
+				? [
+						{
+							record,
+							field: "lrc",
+							value: record.lrc,
+							role: "text",
+							purpose: "music",
+						},
+					]
+				: [],
+		),
+	);
+});
+
+test("music manifest and editor agree on playable inline lyrics and allowed file references", () => {
+	const track = {
+		id: "track",
+		name: "测试",
+		artist: "测试",
+		url: "/music/track.wav",
+	};
+	const parse = (lrc: string) =>
+		parseConfiguration(
+			"music",
+			serializeConfiguration({
+				version: 1,
+				tracks: [{ ...track, lrc }],
+			}),
+		);
+	for (const lrc of [
+		`\uFEFF\r\n  \n ${bilingualLrc}`,
+		`\n \t${bilingualLrc}`,
+		instrumentalLyrics,
+		mediaMarker("12345678-1234-1234-1234-123456789abc"),
+		"https://lyrics.example.invalid/track?version=2",
+		"/lyrics/track",
+	]) {
+		assert.equal(parse(lrc).tracks?.[0].lrc, lrc);
+		assert.equal(musicLyricsError(editMusicLyrics(lrc)), "");
+	}
+	for (const lrc of [
+		"[00:99]A",
+		"[ar:artist]\n[00:00]",
+		"无时间标签的歌词",
+		"http://lyrics.example.invalid/track",
+		"lyrics/track.lrc",
+		"//lyrics.example.invalid/track",
+		"https://user:pass@lyrics.example.invalid/track",
+		"/api/lyrics",
+	]) {
+		assert.throws(() => parse(lrc), /tracks\[0\]\.lrc/u);
+		assert.ok(musicLyricsError(editMusicLyrics(lrc)));
+	}
+});
+
+test("switching lyric modes retains both inputs and only none clears saved lyrics", () => {
+	const inline = `\uFEFF\r\n${bilingualLrc}`;
+	const file = "/lyrics/track.lrc";
+	const draft = editMusicLyrics(inline);
+	draft.mode = "file";
+	assert.equal(draft.file, "");
+	assert.equal(musicLyricsValue(draft, inline), inline);
+	draft.file = file;
+	assert.equal(musicLyricsValue(draft, inline), file);
+	draft.mode = "inline";
+	assert.equal(musicLyricsValue(draft, file), inline);
+	draft.mode = "none";
+	assert.equal(musicLyricsValue(draft, file), undefined);
+	draft.mode = "file";
+	assert.equal(musicLyricsValue(draft, inline), file);
+});
+
+test("CONFIG_INVALID keeps the source editable and sends corrected input in a new request", async () => {
+	const detail = {
+		draft: {
+			id: randomUUID(),
+			source: "original",
+			revision: 1,
+			snapshot: false,
+		},
+		sourceState: { changed: false },
+		metadata: {},
+	} as ConstructorParameters<typeof EditorSession>[0];
+	const requests: SaveRequest[] = [];
+	const message = "tracks[0].lrc: 歌词需要有效的同步 LRC";
+	const session = new EditorSession(
+		detail,
+		async (request) => {
+			requests.push(request);
+			if (requests.length === 1)
+				return {
+					ok: false,
+					status: 422,
+					error: { code: "CONFIG_INVALID", details: { message } },
+				};
+			return {
+				ok: true,
+				data: {
+					...detail,
+					draft: { ...detail.draft, source: request.source, revision: 2 },
+				},
+			};
+		},
+		() => {},
+	);
+	session.edit("[00:99]A");
+	await session.save();
+	assert.equal(session.state, "dirty");
+	assert.equal(session.conflict, null);
+	assert.equal(session.error, "CONFIG_INVALID");
+	assert.equal(session.errorMessage, message);
+	assert.equal(session.source, "[00:99]A");
+	assert.equal(session.pending, null);
+	session.edit("[00:09]A");
+	await session.save();
+	assert.equal(session.state, "saved");
+	assert.equal(session.savedSource, "[00:09]A");
+	assert.notEqual(requests[0].requestId, requests[1].requestId);
+});
+
+test("lyric summaries merge translations and report the playable time range", () => {
+	assert.deepEqual(summarizeMusicLyrics(bilingualLrc), {
+		lines: [
+			{ time: 1.5, text: "第一句", translation: "First line" },
+			{ time: 5.25, text: "第二句" },
+		],
+		lineCount: 2,
+		hasTranslation: true,
+		startTime: 1.5,
+		endTime: 5.25,
+		instrumental: false,
+		formatIssue: null,
+	});
+	assert.equal(summarizeMusicLyrics(instrumentalLyrics).instrumental, true);
+	const empty = summarizeMusicLyrics();
+	assert.deepEqual(summarizeMusicLyrics("[00:99.00]时间无效"), {
+		...empty,
+		formatIssue: "no-timed-lyrics",
+	});
+	assert.deepEqual(summarizeMusicLyrics(" \n "), empty);
+	assert.deepEqual(empty, {
+		lines: [],
+		lineCount: 0,
+		hasTranslation: false,
+		startTime: null,
+		endTime: null,
+		instrumental: false,
+		formatIssue: null,
+	});
+});
 
 test("trusted migration preserves playlist, album scan/urls/preview and supported settings", async () => {
 	const temp = await mkdtemp(join(tmpdir(), "dc-admin-config-baseline-"));
@@ -205,9 +401,49 @@ test("configuration revisions, role validation, fixed candidates and historical 
 			Readable.from(png),
 			"music",
 		);
+		const lyricBytes = Buffer.from(bilingualLrc);
+		const lyricFile = await f.media.upload(
+			7,
+			randomUUID(),
+			"fixture.lrc",
+			lyricBytes.length,
+			Readable.from(lyricBytes),
+			"music",
+		);
 		await f.media.idle();
-		music.tracks![0].cover = mediaMarker(musicCover.id);
+		const cover = mediaMarker(musicCover.id);
+		music.tracks![0].cover = cover;
+		music.tracks![1].lrc = mediaMarker(lyricFile.id);
 		music.tracks!.reverse();
+		music.tracks!.push(
+			...Array.from({ length: 8 }, (_, index) => ({
+				id: `instrumental-${index + 2}`,
+				name: `纯音乐 ${index + 2}`,
+				artist: "测试",
+				url: music.tracks![1].url,
+				lrc: instrumentalLyrics,
+			})),
+			{
+				id: "bilingual",
+				name: "双语歌词",
+				artist: "测试",
+				url: music.tracks![1].url,
+				lrc: bilingualLrc,
+			},
+		);
+		music.coverPalettes = {
+			[cover]: {
+				algorithmVersion: PALETTE_ALGORITHM_VERSION,
+				generated: {
+					dominant: [0.5, 0.2, 25],
+					secondary: [0.6, 0.12, 90],
+					accent: [0.7, 0.15, 130],
+					neutral: [0.35, 0.04, 280],
+					monochrome: false,
+				},
+				override: { accent: [0.8, 0.2, 150] },
+			},
+		};
 		const input = {
 			requestId: randomUUID(),
 			revision: 1,
@@ -218,13 +454,21 @@ test("configuration revisions, role validation, fixed candidates and historical 
 			(await f.drafts.save(7, created.music.draft.id, input)).draft.revision,
 			2,
 		);
+		const savedMusic = parseConfiguration(
+			"music",
+			(await f.drafts.get(created.music.draft.id, 7)).source,
+		);
+		assert.deepEqual(savedMusic, music);
 		assert.deepEqual(
-			parseConfiguration(
-				"music",
-				(await f.drafts.get(created.music.draft.id, 7)).source,
-			).tracks?.map((t) => t.id),
+			savedMusic.tracks?.slice(0, 2).map((t) => t.id),
 			["fixture-track-2", "fixture-track-1"],
 		);
+		assert.equal(
+			savedMusic.tracks?.filter((track) => track.lrc === instrumentalLyrics)
+				.length,
+			9,
+		);
+		assert.deepEqual(savedMusic.tracks?.[1].unknown, { keep: "🙂" });
 		await assert.rejects(
 			f.drafts.save(7, created.music.draft.id, {
 				...input,

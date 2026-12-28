@@ -1,5 +1,6 @@
 import type { SakuraManagerLike } from "./types/sakura-worker";
 import type { WavesManagerLike } from "./types/waves";
+import type { LyricLine } from "./utils/media-text";
 
 declare global {
 	interface Window {
@@ -48,8 +49,15 @@ declare global {
 				progress: number;
 				currentTimeStr: string;
 				durationStr: string;
-				lyrics: Array<{ time: number; text: string }>;
-				lyricsStatus: "idle" | "loading" | "loaded" | "failed" | "none";
+				lyrics: LyricLine[];
+				lyricsStatus:
+					| "none"
+					| "idle"
+					| "loading"
+					| "loaded"
+					| "instrumental"
+					| "failed"
+					| "invalid";
 				currentLrcIndex: number;
 				initialized: boolean;
 				error: string | null;

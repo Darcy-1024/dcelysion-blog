@@ -35,14 +35,8 @@ interface VinylI18n {
 	noLyrics: string;
 	loadingLyrics: string;
 	failedLyrics: string;
+	invalidLyrics: string;
 	error: string;
-}
-
-function isInstrumentalOnly(lyrics: LyricLine[]): boolean {
-	return !lyrics?.some(
-		({ text }) =>
-			text.trim() && !/^(?:纯音乐.*|instrumental)$/i.test(text.trim()),
-	);
 }
 
 function bindSlider(
@@ -125,7 +119,7 @@ function revealCurrent(deck: HTMLElement, smooth = false) {
 	const item = panel?.querySelector<HTMLElement>(
 		tab === "queue" ? '[aria-current="true"]' : '[data-active="true"]',
 	);
-	if (!panel || !item) return;
+	if (!panel || !item || panel.dataset.followPaused === "true") return;
 	const top = item.offsetTop - (panel.clientHeight - item.offsetHeight) / 2;
 	panel.scrollTo({
 		top,
@@ -611,6 +605,15 @@ function attachVinylController(
 	const lyricLines = root.querySelector<HTMLElement>("[data-am-lines]");
 	const message = root.querySelector<HTMLElement>("[data-am-lyrics-message]");
 	const lyricSub = root.querySelector<HTMLElement>("[data-am-lyrics-sub]");
+	const lyricRetry = root.querySelector<HTMLButtonElement>(
+		"[data-am-lyrics-retry]",
+	);
+	const lyricReturn = root.querySelector<HTMLButtonElement>(
+		"[data-am-lyrics-return]",
+	);
+	const lyricTranslation = root.querySelector<HTMLButtonElement>(
+		"[data-am-translation]",
+	);
 	const progressWrap = root.querySelector<HTMLElement>(
 		"[data-vinyl-progress-wrap]",
 	);
@@ -817,61 +820,175 @@ function attachVinylController(
 		if (durationEl) durationEl.textContent = durationStr;
 	}
 
+	const lyricRows = new Map<number, HTMLButtonElement>();
+	const lyricEvents = new AbortController();
+	const translationKey = "dc-music-lyrics-translation";
+	let showTranslation = true;
 	let highlighted = -1;
-	function syncLyricHighlight(index: number) {
-		if (!lyricLines || lyricsBox?.dataset.hasLines !== "true") return;
-		// Only the old and new three-line neighborhoods can change.
-		for (const center of [highlighted, index]) {
-			if (center < 0) continue;
-			for (let i = center - 1; i <= center + 1; i++) {
-				const line = lyricLines.children[i] as HTMLElement | undefined;
-				if (!line) continue;
-				line.dataset.active = String(i === index);
-				line.dataset.near = String(index >= 0 && Math.abs(i - index) === 1);
+	let followTimer: number | undefined;
+	try {
+		showTranslation = localStorage.getItem(translationKey) !== "false";
+	} catch {
+		// Use the default when storage is unavailable.
+	}
+
+	function syncTranslation() {
+		if (lyricLines)
+			lyricLines.dataset.showTranslation = String(showTranslation);
+		lyricTranslation?.setAttribute("aria-pressed", String(showTranslation));
+	}
+
+	function syncLyricReturn() {
+		if (!lyricReturn || !lyricsBox) return;
+		const row = lyricRows.get(highlighted);
+		const panelCenter = lyricsBox.scrollTop + lyricsBox.clientHeight / 2;
+		lyricReturn.hidden =
+			lyricsBox.dataset.followPaused !== "true" ||
+			!row ||
+			Math.abs(row.offsetTop + row.offsetHeight / 2 - panelCenter) < 12;
+	}
+
+	function resumeLyrics() {
+		window.clearTimeout(followTimer);
+		if (lyricsBox) delete lyricsBox.dataset.followPaused;
+		syncLyricReturn();
+	}
+
+	function pauseLyrics() {
+		if (!lyricsBox || !lyricRows.size) return;
+		if (lyricsBox.dataset.followPaused !== "true")
+			lyricsBox.scrollTo({ top: lyricsBox.scrollTop, behavior: "instant" });
+		lyricsBox.dataset.followPaused = "true";
+		window.clearTimeout(followTimer);
+		followTimer = window.setTimeout(() => {
+			resumeLyrics();
+			if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck, true);
+		}, 3000);
+		syncLyricReturn();
+	}
+
+	function resizeLyrics() {
+		if (!lyricsBox?.clientHeight) return;
+		lyricsBox.style.setProperty(
+			"--am-lyrics-inset",
+			`${lyricsBox.clientHeight / 2}px`,
+		);
+		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck);
+		syncLyricReturn();
+	}
+
+	const lyricSignal = { signal: lyricEvents.signal };
+	const passiveLyricSignal = { ...lyricSignal, passive: true };
+	lyricsBox?.addEventListener("wheel", pauseLyrics, passiveLyricSignal);
+	lyricsBox?.addEventListener("touchmove", pauseLyrics, passiveLyricSignal);
+	lyricsBox?.addEventListener("scroll", syncLyricReturn, passiveLyricSignal);
+	lyricReturn?.addEventListener(
+		"click",
+		() => {
+			lyricRows.get(highlighted)?.focus({ preventScroll: true });
+			resumeLyrics();
+			revealCurrent(el.deck);
+		},
+		lyricSignal,
+	);
+	lyricRetry?.addEventListener(
+		"click",
+		() => void mgr.requestLyrics(),
+		lyricSignal,
+	);
+	lyricTranslation?.addEventListener(
+		"click",
+		() => {
+			showTranslation = !showTranslation;
+			syncTranslation();
+			try {
+				localStorage.setItem(translationKey, String(showTranslation));
+			} catch {
+				// Only persistence depends on storage.
 			}
-		}
+			revealCurrent(el.deck);
+			syncLyricReturn();
+		},
+		lyricSignal,
+	);
+	lyricLines?.addEventListener(
+		"click",
+		(event) => {
+			if (!(event.target instanceof Element)) return;
+			const row = event.target.closest<HTMLButtonElement>(".am-lyric-line");
+			const line = mgr.getState().lyrics[Number(row?.dataset.index)];
+			if (line) mgr.seekToTime(line.time);
+		},
+		lyricSignal,
+	);
+	const lyricsObserver = new ResizeObserver(resizeLyrics);
+	if (lyricsBox) lyricsObserver.observe(lyricsBox);
+	cleanups.push(() => {
+		lyricEvents.abort();
+		lyricsObserver.disconnect();
+		resumeLyrics();
+	});
+	syncTranslation();
+
+	function syncLyricHighlight(index: number) {
+		lyricRows.get(highlighted)?.removeAttribute("data-active");
 		highlighted = index;
+		lyricRows.get(index)?.setAttribute("data-active", "true");
+		syncLyricReturn();
 		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck, true);
 	}
 
 	function syncLyrics(
 		lyrics: LyricLine[],
 		activeIndex: number,
-		status?: string,
+		status: MusicManagerState["lyricsStatus"],
 	) {
 		if (!lyricsBox || !lyricLines || !message) return;
-		highlighted = activeIndex;
+		resumeLyrics();
+		lyricRows.clear();
+		highlighted = -1;
 		lyricLines.replaceChildren();
 		lyricsBox.scrollTop = 0;
-		const available = !isInstrumentalOnly(lyrics);
-		lyricsBox.dataset.hasLines = String(available);
-		if (!available) {
-			const isTransient = status === "loading" || status === "failed";
-			if (status === "loading") message.textContent = labels.loadingLyrics;
-			else if (status === "failed") message.textContent = labels.failedLyrics;
-			else
-				message.textContent = lyrics.some((line) => line.text.trim())
-					? labels.instrumental
-					: labels.noLyrics;
-			if (lyricSub) {
-				lyricSub.textContent = labels.instrumentalHint;
-				lyricSub.classList.toggle("hidden", isTransient);
-			}
+		lyricsBox.dataset.hasLines = String(status === "loaded");
+		if (lyricTranslation)
+			lyricTranslation.hidden =
+				status !== "loaded" || !lyrics.some((line) => line.translation);
+		if (lyricRetry) lyricRetry.hidden = status !== "failed";
+		if (lyricSub) lyricSub.hidden = status !== "instrumental";
+		if (status !== "loaded") {
+			message.textContent = {
+				none: labels.noLyrics,
+				idle: labels.loadingLyrics,
+				loading: labels.loadingLyrics,
+				instrumental: labels.instrumental,
+				failed: labels.failedLyrics,
+				invalid: labels.invalidLyrics,
+			}[status];
 			return;
 		}
-		for (let i = 0; i < lyrics.length; i++) {
-			const line = lyrics[i];
+		const fragment = document.createDocumentFragment();
+		lyrics.forEach((line, index) => {
+			if (!line.text) return;
 			const btn = document.createElement("button");
 			btn.type = "button";
 			btn.className = "am-lyric-line";
-			btn.textContent = line.text;
-			btn.dataset.index = String(i);
-			btn.dataset.active = i === activeIndex ? "true" : "false";
-			btn.dataset.near =
-				activeIndex >= 0 && Math.abs(i - activeIndex) === 1 ? "true" : "false";
-			btn.addEventListener("click", () => mgr.seekToTime(line.time));
-			lyricLines.appendChild(btn);
-		}
+			btn.dataset.index = String(index);
+			const main = document.createElement("span");
+			main.className = "am-lyric-main";
+			main.textContent = line.text;
+			btn.append(main);
+			if (line.translation) {
+				const sub = document.createElement("span");
+				sub.className = "am-lyric-sub";
+				sub.textContent = line.translation;
+				btn.append(sub);
+			}
+			lyricRows.set(index, btn);
+			fragment.append(btn);
+		});
+		lyricLines.append(fragment);
+		syncLyricHighlight(activeIndex);
+		resizeLyrics();
 	}
 
 	function syncTrack(
@@ -1012,8 +1129,12 @@ function attachVinylController(
 		syncMode(d.playMode);
 	});
 	onWindowEvent("fm:lyrics", (e: Event) => {
-		const d = (e as CustomEvent<{ lyrics: LyricLine[]; status?: string }>)
-			.detail;
+		const d = (
+			e as CustomEvent<{
+				lyrics: LyricLine[];
+				status: MusicManagerState["lyricsStatus"];
+			}>
+		).detail;
 		syncLyrics(d.lyrics, -1, d.status);
 		if (el.deck.dataset.activeTab === "lyrics") revealCurrent(el.deck);
 	});

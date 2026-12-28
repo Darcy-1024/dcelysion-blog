@@ -125,6 +125,25 @@ const zhCN: Record<string, string> = {
 };
 
 export const configurationWords = {
+	lyrics: {
+		mode: "歌词模式",
+		modes: {
+			none: "暂无歌词",
+			instrumental: "纯音乐",
+			file: "歌词文件",
+			inline: "内联 LRC",
+		},
+		address: "歌词文件地址",
+		pick: "选择 · 歌词",
+		view: "查看歌词",
+		preview: "歌词预览",
+		external: "外部歌词由前台播放器按原地址读取；后台不代理外部文件。",
+		readFailure: "歌词读取失败，请重试或检查媒体是否可用。",
+		invalid: "未解析到有效歌词行，请检查 LRC 时间标签和歌词文字。",
+		empty: "暂无可预览的歌词。",
+		summary: (lineCount: number, hasTranslation: boolean) =>
+			`${lineCount} 行有效歌词 · ${hasTranslation ? "含译文" : "无译文"}`,
+	},
 	mediaRouting: "媒体双来源策略",
 	mediaEnabled: "允许合格公开双副本参与",
 	mediaMode: "模式",

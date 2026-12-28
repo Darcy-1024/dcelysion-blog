@@ -74,6 +74,7 @@ const vinylI18n = JSON.stringify({
 	noLyrics: i18n(I18nKey.musicNoLyrics),
 	loadingLyrics: i18n(I18nKey.musicLoadingLyrics),
 	failedLyrics: i18n(I18nKey.musicFailedLyrics),
+	invalidLyrics: i18n(I18nKey.musicInvalidLyrics),
 	error: i18n(I18nKey.musicError),
 });
 ---
@@ -371,6 +372,16 @@ const vinylI18n = JSON.stringify({
 								</h2>
 								<button
 									type="button"
+									class="am-lyrics-action am-lyrics-translation"
+									data-am-translation
+									aria-pressed="true"
+									aria-controls="am-lyrics"
+									aria-label={i18n(I18nKey.musicShowLyricsTranslation)}
+									title={i18n(I18nKey.musicShowLyricsTranslation)}
+									hidden
+								>{i18n(I18nKey.musicLyricsTranslation)}</button>
+								<button
+									type="button"
 									class="am-icon-btn am-search-toggle"
 									data-vinyl-search-toggle
 									aria-expanded="false"
@@ -489,15 +500,17 @@ const vinylI18n = JSON.stringify({
 								data-vinyl-lyrics
 								data-has-lines="false"
 							>
-								<div class="am-lyrics-status" role="status">
+								<div class="am-lyrics-status">
 									<span class="am-lyrics-orb" aria-hidden="true">
 										<Icon name="material-symbols:music-note-rounded" class="text-4xl" />
 									</span>
-									<span class="am-lyrics-message" data-am-lyrics-message>{i18n(I18nKey.musicNoLyrics)}</span>
-									<span class="am-lyrics-sub" data-am-lyrics-sub>{i18n(I18nKey.musicVinylInstrumentalHint)}</span>
+									<span class="am-lyrics-message" data-am-lyrics-message role="status">{i18n(I18nKey.musicNoLyrics)}</span>
+									<span class="am-lyrics-sub" data-am-lyrics-sub hidden>{i18n(I18nKey.musicVinylInstrumentalHint)}</span>
+									<button type="button" class="am-lyrics-action" data-am-lyrics-retry hidden>{i18n(I18nKey.musicLyricsRetry)}</button>
 								</div>
 								<div class="am-lyrics-lines" data-am-lines></div>
 							</div>
+							<button type="button" class="am-lyrics-action am-lyrics-return" data-am-lyrics-return hidden>{i18n(I18nKey.musicLyricsReturn)}</button>
 						</aside>
 					</div>
 				) : (
