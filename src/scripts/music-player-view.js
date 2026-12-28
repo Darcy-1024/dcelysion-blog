@@ -118,6 +118,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			isPlaying: false,
 			isBuffering: false,
 			isUserScrolling: false,
+			isTouchScrolling: false,
 			scrollTimeout: null,
 			currentLrcIndex: -1,
 			vs: {
@@ -130,6 +131,9 @@ import { ensureMusicManager } from "./music-manager.js";
 				drawerOpen: false,
 			},
 		};
+		const lyricMotionPreference = window.matchMedia(
+			"(prefers-reduced-motion: reduce)",
+		);
 
 		// ── UI update functions ──────────────────────────────────
 		function setLoading(bool) {
@@ -472,7 +476,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			local.currentLrcIndex = -1;
 			if (!cfg.showLyrics) return;
 			ui.lrcContainer.replaceChildren();
-			ui.lrcContainer.scrollTop = 0;
+			scrollToLyric(null, true);
 			ui.lrcContainer.classList.toggle("py-24", status === "loaded");
 			ui.lrcContainer.classList.toggle("justify-center", status !== "loaded");
 			ui.lrcContainer.setAttribute(
@@ -507,8 +511,12 @@ import { ensureMusicManager } from "./music-manager.js";
 				const lineEl = document.createElement("button");
 				lineEl.type = "button";
 				lineEl.className =
-					"lrc-line transition-all duration-300 text-sm text-neutral-400 py-1 cursor-pointer hover:text-(--primary)";
-				lineEl.textContent = line.text;
+					"lrc-line grid max-w-full shrink-0 cursor-pointer py-1 text-sm wrap-anywhere text-neutral-400 opacity-60 scale-95 transition-[color,opacity,scale] duration-300 motion-reduce:transition-none hover:text-(--primary) after:invisible after:col-start-1 after:row-start-1 after:font-bold after:content-[attr(aria-label)]";
+				// Reserve room for the bold text so wrapped lines retain their height.
+				const label = document.createElement("span");
+				label.className = "col-start-1 row-start-1";
+				label.textContent = line.text;
+				lineEl.append(label);
 				lineEl.dataset.index = String(index);
 				lineEl.setAttribute("role", "option");
 				lineEl.setAttribute("aria-label", line.text);
@@ -523,30 +531,41 @@ import { ensureMusicManager } from "./music-manager.js";
 			return ui.lrcContainer.querySelector(`.lrc-line[data-index="${index}"]`);
 		}
 
+		function scrollToLyric(line, immediate = false) {
+			if (ui.lrcDrawer.inert || ui.lrcDrawer.style.gridTemplateRows !== "1fr")
+				return;
+			const top = line
+				? line.offsetTop +
+					(line.offsetHeight - ui.lrcContainer.clientHeight) / 2
+				: 0;
+			ui.lrcContainer.scrollTo({
+				top,
+				behavior:
+					immediate || lyricMotionPreference.matches ? "instant" : "smooth",
+			});
+		}
+
 		function updateLrcHighlight(index) {
 			if (!cfg.showLyrics || index === local.currentLrcIndex) return;
 			const previous = lyricRow(local.currentLrcIndex);
 			const line = lyricRow(index);
-			previous?.classList.remove("text-(--primary)", "font-bold", "text-base");
-			previous?.classList.add("text-neutral-400", "text-sm");
-			line?.classList.add("text-(--primary)", "font-bold", "text-base");
-			line?.classList.remove("text-neutral-400", "text-sm");
+			previous?.classList.remove(
+				"text-(--primary)",
+				"font-bold",
+				"opacity-100",
+				"scale-100",
+			);
+			previous?.classList.add("text-neutral-400", "opacity-60", "scale-95");
+			line?.classList.add(
+				"text-(--primary)",
+				"font-bold",
+				"opacity-100",
+				"scale-100",
+			);
+			line?.classList.remove("text-neutral-400", "opacity-60", "scale-95");
 			local.currentLrcIndex = index;
 
-			// Auto-scroll unless user is scrolling
-			if (line && !local.isUserScrolling) {
-				var containerHeight = ui.lrcContainer.clientHeight;
-				var lineOffset = line.offsetTop;
-				var lineHeight = line.offsetHeight;
-				var targetScroll = lineOffset - containerHeight / 2 + lineHeight / 2;
-				const reduceMotion = window.matchMedia(
-					"(prefers-reduced-motion: reduce)",
-				).matches;
-				ui.lrcContainer.scrollTo({
-					top: targetScroll,
-					behavior: reduceMotion ? "instant" : "smooth",
-				});
-			}
+			if (line && !local.isUserScrolling) scrollToLyric(line);
 		}
 
 		// ── Full sync from manager state (for late-mount) ────────
@@ -749,6 +768,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			var isOpen = ui.lrcDrawer.style.gridTemplateRows === "1fr";
 			ui.lrcDrawer.inert = isOpen;
 			if (isOpen) {
+				resetLyricScrolling();
 				ui.lrcDrawer.style.gridTemplateRows = "0fr";
 				ui.lrcDrawer.classList.remove("opacity-100");
 				ui.lrcDrawer.classList.add("opacity-0");
@@ -773,6 +793,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				ui.btnLrc.classList.remove("text-neutral-400");
 				ui.iconLrcOn.classList.remove("hidden");
 				ui.iconLrcOff.classList.add("hidden");
+				scrollToLyric(lyricRow(local.currentLrcIndex), true);
 			}
 		});
 
@@ -788,6 +809,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			} else {
 				// Close lyrics if open
 				ui.lrcDrawer.inert = true;
+				resetLyricScrolling();
 				ui.lrcDrawer.style.gridTemplateRows = "0fr";
 				ui.lrcDrawer.classList.remove("opacity-100");
 				ui.lrcDrawer.classList.add("opacity-0");
@@ -823,32 +845,50 @@ import { ensureMusicManager } from "./music-manager.js";
 			clearTimeout(local.scrollTimeout);
 			local.scrollTimeout = setTimeout(() => {
 				local.isUserScrolling = false;
-				// Snap back to current lyric
-				var s = mgr.getState();
-				if (s.currentLrcIndex >= 0) {
-					var line = ui.lrcContainer.querySelector(
-						`.lrc-line[data-index="${s.currentLrcIndex}"]`,
-					);
-					if (line) {
-						var containerHeight = ui.lrcContainer.clientHeight;
-						var lineOffset = line.offsetTop;
-						var lineHeight = line.offsetHeight;
-						var targetScroll =
-							lineOffset - containerHeight / 2 + lineHeight / 2;
-						ui.lrcContainer.scrollTo({ top: targetScroll, behavior: "auto" });
-					}
-				}
+				scrollToLyric(lyricRow(local.currentLrcIndex), true);
 			}, 3000);
 		}
 
-		ui.lrcContainer.addEventListener("wheel", () => {
+		function resetLyricScrolling() {
+			clearTimeout(local.scrollTimeout);
+			local.isUserScrolling = false;
+			local.isTouchScrolling = false;
+		}
+
+		function startLyricTouch() {
 			local.isUserScrolling = true;
+			local.isTouchScrolling = true;
+			clearTimeout(local.scrollTimeout);
+		}
+
+		function endLyricTouch(event) {
+			if (
+				!local.isTouchScrolling ||
+				Array.from(event.touches).some((touch) =>
+					ui.lrcContainer.contains(touch.target),
+				)
+			)
+				return;
+			local.isTouchScrolling = false;
 			resetScrollTimeout();
+		}
+
+		ui.lrcContainer.addEventListener(
+			"wheel",
+			() => {
+				local.isUserScrolling = true;
+				if (!local.isTouchScrolling) resetScrollTimeout();
+			},
+			{ passive: true },
+		);
+		ui.lrcContainer.addEventListener("touchstart", startLyricTouch, {
+			passive: true,
 		});
-		ui.lrcContainer.addEventListener("touchstart", () => {
-			local.isUserScrolling = true;
-			resetScrollTimeout();
+		ui.lrcContainer.addEventListener("touchmove", startLyricTouch, {
+			passive: true,
 		});
+		ui.lrcContainer.addEventListener("touchend", endLyricTouch);
+		ui.lrcContainer.addEventListener("touchcancel", endLyricTouch);
 
 		// ── Cover image events ───────────────────────────────────
 		ui.cover.addEventListener("load", () => {
@@ -865,7 +905,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				window.removeEventListener(name, handlers[name]);
 			});
 			observer.disconnect();
-			clearTimeout(local.scrollTimeout);
+			resetLyricScrolling();
 			if (local.vs.scrollRaf) cancelAnimationFrame(local.vs.scrollRaf);
 		});
 		observer.observe(document.body, { childList: true, subtree: true });

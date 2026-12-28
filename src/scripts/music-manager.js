@@ -766,6 +766,10 @@ export function ensureMusicManager() {
 		init: init,
 		warmUp,
 		requestLyrics,
+		getPlaybackTime: () => {
+			const time = audio.currentTime;
+			return Number.isFinite(time) ? time : 0;
+		},
 		getState: () => {
 			var track = state.playlist[state.currentIndex] || null;
 			return {

@@ -23,6 +23,7 @@ declare global {
 			warmUp: () => void;
 			requestLyrics: () => Promise<void>;
 			init: () => Promise<void>;
+			getPlaybackTime: () => number;
 			getState: () => {
 				playlist: Array<{
 					name: string;

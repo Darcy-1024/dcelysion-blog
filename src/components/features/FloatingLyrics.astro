@@ -59,7 +59,7 @@ import { i18n } from "@/i18n/translation";
     var closeBtn = el.querySelector('.floating-lyrics-close');
     if (!track || !viewport || !closeBtn) return;
 
-    var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     var controller = new AbortController();
     var listenerOptions = { signal: controller.signal };
 
@@ -71,53 +71,45 @@ import { i18n } from "@/i18n/translation";
     var visible = false;
     var wasPlaying = false;
 
-    function syncOffset() {
-        if (!visible) return;
-        document.body.style.setProperty('--floating-lyrics-height', el.offsetHeight + 'px');
+    function isDisplayed() {
+        return visible && window.getComputedStyle(el).display !== 'none';
     }
 
     function syncLayout() {
-        if (!visible || !el.offsetHeight || !viewport.clientHeight) return;
-        syncOffset();
-        if (currentIndex >= 0) scrollToIndex(currentIndex, true);
+        var displayed = isDisplayed();
+        document.body.classList.toggle('floating-lyrics-visible', displayed);
+        if (!displayed) {
+            document.body.style.removeProperty('--floating-lyrics-height');
+            return;
+        }
+        document.body.style.setProperty('--floating-lyrics-height', el.offsetHeight + 'px');
+        positionTrack(getLineEl(currentIndex), true);
     }
 
     function setVisible(next) {
         if (visible === next) return;
         visible = next;
         el.classList.toggle('is-visible', next);
-        document.body.classList.toggle('floating-lyrics-visible', next);
-        if (next) {
-            // 重新显示时直接定位到当前句，避免从顶部滚动
-            syncLayout();
-        } else {
-            document.body.style.removeProperty('--floating-lyrics-height');
-        }
+        syncLayout();
     }
 
     function getLineEl(index) {
         return track.querySelector('.floating-lyrics-line[data-index="' + index + '"]');
     }
 
-    function scrollToIndex(index, immediate) {
-        var lineEl = getLineEl(index);
-        if (!lineEl || !viewport.clientHeight) return;
-        var top = lineEl.offsetTop - (viewport.clientHeight - lineEl.offsetHeight) / 2;
-        if (top < 0) top = 0;
-        if (immediate || reduceMotion) {
-            viewport.scrollTop = top;
-        } else {
-            viewport.scrollTo({ top: top, behavior: 'smooth' });
-        }
+    function positionTrack(lineEl, immediate) {
+        if (!lineEl) return;
+        var height = viewport.clientHeight;
+        if (!height) return;
+        var top = Math.max(0, lineEl.offsetTop - (height - lineEl.offsetHeight) / 2);
+        track.style.transitionDuration = immediate || motionPreference?.matches ? '0s' : '';
+        track.style.transform = 'translate3d(0, ' + -top + 'px, 0)';
     }
 
     function renderLyrics() {
         currentIndex = -1;
         track.textContent = '';
-        if (status !== 'loaded') {
-            viewport.scrollTop = 0;
-            return;
-        }
+        if (status !== 'loaded') return;
 
         var frag = document.createDocumentFragment();
         lyrics.forEach(function (line, index) {
@@ -131,7 +123,6 @@ import { i18n } from "@/i18n/translation";
 
         var s = mgr.getState();
         updateIndex(s.currentLrcIndex, true);
-        if (s.currentLrcIndex < 0) viewport.scrollTop = 0;
     }
 
     function updateIndex(index, immediate) {
@@ -145,7 +136,7 @@ import { i18n } from "@/i18n/translation";
 
         var lineEl = getLineEl(index);
         if (lineEl) lineEl.classList.add('is-active');
-        scrollToIndex(index, immediate);
+        if (lineEl && isDisplayed()) positionTrack(lineEl, immediate);
     }
 
     function syncVisibility() {
@@ -181,6 +172,7 @@ import { i18n } from "@/i18n/translation";
     }, listenerOptions);
 
     window.addEventListener('resize', syncLayout, listenerOptions);
+    motionPreference?.addEventListener('change', syncLayout, listenerOptions);
     var resizeObserver = typeof window.ResizeObserver === 'function'
         ? new window.ResizeObserver(syncLayout)
         : null;
@@ -261,8 +253,7 @@ import { i18n } from "@/i18n/translation";
 		min-width: 0;
 		height: calc(var(--fl-line-height) * var(--fl-lines));
 		overflow: hidden;
-		overscroll-behavior: contain;
-		scrollbar-width: none;
+		overflow: clip;
 		-webkit-mask-image: linear-gradient(
 			to bottom,
 			transparent 0,
@@ -273,15 +264,14 @@ import { i18n } from "@/i18n/translation";
 		mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%);
 	}
 
-	.floating-lyrics-viewport::-webkit-scrollbar {
-		display: none;
-	}
-
 	.floating-lyrics-track {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		/* 上下各留一行，让首句/末句也能滚到窗口正中 */
 		padding: var(--fl-line-height) 0;
+		transform: translate3d(0, 0, 0);
+		transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	.floating-lyrics-line {
@@ -376,6 +366,14 @@ import { i18n } from "@/i18n/translation";
 		.floating-lyrics-line {
 			padding: 0 0.25rem;
 			font-size: 0.9rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.floating-lyrics,
+		.floating-lyrics-track,
+		.floating-lyrics-line {
+			transition: none;
 		}
 	}
 
