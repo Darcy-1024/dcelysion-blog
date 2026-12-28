@@ -708,8 +708,27 @@ export function ensureMusicManager() {
 			setBuffering(true);
 		}
 	});
+	audio.addEventListener("seeking", () => {
+		if (playbackRequested || !audio.paused) {
+			setBuffering(true);
+		}
+	});
+	audio.addEventListener("seeked", () => {
+		if (!audio.seeking && (audio.paused || audio.readyState >= 3)) {
+			setBuffering(false);
+		}
+		emitAudioTime();
+		syncLyricIndex();
+		syncMediaPosition();
+		emit("fm:seeked", {
+			currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+			duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+		});
+	});
 	audio.addEventListener("canplay", () => {
-		setBuffering(false);
+		if (!audio.seeking) {
+			setBuffering(false);
+		}
 	});
 
 	audio.addEventListener("timeupdate", () => {

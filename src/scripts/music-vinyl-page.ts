@@ -1135,7 +1135,7 @@ function attachVinylController(
 		if (seek) player.resetScroll();
 		if (seek || progressFrame === undefined) {
 			player.setCurrentTime(time, seek);
-			if (!seek && (!wasPlaying || !lyricsPlaying())) {
+			if (seek || !wasPlaying || !lyricsPlaying()) {
 				player.syncHighlightedAnimations(time);
 			}
 			if (lyricsPlaying()) {
@@ -1425,6 +1425,15 @@ function attachVinylController(
 		);
 		syncPlaybackState();
 		refreshLyricTime();
+	});
+	onWindowEvent("fm:seeked", (e: Event) => {
+		const d = (e as CustomEvent<{ currentTime: number; duration: number }>)
+			.detail;
+		if (d.duration > 0 && lyricDuration !== d.duration) {
+			lyricDuration = d.duration;
+			renderLyricLines(d.currentTime);
+		}
+		refreshLyricTime(d.currentTime, true);
 	});
 	onWindowEvent("fm:time", (e: Event) => {
 		const d = (

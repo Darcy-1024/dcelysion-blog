@@ -1767,6 +1767,36 @@ html:has([data-vinyl-page]) #content-wrapper {
 
 .am-lyrics-panel [role="button"] {
 	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.am-lyrics-panel .FmKaba_lyricLineWrapper {
+	-webkit-tap-highlight-color: transparent;
+}
+
+.am-lyrics-panel .amll-lyric-player:not(.FmKaba_disableSpring) .FmKaba_lyricLineWrapper {
+	transition:
+		opacity 0.4s,
+		filter 0.4s,
+		background-color 0.12s ease-out;
+}
+
+.am-lyrics-panel .FmKaba_disableSpring > .FmKaba_lyricLineWrapper {
+	transition:
+		filter 0.25s,
+		transform 0.5s,
+		background-color 0.12s ease-out,
+		box-shadow 0.25s;
+}
+
+@media (hover: none), (pointer: coarse) {
+	.am-lyrics-panel .FmKaba_lyricLineWrapper:not(.FmKaba_bottomLineWrapper):hover {
+		background-color: transparent;
+	}
+
+	.am-lyrics-panel .FmKaba_lyricLineWrapper:not(.FmKaba_bottomLineWrapper):active {
+		background-color: var(--amll-lp-hover-bg-color);
+	}
 }
 
 .am-lyrics-panel [data-amll-role="translation"] {
