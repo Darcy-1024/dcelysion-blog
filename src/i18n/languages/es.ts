@@ -793,6 +793,10 @@ export const es: Translation = {
 	[Key.musicVinylNowPlaying]: "Reproduciendo",
 	[Key.musicVinylPaused]: "En pausa",
 	[Key.musicVinylReady]: "Listo",
+	[Key.musicVinylShareTrack]: "Compartir la canción actual",
+	[Key.musicVinylShareCopied]: "Enlace de la canción copiado",
+	[Key.musicVinylShareFailed]: "No se pudo copiar el enlace",
+	[Key.musicVinylTrackNotFound]: "No se encontró la canción compartida",
 	[Key.musicVinylBuffering]: "Cargando...",
 	[Key.musicVinylHidePanel]: "Ocultar lista y letras",
 	[Key.musicVinylQueue]: "Lista de pistas",
@@ -808,6 +812,9 @@ export const es: Translation = {
 	[Key.musicVinylAudioMotion]: "Ritmo visual",
 	[Key.musicVinylAudioMotionDesc]:
 		"Anima la línea melódica y el brillo con el audio",
+	[Key.musicVinylRomanization]: "Letra romanizada",
+	[Key.musicVinylRomanizationDesc]:
+		"Muestra la romanización debajo de la letra si está disponible",
 	[Key.musicVinylSearchPlaceholder]: "Buscar canciones o artistas...",
 	[Key.musicVinylSearchEmpty]: "No se encontraron canciones",
 	[Key.musicVinylLocateCurrent]: "Ir a la pista actual",

@@ -78,7 +78,18 @@ def public_plan():
                     and key.endswith('.bin')
                     and mime == 'application/octet-stream'
                 )
-                if not mime.startswith(('image/', 'audio/', 'video/')) and not key.endswith('.lrc') and not is_music_motion:
+                is_music_ttml = (
+                    purpose == 'music'
+                    and key.startswith('lyrics/')
+                    and key.endswith('.ttml')
+                    and mime == 'application/ttml+xml'
+                )
+                if (
+                    not mime.startswith(('image/', 'audio/', 'video/'))
+                    and not key.endswith('.lrc')
+                    and not is_music_motion
+                    and not is_music_ttml
+                ):
                     excluded.append({'bucket': bucket, 'key': key, 'reason': 'non-media'})
                     continue
                 obj = {'purpose': purpose, 'key': key, 'size': size, 'mime': mime,

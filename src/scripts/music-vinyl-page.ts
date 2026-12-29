@@ -19,6 +19,11 @@ import {
 import { assignMedia, mediaRouter } from "@/utils/media-client";
 import { formatTime, toAmllLyricLines } from "@/utils/media-text";
 import {
+	buildTrackShareUrl,
+	cleanSharedTrackUrl,
+	resolveSharedTrackIndex,
+} from "@/utils/music-share";
+import {
 	applyMusicThemeVars,
 	clearMusicThemeVars,
 	getMusicThemeState,
@@ -37,6 +42,10 @@ interface VinylI18n {
 	nowPlaying: string;
 	paused: string;
 	ready: string;
+	shareTrack: string;
+	shareCopied: string;
+	shareFailed: string;
+	trackNotFound: string;
 	buffering: string;
 	modeList: string;
 	modeOne: string;
@@ -678,12 +687,15 @@ function scheduleWarmUp(root: HTMLElement, mgr: MusicManagerApi): () => void {
 
 const THEME_PREF_KEY = "music-vinyl-theme";
 const MOTION_PREF_KEY = "music-vinyl-motion";
+const ROMANIZATION_PREF_KEY = "dc-music-lyrics-romanization";
 
 interface VisualPrefs {
 	theme: boolean;
 	motion: boolean;
+	romanization: boolean;
 	onThemeChange?: (enabled: boolean) => void;
 	onMotionChange?: (enabled: boolean) => void;
+	onRomanizationChange?: (enabled: boolean) => void;
 	onPopoverOpen?: () => void;
 }
 
@@ -724,10 +736,14 @@ function bindVisualSettings(
 	const motionToggle = root.querySelector<HTMLButtonElement>(
 		'[data-vinyl-toggle="motion"]',
 	);
+	const romanizationToggle = root.querySelector<HTMLButtonElement>(
+		'[data-vinyl-toggle="romanization"]',
+	);
 
 	const prefs: VisualPrefs = {
 		theme: readBoolPref(THEME_PREF_KEY, true),
 		motion: readBoolPref(MOTION_PREF_KEY, true),
+		romanization: readBoolPref(ROMANIZATION_PREF_KEY, false),
 	};
 
 	const syncToggleUI = () => {
@@ -737,6 +753,10 @@ function bindVisualSettings(
 		}
 		themeToggle?.setAttribute("aria-checked", String(prefs.theme));
 		motionToggle?.setAttribute("aria-checked", String(prefs.motion));
+		romanizationToggle?.setAttribute(
+			"aria-checked",
+			String(prefs.romanization),
+		);
 	};
 
 	if (!prefs.theme && deck) clearMusicThemeVars(deck);
@@ -781,6 +801,17 @@ function bindVisualSettings(
 			writeBoolPref(MOTION_PREF_KEY, prefs.motion);
 			syncToggleUI();
 			prefs.onMotionChange?.(prefs.motion);
+		},
+		{ signal },
+	);
+
+	romanizationToggle?.addEventListener(
+		"click",
+		() => {
+			prefs.romanization = !prefs.romanization;
+			writeBoolPref(ROMANIZATION_PREF_KEY, prefs.romanization);
+			syncToggleUI();
+			prefs.onRomanizationChange?.(prefs.romanization);
 		},
 		{ signal },
 	);
@@ -957,6 +988,24 @@ function bindPlaybackRoutes(
 	sync(true);
 }
 
+function copyWithTextarea(text: string): boolean {
+	const input = document.createElement("textarea");
+	const focused = document.activeElement;
+	input.value = text;
+	input.readOnly = true;
+	input.className = "sr-only";
+	document.body.append(input);
+	try {
+		input.select();
+		return document.execCommand("copy");
+	} catch {
+		return false;
+	} finally {
+		input.remove();
+		if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+	}
+}
+
 function attachVinylController(
 	root: HTMLElement,
 	labels: VinylI18n,
@@ -968,6 +1017,81 @@ function attachVinylController(
 	queueRows: HTMLButtonElement[],
 ): void {
 	bindPlaybackRoutes(root, labels.route, mgr, prefs, cleanups);
+	const sharedUrl = new URL(window.location.href);
+	const targetIndex = resolveSharedTrackIndex(
+		queueRows.map((row) => ({ id: row.dataset.trackId })),
+		sharedUrl,
+	);
+	const shareButton =
+		root.querySelector<HTMLButtonElement>("[data-vinyl-share]");
+	const shareStatus = root.querySelector<HTMLElement>(
+		"[data-vinyl-share-status]",
+	);
+	const shareController = new AbortController();
+	let shareTimer: number | undefined;
+	const showShareStatus = (text: string, copied = false) => {
+		window.clearTimeout(shareTimer);
+		if (shareButton) shareButton.dataset.copied = String(copied);
+		if (shareStatus) {
+			shareStatus.textContent = text;
+			shareStatus.dataset.visible = "true";
+		}
+		shareTimer = window.setTimeout(() => {
+			if (shareButton) delete shareButton.dataset.copied;
+			if (!shareStatus) return;
+			delete shareStatus.dataset.visible;
+			shareTimer = window.setTimeout(() => {
+				shareStatus.textContent = "";
+			}, 180);
+		}, 2000);
+	};
+	cleanups.push(() => {
+		shareController.abort();
+		window.clearTimeout(shareTimer);
+		if (shareButton) delete shareButton.dataset.copied;
+		if (shareStatus) {
+			delete shareStatus.dataset.visible;
+			shareStatus.textContent = "";
+		}
+	});
+	if (targetIndex === -1) showShareStatus(labels.trackNotFound);
+
+	const getShareTrackId = () => {
+		const { initialized, track } = mgr.getState();
+		if (initialized) {
+			return track && "id" in track && typeof track.id === "string"
+				? track.id
+				: undefined;
+		}
+		return queueRows.find((row) => row.getAttribute("aria-current") === "true")
+			?.dataset.trackId;
+	};
+	let copying = false;
+	shareButton?.addEventListener(
+		"click",
+		async () => {
+			const id = getShareTrackId();
+			if (!id || copying) return;
+			const href = buildTrackShareUrl(window.location.href, id);
+			copying = true;
+			let copied = false;
+			try {
+				await navigator.clipboard.writeText(href);
+				copied = true;
+			} catch {
+				if (!shareController.signal.aborted) copied = copyWithTextarea(href);
+			} finally {
+				copying = false;
+			}
+			if (!shareController.signal.aborted) {
+				showShareStatus(
+					copied ? labels.shareCopied : labels.shareFailed,
+					copied,
+				);
+			}
+		},
+		{ signal: shareController.signal },
+	);
 	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
 	const artworkFrame = root.querySelector<HTMLElement>(
 		"[data-vinyl-artwork-frame]",
@@ -1119,6 +1243,7 @@ function attachVinylController(
 
 	function syncQueueActive() {
 		const audible = isPlaying && !isBuffering;
+		if (shareButton) shareButton.disabled = !getShareTrackId();
 		for (const row of queueRows) {
 			const idx = Number.parseInt(row.dataset.index ?? "-1", 10);
 			const active = idx === currentIndex;
@@ -1514,8 +1639,11 @@ function attachVinylController(
 		}
 	}
 
-	function syncTranslation() {
-		if (lyricsBox) lyricsBox.dataset.showTranslation = String(showTranslation);
+	function syncLyricTextVisibility() {
+		if (lyricsBox) {
+			lyricsBox.dataset.showTranslation = String(showTranslation);
+			lyricsBox.dataset.showRomanization = String(prefs.romanization);
+		}
 		lyricTranslation?.setAttribute("aria-pressed", String(showTranslation));
 		if (lyricsReady()) {
 			// AMLL's ResizeObserver updates measured row heights after display changes.
@@ -1570,11 +1698,12 @@ function attachVinylController(
 		() => {
 			showTranslation = !showTranslation;
 			writeBoolPref(translationKey, showTranslation);
-			syncTranslation();
+			syncLyricTextVisibility();
 		},
 		lyricSignal,
 	);
-	syncTranslation();
+	prefs.onRomanizationChange = syncLyricTextVisibility;
+	syncLyricTextVisibility();
 	syncLyricMotion();
 	if (panels) panels.onTabChange = syncLyricPanel;
 	document.addEventListener("visibilitychange", syncLyricPanel, lyricSignal);
@@ -1586,6 +1715,7 @@ function attachVinylController(
 		stopLyricProgress();
 		player?.dispose();
 		playerElement?.remove();
+		prefs.onRomanizationChange = undefined;
 		if (panels) panels.onTabChange = undefined;
 	});
 
@@ -1693,6 +1823,7 @@ function attachVinylController(
 		if (s.playlist.length === 0) {
 			el.titleEl.textContent = s.error || labels.noSongs;
 			el.artistEl.textContent = "";
+			if (shareButton) shareButton.disabled = true;
 			return;
 		}
 
@@ -1719,10 +1850,34 @@ function attachVinylController(
 		cleanups.push(() => window.removeEventListener(name, listener));
 	};
 
+	const initialState = mgr.getState();
+	let linkedTrackIndex =
+		targetIndex === -1
+			? initialState.initialized
+				? initialState.currentIndex
+				: null
+			: targetIndex;
 	onWindowEvent("fm:init", () => syncAll());
 	onWindowEvent("fm:track", (e: Event) => {
 		const detail = (e as CustomEvent<{ index: number; track: MusicTrack }>)
 			.detail;
+		if (targetIndex !== null) {
+			if (linkedTrackIndex === null) linkedTrackIndex = detail.index;
+			if (detail.index !== linkedTrackIndex) {
+				const currentUrl = new URL(window.location.href);
+				if (
+					currentUrl.pathname === sharedUrl.pathname &&
+					currentUrl.searchParams.get("track") ===
+						sharedUrl.searchParams.get("track")
+				) {
+					window.history.replaceState(
+						window.history.state,
+						"",
+						cleanSharedTrackUrl(currentUrl.href),
+					);
+				}
+			}
+		}
 		const total = mgr.getState().playlist.length || queueRows.length;
 		cancelLyricSeek();
 		lyricDuration = 0;
@@ -2127,9 +2282,16 @@ function attachVinylController(
 		}
 	});
 	cleanups.push(scheduleWarmUp(root, mgr));
+	if (
+		targetIndex !== null &&
+		targetIndex >= 0 &&
+		(!initialState.initialized || initialState.currentIndex !== targetIndex)
+	) {
+		mgr.loadTrack(targetIndex, Boolean(initialState.isPlaying));
+	}
 	if (mgr.getState().initialized) {
 		syncAll();
-	} else {
+	} else if (targetIndex === null || targetIndex < 0) {
 		void mgr.init();
 	}
 	const motion = bindMusicMotion({

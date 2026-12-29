@@ -113,6 +113,7 @@ import { i18n } from "@/i18n/translation";
 
         var frag = document.createDocumentFragment();
         lyrics.forEach(function (line, index) {
+            if (line.isBG) return;
             var item = document.createElement('div');
             item.className = 'floating-lyrics-line';
             item.dataset.index = String(index);

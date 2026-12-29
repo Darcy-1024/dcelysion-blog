@@ -273,6 +273,34 @@ test("lyric lookup follows exact boundaries, clears the screen and handles backw
 	);
 });
 
+test("lyric lookup keeps the latest active lead and clears timed gaps", () => {
+	const lines = [
+		{ time: 1, endTime: 6 },
+		{ time: 2, endTime: 4 },
+		{ time: 3, endTime: 8, isBG: true },
+		{ time: 9, endTime: 10 },
+	];
+	assert.deepEqual(
+		[0, 1, 2, 3, 4, 4.001, 6, 6.001, 8, 9, 10, 10.001].map((time) =>
+			lyricIndexAt(lines, time),
+		),
+		[-1, 0, 1, 1, 1, 0, 0, -1, -1, 3, 3, -1],
+	);
+});
+
+test("lyric lookup keeps open-ended LRC lines active through background vocals", () => {
+	const lines = [
+		{ time: 1, isBG: true },
+		{ time: 2 },
+		{ time: 3, isBG: true },
+		{ time: 4 },
+	];
+	assert.deepEqual(
+		[1, 2, 3, 4, 60, 3].map((time) => lyricIndexAt(lines, time)),
+		[-1, 1, 1, 3, 3, 1],
+	);
+});
+
 test("parses Enhanced LRC punctuation, literal angles, rests and an open tail", () => {
 	const [line] = parseLRC(
 		"[00:01]<0:01.1>Hello, <00:01.25><00:01.500><Love>  <00:01.8>world! <3",
@@ -395,6 +423,101 @@ test("parses TTML with word timing, duet agents, background vocals, translation 
 	assert.equal(amll[2].isBG, false);
 	assert.equal(amll[2].isDuet, true);
 	assert.equal(amll[2].translatedLyric, "回应我吧");
+});
+
+test("TTML prefers nonempty Chinese inline translations for lead and background vocals", () => {
+	const lines = parseLRC(`<tt>
+		<p begin="1s">Lead
+			<span ttm:role="x-translation" xml:lang="en">Lead English</span>
+			<span ttm:role="x-translation" xml:lang="zh-CN"> </span>
+			<span ttm:role="x-translation" xml:lang="zh-Hans">主唱</span>
+			<span ttm:role="x-bg" begin="2s">Backing
+				<span ttm:role="x-translation" lang="en">Backing English</span>
+				<span ttm:role="x-translation" lang="zh-TW"/>
+				<span ttm:role="x-translation" lang="zh-Hant"><span>和聲</span></span>
+			</span>
+		</p>
+		<p begin="3s">Next
+			<span ttm:role="x-translation" lang="ja"> </span>
+			<span ttm:role="x-translation" lang="en">First nonempty</span>
+			<span ttm:role="x-translation" lang="fr">Second nonempty</span>
+		</p>
+	</tt>`);
+	assert.deepEqual(lines, [
+		{ time: 1, text: "Lead", translation: "主唱" },
+		{ time: 2, text: "Backing", translation: "和聲", isBG: true },
+		{ time: 3, text: "Next", translation: "First nonempty" },
+	]);
+});
+
+test("TTML associates iTunesMetadata translations and romanization by lyric key", () => {
+	const lines =
+		parseLRC(`<tt xmlns:itunes="http://music.apple.com/lyric-ttml-internal">
+		<head><metadata><iTunesMetadata xmlns="http://music.apple.com/lyric-ttml-internal">
+			<translations>
+				<translation xml:lang="en">
+					<text for="L3">Fallback</text>
+					<text for="L1">First in English</text>
+					<text for="L2">Second in English</text>
+				</translation>
+				<translation lang="zh-HK">
+					<text for="L1"><span>月</span>&amp;星</text>
+					<text for="L2">第二句</text>
+					<text for="L3"/>
+				</translation>
+			</translations>
+			<transliterations>
+				<transliteration xml:lang="ja-Latn">
+					<text for="L2">metadata second</text>
+					<text for="L1">tsuki to hoshi</text>
+					<text for="unused">unused</text>
+				</transliteration>
+			</transliterations>
+		</iTunesMetadata></metadata></head>
+		<body><div>
+			<p begin="1s" itunes:key="L1">月と星<span ttm:role="x-roman"> </span></p>
+			<p begin="2s" itunes:key="L2">次
+				<span ttm:role="x-translation" xml:lang="en">Inline translation</span>
+				<span ttm:role="x-roman">inline second</span>
+			</p>
+			<p begin="3s" itunes:key="L3">続く</p>
+			<p begin="4s" itunes:key="unknown">終わり</p>
+		</div></body>
+	</tt>`);
+	assert.deepEqual(lines, [
+		{
+			time: 1,
+			text: "月と星",
+			translation: "月&星",
+			romanization: "tsuki to hoshi",
+		},
+		{
+			time: 2,
+			text: "次",
+			translation: "Inline translation",
+			romanization: "inline second",
+		},
+		{ time: 3, text: "続く", translation: "Fallback" },
+		{ time: 4, text: "終わり" },
+	]);
+});
+
+test("TTML collapses tts:ruby containers to base text with timing and strips rt/rp", () => {
+	const lines =
+		parseLRC(`<tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling">
+		<body><div>
+			<p begin="24.931" end="26.331">
+				<span tts:ruby="container"><span tts:ruby="base">転</span><span tts:ruby="textContainer"><span tts:ruby="text" begin="24.931" end="25.301">てん</span></span></span><span tts:ruby="container"><span tts:ruby="base">換</span><span tts:ruby="textContainer"><span tts:ruby="text" begin="25.301" end="25.701">かん</span></span></span><span begin="25.701" end="26.331">点<rp>(</rp><rt>てん</rt><rp>)</rp></span>
+			</p>
+		</div></body>
+	</tt>`);
+	assert.equal(lines.length, 1);
+	assert.equal(lines[0].text, "転換点");
+	assert.deepEqual(lines[0].words, [
+		{ text: "転", startMs: 24931, endMs: 25301 },
+		{ text: "換", startMs: 25301, endMs: 25701 },
+		{ text: "点", startMs: 25701, endMs: 26331 },
+	]);
 });
 
 test("parses YRC word-synced lyrics and preserves explicit line duration", () => {

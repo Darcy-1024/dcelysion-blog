@@ -27,6 +27,7 @@ test("music data uses base-aware paths and a hash of the emitted JSON", () => {
 		local: {
 			playlist: [
 				{
+					id: "song",
 					name: "Song",
 					artist: "Artist",
 					url: "https://media.example/song.mp3",
@@ -53,6 +54,7 @@ test("music data uses base-aware paths and a hash of the emitted JSON", () => {
 	assert.deepEqual(JSON.parse(asset.body), {
 		localPlaylist: [
 			{
+				id: "song",
 				name: "Song",
 				artist: "Artist",
 				url: "https://media.example/song.mp3",

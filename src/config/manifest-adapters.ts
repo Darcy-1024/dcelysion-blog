@@ -16,7 +16,7 @@ export function musicFromManifest(
 	const { tracks, coverPalettes } = musicManifestSchema.parse(data);
 	return {
 		local: {
-			playlist: tracks.map(({ id: _id, ...track }) => track),
+			playlist: tracks,
 			...(coverPalettes ? { coverPalettes } : {}),
 		},
 	};

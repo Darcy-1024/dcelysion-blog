@@ -1,5 +1,6 @@
 export interface LoadedMusicData {
 	localPlaylist: Array<{
+		id?: string;
 		name: string;
 		artist: string;
 		url: string;

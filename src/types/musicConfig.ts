@@ -53,6 +53,7 @@ export type MusicPlayerConfig = {
 	local?: {
 		coverPalettes?: Record<string, CoverPaletteRecord>;
 		playlist?: Array<{
+			id?: string;
 			name: string; // 歌曲名称
 			artist: string; // 艺术家
 			url: string; // 音乐文件路径（支持 public 相对路径或完整 HTTPS URL）

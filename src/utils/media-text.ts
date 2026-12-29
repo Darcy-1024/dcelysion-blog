@@ -122,14 +122,150 @@ function readXmlAttr(attrs: string, name: string): string | undefined {
 	return match ? decodeXmlEntities(match[1] ?? match[2] ?? "") : undefined;
 }
 
+function readXmlLang(attrs: string): string | undefined {
+	return readXmlAttr(attrs, "xml:lang") ?? readXmlAttr(attrs, "lang");
+}
+
+function readTtmlText(fragment: string): string {
+	return decodeXmlEntities(fragment.replace(/<[^>]+>/g, "")).trim();
+}
+
+interface TtmlSupplement {
+	text: string;
+	lang?: string;
+}
+
+function selectTtmlTranslation(
+	entries: readonly TtmlSupplement[],
+): string | undefined {
+	return (
+		entries.find(({ text, lang }) => text && /^zh(?:-|$)/i.test(lang ?? ""))
+			?.text ?? entries.find(({ text }) => text)?.text
+	);
+}
+
+function readTtmlMetadata(
+	metadata: string,
+	kind: "translation" | "transliteration",
+) {
+	const section =
+		new RegExp(`<${kind}s\\b[^>]*>([\\s\\S]*?)<\\/${kind}s>`, "i").exec(
+			metadata,
+		)?.[1] ?? "";
+	const entryRe = new RegExp(
+		`<${kind}\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/${kind}>)`,
+		"gi",
+	);
+	const byKey = new Map<string, TtmlSupplement[]>();
+	for (const [, attrs, inner = ""] of section.matchAll(entryRe)) {
+		const lang = readXmlLang(attrs);
+		for (const [, textAttrs, fragment = ""] of inner.matchAll(
+			/<text\b([^>]*?)(?:\/>|>([\s\S]*?)<\/text>)/gi,
+		)) {
+			const key = readXmlAttr(textAttrs, "for");
+			const text = readTtmlText(fragment);
+			if (!key || !text) continue;
+			const entries = byKey.get(key) ?? [];
+			entries.push({ text, lang: readXmlLang(textAttrs) ?? lang });
+			byKey.set(key, entries);
+		}
+	}
+	return byKey;
+}
+
+function escapeXmlText(input: string): string {
+	return input
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;");
+}
+
+function normalizeTtmlRuby(input: string): string {
+	const withoutHtmlRuby = input
+		.replace(/<rt\b[^>]*>[\s\S]*?<\/rt>/gi, "")
+		.replace(/<rp\b[^>]*>[\s\S]*?<\/rp>/gi, "");
+	if (!/tts:ruby\s*=/i.test(withoutHtmlRuby)) return withoutHtmlRuby;
+
+	const tagRe = /<(\/?)span\b([^>]*)>/gi;
+	let result = "";
+	let cursor = 0;
+	let depth = 0;
+	let innerStart = 0;
+
+	for (const match of withoutHtmlRuby.matchAll(tagRe)) {
+		const index = match.index ?? 0;
+		const isClose = match[1] === "/";
+		const attrs = match[2] ?? "";
+		const tagEnd = index + match[0].length;
+		if (!isClose) {
+			const rubyRole = readXmlAttr(attrs, "tts:ruby");
+			const selfClosing = attrs.trimEnd().endsWith("/");
+			if (depth === 0 && rubyRole === "container") {
+				result += withoutHtmlRuby.slice(cursor, index);
+				if (selfClosing) {
+					cursor = tagEnd;
+					continue;
+				}
+				depth = 1;
+				innerStart = tagEnd;
+			} else if (depth > 0 && !selfClosing) {
+				depth += 1;
+			}
+		} else if (depth > 0) {
+			depth -= 1;
+			if (depth === 0) {
+				const inner = withoutHtmlRuby.slice(innerStart, index);
+				let baseText = "";
+				for (const baseMatch of inner.matchAll(
+					/<span\b([^>]*)>([\s\S]*?)<\/span>/gi,
+				)) {
+					if (readXmlAttr(baseMatch[1] ?? "", "tts:ruby") === "base") {
+						baseText += decodeXmlEntities(
+							(baseMatch[2] ?? "").replace(/<[^>]+>/g, ""),
+						);
+					}
+				}
+				let minBegin: number | undefined;
+				let maxEnd: number | undefined;
+				for (const spanMatch of inner.matchAll(/<span\b([^>]*)>/gi)) {
+					const spanAttrs = spanMatch[1] ?? "";
+					const b = parseTtmlTimestampMs(readXmlAttr(spanAttrs, "begin"));
+					const e = parseTtmlTimestampMs(readXmlAttr(spanAttrs, "end"));
+					if (b !== undefined && (minBegin === undefined || b < minBegin))
+						minBegin = b;
+					if (e !== undefined && (maxEnd === undefined || e > maxEnd))
+						maxEnd = e;
+				}
+				if (baseText) {
+					const escaped = escapeXmlText(baseText);
+					if (minBegin !== undefined) {
+						const endAttr =
+							maxEnd !== undefined && maxEnd >= minBegin
+								? ` end="${maxEnd}ms"`
+								: "";
+						result += `<span begin="${minBegin}ms"${endAttr}>${escaped}</span>`;
+					} else {
+						result += escaped;
+					}
+				}
+				cursor = tagEnd;
+			}
+		}
+	}
+	if (depth === 0) result += withoutHtmlRuby.slice(cursor);
+	else return withoutHtmlRuby;
+	return result;
+}
+
 function parseTtmlWordSpans(
-	fragment: string,
+	rawFragment: string,
 	lineEndMs?: number,
 	minWords = 2,
 ): {
 	text: string;
 	words?: LyricWord[];
 } {
+	const fragment = normalizeTtmlRuby(rawFragment);
 	const spanRe = /<span\b([^>]*)>([\s\S]*?)<\/span>/gi;
 	const words: LyricWord[] = [];
 	let plain = "";
@@ -209,13 +345,18 @@ function extractBalancedRoleSpans(
 		const tagEnd = index + match[0].length;
 		if (!isClose) {
 			const role = readXmlAttr(attrs, "ttm:role") ?? readXmlAttr(attrs, "role");
+			const selfClosing = attrs.trimEnd().endsWith("/");
 			if (captureDepth === 0 && role === targetRole) {
 				rest += input.slice(cursor, index);
+				if (selfClosing) {
+					cursor = tagEnd;
+					continue;
+				}
 				captureDepth = 1;
 				captureStart = index;
 				captureAttrs = attrs;
 				innerStart = tagEnd;
-			} else if (captureDepth > 0) {
+			} else if (captureDepth > 0 && !selfClosing) {
 				captureDepth += 1;
 			}
 		} else if (captureDepth > 0) {
@@ -240,6 +381,11 @@ function extractBalancedRoleSpans(
 function parseTTML(source: string): LyricLine[] {
 	const lines: LyricLine[] = [];
 	let primaryAgent: string | undefined;
+	const metadata =
+		/<iTunesMetadata\b[^>]*>([\s\S]*?)<\/iTunesMetadata>/i.exec(source)?.[1] ??
+		"";
+	const translations = readTtmlMetadata(metadata, "translation");
+	const transliterations = readTtmlMetadata(metadata, "transliteration");
 	const pRe = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
 	for (const match of source.matchAll(pRe)) {
 		const attrs = match[1] ?? "";
@@ -257,11 +403,14 @@ function parseTTML(source: string): LyricLine[] {
 		for (const bg of bgExtracted.matches) {
 			const bgTrans = extractBalancedRoleSpans(bg.inner, "x-translation");
 			const bgRom = extractBalancedRoleSpans(bgTrans.rest, "x-roman");
-			const bgTranslation = bgTrans.matches
-				.map((m) => decodeXmlEntities(m.inner.replace(/<[^>]+>/g, "")).trim())
-				.find(Boolean);
+			const bgTranslation = selectTtmlTranslation(
+				bgTrans.matches.map(({ attrs, inner }) => ({
+					text: readTtmlText(inner),
+					lang: readXmlLang(attrs),
+				})),
+			);
 			const bgRoman = bgRom.matches
-				.map((m) => decodeXmlEntities(m.inner.replace(/<[^>]+>/g, "")).trim())
+				.map(({ inner }) => readTtmlText(inner))
 				.find(Boolean);
 			const bgEndAttr = parseTtmlTimestampMs(readXmlAttr(bg.attrs, "end"));
 			const parsedBg = parseTtmlWordSpans(bgRom.rest, bgEndAttr ?? endMs, 1);
@@ -293,12 +442,20 @@ function parseTTML(source: string): LyricLine[] {
 			transExtracted.rest,
 			"x-roman",
 		);
-		const translation = transExtracted.matches
-			.map((m) => decodeXmlEntities(m.inner.replace(/<[^>]+>/g, "")).trim())
-			.find(Boolean);
-		const romanization = romanExtracted.matches
-			.map((m) => decodeXmlEntities(m.inner.replace(/<[^>]+>/g, "")).trim())
-			.find(Boolean);
+		const key = readXmlAttr(attrs, "itunes:key");
+		const translation =
+			selectTtmlTranslation(
+				transExtracted.matches.map(({ attrs, inner }) => ({
+					text: readTtmlText(inner),
+					lang: readXmlLang(attrs),
+				})),
+			) ??
+			(key ? selectTtmlTranslation(translations.get(key) ?? []) : undefined);
+		const romanization =
+			romanExtracted.matches
+				.map(({ inner }) => readTtmlText(inner))
+				.find(Boolean) ??
+			(key ? transliterations.get(key)?.[0]?.text : undefined);
 
 		const parsed = parseTtmlWordSpans(romanExtracted.rest, endMs);
 		if (parsed.text) {
@@ -682,13 +839,18 @@ export function isInstrumentalLyrics(lines: readonly LyricLine[]): boolean {
 	);
 }
 
-// parseLRC sorts timestamps. Choose the last line at or before the playhead,
-// including duplicate timestamps and seeks that move backwards.
+// Search backwards from the latest start so an earlier overlapping line can
+// remain active after a shorter line ends.
 export function lyricIndexAt(
-	lines: readonly { time: number }[],
+	lines: readonly Pick<LyricLine, "time" | "endTime" | "isBG">[],
 	time: number,
 ): number {
-	return timelineIndexAt(lines.length, (i) => lines[i].time, time);
+	const index = timelineIndexAt(lines.length, (i) => lines[i].time, time);
+	for (let i = index; i >= 0; i--) {
+		const { endTime, isBG } = lines[i];
+		if (!isBG && (endTime === undefined || time <= endTime)) return i;
+	}
+	return -1;
 }
 
 function timelineIndexAt(

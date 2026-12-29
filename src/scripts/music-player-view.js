@@ -507,7 +507,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				return;
 			}
 			lyrics.forEach((line, index) => {
-				if (!line.text) return;
+				if (line.isBG || !line.text) return;
 				const lineEl = document.createElement("button");
 				lineEl.type = "button";
 				lineEl.className =

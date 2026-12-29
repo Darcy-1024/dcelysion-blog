@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { deflateSync } from "node:zlib";
 import {
 	type IAudioMetadata,
 	LyricsContentType,
@@ -24,17 +25,22 @@ import {
 	buildLyricsObjectKey,
 	buildWordSyncedLrcFromYrc,
 	classifyCandidate,
+	decodeKrc,
 	dryRun,
 	embeddedLyrics,
 	injectWordTimingsIntoLrc,
 	mergeBilingualLrc,
 	normalizeLrcContent,
 	parseFlacDuration,
+	parseKrc,
 	parseLocalWordLyrics,
+	putLyricsObject,
+	runLyricsCli,
 	scanMusicManifest,
 	uploadBackfill,
 	validateApprovedPlan,
 	verifyLosslessUpgrade,
+	verifyUploadedLyrics,
 } from "./sync-music-lyrics";
 
 const lrc = "[00:01.20]测试行\n[00:03.00]第二行\n";
@@ -47,6 +53,838 @@ const first = {
 	url: "/tracks/first.flac",
 	extension: { source: "local" },
 };
+
+const nativeTtml = `<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+<body dur="1:30.000"><div>
+<p begin="1s" end="2s" ttm:agent="v1"><span begin="1s" end="1.4s">Moon </span><span begin="1.4s" end="2s">rise</span><span ttm:role="x-translation" xml:lang="zh-CN">月升</span><span ttm:role="x-roman">yue sheng</span></p>
+<p begin="3s" end="4s" ttm:agent="v2"><span begin="3s" end="3.4s">Sky </span><span begin="3.4s" end="4s">glows</span><span ttm:role="x-bg">glows</span><span ttm:role="x-translation" xml:lang="zh-CN">天明</span></p>
+</div></body>
+</tt>
+`;
+const translatedBase =
+	"[00:01]Moon rise\n[00:01]月升\n[00:03]Sky glows\n[00:03]天明\n";
+
+test("local TTML draft protects translation coverage and validates normalized bytes", async (t) => {
+	const dir = await temporaryOutput(t);
+	const localDir = join(dir, "local");
+	const outDir = join(dir, "out");
+	const baseLyricsDir = join(dir, "base");
+	await mkdir(localDir);
+	await mkdir(baseLyricsDir);
+	const raw = `\uFEFF${nativeTtml.replaceAll("\n", "\r\n")}`;
+	await writeFile(join(localDir, "first.ttml"), raw);
+	await writeFile(
+		join(localDir, "second.ttml"),
+		nativeTtml.replace(
+			'<span ttm:role="x-translation" xml:lang="zh-CN">天明</span>',
+			"",
+		),
+	);
+	await writeFile(join(baseLyricsDir, "second.lrc"), translatedBase);
+	await writeFile(
+		join(localDir, "third.ttml"),
+		nativeTtml.replaceAll(
+			/<span ttm:role="x-translation"[^>]*>[^<]*<\/span>/gu,
+			"",
+		),
+	);
+	const fixture = {
+		...manifest,
+		tracks: [
+			{ ...first, lrc: translatedBase },
+			{ ...second, url: "/tracks/second.flac", lrc: url },
+			{
+				...second,
+				id: "third",
+				url: "/tracks/third.flac",
+				lrc: translatedBase,
+			},
+		],
+	};
+	const hash = (content: string) =>
+		createHash("sha256").update(content).digest("hex");
+	const baselineSha256 = hash(JSON.stringify(fixture));
+	const run = await dryRun(fixture, baselineSha256, {
+		target: "ttml",
+		localDir,
+		baseLyricsDir,
+		outDir,
+		fetchTtml: async () => {
+			throw new Error("Unexpected fetch");
+		},
+	});
+	assert.deepEqual(
+		run.tracks.map(({ status }) => status),
+		["matched", "review", "review"],
+		JSON.stringify(run.tracks),
+	);
+	assert.deepEqual(run.tracks[0].candidates[0].metrics, {
+		vocalLines: 2,
+		wordSyncedLines: 2,
+		coverage: 1,
+		isDuet: true,
+		isBG: true,
+		translation: true,
+		romanization: true,
+		translationLines: 2,
+	});
+	const report = JSON.parse(await readFile(run.reportPath, "utf8"));
+	assert.equal(report.target, "ttml");
+	assert.match(
+		report.tracks[1].errors.join("\n"),
+		/only 1\/2 base translation lines/u,
+	);
+	assert.match(report.tracks[2].errors.join("\n"), /lacks translations/u);
+	const plan = JSON.parse(await readFile(run.draftPath, "utf8"));
+	const entry = {
+		action: "upgrade-ttml",
+		trackId: first.id,
+		ttmlFile: "candidates/first.ttml",
+		previousLrc: translatedBase,
+		previousSha256: hash(translatedBase),
+		candidateSha256: hash(nativeTtml),
+	};
+	assert.deepEqual(plan.entries, [
+		entry,
+		{ action: "skip", trackId: second.id },
+		{ action: "skip", trackId: "third" },
+	]);
+	assert.equal(
+		await readFile(join(outDir, entry.ttmlFile), "utf8"),
+		nativeTtml,
+	);
+	const options = {
+		readLrc: () => undefined,
+		readTtml: () => raw,
+		uploadR2: true,
+	};
+	const [update] = validateApprovedPlan(fixture, plan, options);
+	const key = `lyrics/first-${hash(nativeTtml).slice(0, 12)}.ttml`;
+	assert.deepEqual(update.upload, { key, content: nativeTtml });
+	assert.throws(
+		() =>
+			validateApprovedPlan(fixture, plan, {
+				...options,
+				readTtml: () => nativeTtml.replace("Moon", "Sun"),
+			}),
+		/changed candidate TTML/u,
+	);
+	for (const content of [
+		lrc,
+		"<tt></tt>",
+		'<tt><p begin="1s">纯音乐</p></tt>',
+	]) {
+		assert.throws(
+			() =>
+				validateApprovedPlan(
+					fixture,
+					{
+						baselineSha256,
+						entries: [{ ...entry, candidateSha256: hash(content) }],
+					},
+					{ ...options, readTtml: () => content },
+				),
+			/Invalid or instrumental candidate TTML/u,
+		);
+	}
+	const expectedUrl = `https://music.dcelysion.cn/${key}`;
+	assert.equal(
+		applyApprovedBackfill(fixture, [update]).tracks[0].lrc,
+		expectedUrl,
+	);
+	const path = join(dir, "fixture-manifest.json");
+	const original = JSON.stringify(fixture);
+	await writeFile(path, original);
+	const approvedArgs = ["--approved", run.draftPath];
+	await runLyricsCli(["--validate", ...approvedArgs], { path });
+	await assert.rejects(
+		runLyricsCli(["--apply", ...approvedArgs], { path }),
+		/requires --upload-r2/u,
+	);
+	assert.equal(await readFile(path, "utf8"), original);
+	const applyArgs = ["--apply", "--upload-r2", ...approvedArgs];
+	await assert.rejects(
+		runLyricsCli(applyArgs, {
+			path,
+			upload: async () => {
+				await writeFile(path, `${original}\n`);
+			},
+		}),
+		/manifest changed during backfill/u,
+	);
+	assert.equal(await readFile(path, "utf8"), `${original}\n`);
+	const put = t.mock.fn(async (command: string, args: string[]) => {
+		assert.equal(command, process.execPath);
+		assert.equal(args[4], `dcelysion-music/${key}`);
+		const temp = args[6];
+		assert.match(temp, /\.ttml$/u);
+		assert.equal(await readFile(temp, "utf8"), nativeTtml);
+		assert.deepEqual(args.slice(7), [
+			"--content-type",
+			"application/ttml+xml; charset=utf-8",
+			"--cache-control",
+			"public, max-age=31536000, immutable",
+			"--remote",
+		]);
+	});
+	const readBack: typeof fetch = async (input, init) => {
+		assert.equal(input, expectedUrl);
+		assert.equal(init?.method, "GET");
+		assert.equal(put.mock.callCount(), 1);
+		return new Response(nativeTtml, {
+			headers: { "content-type": "application/ttml+xml; charset=utf-8" },
+		});
+	};
+	await runLyricsCli(applyArgs, {
+		path,
+		upload: (updates, bucket, publicBase) =>
+			uploadBackfill(updates, bucket, publicBase, {
+				putObject: (bucket, object) => putLyricsObject(bucket, object, put),
+				verifyPublicUrl: (url, hash) =>
+					verifyUploadedLyrics(url, hash, readBack),
+			}),
+	});
+	assert.equal(
+		JSON.parse(await readFile(path, "utf8")).tracks[0].lrc,
+		expectedUrl,
+	);
+	await assert.rejects(
+		verifyUploadedLyrics(
+			expectedUrl,
+			hash(nativeTtml),
+			async () =>
+				new Response(nativeTtml, { headers: { "content-type": "text/plain" } }),
+		),
+		/expected application\/ttml\+xml/u,
+	);
+	await assert.rejects(
+		verifyUploadedLyrics(
+			expectedUrl,
+			hash(nativeTtml),
+			async () =>
+				new Response("wrong bytes", {
+					headers: { "content-type": "application/ttml+xml" },
+				}),
+		),
+		/SHA-256 mismatch/u,
+	);
+});
+
+test("AMLL TTML dry run parses real index fields, matches versions and reuses its cache", async (t) => {
+	const outDir = await temporaryOutput(t);
+	const fixture = {
+		...manifest,
+		tracks: [
+			{
+				...first,
+				name: "Ｎｉｇｈｔ Sky",
+				artist: "Guest & Test Artist",
+				duration: 90,
+				lrc: translatedBase,
+			},
+			{ ...second, name: "Blue (Acoustic)", duration: 90, lrc: translatedBase },
+			{ ...first, id: "third", name: "Red", duration: 90, lrc: translatedBase },
+			{
+				...first,
+				id: "fourth",
+				name: "Gold",
+				duration: 90,
+				lrc: translatedBase,
+			},
+			{
+				...first,
+				id: "aliases",
+				name: "Core",
+				artist: "Sound Horizon",
+				duration: 90,
+				lrc: translatedBase,
+			},
+			{
+				...first,
+				id: "collaboration",
+				name: "Dawn",
+				artist: "花玲 & 喵☆酱 feat. 宴宁 / kinsen",
+				duration: 90,
+				lrc: translatedBase,
+			},
+			{
+				...first,
+				id: "different-performer",
+				name: "Dusk",
+				artist: "ClariS",
+				duration: 90,
+				lrc: translatedBase,
+			},
+			{
+				...first,
+				id: "missing-collaborator",
+				name: "Dawn",
+				artist: "花玲 & ClariS",
+				duration: 90,
+				lrc: translatedBase,
+			},
+		],
+	};
+	const row = (names: string[], file: string, artists = [first.artist]) =>
+		JSON.stringify({
+			metadata: [
+				["musicName", names],
+				["artists", artists],
+				["ttmlAuthorGithubLogin", ["fixture-author"]],
+				["ncmMusicId", ["42"]],
+			],
+			rawLyricFile: file,
+		});
+	const index = [
+		row(["night sky"], "night.ttml", [first.artist, "Guest"]),
+		row(["Blue (Live)"], "blue.ttml"),
+		row(["Red"], "red.ttml"),
+		row(["Red"], "red-invalid.ttml"),
+		row(["Red", "Red (Live)"], "red-live.ttml"),
+		row(["Red"], "red-other.ttml"),
+		row(["Red"], "red-translations.ttml"),
+		row(["Red"], "red-duration.ttml"),
+		row(["Red"], "red-over-limit.ttml"),
+		row(["Gold", "Gold (翻唱)"], "gold.ttml"),
+		row(["沙文", "", "Core", "沙文 - (Core)"], "core.ttml", [
+			"Sound Horizon",
+			"サウンドホライズン",
+			"幻想乐团",
+		]),
+		row(["Dawn"], "dawn.ttml", ["花玲 / 喵☆酱 / 宴宁 / kinsen"]),
+		row(["Dusk"], "dusk.ttml", ["KAF", "かふ"]),
+	].join("\n");
+	const requests: string[] = [];
+	const fetchTtml: typeof fetch = async (input) => {
+		const url = new URL(String(input));
+		assert.equal(url.origin, "https://raw.githubusercontent.com");
+		assert.ok(url.pathname.startsWith("/amll-dev/amll-ttml-db/main/"));
+		requests.push(url.pathname);
+		if (url.pathname.endsWith("/metadata/raw-lyrics-index.jsonl"))
+			return new Response(index);
+		assert.match(
+			url.pathname,
+			/\/raw-lyrics\/(?:night|blue|red(?:-other|-invalid|-live|-translations|-duration)?|gold|core|dawn)\.ttml$/u,
+		);
+		if (url.pathname.endsWith("/red-invalid.ttml"))
+			return new Response("<tt/>");
+		if (url.pathname.endsWith("/red.ttml"))
+			return new Response(
+				nativeTtml.replace(/<span ttm:role="x-roman">[^<]*<\/span>/u, ""),
+			);
+		if (url.pathname.endsWith("/red-translations.ttml"))
+			return new Response(
+				nativeTtml.replaceAll(
+					/xml:lang="zh-CN">[^<]*/gu,
+					'xml:lang="en">English translation',
+				),
+			);
+		if (url.pathname.endsWith("/red-duration.ttml"))
+			return new Response(
+				nativeTtml.replace('dur="1:30.000"', 'dur="105000ms"'),
+			);
+		return new Response(
+			url.pathname.endsWith("/gold.ttml")
+				? nativeTtml.replace('dur="1:30.000"', 'dur="105000ms"')
+				: nativeTtml,
+		);
+	};
+	const options = {
+		source: "amll-db",
+		target: "ttml",
+		outDir,
+		fetchTtml,
+	} as const;
+	const run = await dryRun(fixture, "fixture", options);
+	assert.deepEqual(
+		run.tracks.map(({ status }) => status),
+		[
+			"matched",
+			"review",
+			"matched",
+			"review",
+			"matched",
+			"matched",
+			"not-found",
+			"not-found",
+		],
+	);
+	const [matched, conflicting, multiple, coverVersion, aliases] = run.tracks;
+	assert.equal(matched.candidates[0].author, "fixture-author");
+	assert.equal(matched.candidates[0].durationDelta, 0);
+	assert.deepEqual(aliases.candidates[0].names, [
+		"沙文",
+		"Core",
+		"沙文 - (Core)",
+	]);
+	assert.equal(conflicting.candidates[0].versionMatches, false);
+	assert.match(conflicting.errors.join("\n"), /version differs/u);
+	assert.deepEqual(multiple.errors, []);
+	assert.deepEqual(
+		multiple.candidates.slice(0, 2).map(({ file, status }) => [file, status]),
+		[
+			["red-other.ttml", "matched"],
+			["red.ttml", "matched"],
+		],
+	);
+	assert.equal(multiple.candidates.length, 5);
+	assert.ok(
+		multiple.candidates.slice(2).every(({ status }) => status === "review"),
+	);
+	assert.match(
+		multiple.candidates
+			.find(({ file }) => file === "red-live.ttml")
+			?.errors.join("\n") ?? "",
+		/version differs/u,
+	);
+	assert.match(
+		multiple.candidates
+			.find(({ file }) => file === "red-translations.ttml")
+			?.errors.join("\n") ?? "",
+		/only 0\/2 base Chinese translation lines/u,
+	);
+	assert.match(
+		multiple.candidates
+			.find(({ file }) => file === "red-duration.ttml")
+			?.errors.join("\n") ?? "",
+		/body duration is outside/u,
+	);
+	assert.ok(!requests.some((path) => path.endsWith("red-over-limit.ttml")));
+	const report = JSON.parse(await readFile(run.reportPath, "utf8"));
+	assert.deepEqual(report.tracks[2].selectedCandidate, {
+		source: "amll-db",
+		file: "red-other.ttml",
+	});
+	assert.match(
+		report.tracks[2].alternatives.find(
+			({ file }: { file: string }) => file === "red-invalid.ttml",
+		).errors[0],
+		/Invalid or instrumental/u,
+	);
+	const draft = JSON.parse(await readFile(run.draftPath, "utf8"));
+	assert.equal(draft.entries[2].action, "upgrade-ttml");
+	assert.equal(
+		await readFile(join(outDir, draft.entries[2].ttmlFile), "utf8"),
+		nativeTtml,
+	);
+	assert.match(coverVersion.errors.join("\n"), /version differs/u);
+	assert.match(coverVersion.errors.join("\n"), /body duration is outside/u);
+	assert.equal(
+		await readFile(join(outDir, "amll-db-index.jsonl"), "utf8"),
+		index,
+	);
+	assert.equal(requests.filter((url) => url.endsWith(".jsonl")).length, 1);
+	assert.equal((await dryRun(fixture, "fixture", options)).summary.matched, 4);
+	assert.equal(requests.filter((url) => url.endsWith(".jsonl")).length, 1);
+});
+
+test("AMLL TTML dry run probes and caches audio duration and validates the timeline", async (t) => {
+	const outDir = await temporaryOutput(t);
+	const audioUrl = "https://example.com/fixture.flac";
+	const noBodyDuration = nativeTtml.replace(' dur="1:30.000"', "");
+	const documents = {
+		outro: nativeTtml
+			.replace('dur="1:30.000"', 'dur="75s"')
+			.replaceAll('"3s"', '"74s"')
+			.replaceAll('"3.4s"', '"74.4s"')
+			.replaceAll('"4s"', '"75s"'),
+		timed: noBodyDuration,
+		"short-body": nativeTtml.replace('dur="1:30.000"', 'dur="40s"'),
+		"long-body": nativeTtml.replace('dur="1:30.000"', 'dur="96s"'),
+		"shifted-vocal": nativeTtml.replace(
+			'<p begin="3s" end="4s"',
+			'<p begin="3s" end="19s"',
+		),
+		"shifted-vocal-no-body": noBodyDuration.replace(
+			'<p begin="3s" end="4s"',
+			'<p begin="3s" end="19s"',
+		),
+		overrun: noBodyDuration.replace(
+			'<p begin="3s" end="4s"',
+			'<p begin="3s" end="96s"',
+		),
+		"missing-end": noBodyDuration.replace(
+			'<p begin="3s" end="4s"',
+			'<p begin="3s"',
+		),
+		"invalid-duration": nativeTtml.replace('dur="1:30.000"', 'dur=""'),
+	};
+	const ids = Object.keys(documents) as (keyof typeof documents)[];
+	const fixture = {
+		...manifest,
+		tracks: ids.map((id) => ({
+			...first,
+			id,
+			name: id,
+			url: audioUrl,
+			lrc:
+				id === "outro"
+					? translatedBase.replaceAll("[00:03]", "[01:14]")
+					: translatedBase,
+		})),
+	};
+	const index = fixture.tracks
+		.map(({ id, name, artist }) =>
+			JSON.stringify({
+				metadata: [
+					["musicName", [name]],
+					["artists", [artist]],
+				],
+				rawLyricFile: `${id}.ttml`,
+			}),
+		)
+		.join("\n");
+	const fetchTtml: typeof fetch = async (input) => {
+		const path = new URL(String(input)).pathname;
+		if (path.endsWith(".jsonl")) return new Response(index);
+		const id = ids.find((id) => path.endsWith(`/raw-lyrics/${id}.ttml`));
+		assert.ok(id);
+		return new Response(documents[id]);
+	};
+	const probeAudio: typeof fetch = async () => {
+		return new Response(Uint8Array.from(flacHeader(48_000, 90 * 48_000)), {
+			status: 206,
+			headers: { "Content-Range": "bytes 0-41/987654" },
+		});
+	};
+	const probe = t.mock.fn(probeAudio);
+	t.mock.method(globalThis, "fetch", probe);
+	const options = { target: "ttml", outDir, fetchTtml } as const;
+	const noProbe = { ...options, probeDuration: false };
+	const uncached = await dryRun(fixture, "fixture", noProbe);
+	assert.equal(uncached.summary.matched, 0);
+	assert.equal(probe.mock.callCount(), 0);
+
+	const run = await dryRun(fixture, "fixture", options);
+	assert.equal(probe.mock.callCount(), 1);
+	const [input, init] = probe.mock.calls[0].arguments;
+	assert.equal(input, audioUrl);
+	assert.equal(new Headers(init?.headers).get("range"), "bytes=0-65535");
+	assert.deepEqual(
+		JSON.parse(await readFile(join(outDir, "duration-cache.json"), "utf8")),
+		{ [audioUrl]: 90 },
+	);
+	assert.deepEqual(
+		run.tracks.map(({ duration, status }) => [duration, status]),
+		[
+			[90, "matched"],
+			[90, "matched"],
+			[90, "review"],
+			[90, "review"],
+			[90, "review"],
+			[90, "review"],
+			[90, "review"],
+			[90, "review"],
+			[90, "review"],
+		],
+	);
+	assert.equal(run.tracks[0].candidates[0].durationDelta, 15);
+	assert.equal(run.tracks[1].candidates[0].durationDelta, undefined);
+	const errorsFor = (id: keyof typeof documents) =>
+		run.tracks[ids.indexOf(id)].errors.join("\n");
+	assert.match(errorsFor("short-body"), /body duration is outside/u);
+	assert.match(errorsFor("long-body"), /body duration is outside/u);
+	assert.match(errorsFor("shifted-vocal"), /more than 15 seconds/u);
+	assert.match(errorsFor("shifted-vocal-no-body"), /more than 15 seconds/u);
+	assert.match(errorsFor("overrun"), /timeline exceeds/u);
+	assert.match(errorsFor("missing-end"), /explicit last vocal end/u);
+	assert.match(errorsFor("invalid-duration"), /body duration is outside/u);
+	const report = JSON.parse(await readFile(run.reportPath, "utf8"));
+	assert.equal(report.tracks[1].duration, 90);
+	const { entries } = JSON.parse(await readFile(run.draftPath, "utf8"));
+	assert.deepEqual(
+		entries.map(({ action }: { action: string }) => action),
+		ids.map((id) =>
+			id === "outro" || id === "timed" ? "upgrade-ttml" : "skip",
+		),
+	);
+	const cached = await dryRun(fixture, "fixture", noProbe);
+	assert.deepEqual(cached.tracks, run.tracks);
+	assert.equal(probe.mock.callCount(), 1);
+});
+
+const amllCliArgs = ["--dry-run", "--target", "ttml", "--source", "amll-db"];
+
+function amllFixtureIndex(file = "night.ttml") {
+	return JSON.stringify({
+		metadata: [
+			["musicName", [first.name]],
+			["artists", [first.artist]],
+		],
+		rawLyricFile: file,
+	});
+}
+
+async function writeAmllFixtureManifest(path: string, baseLyrics: string) {
+	await writeFile(
+		path,
+		JSON.stringify({
+			...manifest,
+			tracks: [{ ...first, duration: 90, lrc: baseLyrics }],
+		}),
+	);
+}
+
+test("AMLL local database CLI reads offline and rejects path traversal", async (t) => {
+	const dir = await temporaryOutput(t);
+	const path = join(dir, "manifest.json");
+	const dbDir = join(dir, "amll-db");
+	const outDir = join(dir, "out");
+	const baseDir = join(dir, "base");
+	const indexPath = join(dbDir, "metadata", "raw-lyrics-index.jsonl");
+	const cachePath = join(outDir, "amll-db-index.jsonl");
+	const reportPath = join(outDir, "report.json");
+	await mkdir(join(dbDir, "metadata"), { recursive: true });
+	await mkdir(join(dbDir, "raw-lyrics"));
+	await mkdir(outDir);
+	await mkdir(baseDir);
+	await writeAmllFixtureManifest(path, url);
+	await writeFile(join(baseDir, "first.lrc"), translatedBase);
+	await writeFile(indexPath, amllFixtureIndex());
+	await writeFile(join(dbDir, "raw-lyrics", "night.ttml"), nativeTtml);
+	await writeFile(join(dbDir, "night.ttml"), nativeTtml);
+	await writeFile(cachePath, "existing cache");
+	const request = t.mock.method(globalThis, "fetch", () => {
+		throw new Error("Unexpected network request");
+	});
+	const args = [...amllCliArgs, "--amll-db-dir", dbDir, "--out-dir", outDir];
+
+	await runLyricsCli([...args, "--base-lyrics-dir", baseDir], { path });
+	const matched = JSON.parse(await readFile(reportPath, "utf8")).tracks[0];
+	assert.equal(matched.status, "matched");
+	assert.equal(matched.candidates[0].source, "amll-db");
+	assert.equal(
+		await readFile(join(outDir, matched.candidates[0].ttmlFile), "utf8"),
+		nativeTtml,
+	);
+
+	await runLyricsCli(args, { path });
+	const missingBase = JSON.parse(await readFile(reportPath, "utf8")).tracks[0];
+	assert.match(
+		missingBase.errors.join("\n"),
+		/Missing, invalid or instrumental base LRC/u,
+	);
+
+	for (const file of ["../night.ttml", "..\\night.ttml"]) {
+		await writeFile(indexPath, amllFixtureIndex(file));
+		await runLyricsCli(args, { path });
+		const rejected = JSON.parse(await readFile(reportPath, "utf8")).tracks[0];
+		assert.equal(rejected.status, "review");
+		assert.deepEqual(rejected.candidates, []);
+		assert.match(rejected.errors.join("\n"), /Invalid AMLL index row 1/u);
+	}
+	assert.equal(request.mock.callCount(), 0);
+	assert.equal(await readFile(cachePath, "utf8"), "existing cache");
+});
+
+test("AMLL CLI requests the mirror index and TTML with separate timeouts", async (t) => {
+	const outDir = await temporaryOutput(t);
+	const path = join(outDir, "manifest.json");
+	const cachePath = join(outDir, "amll-db-index.jsonl");
+	const base = "https://mirror.example/db/main";
+	const indexUrl = `${base}/metadata/raw-lyrics-index.jsonl`;
+	await writeAmllFixtureManifest(path, translatedBase);
+	await writeFile(cachePath, "default source cache");
+	const timeout = t.mock.method(AbortSignal, "timeout");
+	const request = t.mock.method(
+		globalThis,
+		"fetch",
+		async (input: string) =>
+			new Response(input === indexUrl ? amllFixtureIndex() : nativeTtml),
+	);
+	const args = [
+		...amllCliArgs,
+		"--amll-db-base",
+		`${base}///`,
+		"--out-dir",
+		outDir,
+	];
+	await runLyricsCli(args, { path });
+	await runLyricsCli(args, { path });
+
+	assert.deepEqual(
+		request.mock.calls.map(({ arguments: [input] }) => input),
+		[
+			indexUrl,
+			`${base}/raw-lyrics/night.ttml`,
+			`${base}/raw-lyrics/night.ttml`,
+		],
+	);
+	assert.deepEqual(
+		timeout.mock.calls.map(({ arguments: [ms] }) => ms),
+		[60_000, 15_000, 15_000],
+	);
+	const report = JSON.parse(
+		await readFile(join(outDir, "report.json"), "utf8"),
+	);
+	assert.equal(report.tracks[0].status, "matched");
+	assert.equal(await readFile(cachePath, "utf8"), "default source cache");
+});
+
+test("LunaBeat CLI matches index aliases, isolates mirror caches and verifies raw TTML bytes", async (t) => {
+	const outDir = await temporaryOutput(t);
+	const path = join(outDir, "manifest.json");
+	await writeAmllFixtureManifest(path, translatedBase);
+	const mirror = "https://mirror.example/lunabeat";
+	const official = "https://2755337087.github.io/ttml-hub";
+	const raw = `\uFEFF${nativeTtml.replaceAll("\n", "\r\n")}`;
+	const sha256 = createHash("sha256").update(raw).digest("hex");
+	const song = {
+		title: "Other Title",
+		aliases: [first.name],
+		artists: [first.artist],
+	};
+	const index = JSON.stringify({
+		schemaVersion: 1,
+		revision: "2026-12-30",
+		songs: [
+			{
+				...song,
+				id: "bad-hash",
+				path: "songs/bad.ttml",
+				sha256: "0".repeat(64),
+			},
+			{ ...song, id: "escape", path: "../escape.ttml" },
+			{ ...song, id: "encoded-escape", path: "songs/%2e%2e/escape.ttml" },
+			{ ...song, id: "good", path: "songs/night sky.ttml", sha256 },
+		],
+	});
+	const requests: string[] = [];
+	const timeout = t.mock.method(AbortSignal, "timeout");
+	t.mock.method(globalThis, "fetch", async (input: string) => {
+		requests.push(input);
+		if (input.endsWith("/metadata/raw-lyrics-index.jsonl"))
+			return new Response("");
+		const base = [mirror, official].find((candidate) =>
+			input.startsWith(`${candidate}/`),
+		);
+		assert.ok(base, `Unexpected request: ${input}`);
+		if (input === `${base}/api/v1/songs.json`) return new Response(index);
+		assert.ok(
+			[`${base}/songs/bad.ttml`, `${base}/songs/night%20sky.ttml`].includes(
+				input,
+			),
+		);
+		return new Response(raw);
+	});
+	const args = [
+		"--dry-run",
+		"--target",
+		"ttml",
+		"--out-dir",
+		outDir,
+		"--source",
+	];
+	await runLyricsCli([...args, "lunabeat", "--lunabeat-base", `${mirror}///`], {
+		path,
+	});
+	await runLyricsCli([...args, "lunabeat", "--lunabeat-base", mirror], {
+		path,
+	});
+	const report = JSON.parse(
+		await readFile(join(outDir, "report.json"), "utf8"),
+	);
+	const [track] = report.tracks;
+	assert.equal(track.status, "matched");
+	assert.deepEqual(track.selectedCandidate, {
+		source: "lunabeat",
+		file: "songs/night sky.ttml",
+	});
+	assert.equal(track.candidates[0].revision, "2026-12-30");
+	assert.match(track.alternatives[0].errors[0], /SHA-256 mismatch/u);
+	for (const rejected of track.alternatives.slice(1))
+		assert.match(rejected.errors[0], /Invalid LunaBeat TTML path/u);
+	const draft = JSON.parse(
+		await readFile(join(outDir, "approved.draft.json"), "utf8"),
+	);
+	assert.equal(draft.entries[0].action, "upgrade-ttml");
+	assert.equal(
+		await readFile(join(outDir, draft.entries[0].ttmlFile), "utf8"),
+		nativeTtml,
+	);
+	assert.deepEqual(
+		timeout.mock.calls.map(({ arguments: [ms] }) => ms),
+		[60_000, 15_000, 15_000, 15_000, 15_000],
+	);
+
+	await runLyricsCli([...args, "all"], { path });
+	const fallback = JSON.parse(
+		await readFile(join(outDir, "report.json"), "utf8"),
+	);
+	assert.deepEqual(
+		fallback.tracks[0].selectedCandidate,
+		track.selectedCandidate,
+	);
+	assert.deepEqual(requests, [
+		`${mirror}/api/v1/songs.json`,
+		`${mirror}/songs/bad.ttml`,
+		`${mirror}/songs/night%20sky.ttml`,
+		`${mirror}/songs/bad.ttml`,
+		`${mirror}/songs/night%20sky.ttml`,
+		"https://raw.githubusercontent.com/amll-dev/amll-ttml-db/main/metadata/raw-lyrics-index.jsonl",
+		`${official}/api/v1/songs.json`,
+		`${official}/songs/bad.ttml`,
+		`${official}/songs/night%20sky.ttml`,
+	]);
+	for (const base of [mirror, official]) {
+		const key = createHash("sha256").update(base).digest("hex");
+		assert.equal(
+			await readFile(join(outDir, `lunabeat-index-${key}.json`), "utf8"),
+			index,
+		);
+	}
+	await assert.rejects(
+		runLyricsCli(["--scan", "--lunabeat-base", mirror], { path }),
+		/requires --dry-run --target ttml/u,
+	);
+	await assert.rejects(
+		runLyricsCli(
+			[...args, "lunabeat", "--lunabeat-base", "http://mirror.example"],
+			{ path },
+		),
+		/valid HTTPS URL/u,
+	);
+});
+
+test("AMLL CLI rejects invalid URLs, incompatible modes and conflicting flags", async () => {
+	const baseFlag = ["--amll-db-base", "https://mirror.example/db"];
+	const dirFlag = ["--amll-db-dir", "local-db"];
+	for (const flag of [baseFlag, dirFlag]) {
+		for (const args of [
+			["--scan"],
+			["--validate"],
+			["--apply"],
+			["--dry-run"],
+			["--dry-run", "--target", "words"],
+		]) {
+			await assert.rejects(
+				runLyricsCli([...args, ...flag]),
+				/requires? --dry-run --target ttml/u,
+			);
+		}
+	}
+	await assert.rejects(
+		runLyricsCli([...amllCliArgs, ...dirFlag, ...baseFlag]),
+		/mutually exclusive/u,
+	);
+	for (const value of [
+		"",
+		"mirror.example/db",
+		"http://mirror.example/db",
+		"https://",
+		"https:///db",
+		"https://mirror.example/db?token=fixture",
+		"https://mirror.example/db#branch",
+		"https://user@mirror.example/db",
+	]) {
+		await assert.rejects(
+			runLyricsCli([...amllCliArgs, "--amll-db-base", value]),
+			/requires a valid HTTPS URL/u,
+		);
+	}
+});
+
 const second = { ...first, id: "second" };
 const manifest: MusicManifest = {
 	version: 1,
@@ -569,7 +1407,11 @@ test("NetEase prioritizes bilingual matches and drafts instrumental suggestions 
 	const baseline = createHash("sha256")
 		.update(JSON.stringify(fixture))
 		.digest("hex");
-	const result = await dryRun(fixture, baseline, { source: "all", outDir });
+	const result = await dryRun(fixture, baseline, {
+		source: "all",
+		outDir,
+		waitForNetease: async () => {},
+	});
 	assert.deepEqual(
 		searchQueries,
 		titles.map((name) => `${name} ${first.artist}|1|10`),
@@ -1196,11 +2038,63 @@ test("NetEase word mode requests YRC and spaces searches and lyric requests", as
 		"/api/search/get/web",
 		"/api/song/lyric",
 	]);
-	assert.deepEqual(waits, [0, 1200, 400, 1200]);
+	assert.deepEqual(waits, [0, 1500, 750, 1500]);
 	assert.equal(result.summary.matched, 2);
 	assert.ok(
 		result.tracks.every(({ candidates }) => candidates[0].neteaseId === 4),
 	);
+});
+
+test("NetEase retries HTTP and API rate limits before drafting YRC", async (t) => {
+	const outDir = await temporaryOutput(t);
+	const waits: number[] = [];
+	let searches = 0;
+	let lyrics = 0;
+	t.mock.method(Date, "now", () => 10_000);
+	t.mock.method(globalThis, "fetch", (input: URL) => {
+		assert.equal(input.hostname, "music.163.com");
+		if (input.pathname === "/api/search/get/web") {
+			searches++;
+			if (searches === 1) return new Response(null, { status: 429 });
+			if (searches === 2) return Response.json({ code: 503 });
+			return Response.json({
+				code: 200,
+				result: {
+					songs: [
+						{
+							id: 4,
+							name: first.name,
+							artists: [{ name: first.artist }],
+							duration: 90_000,
+						},
+					],
+				},
+			});
+		}
+		assert.equal(input.pathname, "/api/song/lyric");
+		assert.equal(input.searchParams.get("yv"), "1");
+		lyrics++;
+		if (lyrics === 1) return Response.json({ code: 429 });
+		return Response.json({ code: 200, yrc: { lyric: readingYrc } });
+	});
+	const fixture = {
+		...manifest,
+		tracks: [{ ...first, duration: 90, lrc: japaneseBase }],
+	};
+	const result = await dryRun(fixture, "fixture", {
+		target: "words",
+		source: "netease",
+		outDir,
+		waitForNetease: async (ms) => {
+			waits.push(ms);
+		},
+	});
+	assert.equal(searches, 3);
+	assert.equal(lyrics, 2);
+	assert.deepEqual(waits, [0, 1500, 3000, 1500, 1500]);
+	assert.equal(result.tracks[0].status, "matched");
+	const draft = JSON.parse(await readFile(result.draftPath, "utf8"));
+	assert.equal(draft.entries[0].action, "upgrade-lrc");
 });
 
 test("NetEase word dry run drafts lossless upgrades, skips YRC replacements for review, and rejects partial YRC", async (t) => {
@@ -1354,24 +2248,192 @@ test("NetEase word dry run drafts lossless upgrades, skips YRC replacements for 
 	);
 });
 
-test("line-only matches fall through to LRCLIB, which distinguishes timing bases and rejects coarse lines", async (t) => {
-	const directory = await temporaryOutput(t);
-	const localDir = join(directory, "local");
+const krcFixture = [
+	"[id:fixture]",
+	"[ar:Test Artist]",
+	"[language:ignored metadata]",
+	"[1000,1000]<0,400,0>Moon <400,600,0>rise",
+	"[3000,1000]<0,400,0>Sky <500,400,0>glows",
+].join("\r\n");
+
+function encodeKrcFixture(text: string) {
+	const key = Buffer.from("404761775e3274475136312dced26e69", "hex");
+	const compressed = deflateSync(Buffer.from(text));
+	for (let i = 0; i < compressed.length; i++)
+		compressed[i] ^= key[i % key.length];
+	return Buffer.concat([Buffer.from("krc1"), compressed]).toString("base64");
+}
+
+test("decodes compressed KRC and parses relative word times without metadata", () => {
+	const decoded = decodeKrc(encodeKrcFixture(`\uFEFF${krcFixture}`));
+	assert.equal(decoded, `\uFEFF${krcFixture}`);
+	assert.throws(() => decodeKrc("bm90IGtyYw=="), /Invalid KRC header/u);
+	assert.throws(() => decodeKrc(Buffer.from("krc1").toString("base64")));
+	assert.deepEqual(parseKrc(decoded), [
+		{
+			startMs: 1000,
+			endMs: 2000,
+			text: "Moon rise",
+			words: [
+				{ startMs: 1000, endMs: 1400, text: "Moon " },
+				{ startMs: 1400, endMs: 2000, text: "rise" },
+			],
+		},
+		{
+			startMs: 3000,
+			endMs: 4000,
+			text: "Sky glows",
+			words: [
+				{ startMs: 3000, endMs: 3400, text: "Sky " },
+				{ startMs: 3500, endMs: 3900, text: "glows" },
+			],
+		},
+	]);
+	assert.match(
+		parseKrc("[1000,1000]<0,601,0>Moon <400,600,0>rise")[0].reason ?? "",
+		/Overlapping/u,
+	);
+	assert.match(
+		parseKrc("[1000,1000]<0,400,0>Moon <500,600,0>rise")[0].reason ?? "",
+		/Invalid line or word timing/u,
+	);
+});
+
+test("KRC repairs small overlaps and injects timings without changing the lyrics", () => {
+	const parsed = parseKrc(
+		[
+			"[0,0]<0,0,0>作詞：測試",
+			"[1000,1000]<0,50,0>Mo<0,401,0>on <400,600,0>rise",
+			"[3000,1000]<0,450,0>Sky <400,600,0>glows",
+		].join("\n"),
+	);
+	assert.deepEqual(
+		parsed.map(({ words }) =>
+			words?.map(({ text, startMs, endMs }) => [text, startMs, endMs]),
+		),
+		[
+			[
+				["Moon ", 1000, 1400],
+				["rise", 1400, 2000],
+			],
+			[
+				["Sky ", 3000, 3400],
+				["glows", 3400, 4000],
+			],
+		],
+	);
+	const result = injectWordTimingsIntoLrc(translatedBase, parsed);
+	assert.deepEqual(result.reasons, []);
+	assert.ok(result.content);
+	assert.equal(
+		verifyLosslessUpgrade(translatedBase, result.content).coverage,
+		1,
+	);
+});
+
+test("KuGou word CLI filters versions and drafts a lossless bilingual upgrade offline", async (t) => {
+	const outDir = await temporaryOutput(t);
+	const path = join(outDir, "manifest.json");
+	await writeAmllFixtureManifest(path, translatedBase);
+	const calls: string[] = [];
+	t.mock.method(globalThis, "fetch", () => {
+		throw new Error("Unexpected request outside the KuGou fetch hook");
+	});
+	const fetchKugou: typeof fetch = async (input, init) => {
+		const url = new URL(String(input));
+		calls.push(url.host + url.pathname);
+		assert.equal(init?.redirect, "error");
+		assert.ok(init?.signal);
+		assert.equal(url.searchParams.get("ver"), "1");
+		if (url.host === "krcs.kugou.com") {
+			assert.equal(
+				url.searchParams.get("keyword"),
+				`${first.artist} - ${first.name}`,
+			);
+			assert.equal(url.searchParams.get("client"), "mobi");
+			assert.equal(url.searchParams.get("man"), "yes");
+			const match = {
+				song: first.name,
+				singer: first.artist,
+				duration: 90_000,
+				accesskey: "fixture+&key",
+			};
+			return Response.json({
+				candidates: [
+					{ ...match, id: "wrong-duration", duration: 45_000, krctype: 2 },
+					{
+						...match,
+						id: "wrong-version",
+						song: `${first.name} (Live)`,
+						krctype: 2,
+					},
+					{ ...match, id: "wrong-artist", singer: "Other Artist", krctype: 2 },
+					{ ...match, id: "lower-priority", krctype: 1 },
+					{ ...match, id: "preferred", krctype: 2 },
+				],
+			});
+		}
+		assert.equal(url.host, "lyrics.kugou.com");
+		assert.equal(url.searchParams.get("client"), "pc");
+		assert.equal(url.searchParams.get("fmt"), "krc");
+		assert.equal(url.searchParams.get("charset"), "utf8");
+		assert.equal(url.searchParams.get("id"), "preferred");
+		assert.equal(url.searchParams.get("accesskey"), "fixture+&key");
+		return Response.json({ content: encodeKrcFixture(krcFixture) });
+	};
+	await runLyricsCli(
+		[
+			"--dry-run",
+			"--target",
+			"words",
+			"--source",
+			"kugou",
+			"--out-dir",
+			outDir,
+		],
+		{ path, fetchKugou },
+	);
+	assert.deepEqual(calls, [
+		"krcs.kugou.com/search",
+		"lyrics.kugou.com/download",
+	]);
+	const { tracks } = JSON.parse(
+		await readFile(join(outDir, "report.json"), "utf8"),
+	);
+	assert.equal(tracks[0].status, "matched", JSON.stringify(tracks[0]));
+	const [candidate] = tracks[0].candidates;
+	assert.equal(candidate.source, "kugou");
+	assert.equal(candidate.kugouId, "preferred");
+	assert.equal(candidate.withTranslation, true);
+	const content = await readFile(join(outDir, candidate.lrcFile), "utf8");
+	assert.equal(verifyLosslessUpgrade(translatedBase, content).upgradedLines, 2);
+	assert.deepEqual(
+		parseLRC(content).map(({ translation }) => translation),
+		["月升", "天明"],
+	);
+	const { entries } = JSON.parse(
+		await readFile(join(outDir, "approved.draft.json"), "utf8"),
+	);
+	assert.equal(entries[0].action, "upgrade-lrc");
+	assert.equal(entries[0].mode, undefined);
+});
+
+test("word source all falls through from local and NetEase to KuGou in order", async (t) => {
+	const dir = await temporaryOutput(t);
+	const localDir = join(dir, "local");
 	await mkdir(localDir);
-	const base =
-		"[00:21.58]一二三\n[00:21.58]Manual translation\n[00:32]四五\n" +
-		"[00:40]中国文字测试样本甲乙\n[00:01]ab\n[00:50]Hello  world\n";
-	await writeFile(join(localDir, "first.lrc"), base);
+	await writeFile(join(localDir, "first.lrc"), translatedBase);
 	const calls: string[] = [];
 	t.mock.method(globalThis, "fetch", (input: URL) => {
-		calls.push(input.hostname + input.pathname);
+		assert.equal(input.hostname, "music.163.com");
+		calls.push(input.pathname);
 		if (input.pathname === "/api/search/get/web")
 			return Response.json({
 				code: 200,
 				result: {
 					songs: [
 						{
-							id: 4,
+							id: 1,
 							name: first.name,
 							artists: [{ name: first.artist }],
 							duration: 90_000,
@@ -1379,8 +2441,65 @@ test("line-only matches fall through to LRCLIB, which distinguishes timing bases
 					],
 				},
 			});
-		if (input.pathname === "/api/song/lyric")
-			return Response.json({ code: 200, lrc: { lyric: base } });
+		assert.equal(input.pathname, "/api/song/lyric");
+		return Response.json({ code: 200, lrc: { lyric: translatedBase } });
+	});
+	const fetchKugou: typeof fetch = async (input) => {
+		const path = new URL(String(input)).pathname;
+		calls.push(path);
+		if (path === "/search")
+			return Response.json({
+				candidates: [
+					{
+						id: 1,
+						accesskey: "fixture",
+						song: first.name,
+						singer: first.artist,
+						duration: 90_000,
+					},
+				],
+			});
+		assert.equal(path, "/download");
+		return Response.json({
+			content: encodeKrcFixture(krcFixture.replace("glows", "changes")),
+		});
+	};
+	const result = await dryRun(
+		{ ...manifest, tracks: [{ ...first, duration: 90, lrc: translatedBase }] },
+		"fixture",
+		{
+			target: "words",
+			source: "all",
+			localDir,
+			outDir: join(dir, "out"),
+			waitForNetease: async () => {},
+			fetchKugou,
+		},
+	);
+	assert.deepEqual(calls, [
+		"/api/search/get/web",
+		"/api/song/lyric",
+		"/search",
+		"/download",
+	]);
+	assert.equal(result.tracks[0].status, "review");
+	assert.equal(result.tracks[0].candidates.length, 0);
+	assert.match(
+		result.tracks[0].errors.join("\n"),
+		/Insufficient vocal word coverage/u,
+	);
+	const { entries } = JSON.parse(await readFile(result.draftPath, "utf8"));
+	assert.deepEqual(entries, [{ trackId: first.id, action: "skip" }]);
+});
+
+test("explicit LRCLIB word mode distinguishes timing bases and rejects coarse lines", async (t) => {
+	const directory = await temporaryOutput(t);
+	const base =
+		"[00:21.58]一二三\n[00:21.58]Manual translation\n[00:32]四五\n" +
+		"[00:40]中国文字测试样本甲乙\n[00:01]ab\n[00:50]Hello  world\n";
+	const calls: string[] = [];
+	t.mock.method(globalThis, "fetch", (input: URL) => {
+		calls.push(input.hostname + input.pathname);
 		assert.equal(input.hostname, "lrclib.net");
 		const song = {
 			trackName: first.name,
@@ -1431,17 +2550,11 @@ test("line-only matches fall through to LRCLIB, which distinguishes timing bases
 		"fixture",
 		{
 			target: "words",
-			source: "all",
-			localDir,
+			source: "lrclib",
 			outDir,
-			waitForNetease: async () => {},
 		},
 	);
-	assert.deepEqual(calls, [
-		"music.163.com/api/search/get/web",
-		"music.163.com/api/song/lyric",
-		"lrclib.net/api/search",
-	]);
+	assert.deepEqual(calls, ["lrclib.net/api/search"]);
 	const [track] = result.tracks;
 	const [candidate] = track.candidates;
 	assert.equal(candidate.lrclibId, 3);

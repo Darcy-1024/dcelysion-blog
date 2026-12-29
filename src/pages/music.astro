@@ -25,6 +25,7 @@ const tracks = (musicPlayerConfig.local?.playlist ?? []).map((song, index) => {
 	const isFullUrl = (path: string) => /^https?:\/\//.test(path);
 	return {
 		index,
+		id: song.id ?? "",
 		name: song.name,
 		artist: song.artist.trim(),
 		cover: song.cover
@@ -57,10 +58,15 @@ const initialTheme =
 		: "";
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
+const shareTrackLabel = i18n(I18nKey.musicVinylShareTrack);
 const vinylI18n = JSON.stringify({
 	nowPlaying: i18n(I18nKey.musicVinylNowPlaying),
 	paused: i18n(I18nKey.musicVinylPaused),
 	ready: i18n(I18nKey.musicVinylReady),
+	shareTrack: shareTrackLabel,
+	shareCopied: i18n(I18nKey.musicVinylShareCopied),
+	shareFailed: i18n(I18nKey.musicVinylShareFailed),
+	trackNotFound: i18n(I18nKey.musicVinylTrackNotFound),
 	buffering: i18n(I18nKey.musicVinylBuffering),
 	modeList: i18n(I18nKey.musicVinylModeList),
 	modeOne: i18n(I18nKey.musicVinylModeOne),
@@ -112,6 +118,7 @@ const vinylI18n = JSON.stringify({
 						<Icon name="material-symbols:arrow-back-rounded" class="text-lg am-back-icon" aria-hidden="true" />
 						<span>{i18n(I18nKey.backToHome)}</span>
 					</a>
+					<p class="am-share-status" role="status" data-vinyl-share-status></p>
 					{tracks.length > 0 && (
 						<div class="am-topbar-end">
 							<div class="am-route-recovery">
@@ -121,6 +128,22 @@ const vinylI18n = JSON.stringify({
 								</button>
 								<p class="am-route-note" role="status" data-vinyl-route-feedback hidden></p>
 							</div>
+							<button
+								type="button"
+								class="am-share-btn"
+								data-vinyl-share
+								disabled={!firstTrack?.id}
+								aria-label={shareTrackLabel}
+								title={shareTrackLabel}
+							>
+								<svg class="am-share-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M12 15V3m-4 4 4-4 4 4M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2" />
+								</svg>
+								<svg class="am-share-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="m5 12 4 4L19 6" />
+								</svg>
+								<span>{i18n(I18nKey.shareArticle)}</span>
+							</button>
 							<div class="am-visuals-wrap" data-vinyl-visuals-wrap>
 								<button
 									type="button"
@@ -172,6 +195,21 @@ const vinylI18n = JSON.stringify({
 										<span class="am-visual-copy">
 											<span class="am-visual-title">{i18n(I18nKey.musicVinylAudioMotion)}</span>
 											<span class="am-visual-desc">{i18n(I18nKey.musicVinylAudioMotionDesc)}</span>
+										</span>
+										<span class="am-switch" aria-hidden="true">
+											<span class="am-switch-thumb"></span>
+										</span>
+									</button>
+									<button
+										type="button"
+										class="am-visual-item"
+										role="switch"
+										aria-checked="false"
+										data-vinyl-toggle="romanization"
+									>
+										<span class="am-visual-copy">
+											<span class="am-visual-title">{i18n(I18nKey.musicVinylRomanization)}</span>
+											<span class="am-visual-desc">{i18n(I18nKey.musicVinylRomanizationDesc)}</span>
 										</span>
 										<span class="am-switch" aria-hidden="true">
 											<span class="am-switch-thumb"></span>
@@ -521,6 +559,7 @@ const vinylI18n = JSON.stringify({
 										class="am-track-row"
 										data-vinyl-track-row
 										data-index={track.index}
+										data-track-id={track.id}
 										data-search-text={`${track.name} ${track.artist} ${pad2(track.index + 1)}`.toLowerCase()}
 										data-audible="false"
 										aria-current={track.index === 0 ? "true" : undefined}
@@ -560,6 +599,7 @@ const vinylI18n = JSON.stringify({
 							<!-- 景深歌词面板 -->
 							<div
 								class="am-lyrics-panel custom-scrollbar hidden"
+								data-show-romanization="false"
 								id="am-lyrics"
 								role="region"
 								aria-label={i18n(I18nKey.musicLyrics)}

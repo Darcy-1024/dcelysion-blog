@@ -4,6 +4,7 @@ import {
 	mkdir,
 	readdir,
 	readFile,
+	realpath,
 	rename,
 	rm,
 	writeFile,
@@ -13,6 +14,7 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
+import { inflateSync } from "node:zlib";
 import { z } from "astro/zod";
 import {
 	type IAudioMetadata,
@@ -43,6 +45,14 @@ const defaultBucket = "dcelysion-music";
 const defaultPublicBase = "https://music.dcelysion.cn";
 const trackIdPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/u;
 const sha256Pattern = /^[a-f0-9]{64}$/u;
+const matchedDurationTolerance = 2;
+const maxDurationTolerance = 5;
+const defaultAmllDbBase =
+	"https://raw.githubusercontent.com/amll-dev/amll-ttml-db/main";
+const amllIndexPath = "metadata/raw-lyrics-index.jsonl";
+const defaultLunabeatBase = "https://2755337087.github.io/ttml-hub";
+const lunabeatIndexPath = "api/v1/songs.json";
+const maxTtmlCandidates = 6;
 
 type Track = MusicManifest["tracks"][number];
 type Confidence = "matched" | "review" | "not-found";
@@ -215,15 +225,100 @@ function parseYrc(input: string): TimedLine[] {
 	});
 }
 
-function ttmlTime(attributes: string, name: "begin" | "end") {
+const krcKey = Buffer.from([
+	64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, 206, 210, 110, 105,
+]);
+
+export function decodeKrc(base64Content: string): string {
+	const data = Buffer.from(base64Content, "base64");
+	if (data.subarray(0, 4).toString("hex") !== "6b726331")
+		throw new Error("Invalid KRC header");
+	const compressed = data.subarray(4);
+	for (let i = 0; i < compressed.length; i++)
+		compressed[i] ^= krcKey[i % krcKey.length];
+	return inflateSync(compressed, { maxOutputLength: 1024 * 1024 }).toString(
+		"utf8",
+	);
+}
+
+export function parseKrc(input: string): TimedLine[] {
+	const lines = normalizeLrcLayout(input)
+		.split("\n")
+		.flatMap((row) => {
+			const line = /^\s*\[(-?\d+),(-?\d+)\](.*)$/u.exec(row);
+			if (!line) return [];
+			const startMs = Number(line[1]);
+			const endMs = startMs + Number(line[2]);
+			const body = line[3];
+			const tags = [...body.matchAll(/<(-?\d+),(-?\d+),(-?\d+)>/gu)];
+			const prefix = body.slice(0, tags[0]?.index);
+			const words: { startMs: number; endMs: number; text: string }[] = [];
+			for (const [index, tag] of tags.entries()) {
+				const start = startMs + Number(tag[1]);
+				const word = {
+					startMs: start,
+					endMs: start + Number(tag[2]),
+					text: body.slice(tag.index + tag[0].length, tags[index + 1]?.index),
+				};
+				const previous = words.at(-1);
+				if (
+					previous &&
+					word.endMs > start &&
+					start >= previous.startMs &&
+					previous.endMs > start &&
+					previous.endMs - start <= 200
+				) {
+					if (start === previous.startMs) {
+						word.text = previous.text + word.text;
+						words.pop();
+					} else {
+						previous.endMs = start;
+					}
+				}
+				words.push(word);
+			}
+			const text = (prefix + words.map(({ text }) => text).join("")).trim();
+			if (
+				startMs <= 0 &&
+				/^(?:作[词詞曲]|[编編]曲|制作人|製作人)(?:\s*[:：/／、]|\s|$)/u.test(
+					text,
+				) &&
+				words.filter((word) => word.endMs > word.startMs && word.text.trim())
+					.length < 2
+			)
+				return [];
+			return [
+				checkedTiming({
+					startMs,
+					endMs,
+					text,
+					words,
+					reason:
+						prefix.trim() || tags.some((tag) => tag[3] !== "0")
+							? "Unsupported KRC word layout"
+							: undefined,
+				}),
+			];
+		});
+	return rejectOverlappingLines(lines);
+}
+
+function ttmlTime(attributes: string, name: "begin" | "end" | "dur") {
 	const value = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(["'])(.*?)\\1`, "u").exec(
 		attributes,
 	)?.[2];
 	if (!value) return Number.NaN;
+	if (name === "dur" && /^\d+(?:\.\d+)?ms$/iu.test(value))
+		return Math.round(Number(value.slice(0, -2)));
 	if (/^\d+(?:\.\d{1,3})?s$/u.test(value))
 		return Math.round(Number(value.slice(0, -1)) * 1000);
-	const clock = /^(?:(\d+):)?(\d{2}):([0-5]\d)(?:\.(\d{1,3}))?$/u.exec(value);
-	if (!clock || (clock[1] && Number(clock[2]) >= 60)) return Number.NaN;
+	const clock = /^(?:(\d+):)?(\d{1,2}):([0-5]\d)(?:\.(\d{1,3}))?$/u.exec(value);
+	if (
+		!clock ||
+		(name !== "dur" && clock[2].length !== 2) ||
+		(clock[1] && Number(clock[2]) >= 60)
+	)
+		return Number.NaN;
 	return (
 		(Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3])) *
 			1000 +
@@ -948,11 +1043,17 @@ export function mergeBilingualLrc(
 export function buildLyricsObjectKey(
 	trackId: string,
 	content: string,
+	extension: ".lrc" | ".ttml" = ".lrc",
 ): LyricsObject {
 	if (!trackIdPattern.test(trackId))
 		throw new Error(`Invalid track ID: ${trackId}`);
-	const hash = sha256(content);
-	return { sha256: hash, key: `lyrics/${trackId}-${hash.slice(0, 12)}.lrc` };
+	const hash = sha256(
+		extension === ".ttml" ? normalizeLrcLayout(content) : content,
+	);
+	return {
+		sha256: hash,
+		key: `lyrics/${trackId}-${hash.slice(0, 12)}${extension}`,
+	};
 }
 
 function cleanName(value: string): string {
@@ -971,13 +1072,17 @@ function cleanArtist(value: string): string {
 const versionWord =
 	/\b(?:live|remaster(?:ed)?|tv|remix|acoustic|piano|instrumental|directors edit)\b/u;
 
-function splitTitle(value: string) {
+const ttmlVersionWord = /\b(?:cover|ver|version)\b|翻唱|现场|現場/u;
+
+function splitTitle(value: string, ttml = false) {
 	const versions: string[] = [];
+	const isVersion = (label: string) =>
+		versionWord.test(label) || (ttml && ttmlVersionWord.test(label));
 	const base = value
 		.normalize("NFKC")
 		.replace(/\(([^()]*)\)|\[([^[\]]*)\]/gu, (part, parens, brackets) => {
 			const label = cleanName(parens ?? brackets);
-			if (!versionWord.test(label)) return part;
+			if (!isVersion(label)) return part;
 			versions.push(label);
 			return " ";
 		});
@@ -985,12 +1090,22 @@ function splitTitle(value: string) {
 	const title = parts
 		.filter((part, index) => {
 			const label = cleanName(part);
-			if (!index || !versionWord.test(label)) return true;
+			if (!index || !isVersion(label)) return true;
 			versions.push(label);
 			return false;
 		})
 		.join(" ");
-	const name = title.replace(
+	const name = (
+		ttml
+			? title.replace(
+					/\s+(cover(?:\s+ver\.?)?|翻唱|现场|現場)\s*$/iu,
+					(_, suffix: string) => {
+						versions.push(cleanName(suffix));
+						return "";
+					},
+				)
+			: title
+	).replace(
 		/\s+((?:\d{4}\s+)?(?:live|remaster(?:ed)?|tv(?:\s+(?:size|edit|ver\.?|version))?|remix|acoustic|piano|instrumental|director['’]?s\s+edit)(?:\s+(?:\d{4}|edit|version|ver\.?))?)\s*$/iu,
 		(_, suffix: string) => {
 			versions.push(cleanName(suffix));
@@ -1041,10 +1156,13 @@ function compareSong(track: Song, candidate: Song): SongMatch | undefined {
 		validDuration(track.duration) && validDuration(candidate.duration)
 			? Math.abs(track.duration - candidate.duration)
 			: undefined;
-	if (durationDelta !== undefined && durationDelta > 5) return;
+	if (durationDelta !== undefined && durationDelta > maxDurationTolerance)
+		return;
 	const versionMatches = target.version === match.version;
 	const status =
-		versionMatches && durationDelta !== undefined && durationDelta <= 2
+		versionMatches &&
+		durationDelta !== undefined &&
+		durationDelta <= matchedDurationTolerance
 			? "matched"
 			: "review";
 	return { status, durationDelta, versionMatches };
@@ -1151,6 +1269,34 @@ async function readDurationCache(path: string): Promise<Map<string, number>> {
 	}
 }
 
+async function openDurationCache({
+	outDir,
+	probeDuration,
+}: Pick<DryRunOptions, "outDir" | "probeDuration">) {
+	const path = join(outDir, "duration-cache.json");
+	const cache = await readDurationCache(path);
+	let changed = false;
+	return {
+		async resolve(track: Track, audioDuration?: number) {
+			const known = [track.duration, track.durationSeconds, audioDuration].find(
+				validDuration,
+			);
+			if (known !== undefined || !isHttpsUrl(track.url)) return known;
+			const cached = cache.get(track.url);
+			if (cached !== undefined || probeDuration === false) return cached;
+			const duration = await probeRemoteDuration(track.url);
+			if (duration !== undefined) {
+				cache.set(track.url, duration);
+				changed = true;
+			}
+			return duration;
+		},
+		async save() {
+			if (changed) await writeJson(path, Object.fromEntries(cache));
+		},
+	};
+}
+
 type UpgradeEntry = {
 	trackId: string;
 	action: "upgrade-lrc";
@@ -1172,6 +1318,16 @@ const upgradeEntry: z.ZodType<UpgradeEntry> = z.strictObject({
 	lrcFile: z.string().trim().min(1),
 	sha256: z.string().regex(sha256Pattern),
 });
+const ttmlUpgradeEntry = z.strictObject({
+	trackId: z.string().regex(trackIdPattern),
+	action: z.literal("upgrade-ttml"),
+	previousLrc: z.string().min(1),
+	previousSha256: z.string().regex(sha256Pattern),
+	ttmlFile: z.string().trim().min(1),
+	candidateSha256: z.string().regex(sha256Pattern),
+});
+type LyricsUpgrade = UpgradeEntry | z.infer<typeof ttmlUpgradeEntry>;
+
 const approvedEntries = z.array(
 	z.union([
 		z.strictObject({
@@ -1184,6 +1340,7 @@ const approvedEntries = z.array(
 				.optional(),
 		}),
 		upgradeEntry,
+		ttmlUpgradeEntry,
 	]),
 );
 const approvedPlan = z.union([
@@ -1199,7 +1356,7 @@ type Backfill = {
 	lrc: string;
 	upload?: { key: string; content: string };
 	upgrade?: {
-		entry: UpgradeEntry;
+		entry: LyricsUpgrade;
 		baselineSha256: string;
 		base: string;
 		content: string;
@@ -1207,11 +1364,10 @@ type Backfill = {
 	};
 };
 
-function checkWordUpgrade(
+function checkUpgradeInputs(
 	track: Track | undefined,
-	entry: UpgradeEntry,
+	entry: LyricsUpgrade,
 	base: string | undefined,
-	content: string | undefined,
 ) {
 	if (!track || track.removed)
 		throw new Error(
@@ -1225,6 +1381,31 @@ function checkWordUpgrade(
 		);
 	if (base === undefined || sha256(base) !== entry.previousSha256)
 		throw new Error(`Missing or changed base LRC: ${entry.trackId}`);
+	return base;
+}
+
+function checkUpgrade(
+	track: Track | undefined,
+	entry: LyricsUpgrade,
+	base: string | undefined,
+	content: string | undefined,
+) {
+	const baseline = checkUpgradeInputs(track, entry, base);
+	if (entry.action === "upgrade-ttml") {
+		if (content === undefined || sha256(content) !== entry.candidateSha256)
+			throw new Error(`Missing or changed candidate TTML: ${entry.trackId}`);
+		const candidate = parseNativeTtml(content);
+		const previous = parseLRC(baseline);
+		if (!previous.some(isVocalLine) || isInstrumentalLyrics(previous))
+			throw new Error(`Invalid or instrumental base LRC: ${entry.trackId}`);
+		if (!candidate || normalizeLrcLayout(content) !== content)
+			throw new Error(
+				`Invalid or instrumental candidate TTML: ${entry.trackId}`,
+			);
+		const object = buildLyricsObjectKey(entry.trackId, content, ".ttml");
+		checkNewLyricsKey(entry, object);
+		return object;
+	}
 	if (content === undefined || sha256(content) !== entry.sha256)
 		throw new Error(`Missing or changed candidate LRC: ${entry.trackId}`);
 	const object = buildLyricsObjectKey(entry.trackId, content);
@@ -1238,7 +1419,7 @@ function checkWordUpgrade(
 			throw new Error(
 				`Candidate LRC contains leaked word tags: ${entry.trackId}`,
 			);
-		const baseTrans = parseLRC(base).filter(
+		const baseTrans = parseLRC(baseline).filter(
 			({ translation }) => translation,
 		).length;
 		const candTrans = lines.filter(({ translation }) => translation).length;
@@ -1250,17 +1431,24 @@ function checkWordUpgrade(
 			throw new Error(
 				`Preserved only ${candTrans}/${baseTrans} base translations: ${entry.trackId}`,
 			);
-		const previousPath = isHttpsUrl(entry.previousLrc)
-			? decodeURIComponent(new URL(entry.previousLrc).pathname)
-			: entry.previousLrc;
-		if (previousPath === object.key || previousPath.endsWith(`/${object.key}`))
-			throw new Error(
-				`Candidate LRC must use a new object key: ${entry.trackId}`,
-			);
-	} else verifyLosslessUpgrade(base, content);
+		checkNewLyricsKey(entry, object);
+	} else verifyLosslessUpgrade(baseline, content);
 	const insufficient = insufficientVocalCoverage(vocalWordCoverage(lines));
 	if (insufficient) throw new Error(`${insufficient}: ${entry.trackId}`);
 	return object;
+}
+
+function checkNewLyricsKey(
+	entry: Pick<LyricsUpgrade, "previousLrc" | "trackId" | "action">,
+	{ key }: LyricsObject,
+) {
+	const previousPath = isHttpsUrl(entry.previousLrc)
+		? decodeURIComponent(new URL(entry.previousLrc).pathname)
+		: entry.previousLrc;
+	if (previousPath === key || previousPath.endsWith(`/${key}`))
+		throw new Error(
+			`Candidate ${entry.action === "upgrade-ttml" ? "TTML" : "LRC"} must use a new object key: ${entry.trackId}`,
+		);
 }
 
 function checkBackfill(track: Track | undefined, { trackId, lrc }: Backfill) {
@@ -1276,6 +1464,7 @@ export function validateApprovedPlan(
 	plan: unknown,
 	options: {
 		readLrc: (file: string) => string | undefined;
+		readTtml?: (file: string) => string | undefined;
 		readBaseLrc?: (trackId: string, previousLrc: string) => string | undefined;
 		uploadR2?: boolean;
 		publicBase?: string;
@@ -1302,14 +1491,21 @@ export function validateApprovedPlan(
 		const track = tracks.get(trackId);
 		if (!track) throw new Error(`Unknown track ID: ${trackId}`);
 		if (action === "skip") continue;
-		if (action === "upgrade-lrc") {
+		if (action === "upgrade-lrc" || action === "upgrade-ttml") {
 			if (Array.isArray(approved))
 				throw new Error("Word upgrades require a manifest review baseline");
 			const base = parseLRC(entry.previousLrc).length
 				? entry.previousLrc
 				: options.readBaseLrc?.(trackId, entry.previousLrc);
-			const content = options.readLrc(entry.lrcFile);
-			const { key } = checkWordUpgrade(track, entry, base, content);
+			const raw =
+				action === "upgrade-ttml"
+					? (options.readTtml ?? options.readLrc)(entry.ttmlFile)
+					: options.readLrc(entry.lrcFile);
+			const content =
+				action === "upgrade-ttml" && raw !== undefined
+					? normalizeLrcLayout(raw)
+					: raw;
+			const { key } = checkUpgrade(track, entry, base, content);
 			if (base === undefined || content === undefined)
 				throw new Error(`Missing upgrade inputs: ${trackId}`);
 			const root = publicBase.replace(/\/+$/u, "");
@@ -1366,7 +1562,7 @@ export function applyApprovedBackfill(
 				update.upgrade;
 			if (sha256(JSON.stringify(manifest)) !== baselineSha256)
 				throw new Error("Music manifest has changed since the review baseline");
-			const { key } = checkWordUpgrade(
+			const { key } = checkUpgrade(
 				tracks.get(update.trackId),
 				entry,
 				base,
@@ -1418,16 +1614,19 @@ function localStems(track: Track): Set<string> {
 	);
 }
 
-async function indexLocalFiles(directory: string, wordSources = false) {
+async function indexLocalFiles(directory: string, mode?: "words" | "ttml") {
 	const index = new Map<string, string[]>();
 	for (const entry of await readdir(directory, {
 		recursive: true,
 		withFileTypes: true,
 	})) {
 		const ext = extname(entry.name);
-		const extensions = wordSources
-			? /^\.(?:lrc|yrc|ttml)$/iu
-			: /^\.(?:lrc|flac|mp3|wav)$/iu;
+		const extensions =
+			mode === "ttml"
+				? /^\.ttml$/iu
+				: mode === "words"
+					? /^\.(?:lrc|yrc|ttml)$/iu
+					: /^\.(?:lrc|flac|mp3|wav)$/iu;
 		if (!entry.isFile() || !extensions.test(ext)) continue;
 		const stem = cleanName(basename(entry.name, ext));
 		const files = index.get(stem) ?? [];
@@ -1657,13 +1856,14 @@ function createNeteaseClient(
 	wait: (ms: number) => Promise<void> = delay,
 ) {
 	let nextRequest = 0;
-	let rateLimited = false;
 	async function request(path: string, params: Record<string, string>) {
-		if (rateLimited) throw new Error("NetEase search paused after HTTP 429");
-		await wait(Math.max(0, nextRequest - Date.now()));
 		const url = new URL(path, "https://music.163.com");
 		url.search = new URLSearchParams(params).toString();
-		try {
+		const spacing = words ? (path === "/api/search/get/web" ? 1500 : 750) : 600;
+		const backoffs = [0, 1500, 3000];
+		for (const [attempt, backoff] of backoffs.entries()) {
+			const lastAttempt = attempt === backoffs.length - 1;
+			await wait(Math.max(backoff, nextRequest - Date.now()));
 			const response = await fetch(url, {
 				redirect: "error",
 				signal: AbortSignal.timeout(8000),
@@ -1673,16 +1873,21 @@ function createNeteaseClient(
 					Referer: "https://music.163.com/",
 				},
 			});
-			if (!response.ok) {
-				if (response.status === 429) rateLimited = true;
-				await response.body?.cancel();
-				throw new Error(`NetEase HTTP ${response.status}`);
+			try {
+				if (response.status !== 200) {
+					await response.body?.cancel();
+					if (lastAttempt) throw new Error(`NetEase HTTP ${response.status}`);
+					continue;
+				}
+				const data = await response.json();
+				if (typeof data?.code === "number" && data.code !== 200) {
+					if (lastAttempt) throw new Error(`NetEase API code ${data.code}`);
+					continue;
+				}
+				return data;
+			} finally {
+				nextRequest = Date.now() + spacing;
 			}
-			return await response.json();
-		} finally {
-			nextRequest =
-				Date.now() +
-				(words ? (path === "/api/search/get/web" ? 1200 : 400) : 300);
 		}
 	}
 	return {
@@ -1706,6 +1911,89 @@ function createNeteaseClient(
 					...(words ? { yv: "1", ytv: "1" } : {}),
 				}),
 			);
+		},
+	};
+}
+
+const kugouSearchCandidate = z.object({
+	id: z.union([z.string().min(1), z.number().int()]),
+	accesskey: z.string().min(1),
+	song: z.string(),
+	singer: z.string(),
+	duration: z.number().positive(),
+	krctype: z.number().optional(),
+	score: z.number().optional(),
+});
+
+function createKugouClient(fetcher: typeof fetch = fetch) {
+	let nextRequest = 0;
+	let rateLimited = false;
+	async function request(url: URL) {
+		if (rateLimited) throw new Error("KuGou requests paused after HTTP 429");
+		const wait = nextRequest - Date.now();
+		if (wait > 0) await delay(wait);
+		try {
+			const response = await fetcher(url, {
+				redirect: "error",
+				signal: AbortSignal.timeout(10_000),
+			});
+			if (!response.ok) {
+				if (response.status === 429) rateLimited = true;
+				await response.body?.cancel();
+				throw new Error(`KuGou HTTP ${response.status}`);
+			}
+			return await response.json();
+		} finally {
+			nextRequest = Date.now() + 300;
+		}
+	}
+	return {
+		async search(track: Song) {
+			const keyword = encodeURIComponent(`${track.artist} - ${track.name}`);
+			const url = new URL(
+				`https://krcs.kugou.com/search?ver=1&man=yes&client=mobi&keyword=${keyword}`,
+			);
+			const { candidates } = z
+				.object({ candidates: z.array(z.unknown()).optional() })
+				.parse(await request(url));
+			return (candidates ?? [])
+				.flatMap((candidate) => {
+					const parsed = kugouSearchCandidate.safeParse(candidate);
+					if (!parsed.success) return [];
+					const result = parsed.data;
+					const song = {
+						name: result.song,
+						artist: result.singer,
+						duration: result.duration / 1000,
+					};
+					const confidence = compareSong(track, song);
+					if (!confidence?.versionMatches) return [];
+					return [{ result, song, confidence }];
+				})
+				.sort(
+					(a, b) =>
+						Number(b.confidence.status === "matched") -
+							Number(a.confidence.status === "matched") ||
+						Number(b.result.krctype === 2) - Number(a.result.krctype === 2) ||
+						(b.result.score ?? 0) - (a.result.score ?? 0) ||
+						(a.confidence.durationDelta ?? 0) -
+							(b.confidence.durationDelta ?? 0),
+				);
+		},
+		async lyrics(id: string | number, accesskey: string) {
+			const url = new URL("https://lyrics.kugou.com/download");
+			url.search = new URLSearchParams({
+				ver: "1",
+				client: "pc",
+				id: String(id),
+				accesskey,
+				fmt: "krc",
+				charset: "utf8",
+			}).toString();
+			const { content } = z
+				.object({ content: z.string().min(1) })
+				.parse(await request(url));
+			return decodeKrc(content);
 		},
 	};
 }
@@ -1743,9 +2031,10 @@ function createLrclibSearch() {
 type Candidate = {
 	status: Exclude<Confidence, "not-found">;
 	content: string;
-	source: "local" | "embedded" | "netease" | "lrclib";
+	source: "local" | "embedded" | "netease" | "kugou" | "lrclib";
 	file?: string;
 	neteaseId?: number;
+	kugouId?: string;
 	lrclibId?: number;
 	withTranslation?: boolean;
 	name?: string;
@@ -1857,7 +2146,15 @@ async function writeCandidate(path: string, content: string) {
 	}
 }
 
-const lyricSourceValues = ["local", "netease", "lrclib", "all"] as const;
+const lyricSourceValues = [
+	"local",
+	"netease",
+	"kugou",
+	"lrclib",
+	"amll-db",
+	"lunabeat",
+	"all",
+] as const;
 type LyricSource = (typeof lyricSourceValues)[number];
 const lyricSources = z.enum(lyricSourceValues);
 
@@ -1869,17 +2166,17 @@ type ReportCandidate = Omit<Candidate, "content" | "withTranslation"> &
 			Partial<ReturnType<typeof buildWordSyncedLrcFromYrc>["metrics"]>;
 		mode?: Exclude<UpgradeEntry["mode"], "lossless">;
 	};
-type TrackReport = {
+type TrackReport<T = ReportCandidate> = {
 	trackId: string;
 	name: string;
 	artist: string;
 	duration: number | undefined;
 	status: Confidence;
 	suggestedAction: "instrumental" | undefined;
-	candidates: ReportCandidate[];
+	candidates: T[];
 	errors: string[];
 };
-type DryRunResult = {
+type DryRunResult<T = ReportCandidate> = {
 	reportPath: string;
 	draftPath: string;
 	summary: {
@@ -1890,7 +2187,7 @@ type DryRunResult = {
 		notFound: number;
 		withTranslation: number;
 	};
-	tracks: TrackReport[];
+	tracks: TrackReport<T>[];
 };
 
 function hasCompetingContent(candidates: readonly Candidate[]): boolean {
@@ -1898,9 +2195,13 @@ function hasCompetingContent(candidates: readonly Candidate[]): boolean {
 }
 
 async function writeJson(path: string, value: unknown) {
+	await writeOutput(path, `${JSON.stringify(value, null, "\t")}\n`);
+}
+
+async function writeOutput(path: string, content: string) {
 	const temp = `${path}.${randomUUID()}.tmp`;
 	try {
-		await writeFile(temp, `${JSON.stringify(value, null, "\t")}\n`, "utf8");
+		await writeFile(temp, content, "utf8");
 		await rename(temp, path);
 	} finally {
 		await rm(temp, { force: true });
@@ -1910,13 +2211,19 @@ async function writeJson(path: string, value: unknown) {
 type DryRunOptions = {
 	localDir?: string;
 	baseLyricsDir?: string;
-	target?: "words";
+	amllDbDir?: string;
+	amllDbBase?: string;
+	lunabeatBase?: string;
+	target?: "words" | "ttml";
 	source?: LyricSource;
 	probeDuration?: boolean;
 	track?: string;
 	limit?: number;
 	outDir: string;
 	waitForNetease?: (ms: number) => Promise<void>;
+	fetchKugou?: typeof fetch;
+	fetchTtml?: typeof fetch;
+	readTtmlFile?: typeof readLocalLrc;
 };
 
 function baseCachePath(outDir: string, trackId: string, reference: string) {
@@ -1931,7 +2238,7 @@ async function readBaseLyrics(
 	trackId: string,
 	reference: string,
 	directory?: string,
-	cache?: { outDir: string; fetchMissing?: boolean },
+	cache?: { outDir: string; fetchMissing?: boolean; fetcher?: typeof fetch },
 ) {
 	if (parseLRC(reference).length) return reference;
 	if (!trackIdPattern.test(trackId)) return;
@@ -1944,6 +2251,9 @@ async function readBaseLyrics(
 		? [
 				...new Set([
 					`${trackId}.lrc`,
+					...(extname(file).toLowerCase() === ".ttml"
+						? [`${trackId}.ttml`, file]
+						: []),
 					...(extname(file).toLowerCase() === ".lrc" ? [file] : []),
 					...(cached ? [basename(cached)] : []),
 				]),
@@ -1958,7 +2268,7 @@ async function readBaseLyrics(
 		}
 	}
 	if (!cached || !cache?.fetchMissing) return;
-	const response = await fetch(reference, {
+	const response = await (cache.fetcher ?? fetch)(reference, {
 		redirect: "error",
 		signal: AbortSignal.timeout(8000),
 	});
@@ -1985,16 +2295,19 @@ async function dryRunWordUpgrade(
 	const source = options.source ?? "local";
 	const files =
 		options.localDir && (source === "local" || source === "all")
-			? await indexLocalFiles(resolve(options.localDir), true)
+			? await indexLocalFiles(resolve(options.localDir), "words")
 			: undefined;
 	const netease =
 		source === "all" || source === "netease"
 			? createNeteaseClient(true, options.waitForNetease)
 			: undefined;
-	const searchLrclib =
-		source === "all" || source === "lrclib" ? createLrclibSearch() : undefined;
+	const kugou =
+		source === "all" || source === "kugou"
+			? createKugouClient(options.fetchKugou)
+			: undefined;
+	const searchLrclib = source === "lrclib" ? createLrclibSearch() : undefined;
 	const durationCache =
-		netease || searchLrclib
+		netease || kugou || searchLrclib
 			? await readDurationCache(join(options.outDir, "duration-cache.json"))
 			: undefined;
 	const active = manifest.tracks.filter(({ removed }) => !removed);
@@ -2076,6 +2389,15 @@ async function dryRunWordUpgrade(
 					errors.push(...reasons.map((reason) => `${label}: ${reason}`));
 					const content = replacement ? replacement.content : result.content;
 					if (!content) return;
+					if (details.source === "kugou") {
+						const insufficient = insufficientVocalCoverage(
+							vocalWordCoverage(parseLRC(content)),
+						);
+						if (insufficient) {
+							errors.push(`${label}: ${insufficient}`);
+							return;
+						}
+					}
 					const object = buildLyricsObjectKey(track.id, content);
 					await writeCandidate(join(options.outDir, object.key), content);
 					candidates.push({
@@ -2144,6 +2466,32 @@ async function dryRunWordUpgrade(
 									},
 									label,
 								);
+							} catch (error) {
+								errors.push(`${label}: ${String(error)}`);
+							}
+						}
+					} catch (error) {
+						errors.push(String(error));
+					}
+				}
+				if (kugou && !candidates.length) {
+					try {
+						for (const { result, song, confidence } of await kugou.search(
+							songToMatch,
+						)) {
+							const label = `KuGou ${result.id}`;
+							try {
+								await addCandidate(
+									parseKrc(await kugou.lyrics(result.id, result.accesskey)),
+									{
+										...song,
+										...confidence,
+										source: "kugou",
+										kugouId: String(result.id),
+									},
+									label,
+								);
+								if (candidates.length) break;
 							} catch (error) {
 								errors.push(`${label}: ${String(error)}`);
 							}
@@ -2241,17 +2589,735 @@ async function dryRunWordUpgrade(
 	return { reportPath, draftPath, summary, tracks };
 }
 
+function parseNativeTtml(content: string) {
+	if (
+		!/^(?:<\?xml\b[^?]*\?>\s*)?<tt(?=[\s>])[\s\S]*<\/tt>\s*$/iu.test(
+			content.trim(),
+		)
+	)
+		return;
+	const lines = parseLRC(content);
+	if (
+		lines.some((line) => !line.isBG && isVocalLine(line)) &&
+		!isInstrumentalLyrics(lines)
+	)
+		return lines;
+}
+
+const amllIndexRow = z.object({
+	metadata: z.array(z.tuple([z.string(), z.array(z.string())])),
+	rawLyricFile: z.string().regex(/^[\w-][\w.,-]*\.ttml$/u),
+});
+
+function parseAmllIndex(input: string) {
+	return normalizeLrcLayout(input)
+		.split("\n")
+		.flatMap((line, i) => {
+			if (!line.trim()) return [];
+			try {
+				const { metadata, rawLyricFile } = amllIndexRow.parse(JSON.parse(line));
+				const fields = new Map(metadata);
+				const names = fields.get("musicName")?.filter((value) => value.trim());
+				const artists = fields.get("artists")?.filter((value) => value.trim());
+				if (!names?.length || !artists?.length) return [];
+				return [
+					{
+						name: names[0],
+						names,
+						artists,
+						rawLyricFile,
+						author: fields.get("ttmlAuthorGithubLogin")?.[0],
+					},
+				];
+			} catch (error) {
+				throw new Error(`Invalid AMLL index row ${i + 1}`, { cause: error });
+			}
+		});
+}
+
+function parseTtmlBase(value: string, flag: string) {
+	const error = `${flag} requires a valid HTTPS URL for the database root`;
+	if (
+		!/^https:\/\/[^/]/iu.test(value) ||
+		/[\s\\?#]/u.test(value) ||
+		!URL.canParse(value)
+	)
+		throw new Error(error);
+	const url = new URL(value);
+	if (url.username || url.password) throw new Error(error);
+	return url.href.replace(/\/+$/u, "");
+}
+
+async function fetchTtmlBytes(
+	base: string,
+	path: string,
+	fetcher: typeof fetch,
+	provider: string,
+	timeout: number,
+) {
+	const response = await fetcher(`${base}/${path}`, {
+		redirect: "error",
+		signal: AbortSignal.timeout(timeout),
+	});
+	if (!response.ok) {
+		await response.body?.cancel();
+		throw new Error(`${provider} HTTP ${response.status}: ${path}`);
+	}
+	return Buffer.from(await response.arrayBuffer());
+}
+
+function decodeTtmlBytes(bytes: Uint8Array) {
+	return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
+async function fetchAmllText(
+	base: string,
+	path: string,
+	fetcher: typeof fetch,
+) {
+	const timeout = path === amllIndexPath ? 60_000 : 15_000;
+	return decodeTtmlBytes(
+		await fetchTtmlBytes(base, path, fetcher, "AMLL TTML DB", timeout),
+	);
+}
+
+async function readAmllIndex(
+	{ outDir, amllDbDir, amllDbBase = defaultAmllDbBase }: DryRunOptions,
+	read: typeof readLocalLrc,
+	fetcher: typeof fetch,
+) {
+	if (amllDbDir !== undefined)
+		return parseAmllIndex(await read(join(amllDbDir, amllIndexPath)));
+	const path = join(
+		outDir,
+		amllDbBase === defaultAmllDbBase
+			? "amll-db-index.jsonl"
+			: `amll-db-index-${sha256(amllDbBase)}.jsonl`,
+	);
+	try {
+		return parseAmllIndex(await read(path));
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+	}
+	const content = await fetchAmllText(amllDbBase, amllIndexPath, fetcher);
+	const index = parseAmllIndex(content);
+	await writeOutput(path, content);
+	return index;
+}
+
+async function readAmllLocalTtml(
+	dbDir: string,
+	file: string,
+	read: typeof readLocalLrc,
+) {
+	// The index schema admits only plain TTML filenames. Check symlink targets too.
+	const directory = await realpath(join(dbDir, "raw-lyrics"));
+	const path = await realpath(join(directory, file));
+	if (dirname(path) !== directory)
+		throw new Error(`AMLL TTML file escapes the raw-lyrics directory: ${file}`);
+	return read(path);
+}
+
+const lunabeatIndexSchema = z.object({
+	schemaVersion: z.number().optional(),
+	revision: z.string().optional(),
+	songs: z.array(
+		z.object({
+			id: z.string().min(1),
+			title: z.string().min(1),
+			aliases: z.array(z.string()).optional(),
+			artists: z.array(z.string()),
+			path: z.string(),
+			sha256: z
+				.string()
+				.regex(/^[a-f0-9]{64}$/iu)
+				.optional(),
+		}),
+	),
+});
+
+async function readLunabeatIndex(
+	outDir: string,
+	base: string,
+	read: typeof readLocalLrc,
+	fetcher: typeof fetch,
+) {
+	const cache = join(outDir, `lunabeat-index-${sha256(base)}.json`);
+	const parse = (text: string) => lunabeatIndexSchema.parse(JSON.parse(text));
+	try {
+		return parse(await read(cache));
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+	}
+	const content = decodeTtmlBytes(
+		await fetchTtmlBytes(base, lunabeatIndexPath, fetcher, "LunaBeat", 60_000),
+	);
+	const index = parse(content);
+	await writeOutput(cache, content);
+	return index;
+}
+
+async function readLunabeatTtml(
+	base: string,
+	{ file, expectedSha256 }: TtmlSource,
+	fetcher: typeof fetch,
+) {
+	const invalidPath = () => new Error(`Invalid LunaBeat TTML path: ${file}`);
+	let segments: string[];
+	try {
+		segments = file.split("/").map(decodeURIComponent);
+	} catch {
+		throw invalidPath();
+	}
+	if (
+		!file.endsWith(".ttml") ||
+		segments.some(
+			(part) =>
+				!part ||
+				part !== part.trim() ||
+				part === "." ||
+				part === ".." ||
+				/[/\\%?#:\p{Cc}]/u.test(part),
+		)
+	)
+		throw invalidPath();
+	const bytes = await fetchTtmlBytes(
+		base,
+		segments.map(encodeURIComponent).join("/"),
+		fetcher,
+		"LunaBeat",
+		15_000,
+	);
+	if (
+		expectedSha256 &&
+		createHash("sha256").update(bytes).digest("hex") !==
+			expectedSha256.toLowerCase()
+	)
+		throw new Error("LunaBeat TTML SHA-256 mismatch");
+	return decodeTtmlBytes(bytes);
+}
+
+function splitAmllArtists(artist: string) {
+	return artist
+		.normalize("NFKC")
+		.split(/\s*(?:[,、/&;]|\b(?:feat\.?|ft\.?|featuring)\s+)\s*/iu)
+		.map(cleanArtist)
+		.filter(Boolean);
+}
+
+function matchAmllSong(track: Song, names: string[], artists: string[]) {
+	const target = splitTitle(track.name, true);
+	if (!target.base) return;
+	const titles = names.map((name) => splitTitle(name, true));
+	const matchingTitles = titles.filter(({ base }) => base === target.base);
+	if (!matchingTitles.length) return;
+
+	const aliases = new Set(
+		artists.flatMap((artist) => [
+			cleanArtist(artist),
+			...splitAmllArtists(artist),
+		]),
+	);
+	aliases.delete("");
+	const trackArtists = splitAmllArtists(track.artist);
+	if (
+		!aliases.has(cleanArtist(track.artist)) &&
+		(!trackArtists.length ||
+			!trackArtists.every((artist) => aliases.has(artist)))
+	)
+		return;
+
+	// An unqualified alias must not hide a conflicting version in the same row.
+	return {
+		versionMatches:
+			matchingTitles.some(({ version }) => version === target.version) &&
+			titles.every(({ version }) => !version || version === target.version),
+	};
+}
+
+function ttmlMetrics(lines: LyricLine[]) {
+	const primary = lines.filter((line) => !line.isBG);
+	return {
+		...vocalWordCoverage(primary),
+		isDuet: lines.some(({ isDuet }) => isDuet),
+		isBG: lines.some(({ isBG }) => isBG),
+		translation: lines.some(({ translation }) => translation?.trim()),
+		romanization: lines.some(({ romanization }) => romanization?.trim()),
+		translationLines: primary.filter(({ translation }) => translation?.trim())
+			.length,
+	};
+}
+
+function chineseTranslationLines(lines: LyricLine[]) {
+	// parseLRC prefers tagged Chinese translations but exposes only their text.
+	return lines.filter(
+		({ isBG, translation }) =>
+			!isBG &&
+			translation &&
+			/\p{Script=Han}/u.test(translation) &&
+			!/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(
+				translation,
+			),
+	).length;
+}
+
+type TtmlSource = {
+	source: "local" | "amll-db" | "lunabeat";
+	file: string;
+	songId?: string;
+	revision?: string;
+	expectedSha256?: string;
+	name?: string;
+	names?: string[];
+	artists?: string[];
+	author?: string;
+	versionMatches?: boolean;
+};
+
+type TtmlReportCandidate = TtmlSource &
+	LyricsObject & {
+		status: Exclude<Confidence, "not-found">;
+		ttmlFile: string;
+		metrics: ReturnType<typeof ttmlMetrics>;
+		withTranslation: boolean;
+		chineseTranslationLines: number;
+		translationRetention: number;
+		errors: string[];
+		durationDelta?: number;
+	};
+
+function ttmlFeatureCount({
+	romanization,
+	isDuet,
+	isBG,
+}: TtmlReportCandidate["metrics"]) {
+	return Number(romanization) + Number(isDuet) + Number(isBG);
+}
+
+function compareTtmlCandidates(
+	a: Omit<TtmlReportCandidate, "ttmlFile">,
+	b: Omit<TtmlReportCandidate, "ttmlFile">,
+) {
+	return (
+		Number(b.status === "matched") - Number(a.status === "matched") ||
+		Number(b.chineseTranslationLines > 0) -
+			Number(a.chineseTranslationLines > 0) ||
+		b.translationRetention - a.translationRetention ||
+		ttmlFeatureCount(b.metrics) - ttmlFeatureCount(a.metrics) ||
+		b.metrics.coverage - a.metrics.coverage ||
+		b.file.localeCompare(a.file, "en", { numeric: true })
+	);
+}
+
+async function dryRunTtmlUpgrade(
+	manifest: MusicManifest,
+	baselineSha256: string,
+	options: DryRunOptions,
+): Promise<DryRunResult<TtmlReportCandidate>> {
+	const source = options.source ?? "all";
+	const providers = (["local", "amll-db", "lunabeat"] as const).filter(
+		(provider) => source === "all" || source === provider,
+	);
+	const read = options.readTtmlFile ?? readLocalLrc;
+	const fetcher = options.fetchTtml ?? fetch;
+	const { amllDbDir, amllDbBase = defaultAmllDbBase } = options;
+	const lunabeatBase =
+		options.lunabeatBase === undefined
+			? defaultLunabeatBase
+			: parseTtmlBase(options.lunabeatBase, "--lunabeat-base");
+	const readAmllTtml = (file: string) =>
+		amllDbDir === undefined
+			? fetchAmllText(amllDbBase, `raw-lyrics/${file}`, fetcher)
+			: readAmllLocalTtml(amllDbDir, file, read);
+	const readers = {
+		local: ({ file }: TtmlSource) => read(file),
+		"amll-db": ({ file }: TtmlSource) => readAmllTtml(file),
+		lunabeat: (details: TtmlSource) =>
+			readLunabeatTtml(lunabeatBase, details, fetcher),
+	};
+	const localFiles =
+		options.localDir && (source === "local" || source === "all")
+			? await indexLocalFiles(resolve(options.localDir), "ttml")
+			: undefined;
+	const active = manifest.tracks.filter(({ removed }) => !removed);
+	const stemCount = new Map<string, number>();
+	for (const track of active) {
+		for (const stem of localStems(track))
+			stemCount.set(stem, (stemCount.get(stem) ?? 0) + 1);
+	}
+	const targets = active
+		.filter(
+			({ id, lrc }) =>
+				lrc &&
+				!isInstrumentalLyrics(parseLRC(lrc)) &&
+				(!options.track || id === options.track),
+		)
+		.slice(0, options.limit);
+	const tracks: TrackReport<TtmlReportCandidate>[] = [];
+	const entries: z.infer<typeof approvedEntries> = [];
+	await mkdir(join(options.outDir, "candidates"), { recursive: true });
+	let index: ReturnType<typeof readAmllIndex> | undefined;
+	let lunabeatIndex: ReturnType<typeof readLunabeatIndex> | undefined;
+	let durationCache: Awaited<ReturnType<typeof openDurationCache>> | undefined;
+	for (const track of targets) {
+		const { id: trackId, name, artist, lrc: previousLrc } = track;
+		if (!previousLrc) continue;
+		let duration = [track.duration, track.durationSeconds].find(validDuration);
+		const report: TrackReport<TtmlReportCandidate> & {
+			selectedCandidate?: { source: TtmlSource["source"]; file: string };
+			alternatives: {
+				source: TtmlSource["source"];
+				file: string;
+				errors: string[];
+			}[];
+		} = {
+			trackId,
+			name,
+			artist,
+			duration,
+			status: "not-found",
+			suggestedAction: undefined,
+			candidates: [],
+			alternatives: [],
+			errors: [],
+		};
+		tracks.push(report);
+		entries.push({ trackId, action: "skip" });
+		const { errors } = report;
+		try {
+			if (!trackIdPattern.test(trackId))
+				throw new Error(`Invalid track ID: ${trackId}`);
+			const localMatches = new Map<string, boolean>();
+			for (const stem of localStems(track)) {
+				for (const file of localFiles?.get(stem) ?? [])
+					localMatches.set(
+						file,
+						localMatches.get(file) !== false && (stemCount.get(stem) ?? 0) > 1,
+					);
+			}
+			const sources: Record<TtmlSource["source"], () => Promise<TtmlSource[]>> =
+				{
+					local: async () =>
+						[...localMatches.keys()]
+							.sort()
+							.map((file) => ({ source: "local", file })),
+					"amll-db": async () => {
+						index ??= readAmllIndex(options, read, fetcher);
+						return (await index).flatMap(({ rawLyricFile, ...song }) => {
+							const match = matchAmllSong(track, song.names, song.artists);
+							return match
+								? [{ source: "amll-db", file: rawLyricFile, ...song, ...match }]
+								: [];
+						});
+					},
+					lunabeat: async () => {
+						lunabeatIndex ??= readLunabeatIndex(
+							options.outDir,
+							lunabeatBase,
+							read,
+							fetcher,
+						);
+						const { songs, revision } = await lunabeatIndex;
+						return songs.flatMap(
+							({ id, title, aliases, artists, path, sha256 }) => {
+								const names = [title, ...(aliases ?? [])];
+								const match = matchAmllSong(track, names, artists);
+								return match
+									? [
+											{
+												source: "lunabeat",
+												file: path,
+												songId: id,
+												revision,
+												expectedSha256: sha256,
+												name: title,
+												names,
+												artists,
+												...match,
+											},
+										]
+									: [];
+							},
+						);
+					},
+				};
+			const readBase = async () => {
+				const errors: string[] = [];
+				let base: string | undefined;
+				try {
+					base = await readBaseLyrics(
+						trackId,
+						previousLrc,
+						options.baseLyricsDir,
+						{
+							outDir: options.outDir,
+							fetchMissing: amllDbDir === undefined || source === "lunabeat",
+							fetcher,
+						},
+					);
+				} catch (error) {
+					errors.push(`Base LRC: ${String(error)}`);
+				}
+				const lines = base === undefined ? [] : parseLRC(base);
+				if (!lines.some(isVocalLine) || isInstrumentalLyrics(lines))
+					errors.push("Missing, invalid or instrumental base LRC");
+				return { base, lines, errors };
+			};
+			let baseline: ReturnType<typeof readBase> | undefined;
+			let durationProbed = false;
+			const evaluate = async (details: TtmlSource) => {
+				const content = normalizeLrcLayout(
+					await readers[details.source](details),
+				);
+				const lines = parseNativeTtml(content);
+				if (!lines) throw new Error("Invalid or instrumental candidate TTML");
+				baseline ??= readBase();
+				const { lines: baseLines, errors: baseErrors } = await baseline;
+				const errors = [...baseErrors];
+				const baseMetrics = ttmlMetrics(baseLines);
+				const metrics = ttmlMetrics(lines);
+				const baseChinese = chineseTranslationLines(baseLines);
+				const chineseLines = chineseTranslationLines(lines);
+				const translationRetention = baseChinese
+					? Math.min(1, chineseLines / baseChinese)
+					: chineseLines / Math.max(1, metrics.vocalLines);
+				if (baseMetrics.translation && !metrics.translation)
+					errors.push("TTML lacks translations present in the base lyrics");
+				if (
+					metrics.translationLines <
+					Math.ceil(baseMetrics.translationLines * 0.95)
+				)
+					errors.push(
+						`TTML preserves only ${metrics.translationLines}/${baseMetrics.translationLines} base translation lines (need at least 95%)`,
+					);
+				if (chineseLines < Math.ceil(baseChinese * 0.95))
+					errors.push(
+						`TTML preserves only ${chineseLines}/${baseChinese} base Chinese translation lines (need at least 95%)`,
+					);
+				if (metrics.coverage < minVocalWordCoverage)
+					errors.push(
+						`Insufficient TTML word coverage: ${metrics.wordSyncedLines}/${metrics.vocalLines} vocal lines`,
+					);
+				let durationDelta: number | undefined;
+				if (details.source !== "local") {
+					const provider = details.source === "amll-db" ? "AMLL" : "LunaBeat";
+					if (!details.versionMatches)
+						errors.push("TTML song version differs from the track");
+					if (duration === undefined && !durationProbed) {
+						durationProbed = true;
+						durationCache ??= await openDurationCache(options);
+						duration = await durationCache.resolve(track);
+						report.duration = duration;
+					}
+					const body = /<body\b([^<>]*)>/iu.exec(content)?.[1] ?? "";
+					const hasDocumentDuration = /(?:^|\s)dur\s*=/u.test(body);
+					const documentDuration = ttmlTime(body, "dur") / 1000;
+					if (duration !== undefined && validDuration(documentDuration))
+						durationDelta = Math.abs(duration - documentDuration);
+					const lastLine = lines.findLast(
+						(line) => !line.isBG && isVocalLine(line),
+					);
+					if (duration === undefined)
+						errors.push(`${provider} track duration is unconfirmed`);
+					else if (
+						hasDocumentDuration &&
+						(!validDuration(documentDuration) ||
+							documentDuration < duration * 0.5 ||
+							documentDuration > duration + maxDurationTolerance)
+					)
+						errors.push(
+							`${provider} body duration is outside the track duration bounds`,
+						);
+					if (
+						!hasDocumentDuration &&
+						(lastLine?.endTime === undefined ||
+							lastLine.endTime <= lastLine.time)
+					)
+						errors.push(
+							`${provider} TTML without body duration needs an explicit last vocal end`,
+						);
+					const baseLastVocalTime = baseLines.findLast(isVocalLine)?.time;
+					const lastWord = lastLine?.words?.at(-1);
+					const candidateLastVocalEnd =
+						lastLine?.endTime ??
+						(lastWord?.endMs === undefined
+							? documentDuration
+							: lastWord.endMs / 1000);
+					if (
+						baseLastVocalTime !== undefined &&
+						Number.isFinite(candidateLastVocalEnd) &&
+						Math.abs(candidateLastVocalEnd - baseLastVocalTime) > 15
+					)
+						errors.push(
+							`${provider} last vocal end differs from the base LRC by more than 15 seconds`,
+						);
+				} else if (localMatches.get(details.file)) {
+					errors.push("Local TTML filename matches multiple tracks");
+				}
+				const maxTimeline =
+					duration === undefined ? undefined : duration + maxDurationTolerance;
+				if (
+					maxTimeline !== undefined &&
+					lines.some(
+						({ time, endTime, words }) =>
+							Math.max(time, endTime ?? time) > maxTimeline ||
+							words?.some(
+								({ startMs, endMs }) =>
+									Math.max(startMs, endMs ?? startMs) / 1000 > maxTimeline,
+							),
+					)
+				)
+					errors.push("TTML timeline exceeds the track duration tolerance");
+				const object = buildLyricsObjectKey(trackId, content, ".ttml");
+				try {
+					checkNewLyricsKey(
+						{ trackId, previousLrc, action: "upgrade-ttml" },
+						object,
+					);
+				} catch (error) {
+					errors.push(String(error));
+				}
+				const candidate: Omit<TtmlReportCandidate, "ttmlFile"> = {
+					...details,
+					...object,
+					status: errors.length ? "review" : "matched",
+					metrics,
+					withTranslation: metrics.translation,
+					chineseTranslationLines: chineseLines,
+					translationRetention,
+					errors,
+					durationDelta,
+				};
+				return { candidate, content };
+			};
+			const evaluated: Awaited<ReturnType<typeof evaluate>>[] = [];
+			let remaining = maxTtmlCandidates;
+			for (const provider of providers) {
+				try {
+					const matches = (await sources[provider]()).slice(0, remaining);
+					remaining -= matches.length;
+					for (const details of matches) {
+						try {
+							evaluated.push(await evaluate(details));
+						} catch (error) {
+							report.alternatives.push({
+								source: provider,
+								file: details.file,
+								errors: [String(error)],
+							});
+						}
+					}
+				} catch (error) {
+					errors.push(`${provider}: ${String(error)}`);
+				}
+				if (
+					!remaining ||
+					evaluated.some(({ candidate }) => candidate.status === "matched")
+				)
+					break;
+			}
+			evaluated.sort((a, b) => compareTtmlCandidates(a.candidate, b.candidate));
+			for (const [i, { candidate, content }] of evaluated.entries()) {
+				const ttmlFile = `candidates/${trackId}${i ? `.${i + 1}` : ""}.ttml`;
+				await writeOutput(join(options.outDir, ttmlFile), content);
+				report.candidates.push({ ...candidate, ttmlFile });
+			}
+			const [primary, ...alternatives] = report.candidates;
+			report.alternatives.unshift(
+				...alternatives.map(({ source, file, errors }) => ({
+					source,
+					file,
+					errors,
+				})),
+			);
+			if (primary) {
+				report.selectedCandidate = {
+					source: primary.source,
+					file: primary.file,
+				};
+				report.status = primary.status;
+				errors.push(...primary.errors);
+			} else {
+				for (const { file, errors: failures } of report.alternatives)
+					errors.push(...failures.map((error) => `${file}: ${error}`));
+			}
+			const base = (await baseline)?.base;
+			if (primary?.status === "matched" && base !== undefined)
+				entries[entries.length - 1] = {
+					trackId,
+					action: "upgrade-ttml",
+					ttmlFile: primary.ttmlFile,
+					previousLrc,
+					previousSha256: sha256(base),
+					candidateSha256: primary.sha256,
+				};
+		} catch (error) {
+			errors.push(String(error));
+		}
+		if (errors.length && report.status !== "matched") report.status = "review";
+	}
+	await durationCache?.save();
+	const summary = {
+		total: tracks.length,
+		matched: tracks.filter(({ status }) => status === "matched").length,
+		review: tracks.filter(({ status }) => status === "review").length,
+		instrumentalSuggested: 0,
+		notFound: tracks.filter(({ status }) => status === "not-found").length,
+		withTranslation: tracks.filter(({ candidates }) =>
+			candidates.some(({ withTranslation }) => withTranslation),
+		).length,
+	};
+	const reportPath = join(options.outDir, "report.json");
+	const draftPath = join(options.outDir, "approved.draft.json");
+	await writeJson(reportPath, {
+		baselineSha256,
+		target: "ttml",
+		summary,
+		tracks,
+	});
+	await writeJson(draftPath, { baselineSha256, entries });
+	return { reportPath, draftPath, summary, tracks };
+}
+
+export function dryRun(
+	manifest: MusicManifest,
+	baselineSha256: string,
+	options: DryRunOptions & { target: "ttml" },
+): Promise<DryRunResult<TtmlReportCandidate>>;
+export function dryRun(
+	manifest: MusicManifest,
+	baselineSha256: string,
+	options: DryRunOptions & { target?: "words" },
+): Promise<DryRunResult>;
+export function dryRun(
+	manifest: MusicManifest,
+	baselineSha256: string,
+	options: DryRunOptions,
+): Promise<DryRunResult | DryRunResult<TtmlReportCandidate>>;
 export async function dryRun(
 	manifest: MusicManifest,
 	baselineSha256: string,
 	options: DryRunOptions,
-): Promise<DryRunResult> {
+): Promise<DryRunResult | DryRunResult<TtmlReportCandidate>> {
 	if (
 		options.track &&
 		!manifest.tracks.some((track) => track.id === options.track)
 	) {
 		throw new Error(`Unknown track ID: ${options.track}`);
 	}
+	if (options.source === "kugou" && options.target !== "words")
+		throw new Error("--source kugou requires --target words");
+	if (options.lunabeatBase !== undefined && options.target !== "ttml")
+		throw new Error("--lunabeat-base requires --dry-run --target ttml");
+	if (options.target === "ttml") {
+		if (options.source === "netease" || options.source === "lrclib")
+			throw new Error(
+				"--target ttml supports --source local, amll-db, lunabeat or all",
+			);
+		return dryRunTtmlUpgrade(manifest, baselineSha256, options);
+	}
+	if (options.source === "amll-db" || options.source === "lunabeat")
+		throw new Error(`--source ${options.source} requires --target ttml`);
 	if (options.target === "words")
 		return dryRunWordUpgrade(manifest, baselineSha256, options);
 	const source = options.source ?? "all";
@@ -2273,13 +3339,11 @@ export async function dryRun(
 	}
 	const netease =
 		source === "all" || source === "netease"
-			? createNeteaseClient()
+			? createNeteaseClient(false, options.waitForNetease)
 			: undefined;
 	const searchLrclib =
 		source === "all" || source === "lrclib" ? createLrclibSearch() : undefined;
-	const cachePath = join(options.outDir, "duration-cache.json");
-	const durationCache = await readDurationCache(cachePath);
-	let cacheChanged = false;
+	const durationCache = await openDurationCache(options);
 	await mkdir(join(options.outDir, "lyrics"), { recursive: true });
 	const tracks: TrackReport[] = [];
 	for (const track of targets) {
@@ -2293,19 +3357,7 @@ export async function dryRun(
 			stemCount,
 			source === "all" || source === "local",
 		);
-		let duration = [track.duration, track.durationSeconds, audioDuration].find(
-			validDuration,
-		);
-		if (duration === undefined && isHttpsUrl(track.url)) {
-			duration = durationCache.get(track.url);
-			if (duration === undefined && options.probeDuration !== false) {
-				duration = await probeRemoteDuration(track.url);
-				if (duration !== undefined) {
-					durationCache.set(track.url, duration);
-					cacheChanged = true;
-				}
-			}
-		}
+		const duration = await durationCache.resolve(track, audioDuration);
 		const songToMatch = { ...track, duration };
 		const localMatched =
 			candidates.length > 0 &&
@@ -2398,8 +3450,7 @@ export async function dryRun(
 			errors,
 		});
 	}
-	if (cacheChanged)
-		await writeJson(cachePath, Object.fromEntries(durationCache));
+	await durationCache.save();
 	const summary = {
 		total: tracks.length,
 		matched: tracks.filter(({ status }) => status === "matched").length,
@@ -2428,19 +3479,29 @@ export async function dryRun(
 
 type LyricsUpload = NonNullable<Backfill["upload"]>;
 
-async function putLyricsObject(
+function lyricsMime(extension: string) {
+	return extension.toLowerCase() === ".ttml"
+		? "application/ttml+xml"
+		: "text/plain";
+}
+
+export async function putLyricsObject(
 	bucket: string,
 	upload: LyricsUpload,
+	run: (command: string, args: string[]) => Promise<unknown> = promisify(
+		execFile,
+	),
 ): Promise<void> {
 	const wrangler = fileURLToPath(
 		new URL("bin/wrangler.js", import.meta.resolve("wrangler/package.json")),
 	);
-	const temp = join(tmpdir(), `music-lyrics-${randomUUID()}.lrc`);
+	const extension = extname(upload.key);
+	const temp = join(tmpdir(), `music-lyrics-${randomUUID()}${extension}`);
 	try {
 		await writeFile(temp, upload.content, { encoding: "utf8", flag: "wx" });
 		for (let attempt = 1; ; attempt++) {
 			try {
-				await promisify(execFile)(process.execPath, [
+				await run(process.execPath, [
 					wrangler,
 					"r2",
 					"object",
@@ -2449,7 +3510,7 @@ async function putLyricsObject(
 					"--file",
 					temp,
 					"--content-type",
-					"text/plain; charset=utf-8",
+					`${lyricsMime(extension)}; charset=utf-8`,
 					"--cache-control",
 					"public, max-age=31536000, immutable",
 					"--remote",
@@ -2465,11 +3526,13 @@ async function putLyricsObject(
 	}
 }
 
-async function verifyUploadedLyrics(
+export async function verifyUploadedLyrics(
 	url: string,
 	expectedSha256: string,
+	fetcher = fetch,
 ): Promise<void> {
-	const response = await fetch(url, {
+	const mime = lyricsMime(extname(new URL(url).pathname));
+	const response = await fetcher(url, {
 		method: "GET",
 		redirect: "error",
 		signal: AbortSignal.timeout(8000),
@@ -2480,15 +3543,10 @@ async function verifyUploadedLyrics(
 			`Public lyrics verification failed for ${url}: HTTP ${response.status}`,
 		);
 	}
-	if (
-		!response.headers
-			.get("content-type")
-			?.toLowerCase()
-			.startsWith("text/plain")
-	) {
+	if (!response.headers.get("content-type")?.toLowerCase().startsWith(mime)) {
 		await response.body?.cancel();
 		throw new Error(
-			`Public lyrics verification failed for ${url}: expected text/plain`,
+			`Public lyrics verification failed for ${url}: expected ${mime}`,
 		);
 	}
 	const body = new Uint8Array(await response.arrayBuffer());
@@ -2540,8 +3598,20 @@ export async function uploadBackfill(
 	if (failure) throw failure.reason;
 }
 
-async function main() {
+export async function runLyricsCli(
+	args: string[],
+	{
+		path = manifestPath,
+		upload = uploadBackfill,
+		fetchKugou,
+	}: {
+		path?: string;
+		upload?: typeof uploadBackfill;
+		fetchKugou?: typeof fetch;
+	} = {},
+) {
 	const { values } = parseArgs({
+		args,
 		options: {
 			scan: { type: "boolean" },
 			"dry-run": { type: "boolean" },
@@ -2549,6 +3619,9 @@ async function main() {
 			apply: { type: "boolean" },
 			"local-dir": { type: "string" },
 			"base-lyrics-dir": { type: "string" },
+			"amll-db-dir": { type: "string" },
+			"amll-db-base": { type: "string" },
+			"lunabeat-base": { type: "string" },
 			target: { type: "string" },
 			source: { type: "string" },
 			limit: { type: "string" },
@@ -2566,11 +3639,40 @@ async function main() {
 	if (selected.length !== 1)
 		throw new Error("Choose one mode: --scan, --dry-run, --validate, --apply");
 	const mode = selected[0];
+	const amllDbDir = values["amll-db-dir"];
+	const amllBaseValue = values["amll-db-base"];
+	if (amllDbDir !== undefined || amllBaseValue !== undefined) {
+		if (mode !== "dry-run" || values.target !== "ttml")
+			throw new Error(
+				"--amll-db-dir and --amll-db-base require --dry-run --target ttml",
+			);
+		if (amllDbDir !== undefined && amllBaseValue !== undefined)
+			throw new Error(
+				"--amll-db-dir and --amll-db-base are mutually exclusive",
+			);
+		if (amllDbDir !== undefined && !amllDbDir.trim())
+			throw new Error("--amll-db-dir requires a directory");
+	}
+	const amllDbBase =
+		amllBaseValue === undefined
+			? undefined
+			: parseTtmlBase(amllBaseValue, "--amll-db-base");
+	const lunabeatBase = values["lunabeat-base"];
+	if (
+		lunabeatBase !== undefined &&
+		(mode !== "dry-run" || values.target !== "ttml")
+	)
+		throw new Error("--lunabeat-base requires --dry-run --target ttml");
+	if (lunabeatBase !== undefined)
+		parseTtmlBase(lunabeatBase, "--lunabeat-base");
 	const flags: Record<(typeof modes)[number], string[]> = {
 		scan: [],
 		"dry-run": [
 			"local-dir",
 			"base-lyrics-dir",
+			"amll-db-dir",
+			"amll-db-base",
+			"lunabeat-base",
 			"target",
 			"source",
 			"limit",
@@ -2591,7 +3693,7 @@ async function main() {
 		if (flag !== mode && !flags[mode].includes(flag))
 			throw new Error(`Unexpected option for --${mode}: --${flag}`);
 	}
-	const original = await readFile(manifestPath, "utf8");
+	const original = await readFile(path, "utf8");
 	const input: unknown = JSON.parse(original);
 	const manifest = musicManifestSchema.parse(input);
 	if (mode === "scan") {
@@ -2605,12 +3707,14 @@ async function main() {
 		return;
 	}
 	if (mode === "dry-run") {
-		const target = z.literal("words").optional().parse(values.target);
+		const target = z.enum(["words", "ttml"]).optional().parse(values.target);
 		const source = lyricSources.parse(
-			values.source ?? (target ? "local" : "all"),
+			values.source ?? (target === "words" ? "local" : "all"),
 		);
 		if (!target && values["base-lyrics-dir"])
-			throw new Error("--base-lyrics-dir requires --target words in dry runs");
+			throw new Error(
+				"--base-lyrics-dir requires --target words or ttml in dry runs",
+			);
 		const limit = values.limit === undefined ? undefined : Number(values.limit);
 		if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1))
 			throw new Error("--limit must be a positive integer");
@@ -2620,14 +3724,17 @@ async function main() {
 			{
 				source,
 				target,
+				fetchKugou,
 				baseLyricsDir: values["base-lyrics-dir"],
+				amllDbDir,
+				amllDbBase,
+				lunabeatBase,
 				probeDuration: !values["no-probe-duration"],
 				limit,
 				localDir: values["local-dir"],
 				track: values.track,
 				outDir: resolve(
-					values["out-dir"] ??
-						(target ? ".tmp/music-lyrics-words" : ".tmp/music-lyrics-sync"),
+					values["out-dir"] ?? `.tmp/music-lyrics-${target ?? "sync"}`,
 				),
 			},
 		);
@@ -2643,17 +3750,16 @@ async function main() {
 	const files = new Map<string, string>();
 	const baseFiles = new Map<string, string>();
 	for (const entry of Array.isArray(plan) ? plan : plan.entries) {
-		if (
-			(entry.action === "lrc" || entry.action === "upgrade-lrc") &&
-			entry.lrcFile &&
-			!files.has(entry.lrcFile)
-		) {
-			files.set(
-				entry.lrcFile,
-				await readLocalLrc(resolve(dirname(approvedPath), entry.lrcFile)),
-			);
+		const file =
+			entry.action === "upgrade-ttml"
+				? entry.ttmlFile
+				: entry.action === "lrc" || entry.action === "upgrade-lrc"
+					? entry.lrcFile
+					: undefined;
+		if (file && !files.has(file)) {
+			files.set(file, await readLocalLrc(resolve(dirname(approvedPath), file)));
 		}
-		if (entry.action === "upgrade-lrc") {
+		if (entry.action === "upgrade-lrc" || entry.action === "upgrade-ttml") {
 			const base = await readBaseLyrics(
 				entry.trackId,
 				entry.previousLrc,
@@ -2677,8 +3783,15 @@ async function main() {
 		console.log(`Validated ${updates.length} lyrics ${label}`);
 		return;
 	}
-	if (updates.some(({ upgrade, upload }) => upgrade && !upload))
-		throw new Error("Applying a word upgrade requires --upload-r2");
+	const missingUpload = updates.find(
+		({ upgrade, upload }) => upgrade && !upload,
+	);
+	if (missingUpload)
+		throw new Error(
+			missingUpload.upgrade?.entry.action === "upgrade-ttml"
+				? "Applying a TTML upgrade requires --upload-r2"
+				: "Applying a word upgrade requires --upload-r2",
+		);
 	const changed = updates.filter(
 		({ trackId, lrc }) =>
 			manifest.tracks.find(({ id }) => id === trackId)?.lrc !== lrc,
@@ -2688,12 +3801,12 @@ async function main() {
 		return;
 	}
 	const checkBaseline = async () => {
-		if ((await readFile(manifestPath, "utf8")) !== original)
+		if ((await readFile(path, "utf8")) !== original)
 			throw new Error("Music manifest changed during backfill");
 	};
 	await checkBaseline();
 	if (changed.some(({ upload }) => upload))
-		await uploadBackfill(
+		await upload(
 			changed,
 			values.bucket ?? defaultBucket,
 			values["public-base"] ?? defaultPublicBase,
@@ -2702,11 +3815,11 @@ async function main() {
 		/("(?:dominant|secondary|accent|neutral)": )\[\n\t+([-\d.]+),\n\t+([-\d.]+),\n\t+([-\d.]+)\n\t+\]/gu,
 		"$1[$2, $3, $4]",
 	);
-	const temp = `${manifestPath}.${randomUUID()}.tmp`;
+	const temp = `${path}.${randomUUID()}.tmp`;
 	try {
 		await writeFile(temp, `${json}\n`, { encoding: "utf8", flag: "wx" });
 		await checkBaseline();
-		await rename(temp, manifestPath);
+		await rename(temp, path);
 	} finally {
 		await rm(temp, { force: true });
 	}
@@ -2717,7 +3830,7 @@ if (
 	process.argv[1] &&
 	import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
-	main().catch((error) => {
+	runLyricsCli(process.argv.slice(2)).catch((error) => {
 		console.error(error);
 		process.exitCode = 1;
 	});

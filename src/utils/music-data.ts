@@ -13,6 +13,7 @@ export function createMusicDataAsset(
 	if (config.mode !== "local") return null;
 
 	const localPlaylist = (config.local?.playlist ?? []).map((song) => ({
+		...(song.id ? { id: song.id } : {}),
 		name: song.name,
 		artist: song.artist,
 		url: resolveUrl(song.url),

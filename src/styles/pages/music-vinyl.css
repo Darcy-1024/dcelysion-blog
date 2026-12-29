@@ -154,6 +154,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 .am-back-btn,
+.am-share-btn,
 .am-visuals-btn {
 	display: inline-flex;
 	align-items: center;
@@ -180,18 +181,37 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 :root.dark .am-back-btn,
+:root.dark .am-share-btn,
 :root.dark .am-visuals-btn {
 	background: color-mix(in oklch, #ffffff 8%, transparent);
 	border-color: color-mix(in oklch, #ffffff 12%, transparent);
 }
 
 .am-back-icon,
+.am-share-icon,
+.am-share-check,
 .am-visuals-icon {
 	flex: none;
 	transition: transform 260ms var(--am-spring);
 }
 
+.am-share-check,
+.am-share-btn[data-copied="true"] .am-share-icon {
+	display: none;
+}
+
+.am-share-btn[data-copied="true"] .am-share-check {
+	display: block;
+}
+
+.am-share-btn:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
 .am-back-btn:hover,
+.am-share-btn:enabled:hover,
+.am-share-btn[data-copied="true"],
 .am-visuals-btn:hover,
 .am-visuals-btn[aria-expanded="true"] {
 	background: color-mix(in oklch, var(--card-bg) 92%, transparent);
@@ -200,6 +220,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 :root.dark .am-back-btn:hover,
+:root.dark .am-share-btn:enabled:hover,
+:root.dark .am-share-btn[data-copied="true"],
 :root.dark .am-visuals-btn:hover,
 :root.dark .am-visuals-btn[aria-expanded="true"] {
 	background: color-mix(in oklch, #ffffff 14%, transparent);
@@ -210,8 +232,14 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 .am-back-btn:active,
+.am-share-btn:enabled:active,
 .am-visuals-btn:active {
 	transform: scale(0.95);
+}
+
+.am-share-btn:focus-visible {
+	outline: 2px solid var(--music-accent);
+	outline-offset: 2px;
 }
 
 .am-topbar-end {
@@ -219,6 +247,31 @@ html:has([data-vinyl-page]) #content-wrapper {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.65rem;
+}
+
+.am-share-status {
+	position: absolute;
+	z-index: 1;
+	inset-inline: 3rem;
+	width: max-content;
+	max-width: calc(100% - 6rem);
+	margin: 0 auto;
+	padding: 0.36rem 0.72rem;
+	border: 1px solid var(--music-border);
+	border-radius: var(--radius-full);
+	background: color-mix(in oklch, var(--card-bg) 88%, transparent);
+	color: var(--music-text);
+	font-size: 0.78rem;
+	font-weight: 600;
+	text-align: center;
+	pointer-events: none;
+	backdrop-filter: blur(14px);
+	opacity: 0;
+	transition: opacity 180ms var(--am-ease-apple);
+}
+
+.am-share-status[data-visible="true"] {
+	opacity: 1;
 }
 
 .am-error-pill {
@@ -1940,6 +1993,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 .am-lyrics-panel[data-show-translation="false"] [data-amll-role="translation"],
+.am-lyrics-panel[data-show-romanization="false"] [data-amll-role="romanization"],
 .am-lyrics-panel :is([data-amll-role="translation"], [data-amll-role="romanization"]):empty {
 	display: none;
 }
@@ -2011,6 +2065,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 	}
 
 	.am-back-btn,
+	.am-share-btn,
 	.am-visuals-btn {
 		width: 2.75rem;
 		height: 2.75rem;
@@ -2019,12 +2074,19 @@ html:has([data-vinyl-page]) #content-wrapper {
 	}
 
 	.am-back-btn span,
+	.am-share-btn span,
 	.am-visuals-btn span {
 		position: absolute;
 		width: 1px;
 		height: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
+	}
+
+	.am-share-status {
+		top: calc(100% + 0.45rem);
+		inset-inline: 0;
+		max-width: 100%;
 	}
 
 	.am-error-pill {
@@ -2235,16 +2297,29 @@ html:has([data-vinyl-page]) #content-wrapper {
 		min-width: 0;
 	}
 
-	.am-lossless-badge:not(.hidden) {
-		display: none;
-	}
-
 	.am-track-title {
 		font-size: 1rem;
 	}
 
 	.am-side-panel {
 		max-height: calc(100dvh - 5rem);
+	}
+}
+
+@media (max-height: 580px) {
+	.am-lossless-badge:not(.hidden) {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.am-share-btn,
+	.am-share-status {
+		transition: none;
+	}
+
+	.am-share-btn:enabled:active {
+		transform: none;
 	}
 }
 
