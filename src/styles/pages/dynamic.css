@@ -1375,8 +1375,19 @@ body.wallpaper-transparent .page-entry:not([data-detail="true"]) .dynamic-action
 		padding: 1.25rem;
 	}
 
-	.page-entry:not([data-detail="true"]) .dynamic-actions .page-comment-panel {
-		padding: 0.875rem 0.875rem 0.5rem;
+	.page-entry:not([data-detail="true"]) .dynamic-actions .page-comment-panel,
+	:root.dark .page-entry:not([data-detail="true"]) .dynamic-actions .page-comment-panel,
+	body.wallpaper-transparent .page-entry:not([data-detail="true"]) .dynamic-actions .page-comment-panel {
+		margin-top: 0.625rem;
+		padding: 0.75rem 0 0;
+		border: 0;
+		border-top: 1px solid color-mix(in srgb, var(--line-divider) 70%, transparent);
+		border-radius: 0;
+		background: transparent;
+	}
+
+	:root.dark .page-entry:not([data-detail="true"]) .dynamic-actions .page-comment-panel {
+		border-top-color: color-mix(in srgb, var(--line-color) 65%, transparent);
 	}
 
 	.page-entry[data-detail="true"] .dynamic-actions .page-comment-panel {
@@ -1710,8 +1721,11 @@ body.wallpaper-transparent .dynamic-acg-card {
 	.dynamic-header .page-search input { font-size: 16px; }
 }
 @media (max-width: 1023px) {
-	.dynamic-actions :is([data-like-toggle], .page-comment-toggle, .dynamic-share-button) {
-		min-height: 44px;
+	/* 保持三枚互动按钮视觉高度严格一致（2rem），通过 ::after 扩展到 44px 触控热区 */
+	.dynamic-actions content-like [data-like-toggle]::after,
+	.dynamic-actions .page-comment-toggle::after,
+	.dynamic-actions .dynamic-share-button::after {
+		inset: -0.375rem -0.25rem;
 	}
 	/* 右侧为常驻悬浮按钮留出独立触控区。 */
 	.dynamic-actions .dynamic-share-button {

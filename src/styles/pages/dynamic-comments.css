@@ -40,27 +40,44 @@ html.dark:has(.page-comment-embed) {
 	padding-inline: 0;
 }
 
-/* 动态卡片内嵌评论：进一步微调输入框高度与紧凑外边距 */
+/* 动态卡片内嵌评论：紧凑头像与输入框，隐藏每条卡片重复出现的底部版本/RSS栏 */
+.page-comment-embed #waline {
+	--waline-avatar-size: 2.25rem;
+	--waline-m-avatar-size: 2rem;
+}
+
 .page-comment-embed #waline .wl-comment {
-	gap: 0.875rem;
-	margin: 0 0 0.75rem;
+	gap: 0.75rem;
+	margin: 0 0 0.625rem;
 }
 
 .page-comment-embed #waline .wl-editor {
-	min-height: 5.75rem;
+	min-height: 4.75rem;
 }
 
 .page-comment-embed #waline .wl-meta-head {
-	margin-top: 0.75rem;
-	padding-top: 0.75rem;
+	margin-top: 0.625rem;
+	padding-top: 0.625rem;
+}
+
+.page-comment-embed #waline .wl-count {
+	font-size: 0.875rem;
 }
 
 .page-comment-embed #waline .wl-empty {
-	padding: 0.875rem 0;
+	padding: 0.75rem 0;
+}
+
+.page-comment-embed #waline .wl-meta-foot {
+	display: none;
 }
 
 @media (max-width: 640px) {
 	.page-comment-embed #waline .wl-comment {
-		gap: 0.75rem;
+		gap: 0.5rem;
+	}
+
+	.page-comment-embed #waline .wl-card-item {
+		padding: 0.75rem 0;
 	}
 }
