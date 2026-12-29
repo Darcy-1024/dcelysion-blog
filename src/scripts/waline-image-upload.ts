@@ -1,7 +1,7 @@
 import { getLikeToken } from "./content-like-auth";
 
-export const MAX_COMMENT_IMAGE_INPUT_BYTES = 10 * 1024 * 1024;
-export const MAX_COMMENT_IMAGE_UPLOAD_BYTES = 2 * 1024 * 1024;
+export const MAX_COMMENT_IMAGE_INPUT_BYTES: number = 10 * 1024 * 1024;
+export const MAX_COMMENT_IMAGE_UPLOAD_BYTES: number = 2 * 1024 * 1024;
 const DIRECT_STATIC_UPLOAD_BYTES = 512 * 1024;
 const TARGET_COMPRESSED_BYTES = Math.floor(1.5 * 1024 * 1024);
 const MAX_DIMENSION = 1920;
