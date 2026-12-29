@@ -745,12 +745,12 @@
 			"lrc": "[00:00.00]纯音乐"
 		},
 		{
-			"id": "track-94",
-			"name": "红玫瑰",
+			"id": "track-191",
+			"name": "白玫瑰",
 			"artist": "陈奕迅",
-			"url": "https://music.dcelysion.cn/tracks/track-382530ce5f.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-1ce7e6b8.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-94-5ba2af4300ab.ttml"
+			"url": "https://music.dcelysion.cn/tracks/track-35ffeed7cc.flac",
+			"cover": "https://music.dcelysion.cn/covers/cover-29c3d3a9.avif",
+			"lrc": "https://music.dcelysion.cn/lyrics/track-191-466d8b7d9b7c.lrc"
 		},
 		{
 			"id": "track-95",
@@ -1519,14 +1519,6 @@
 			"url": "https://music.dcelysion.cn/tracks/sea-shanties-resounding-1620f17ad3.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
 			"lrc": "[00:00.00]纯音乐"
-		},
-		{
-			"id": "track-191",
-			"name": "白玫瑰",
-			"artist": "陈奕迅",
-			"url": "https://music.dcelysion.cn/tracks/track-35ffeed7cc.flac",
-			"cover": "https://music.dcelysion.cn/covers/cover-29c3d3a9.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-191-466d8b7d9b7c.lrc"
 		},
 		{
 			"id": "track-192",
