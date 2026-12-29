@@ -29,6 +29,7 @@ export type CommentConfig = {
 		locale?: WalineInitOptions["locale"];
 		emoji: string[];
 		login?: "enable" | "force" | "disable";
+		wordLimit?: number | [number, number];
 		visitorCount?: boolean; // 是否统计访问量，true 启用访问量，false 关闭
 	};
 	artalk?: {

@@ -42,6 +42,8 @@ export const commentConfig: CommentConfig = {
 		],
 		// 允许注册登录，也允许访客直接评论。默认显示昵称、邮箱和网址，均非必填。
 		login: "enable",
+		// 评论字数上限（放宽以避免长评论与配图被卡住）
+		wordLimit: 1500,
 		// 是否启用文章访问量统计功能
 		visitorCount: true,
 	},

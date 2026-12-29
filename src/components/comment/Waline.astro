@@ -12,7 +12,7 @@ const config = {
 	...walineConfig,
 	path: Astro.props.path,
 	dark: "html.dark",
-	wordLimit: 300,
+	wordLimit: commentConfig.waline?.wordLimit ?? 1500,
 	...(visitorCount ? { pageview: true } : {}),
 };
 ---

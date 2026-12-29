@@ -64,3 +64,11 @@ PostgreSQL适配器复制自固定官方版本，遵循GPL-2.0并保留项目既
 本地定向验证：`node --test deploy/tencent/avatar-upload.test.cjs deploy/tencent/waline-overlay/avatar.test.cjs`，涵盖模拟页面交互、ThinkJS 成功响应控制流和 PGlite 数据库事务。2026-10-11 已完成隔离真实 HTTP 上传/回读及正式服务安装，真实用户浏览器上传尚待本人验收。回退先移除两处脚本注入再回退镜像；保留新表和数据，避免破坏用户已上传头像。
 
 management-v1 阶段本地验证记录：`node --test deploy/tencent/waline-overlay/management.test.cjs`（3项）检查只读鉴权/最小字段、实际隔离PGlite版本触发器、条件更新在目标已提升管理员时拒绝。修改JS均做 `node --check`。当时的本地验证不等于完整ThinkJS/Waline HTTP实例、真实PostgreSQL或邮件通知联调，未执行生产评论/用户/会话写入、数据库迁移或部署。
+
+## 评论图片上传（待部署）
+
+- 迁移与接口：`007_comment_images.sql` 新建 `dc_comment_images`（按 SHA-256 `digest` 内容寻址去重，单图入库硬上限 `2 MiB`）与 `dc_comment_image_uploads`（按 IP / 用户哈希的滑动窗口限流，每分钟最多 5 次、每小时最多 20 次）。
+- `POST /api/comment-image` 允许所有访客（含匿名与登录用户）上传，沿用 `base.js` 的 `referrerCheck()` 防外站盗刷；服务端按真实文件魔数校验 JPG / PNG / WebP / GIF 与宽高上限（≤ 4096px），拒绝 SVG、HTML 及未知格式。成功返回 `{ errno: 0, data: { url: "https://.../api/comment-image?id=<digest>" } }`，避免 base64 撑爆评论字数上限。
+- `GET /api/comment-image?id=<64位hex>` 公开读取图片，返回精确 `Content-Type`、`X-Content-Type-Options: nosniff`、`Content-Security-Policy: default-src 'none'; sandbox` 与 `Cache-Control: public, max-age=31536000, immutable`。
+- 启用前需在 Waline 数据库执行 `007_comment_images.sql`，重建带覆盖层的 Waline 镜像，并同步 Nginx 的 `location = /api/comment-image { client_max_body_size 4m; ... }`（先 `nginx -t` 再 reload）。回退时回退镜像与前端配置，保留新表避免破坏已有评论图片外链。
+- 本地定向验证：`node --test deploy/tencent/waline-overlay/comment-image.test.cjs`。

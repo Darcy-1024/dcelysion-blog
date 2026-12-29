@@ -10,6 +10,7 @@ import {
 	LIKE_AUTH_EVENT,
 	syncWalineAuth,
 } from "./content-like-auth";
+import { createWalineImageUploader } from "./waline-image-upload";
 import { bindWalineLogin } from "./waline-login";
 
 type WalineOptions = Omit<WalineInitOptions, "el">;
@@ -80,9 +81,10 @@ function mountWaline(): void {
 
 	try {
 		const optionsKey = JSON.stringify(options);
+		const imageUploader = createWalineImageUploader(options.serverURL);
 		if (instance && instanceElement === mountElement) {
 			if (currentOptionsKey !== optionsKey) {
-				instance.update(options);
+				instance.update({ ...options, imageUploader });
 				unbindLogin?.();
 				unbindLogin = bindWalineLogin(
 					mountElement,
@@ -99,7 +101,7 @@ function mountWaline(): void {
 		destroyWaline();
 		currentToken = getLikeToken();
 		syncWalineAuth();
-		instance = init({ ...options, el: mountElement });
+		instance = init({ ...options, imageUploader, el: mountElement });
 		if (instance) {
 			unbindLogin = bindWalineLogin(
 				mountElement,
