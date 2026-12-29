@@ -485,6 +485,9 @@ test("comment mount restores a temporary login after reload and Swup replacement
 				vm.runInContext(compile("waline-login"), loginContext);
 				return loginContext.exports;
 			}
+			if (name === "./waline-image-upload") {
+				return { createWalineImageUploader: () => async () => "" };
+			}
 			if (name === "@waline/client/style") return {};
 			assert.equal(name, "@waline/client");
 			return {
