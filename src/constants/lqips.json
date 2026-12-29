@@ -274,7 +274,7 @@
   "src:content/dynamic/images/2026-10-25-014751-bungaku-shoujo-12.avif": "63594a7c7260928879",
   "public:assets/images/projects/dcelysion-admin.webp": "f1f1f1f3f3f5f9f9f9",
   "public:assets/images/projects/dcelysion-blog.webp": "765e5983736d51454b",
-  "public:assets/images/projects/dcelysion-home.webp": "765a729577896a5b6c",
+  "public:assets/images/projects/dcelysion-home.webp": "7c63759275846a5a6a",
   "public:assets/images/projects/seal-dongfang-weixi.webp": "463136e8d9d0e7d6cc",
   "public:assets/images/projects/dcelysion-admin/analytics-insights.webp": "f7f5f8f7f7faf6f4f8",
   "public:assets/images/projects/dcelysion-admin/dynamic-studio.webp": "f5f3f6f4f2f5e3d8ea",
@@ -288,5 +288,14 @@
   "public:assets/images/projects/seal-dongfang-weixi/optical-applications.webp": "e6d6cd8176768d8581",
   "public:assets/images/projects/seal-dongfang-weixi/weathering-v3.webp": "e7d3c7ebdacef0ebe1",
   "src:content/dynamic/images/2026-12-29-075433-playlist-chatgpt.avif": "131214070708090809",
-  "src:content/dynamic/images/2026-12-29-075433-playlist-gemini.avif": "171717161516121112"
+  "src:content/dynamic/images/2026-12-29-075433-playlist-gemini.avif": "171717161516121112",
+  "public:assets/images/projects/dcelysion-admin/analytics.webp": "f8f6f9f9f9fbf7f5f9",
+  "public:assets/images/projects/dcelysion-admin/settings.webp": "f7f6f8f9f9f9f8f8fa",
+  "public:assets/images/projects/dcelysion-blog/footprint.webp": "2b282f27242a2a262d",
+  "public:assets/images/projects/dcelysion-blog/music-vinyl.webp": "39353c2d293027252a",
+  "public:assets/images/projects/dcelysion-blog/reading.webp": "36302f5c4e48343238",
+  "public:assets/images/projects/dcelysion-blog/settings.webp": "62535d5a4f584c4146",
+  "public:assets/images/projects/dcelysion-home/music.webp": "5f4b5b69525e443844",
+  "public:assets/images/projects/dcelysion-home/weather.webp": "604e5f50414d463947",
+  "public:images/home-preview.jpg": "787d7d7f7c7f544c51"
 }

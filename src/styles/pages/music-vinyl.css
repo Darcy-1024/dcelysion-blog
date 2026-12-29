@@ -883,10 +883,10 @@ html:has([data-vinyl-page]) #content-wrapper {
 
 /* Apple Music 原生无圆点弹性膨胀滑轨 */
 .am-melody-wrap {
-	--am-melody-height: 20px;
+	--am-melody-height: 28px;
 	width: 100%;
 	height: var(--am-melody-height);
-	margin-block: calc(var(--am-gap) * -0.45);
+	margin-block: calc(var(--am-gap) * -0.45 - 4px);
 	color: var(--music-accent);
 	opacity: 0.06;
 	pointer-events: none;
@@ -2113,7 +2113,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 	}
 
 	.am-melody-wrap {
-		--am-melody-height: 16px;
+		--am-melody-height: 22px;
+		margin-block: calc(var(--am-gap) * -0.45 - 3px);
 		transition: opacity 200ms var(--am-ease-apple);
 	}
 

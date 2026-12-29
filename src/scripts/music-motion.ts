@@ -26,7 +26,7 @@ const MELODY_STEP = 320 / (POINTS - 1);
 const MELODY_WINDOW = Array.from({ length: POINTS }, (_, i) =>
 	i === 0 || i === POINTS - 1
 		? 0
-		: Math.sin(Math.PI * (i / (POINTS - 1))) ** 1.5,
+		: Math.sin(Math.PI * (i / (POINTS - 1))) ** 1.35,
 );
 const MELODY_X = Array.from({ length: POINTS }, (_, i) => ({
 	x: (i * MELODY_STEP).toFixed(1),
@@ -115,11 +115,11 @@ function readMotion(buffer: ArrayBuffer): MotionData | undefined {
 		activeMagnitudes.sort((a, b) => a - b);
 		const p90 = activeMagnitudes[Math.ceil(0.9 * activeMagnitudes.length) - 1];
 		if (p90 >= 1e-4) {
-			trackGain = Math.min(2.2, Math.max(1.1, 3.5 / Math.max(p90, 0.1)));
+			trackGain = Math.min(3.0, Math.max(1.45, 5.2 / Math.max(p90, 0.1)));
 		}
 	}
 	for (let i = 0; i < frameCount; i++) {
-		melody[i] = 11 * Math.tanh((melody[i] * trackGain) / 11);
+		melody[i] = 12.5 * Math.tanh((melody[i] * trackGain) / 12.5);
 	}
 	return { frames, flow, melody };
 }

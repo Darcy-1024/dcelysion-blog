@@ -1205,6 +1205,19 @@ function attachVinylController(
 		? new (class extends DomLyricPlayer {
 				private preserveScroll = false;
 
+				constructor() {
+					super();
+					const calc = this.layoutCalculator;
+					const setLineHeight = calc.setLineHeight.bind(calc);
+					// Hiding the lyrics panel (display: none) emits 0px ResizeObserver
+					// entries. Ignoring non-positive heights prevents AMLL from marking
+					// mounted lines as measured at 0px and deadlocking isInRenderRange().
+					calc.setLineHeight = (index: number, height: number) => {
+						if (!Number.isFinite(height) || height <= 0) return;
+						setLineHeight(index, height);
+					};
+				}
+
 				get browsing() {
 					return this.scrollState.isAutoAlignSuspended;
 				}
