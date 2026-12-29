@@ -1318,7 +1318,15 @@ const upgradeEntry: z.ZodType<UpgradeEntry> = z.strictObject({
 	lrcFile: z.string().trim().min(1),
 	sha256: z.string().regex(sha256Pattern),
 });
-const ttmlUpgradeEntry = z.strictObject({
+type TtmlUpgradeEntry = {
+	trackId: string;
+	action: "upgrade-ttml";
+	previousLrc: string;
+	previousSha256: string;
+	ttmlFile: string;
+	candidateSha256: string;
+};
+const ttmlUpgradeEntry: z.ZodType<TtmlUpgradeEntry> = z.strictObject({
 	trackId: z.string().regex(trackIdPattern),
 	action: z.literal("upgrade-ttml"),
 	previousLrc: z.string().min(1),
@@ -1326,7 +1334,7 @@ const ttmlUpgradeEntry = z.strictObject({
 	ttmlFile: z.string().trim().min(1),
 	candidateSha256: z.string().regex(sha256Pattern),
 });
-type LyricsUpgrade = UpgradeEntry | z.infer<typeof ttmlUpgradeEntry>;
+type LyricsUpgrade = UpgradeEntry | TtmlUpgradeEntry;
 
 const approvedEntries = z.array(
 	z.union([
@@ -2835,7 +2843,16 @@ function matchAmllSong(track: Song, names: string[], artists: string[]) {
 	};
 }
 
-function ttmlMetrics(lines: LyricLine[]) {
+function ttmlMetrics(lines: LyricLine[]): {
+	vocalLines: number;
+	wordSyncedLines: number;
+	coverage: number;
+	isDuet: boolean;
+	isBG: boolean;
+	translation: boolean;
+	romanization: boolean;
+	translationLines: number;
+} {
 	const primary = lines.filter((line) => !line.isBG);
 	return {
 		...vocalWordCoverage(primary),
@@ -3529,7 +3546,7 @@ export async function putLyricsObject(
 export async function verifyUploadedLyrics(
 	url: string,
 	expectedSha256: string,
-	fetcher = fetch,
+	fetcher: typeof fetch = fetch,
 ): Promise<void> {
 	const mime = lyricsMime(extname(new URL(url).pathname));
 	const response = await fetcher(url, {
@@ -3609,7 +3626,7 @@ export async function runLyricsCli(
 		upload?: typeof uploadBackfill;
 		fetchKugou?: typeof fetch;
 	} = {},
-) {
+): Promise<void> {
 	const { values } = parseArgs({
 		args,
 		options: {
