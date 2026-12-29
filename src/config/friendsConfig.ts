@@ -31,6 +31,16 @@ export const friendsPageConfig: FriendsPageConfig = {
 import { desk } from "./manifest-adapters";
 export const baseFriends: FriendLink[] = [
 	{
+		title: "Maki Cat の小破站",
+		imgurl: "https://makicat.cn/images/avatar-maki.jpg",
+		desc: "在飘雪的蓝调时光里，收藏生活碎片、游戏与二次元星光",
+		siteurl: "https://makicat.cn",
+		feed: "https://makicat.cn/rss.xml",
+		tags: ["Blog"],
+		weight: 13,
+		enabled: true,
+	},
+	{
 		title: "户目怀南",
 		imgurl: "https://blog.lernuo.tech/favicon/len-72.png",
 		desc: "记录一些迟早会忘的事。",

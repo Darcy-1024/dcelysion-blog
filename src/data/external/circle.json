@@ -1,12 +1,23 @@
 {
 	"version": 1,
-	"generatedAt": "2026-12-11T12:19:43.192Z",
+	"generatedAt": "2026-12-29T17:03:09.127Z",
 	"stats": {
-		"friends": 6,
-		"active": 5,
-		"articles": 52
+		"friends": 7,
+		"active": 6,
+		"articles": 56
 	},
 	"articles": [
+		{
+			"id": "7d1c124647aebf74",
+			"title": "Maki Cat 全栈架构与 60fps 渲染管线工程实践",
+			"summary": "基于 Next.js 15、React 19 与 Tailwind CSS 4 的独立全栈架构实录：覆盖 Canvas 实时三维投影与 Web Audio FFT 声谱管线、GPU 零回流合成、2K 图像超采样与分片存储、零 IP 隐私统计及 Nginx + PM2 生产级部署。",
+			"link": "https://makicat.cn/posts/building-yukilog-glassmorphism",
+			"published": "2026-12-15T00:00:00.000Z",
+			"updated": "2026-12-15T00:00:00.000Z",
+			"author": "Maki Cat の小破站",
+			"siteUrl": "https://makicat.cn",
+			"avatar": "https://makicat.cn/images/avatar-maki.jpg"
+		},
 		{
 			"id": "36cf91c2c2e8a301",
 			"title": "角色语音播放器实现",
@@ -17,6 +28,17 @@
 			"author": "Furinafans",
 			"siteUrl": "https://furinafans.com",
 			"avatar": "https://furinafans.com/favicon/furinafans-32.png"
+		},
+		{
+			"id": "39581f80aac9d929",
+			"title": "十二月蓝调时分：一杯热可可与窗外的第一场初雪",
+			"summary": "傍晚五点十分的蓝调时刻，路灯刚好亮起，便利店的暖光映在薄薄的积雪上。记一次慢下来的冬日散步与书桌整理。",
+			"link": "https://makicat.cn/posts/december-blue-hour-snow-walk",
+			"published": "2026-12-05T00:00:00.000Z",
+			"updated": "2026-12-05T00:00:00.000Z",
+			"author": "Maki Cat の小破站",
+			"siteUrl": "https://makicat.cn",
+			"avatar": "https://makicat.cn/images/avatar-maki.jpg"
 		},
 		{
 			"id": "946eb04385545f3a",
@@ -140,6 +162,17 @@
 			"avatar": "https://blog.nw177.cn/assets/avatar.webp"
 		},
 		{
+			"id": "a3877e0466ae089f",
+			"title": "冬日深夜书房配置与我的效率工作流分享",
+			"summary": "分享我在冬季最舒服的编码与阅读桌面环境：从终端配色、字体选择到 Git 驱动的个人知识库流转。",
+			"link": "https://makicat.cn/posts/winter-desk-setup-workflow",
+			"published": "2026-11-28T00:00:00.000Z",
+			"updated": "2026-11-28T00:00:00.000Z",
+			"author": "Maki Cat の小破站",
+			"siteUrl": "https://makicat.cn",
+			"avatar": "https://makicat.cn/images/avatar-maki.jpg"
+		},
+		{
 			"id": "0fa3af839890b710",
 			"title": "高圆圆",
 			"summary": "女神真美😊",
@@ -215,6 +248,17 @@
 			"author": "One",
 			"siteUrl": "https://onedayxyy.cn/",
 			"avatar": "https://oneimg.onedayxyy.cn/images/site-icons/xyy-logo_5d4db049.webp"
+		},
+		{
+			"id": "97a4f713d4628b15",
+			"title": "那些在冬天重温会落泪的二次元作品与原声碟",
+			"summary": "从《葬送的芙莉莲》的旅途余韵到《雪之少女》与《轻音少女》的冬日日常，盘点陪我度过无数寒夜的 ACG 宝藏。",
+			"link": "https://makicat.cn/posts/winter-anime-ost-collection",
+			"published": "2026-11-18T00:00:00.000Z",
+			"updated": "2026-11-18T00:00:00.000Z",
+			"author": "Maki Cat の小破站",
+			"siteUrl": "https://makicat.cn",
+			"avatar": "https://makicat.cn/images/avatar-maki.jpg"
 		},
 		{
 			"id": "84ebecbb0d153ac3",
