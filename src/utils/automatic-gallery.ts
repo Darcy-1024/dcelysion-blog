@@ -19,7 +19,7 @@ import {
 	projectAlbum,
 	publicImage,
 } from "./album-projection";
-import { getSortedPosts } from "./content-utils";
+import { getSortedPosts, hasPublicPostContent } from "./content-utils";
 import { loadLocalImage } from "./schema-image";
 import { getFileDirFromPath } from "./url-utils";
 
@@ -92,7 +92,7 @@ async function collect() {
 		if (src) wallpaperImages.add(src);
 	}
 	const wallpaperRefCount = refs.length;
-	for (const post of await getSortedPosts()) {
+	for (const post of (await getSortedPosts()).filter(hasPublicPostContent)) {
 		const base = getFileDirFromPath(
 			(post.filePath || "").replaceAll("\\", "/"),
 		);

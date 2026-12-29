@@ -5,18 +5,65 @@ import logoLight from "../../cache/admin-assets/logo-light.webp";
 import "./desk.css";
 import "./workspace.css";
 import "./DynamicStudio.css";
+import { DraftSession } from "./draft-session";
 import Icon from "./Icon.svelte";
+import { JobDetails, JobMonitor, nextJobPoll } from "./job-monitor";
+import {
+	lookupPublication,
+	type PublishIntent,
+	submitPublication,
+} from "./publish-controller";
+import { ApiFailure } from "./request";
 import StudioCard from "./StudioCard.svelte";
 import StudioComposer from "./StudioComposer.svelte";
-import StudioMediaOrganizer from "./StudioMediaOrganizer.svelte";
 import StudioDialogs from "./StudioDialogs.svelte";
+import StudioMediaOrganizer from "./StudioMediaOrganizer.svelte";
 import {
+	cancelStudioSchedule,
+	createLiveMediaUploader,
+	createRealTestBatchFiles,
+	createStudioArticleDraft,
+	fetchAllStudioDynamics,
+	fetchStudioBilibili,
+	fetchStudioCleanup,
+	fetchStudioDynamicDetail,
+	fetchStudioJobs,
+	fetchStudioMe,
+	fetchStudioStatus,
+	loginStudio,
+	logoutStudio,
+	restoreStudioRevision,
+	retryStudioJob,
+	type StudioCleanupItem,
+	type StudioSessionUser,
+	saveStudioManualBilibili,
+	updateStudioDynamicState,
+	verifyStudioDynamic,
+	withdrawStudioDynamic,
+} from "./studio-api";
+import { createStudioRuntime } from "./studio-controller";
+import {
+	appendComposerMedia,
+	collectComposerMedia,
 	createLocalMediaFromFile,
-	createSimulatedBatchItems,
-	createUploadSimulator,
+	createStudioPreviewUrls,
 	getMediaLeaveStatus,
 	makeLocalSvgThumb,
+	patchComposerMedia,
 } from "./studio-media";
+import {
+	createMockJobTimers,
+	createMockPublishJob,
+	createMockWithdrawalJob,
+	mockDraftRecord,
+	mockJobTransition,
+} from "./studio-mock";
+import {
+	createIndexedDbOfflineStore,
+	createStudioOfflineDrafts,
+	notifyServiceWorkerSessionCleared,
+	registerStudioServiceWorker,
+} from "./studio-offline";
 import {
 	buildArticleDraftPreview,
 	collectTopicStats,
@@ -33,45 +80,6 @@ import {
 	undoLastSort,
 	validateComposerForPublish,
 } from "./studio-state";
-import { createMockDynamics, createMockPublishJobs, mockDraftRecord, mockJobTransition } from "./studio-mock";
-import {
-	cancelStudioSchedule,
-	createLiveMediaUploader,
-	createRealTestBatchFiles,
-	createStudioArticleDraft,
-	fetchAllStudioDynamics,
-	fetchStudioBilibili,
-	fetchStudioCleanup,
-	fetchStudioDynamicDetail,
-	fetchStudioJobs,
-	fetchStudioMe,
-	fetchStudioStatus,
-	isStudioMockMode,
-	loginStudio,
-	logoutStudio,
-	restoreStudioRevision,
-	retryStudioJob,
-	saveStudioManualBilibili,
-	updateStudioDynamicState,
-	verifyStudioDynamic,
-	withdrawStudioDynamic,
-	type StudioCleanupItem,
-	type StudioSessionUser,
-} from "./studio-api";
-import {
-	clearAccountOfflineDrafts,
-	createIndexedDbOfflineStore,
-	notifyServiceWorkerSessionCleared,
-	registerStudioServiceWorker,
-	restoreOfflineDraft,
-	runReconnectDraftSync,
-	saveOfflineDraft,
-} from "./studio-offline";
-import { JobDetails, JobMonitor, nextJobPoll } from "./job-monitor";
-import { DraftSession } from "./draft-session";
-import { lookupPublication, submitPublication, type PublishIntent } from "./publish-controller";
-import { ApiFailure } from "./request";
-import { beginNavigationProgress } from "./workspace-state";
 import type {
 	BilibiliCardSnapshot,
 	PublishPlan,
@@ -84,6 +92,7 @@ import type {
 	StudioNavSection,
 	StudioPublishJob,
 } from "./studio-types";
+import { beginNavigationProgress } from "./workspace-state";
 
 export let embedded = false;
 export let embeddedUser: StudioSessionUser | null = null;
@@ -92,7 +101,8 @@ export let onexpired: () => void = () => {};
 
 const initialDark =
 	(localStorage.getItem("desk-theme") ||
-		(matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark";
+		(matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) ===
+	"dark";
 let localDark = initialDark;
 let dark = embedded ? (embeddedDark ?? localDark) : localDark;
 $: logo = dark ? logoDark : logoLight;
@@ -146,8 +156,10 @@ function handleShellClick(event: MouseEvent) {
 function handleShellKey(event: KeyboardEvent) {
 	if (event.key !== "Escape" || dialogKind !== "none" || organizerOpen) return;
 	if (searchOpen) void toggleSearch(false);
-	else if (listMenuOpen) { listMenuOpen = false; menuTrigger?.focus(); }
-	else if (drawerOpen) drawerOpen = false;
+	else if (listMenuOpen) {
+		listMenuOpen = false;
+		menuTrigger?.focus();
+	} else if (drawerOpen) drawerOpen = false;
 	else if (demoOpen) demoOpen = false;
 }
 function toggleBatch() {
@@ -156,9 +168,9 @@ function toggleBatch() {
 	if (!batchMode) selectedIds = new Set();
 }
 
-
-const mockMode = !embedded && isStudioMockMode();
-const offlineStore = createIndexedDbOfflineStore();
+const runtime = createStudioRuntime(embedded);
+const { mockMode } = runtime;
+const offlineDrafts = createStudioOfflineDrafts(createIndexedDbOfflineStore());
 const localFiles = new Map<string, File>();
 let isOnline = typeof navigator === "undefined" ? true : navigator.onLine;
 let sessionLocked = false;
@@ -166,8 +178,7 @@ let lockedAccountId: number | null = null;
 let draftSession = new DraftSession();
 let publishIntent: PublishIntent | undefined;
 let localState: "idle" | "writing" | "saved" | "failed" = "idle";
-let checkpointVersion = 0;
-let pendingPublishRequestId: string | undefined = undefined;
+let pendingPublishRequestId: string | undefined;
 let cleanupItems: StudioCleanupItem[] = [];
 const jobMonitor = new JobMonitor();
 let liveUser: StudioSessionUser | null = null;
@@ -189,7 +200,6 @@ let draftRevisionSeq = 0;
 let accountEpoch = 0;
 let inFlightSaveCount = 0;
 let saveFailed = false;
-let offlineWrites = Promise.resolve();
 let liveOperationCount = 0;
 let syncedEmbeddedUserId: number | null = null;
 
@@ -197,13 +207,7 @@ let composerExpanded = false;
 let quickFocused = false;
 let organizerOpen = false;
 let draft: StudioComposerDraft = createEmptyDraft();
-let dynamics: StudioDynamic[] = mockMode ? createMockDynamics() : [];
-let jobs: StudioPublishJob[] = mockMode
-	? createMockPublishJobs().map((job) => {
-			const item = dynamics.find((entry) => entry.id === job.dynamicId && entry.currentRev === job.rev);
-			return { ...job, snapshot: item ? structuredClone(item) : undefined };
-		})
-	: [];
+let { dynamics, jobs } = runtime.records;
 
 let batchMode = false;
 let selectedIds = new Set<string>();
@@ -229,59 +233,50 @@ let confirmAction: (() => void) | null = null;
 
 let toastText = "";
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-let publishTimers: ReturnType<typeof setTimeout>[] = [];
+const mockJobTimers = createMockJobTimers(applyJobTransition);
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
 let lastCompletionTrace: string[] = [];
-let failIds = new Set<string>();
-const objectUrls = new Set<string>();
+const previewUrls = createStudioPreviewUrls();
+const uploader = runtime.createMockUploader({
+	onUpdate: updateMediaUpload,
+	onCompleteOrder: recordMediaCompletion,
+});
 
-function releasePreviewUrls() {
-	for (const url of objectUrls) URL.revokeObjectURL(url);
-	objectUrls.clear();
+function updateMediaUpload(itemId: string, patch: Partial<StudioMediaItem>) {
+	const next = patchComposerMedia(draft, itemId, patch);
+	if (!next) return;
+	draft = next;
+	if (patch.uploadState === "uploaded" || patch.uploadState === "failed")
+		handleDraftChange(draft);
 }
 
-const uploader = createUploadSimulator({
-	concurrency: 4,
-	failIds,
-	onUpdate: (itemId, patch) => {
-		if (!draft.media.some((m) => m.id === itemId)) return;
-		draft = {
-			...draft,
-			media: draft.media.map((m) => (m.id === itemId ? { ...m, ...patch } : m)),
-		};
-		if (patch.uploadState === "uploaded" || patch.uploadState === "failed") handleDraftChange(draft);
-	},
-	onCompleteOrder: (itemId, order) => {
-		const hit = draft.media.find((m) => m.id === itemId);
-		if (hit) lastCompletionTrace = [...lastCompletionTrace, `#${order}:${hit.fileName}`].slice(-8);
-	},
-});
+function recordMediaCompletion(itemId: string, order: number) {
+	const hit = draft.media.find((m) => m.id === itemId);
+	if (hit)
+		lastCompletionTrace = [
+			...lastCompletionTrace,
+			`#${order}:${hit.fileName}`,
+		].slice(-8);
+}
 
 function createLiveUploader() {
 	const epoch = accountEpoch;
 	return createLiveMediaUploader({
 		concurrency: 4,
 		onUpdate: (itemId, patch) => {
-			if (epoch !== accountEpoch || !draft.media.some((m) => m.id === itemId)) return;
-			draft = {
-				...draft,
-				media: draft.media.map((m) => (m.id === itemId ? { ...m, ...patch } : m)),
-			};
-			if (patch.uploadState === "uploaded" || patch.uploadState === "failed") {
-				handleDraftChange(draft);
-			}
+			if (epoch === accountEpoch) updateMediaUpload(itemId, patch);
 		},
 		onDuplicate: (itemId, matches) => {
 			if (epoch !== accountEpoch) return;
 			const hit = draft.media.find((m) => m.id === itemId);
 			if (hit) {
-				toast(`检测到重复图片「${hit.fileName}」（已有 ${matches.length} 条相同文件记录，可保留并分别编辑描述）`);
+				toast(
+					`检测到重复图片「${hit.fileName}」（已有 ${matches.length} 条相同文件记录，可保留并分别编辑描述）`,
+				);
 			}
 		},
 		onCompleteOrder: (itemId, order) => {
-			if (epoch !== accountEpoch) return;
-			const hit = draft.media.find((m) => m.id === itemId);
-			if (hit) lastCompletionTrace = [...lastCompletionTrace, `#${order}:${hit.fileName}`].slice(-8);
+			if (epoch === accountEpoch) recordMediaCompletion(itemId, order);
 		},
 	});
 }
@@ -308,7 +303,10 @@ async function refreshLiveDynamics() {
 		await refreshChangedDetails();
 	} catch (cause) {
 		if (epoch !== accountEpoch) return;
-		const message = cause instanceof ApiFailure ? `加载动态失败（${cause.code}）` : "加载动态失败";
+		const message =
+			cause instanceof ApiFailure
+				? `加载动态失败（${cause.code}）`
+				: "加载动态失败";
 		if (!hasLoadedDynamics) dynamicsLoadError = message;
 		toast(message);
 	} finally {
@@ -331,16 +329,22 @@ async function refreshChangedDetails() {
 	// The initial job list and the dynamics list arrive in either order.
 	if (!hasLoadedDynamics) return;
 	const changedIds = jobDetails.update(jobs, dynamics);
-	if (changedIds.size && section === "more" && moreTab === "jobs") void refreshCleanup();
-	await Promise.all([...changedIds].map((id) =>
-		jobDetails.refresh(id, fetchStudioDynamicDetail, (record) => {
-			const current = dynamics.find((d) => d.id === id);
-			if (!current || record.currentRev < current.currentRev) return;
-			if (record.currentRev === current.currentRev &&
-				Date.parse(record.updatedAt) < Date.parse(current.updatedAt)) return;
-			upsertLocalRecord(record);
-		}),
-	));
+	if (changedIds.size && section === "more" && moreTab === "jobs")
+		void refreshCleanup();
+	await Promise.all(
+		[...changedIds].map((id) =>
+			jobDetails.refresh(id, fetchStudioDynamicDetail, (record) => {
+				const current = dynamics.find((d) => d.id === id);
+				if (!current || record.currentRev < current.currentRev) return;
+				if (
+					record.currentRev === current.currentRev &&
+					Date.parse(record.updatedAt) < Date.parse(current.updatedAt)
+				)
+					return;
+				upsertLocalRecord(record);
+			}),
+		),
+	);
 }
 
 async function refreshLiveJobs() {
@@ -361,33 +365,37 @@ async function refreshLiveJobs() {
 	}
 }
 
-async function persistOfflineSnapshot(nextDraft = draft, syncState = nextDraft.deviceSync, baseRev = editingBaseRev) {
+async function persistOfflineSnapshot(
+	nextDraft = draft,
+	syncState = nextDraft.deviceSync,
+	baseRev = editingBaseRev,
+) {
 	if (mockMode || !liveUser) return;
-	const version = ++checkpointVersion;
 	localState = "writing";
-	const params = {
-		origin: location.origin,
-		accountId: liveUser.id,
-		draftId: "active",
-		draft: structuredClone(nextDraft),
-		deviceSync: syncState,
-		editingBaseRev: baseRev,
-		files: new Map(localFiles),
-		pendingPublishRequestId,
-		pendingWrite: structuredClone(draftSession.pending),
-		publishIntent: structuredClone(publishIntent),
-	};
-	offlineWrites = saveOfflineDraft(offlineStore, params).then((record) => {
-		if (version !== checkpointVersion) return;
-		localState = "saved";
-		if (draft.autosaving) draft = { ...draft, autosaving: false, lastSavedAt: record.updatedAt };
-	}, () => {
-		if (version !== checkpointVersion) return;
-		localState = "failed";
-		draft = { ...draft, autosaving: false };
-		if (hasComposerPayload()) toast("本机存储不可用，请保存到服务器或复制正文后再离开");
-	});
-	return offlineWrites;
+	const accountId = liveUser.id;
+	return offlineDrafts.checkpoint(
+		() => ({
+			accountId,
+			draft: structuredClone(nextDraft),
+			deviceSync: syncState,
+			editingBaseRev: baseRev,
+			files: new Map(localFiles),
+			pendingPublishRequestId,
+			pendingWrite: structuredClone(draftSession.pending),
+			publishIntent: structuredClone(publishIntent),
+		}),
+		(record) => {
+			localState = "saved";
+			if (draft.autosaving)
+				draft = { ...draft, autosaving: false, lastSavedAt: record.updatedAt };
+		},
+		() => {
+			localState = "failed";
+			draft = { ...draft, autosaving: false };
+			if (hasComposerPayload())
+				toast("本机存储不可用，请保存到服务器或复制正文后再离开");
+		},
+	);
 }
 
 async function restoreAccountOfflineDraft(accountId: number) {
@@ -395,24 +403,18 @@ async function restoreAccountOfflineDraft(accountId: number) {
 	const epochBefore = accountEpoch;
 	const sessionBefore = editSessionId;
 	const seqBefore = draftRevisionSeq;
-	const current = () => epochBefore === accountEpoch && sessionBefore === editSessionId && seqBefore === draftRevisionSeq;
-	const restored = await restoreOfflineDraft(
-		offlineStore,
-		location.origin,
-		accountId,
-		"active",
-		(blob) => {
-			if (!current()) return "";
-			const url = URL.createObjectURL(blob);
-			objectUrls.add(url);
-			return url;
-		},
+	const current = () =>
+		epochBefore === accountEpoch &&
+		sessionBefore === editSessionId &&
+		seqBefore === draftRevisionSeq;
+	const restored = await offlineDrafts.restore(accountId, (blob) =>
+		current() ? previewUrls.create(blob) : "",
 	);
 	if (!restored || !current()) return;
 	if (!hasComposerPayload(restored.draft) && !restored.draft.editingId) return;
 	resetDraftSession(
 		restored.draft,
-		restored.draft.editingId ? restored.editingBaseRev ?? null : null,
+		restored.draft.editingId ? (restored.editingBaseRev ?? null) : null,
 		restored.deviceSync !== "synced",
 	);
 	draftSession = new DraftSession(restored.pendingWrite);
@@ -422,9 +424,12 @@ async function restoreAccountOfflineDraft(accountId: number) {
 	for (const entry of restored.recoveredFiles) {
 		localFiles.set(entry.item.id, entry.file);
 	}
-	if (pendingPublishRequestId && isOnline) void reconcilePublication(pendingPublishRequestId);
+	if (pendingPublishRequestId && isOnline)
+		void reconcilePublication(pendingPublishRequestId);
 	if (restored.missingSlots.length > 0) {
-		toast(`已恢复本地草稿，${restored.missingSlots.length} 张未传完图片需原位重新选择`);
+		toast(
+			`已恢复本地草稿，${restored.missingSlots.length} 张未传完图片需原位重新选择`,
+		);
 	} else if (restored.deviceSync === "local_only") {
 		toast("已从本机恢复未同步草稿（仅保存在此设备）");
 	}
@@ -437,7 +442,7 @@ async function completeLiveAuth(user: StudioSessionUser) {
 		resetEmbeddedSession();
 	}
 	const epoch = accountEpoch;
-	await offlineWrites;
+	await offlineDrafts.wait();
 	if (epoch !== accountEpoch) return;
 	if (prevAccount && prevAccount !== String(user.id)) {
 		await clearLocalDrafts(prevAccount);
@@ -456,14 +461,15 @@ async function completeLiveAuth(user: StudioSessionUser) {
 		refreshLiveDynamics(),
 		refreshLiveJobs(),
 		restoreAccountOfflineDraft(user.id).catch(() => {
-			if (epoch === accountEpoch) toast("无法读取本机草稿，请检查浏览器存储权限");
+			if (epoch === accountEpoch)
+				toast("无法读取本机草稿，请检查浏览器存储权限");
 		}),
 	]);
 }
 
 async function clearLocalDrafts(account: number | string) {
 	try {
-		await clearAccountOfflineDrafts(offlineStore, location.origin, account);
+		await offlineDrafts.clear(account);
 		return true;
 	} catch {
 		toast("本机草稿清理失败，请检查浏览器存储权限");
@@ -482,8 +488,8 @@ async function executeLiveLogout() {
 	} catch {
 		// Always clear local readable private state even if logout request fails.
 	}
-	await offlineWrites;
-	const cleared = oldId === null || await clearLocalDrafts(oldId);
+	await offlineDrafts.wait();
+	const cleared = oldId === null || (await clearLocalDrafts(oldId));
 	notifyServiceWorkerSessionCleared();
 	localStorage.removeItem("dc-studio-last-account");
 	loginBusy = false;
@@ -495,7 +501,7 @@ function resetEmbeddedSession() {
 	liveUploader.cancel();
 	liveUploader = createLiveUploader();
 	localFiles.clear();
-	releasePreviewUrls();
+	previewUrls.release();
 	liveUser = null;
 	dynamics = [];
 	jobs = [];
@@ -518,7 +524,9 @@ function resetEmbeddedSession() {
 function requestLiveLogout() {
 	const hasUnsynced =
 		draft.deviceSync !== "synced" &&
-		(Boolean(draft.content.trim()) || draft.media.length > 0 || Boolean(draft.bilibili));
+		(Boolean(draft.content.trim()) ||
+			draft.media.length > 0 ||
+			Boolean(draft.bilibili));
 	if (hasUnsynced || leaveStatus.blocking) {
 		openConfirm({
 			title: "退出前存在未同步内容",
@@ -539,18 +547,27 @@ async function handleLiveLogin(event: SubmitEvent) {
 	loginBusy = true;
 	loginError = "";
 	try {
-		const user = await loginStudio(loginIdentity.trim(), loginPassword, loginCode.trim());
+		const user = await loginStudio(
+			loginIdentity.trim(),
+			loginPassword,
+			loginCode.trim(),
+		);
 		loginPassword = "";
 		loginCode = "";
 		await completeLiveAuth(user);
 	} catch (cause) {
-		loginError = cause instanceof ApiFailure ? cause.message : "登录失败，请检查账号或密码";
+		loginError =
+			cause instanceof ApiFailure
+				? cause.message
+				: "登录失败，请检查账号或密码";
 	} finally {
 		loginBusy = false;
 	}
 }
 
-async function handleLiveBilibiliFetch(bvid: string): Promise<BilibiliCardSnapshot> {
+async function handleLiveBilibiliFetch(
+	bvid: string,
+): Promise<BilibiliCardSnapshot> {
 	if (demoBiliFailure) {
 		return {
 			bvid,
@@ -593,12 +610,20 @@ $: if (embedded) {
 $: topicStats = collectTopicStats(dynamics);
 $: topicNames = topicStats.map((t) => t.topic);
 $: draftCount = dynamics.filter(
-	(d) => d.managementState === "normal" && (d.publishState === "unpublished" || hasUnpublishedChanges(d)),
+	(d) =>
+		d.managementState === "normal" &&
+		(d.publishState === "unpublished" || hasUnpublishedChanges(d)),
 ).length;
 $: scheduledCount = dynamics.filter(
-	(d) => d.managementState === "normal" && d.publishPlan === "scheduled" && d.publishState === "queued" && Boolean(d.scheduledAt),
+	(d) =>
+		d.managementState === "normal" &&
+		d.publishPlan === "scheduled" &&
+		d.publishState === "queued" &&
+		Boolean(d.scheduledAt),
 ).length;
-$: archivedCount = dynamics.filter((d) => d.managementState === "archived").length;
+$: archivedCount = dynamics.filter(
+	(d) => d.managementState === "archived",
+).length;
 $: trashCount = dynamics.filter((d) => d.managementState === "trash").length;
 $: filteredDynamics = filterStudioDynamics(dynamics, {
 	section: section === "topics" ? "feed" : section,
@@ -629,23 +654,38 @@ $: if (!mockMode && liveUser) {
 	jobMonitor.schedule(nextJobPoll(jobs, dynamics), refreshLiveJobs);
 }
 $: composerSaveState = (
-	inFlightSaveCount > 0 || draft.autosaving || localState === "writing" ? "saving"
-		: saveFailed ? "failed"
-		: !hasComposerPayload(draft) && !composerDirty && !draft.editingId ? "idle"
-		: draft.deviceSync === "synced" && !composerDirty ? "saved"
-		: localState === "failed" ? "unavailable" : "local"
+	inFlightSaveCount > 0 || draft.autosaving || localState === "writing"
+		? "saving"
+		: saveFailed
+			? "failed"
+			: !hasComposerPayload(draft) && !composerDirty && !draft.editingId
+				? "idle"
+				: draft.deviceSync === "synced" && !composerDirty
+					? "saved"
+					: localState === "failed"
+						? "unavailable"
+						: "local"
 ) as "idle" | "saving" | "saved" | "local" | "failed" | "unavailable";
 
 function toast(text: string, undo: (() => void) | null = null) {
 	toastText = text;
 	toastUndo = undo;
 	clearTimeout(toastTimer);
-	toastTimer = setTimeout(() => { toastText = ""; toastUndo = null; }, undo ? 8000 : 2800);
+	toastTimer = setTimeout(
+		() => {
+			toastText = "";
+			toastUndo = null;
+		},
+		undo ? 8000 : 2800,
+	);
 }
 
 function navigate(next: StudioNavSection) {
 	drawerOpen = false;
-	if (next === "compose") { expandComposer(); return; }
+	if (next === "compose") {
+		expandComposer();
+		return;
+	}
 	if (next === "more") {
 		moreExpanded = true;
 	}
@@ -690,13 +730,17 @@ function collapseComposer() {
 	}
 }
 
-function resetDraftSession(nextDraft: StudioComposerDraft, nextBaseRev: number | null, dirty = false) {
+function resetDraftSession(
+	nextDraft: StudioComposerDraft,
+	nextBaseRev: number | null,
+	dirty = false,
+) {
 	clearTimeout(autosaveTimer);
 	saveFailed = false;
 	pendingPublishRequestId = undefined;
 	publishIntent = undefined;
 	draftSession = new DraftSession();
-	checkpointVersion++;
+	offlineDrafts.invalidate();
 	localState = "idle";
 	editSessionId++;
 	draftRevisionSeq++;
@@ -721,8 +765,16 @@ function handleDraftChange(next: StudioComposerDraft) {
 	const seq = draftRevisionSeq;
 	const epoch = accountEpoch;
 	autosaveTimer = setTimeout(() => {
-		if (sid !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
-		const nextSync = mockMode && isOnline && !getMediaLeaveStatus(draft.media).blocking ? "synced" : "local_only";
+		if (
+			sid !== editSessionId ||
+			seq !== draftRevisionSeq ||
+			epoch !== accountEpoch
+		)
+			return;
+		const nextSync =
+			isOnline && !getMediaLeaveStatus(draft.media).blocking
+				? "synced"
+				: "local_only";
 		draft = {
 			...draft,
 			autosaving: false,
@@ -733,43 +785,34 @@ function handleDraftChange(next: StudioComposerDraft) {
 	}, 450);
 }
 
-function handleBilibiliResult(loading: BilibiliCardSnapshot, result: BilibiliCardSnapshot) {
-	if (draft.bilibili === loading) handleDraftChange({ ...draft, bilibili: result });
+function handleBilibiliResult(
+	loading: BilibiliCardSnapshot,
+	result: BilibiliCardSnapshot,
+) {
+	if (draft.bilibili === loading)
+		handleDraftChange({ ...draft, bilibili: result });
 }
 
 async function handleAddFiles(files: FileList | File[]) {
 	const session = editSessionId;
 	const epoch = accountEpoch;
-	const list = Array.from(files);
-	const startIndex = draft.media.length;
-	const created: Array<{ item: StudioMediaItem; file: File }> = [];
-	for (let i = 0; i < list.length; i++) {
-		const file = list[i];
-		const url = URL.createObjectURL(file);
-		objectUrls.add(url);
-		const item = await createLocalMediaFromFile(file, startIndex + i, url);
-		if (session !== editSessionId || epoch !== accountEpoch) return;
-		created.push({ item, file });
-	}
+	const created = await collectComposerMedia(
+		files,
+		draft.media.length,
+		previewUrls.create,
+		() => session === editSessionId && epoch === accountEpoch,
+	);
+	if (!created || session !== editSessionId || epoch !== accountEpoch) return;
 	if (!created.length) return;
-	const items = created.map((c) => c.item);
-	const nextMedia = [...draft.media, ...items];
-	const nextInitial = draft.initialMediaOrder.length
-		? [...draft.initialMediaOrder, ...items.map((c) => c.id)]
-		: nextMedia.map((m) => m.id);
-	if (!mockMode) for (const entry of created) localFiles.set(entry.item.id, entry.file);
-	handleDraftChange({ ...draft, media: nextMedia, initialMediaOrder: nextInitial });
-	if (mockMode) {
-		uploader.enqueue(items);
-		toast(`已添加 ${items.length} 张图片，本地缩略图已就绪，后台乱序模拟上传中`);
-	} else {
-		if (isOnline) {
-			liveUploader.enqueueFiles(created);
-			toast(`已添加 ${items.length} 张图片，正在排队上传并异步转码双档 AVIF`);
-		} else {
-			toast(`当前离线：${items.length} 张图片已暂存本机，恢复联网后将自动续传`);
-		}
-	}
+	if (!mockMode)
+		for (const entry of created) localFiles.set(entry.item.id, entry.file);
+	handleDraftChange(
+		appendComposerMedia(
+			draft,
+			created.map(({ item }) => item),
+		),
+	);
+	toast(runtime.enqueueAddedMedia(created, isOnline, uploader, liveUploader));
 }
 
 async function handleAddSimulatedBatch() {
@@ -782,25 +825,17 @@ async function handleAddSimulatedBatch() {
 		await handleAddFiles(files);
 		return;
 	}
-	const batch = createSimulatedBatchItems(32, draft.media.length);
-	// Force one deterministic upload failure (item #10) to demonstrate per-item retry.
-	if (batch[9]) failIds.add(batch[9].id);
-	// Mark one item as animated warning demo.
-	if (batch[14]) batch[14].animatedUnsupported = true;
-	const nextMedia = [...draft.media, ...batch];
-	const nextInitial = draft.initialMediaOrder.length
-		? [...draft.initialMediaOrder, ...batch.map((c) => c.id)]
-		: nextMedia.map((m) => m.id);
-	handleDraftChange({ ...draft, media: nextMedia, initialMediaOrder: nextInitial });
+	const batch = runtime.createDemoBatch(draft.media.length);
+	handleDraftChange(appendComposerMedia(draft, batch));
 	lastCompletionTrace = [];
 	uploader.enqueue(batch);
-	toast("已注入 32 张模拟图（含 1 组重复图、1 张待重试失败图、乱序上传完成中）");
+	toast(
+		"已注入 32 张模拟图（含 1 组重复图、1 张待重试失败图、乱序上传完成中）",
+	);
 }
 
 function handleRetryMedia(item: StudioMediaItem) {
-	failIds.delete(item.id);
-	if (mockMode) uploader.retry(item);
-	else liveUploader.retry(item);
+	runtime.retryMedia(item, uploader, liveUploader);
 	toast(`正在重试上传 ${item.fileName}`);
 }
 
@@ -812,9 +847,11 @@ async function handleReplaceItem(itemId: string, file?: File) {
 	const prev = draft.media[idx];
 	let replacement: StudioMediaItem;
 	if (file) {
-		const url = URL.createObjectURL(file);
-		objectUrls.add(url);
-		replacement = await createLocalMediaFromFile(file, prev.selectedIndex, url);
+		replacement = await createLocalMediaFromFile(
+			file,
+			prev.selectedIndex,
+			previewUrls.create(file),
+		);
 		if (session !== editSessionId || epoch !== accountEpoch) return;
 		idx = draft.media.findIndex((m) => m.id === itemId);
 		if (idx < 0) return;
@@ -837,7 +874,9 @@ async function handleReplaceItem(itemId: string, file?: File) {
 	handleDraftChange({
 		...draft,
 		media: nextMedia,
-		initialMediaOrder: draft.initialMediaOrder.map((id) => (id === itemId ? replacement.id : id)),
+		initialMediaOrder: draft.initialMediaOrder.map((id) =>
+			id === itemId ? replacement.id : id,
+		),
 	});
 	if (mockMode) uploader.enqueue([replacement]);
 	else if (file) {
@@ -849,7 +888,10 @@ async function handleReplaceItem(itemId: string, file?: File) {
 function handleCommitOrder(next: StudioMediaItem[], label: string) {
 	const withSnapshot = pushSortSnapshot(draft, label);
 	const current = new Map(draft.media.map((item) => [item.id, item]));
-	handleDraftChange({ ...withSnapshot, media: next.map((item) => current.get(item.id) ?? item) });
+	handleDraftChange({
+		...withSnapshot,
+		media: next.map((item) => current.get(item.id) ?? item),
+	});
 	toast(`已执行：${label}`);
 }
 
@@ -873,17 +915,34 @@ function handleRemoveSelectedMedia(ids: Set<string>) {
 	const before = draft.media;
 	const capturedSessionId = editSessionId;
 	const capturedEpoch = accountEpoch;
-	handleDraftChange({ ...draft, media: before.filter((item) => !ids.has(item.id)) });
+	handleDraftChange({
+		...draft,
+		media: before.filter((item) => !ids.has(item.id)),
+	});
 	toast("已移除 " + ids.size + " 张图片", () => {
-		if (capturedSessionId !== editSessionId || capturedEpoch !== accountEpoch) return;
+		if (capturedSessionId !== editSessionId || capturedEpoch !== accountEpoch)
+			return;
 		const current = new Map(draft.media.map((item) => [item.id, item]));
-		const restored = before.filter((item) => ids.has(item.id) || current.has(item.id)).map((item) => current.get(item.id) ?? item);
+		const restored = before
+			.filter((item) => ids.has(item.id) || current.has(item.id))
+			.map((item) => current.get(item.id) ?? item);
 		const originalIds = new Set(before.map((item) => item.id));
-		handleDraftChange({ ...draft, media: [...restored, ...draft.media.filter((item) => !originalIds.has(item.id))] });
+		handleDraftChange({
+			...draft,
+			media: [
+				...restored,
+				...draft.media.filter((item) => !originalIds.has(item.id)),
+			],
+		});
 		for (const item of restored) {
 			if (!ids.has(item.id) || item.uploadState === "uploaded") continue;
 			if (mockMode) uploader.retry(item);
-			else if (isOnline && !item.mediaId && !item.isHistoricalLocal && localFiles.has(item.id)) {
+			else if (
+				isOnline &&
+				!item.mediaId &&
+				!item.isHistoricalLocal &&
+				localFiles.has(item.id)
+			) {
 				liveUploader.enqueueFiles([{ item, file: localFiles.get(item.id)! }]);
 			}
 		}
@@ -900,14 +959,26 @@ function upsertDynamicFromDraft(
 	return record;
 }
 
-async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null> {
+async function persistLiveDraft(
+	autosave = false,
+): Promise<StudioDynamic | null> {
 	if (!liveUser || inFlightSaveCount > 0) return null;
 	if (pendingPublishRequestId) {
 		const session = editSessionId;
 		const pending = pendingPublishRequestId;
 		if (await reconcilePublication(pending)) return null;
-		if (autosave || session !== editSessionId || pending !== pendingPublishRequestId) return null;
-		if (!window.confirm("尚未确认上次发布结果。继续保存会创建新修订，不会再次发布。是否继续？")) return null;
+		if (
+			autosave ||
+			session !== editSessionId ||
+			pending !== pendingPublishRequestId
+		)
+			return null;
+		if (
+			!window.confirm(
+				"尚未确认上次发布结果。继续保存会创建新修订，不会再次发布。是否继续？",
+			)
+		)
+			return null;
 		publishIntent = undefined;
 		pendingPublishRequestId = undefined;
 	}
@@ -921,23 +992,36 @@ async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null>
 	saveFailed = false;
 	liveOperationCount++;
 	try {
-		if (snapshotDraft.bilibili?.manual && snapshotDraft.bilibili.title.trim() && /^BV[0-9A-Za-z]{10}$/.test(snapshotDraft.bilibili.bvid)) {
+		if (
+			snapshotDraft.bilibili?.manual &&
+			snapshotDraft.bilibili.title.trim() &&
+			/^BV[0-9A-Za-z]{10}$/.test(snapshotDraft.bilibili.bvid)
+		) {
 			const savedCard = await saveStudioManualBilibili(snapshotDraft.bilibili);
-			if (epochAtStart !== accountEpoch || sessionAtStart !== editSessionId) return null;
-			if (draft.bilibili?.bvid === snapshotDraft.bilibili.bvid && draft.bilibili === cardAtStart) {
+			if (epochAtStart !== accountEpoch || sessionAtStart !== editSessionId)
+				return null;
+			if (
+				draft.bilibili?.bvid === snapshotDraft.bilibili.bvid &&
+				draft.bilibili === cardAtStart
+			) {
 				draft = { ...draft, bilibili: savedCard };
 			}
 			snapshotDraft.bilibili = savedCard;
 		}
-		let existing = snapshotDraft.editingId ? dynamics.find((d) => d.id === snapshotDraft.editingId) : undefined;
+		let existing = snapshotDraft.editingId
+			? dynamics.find((d) => d.id === snapshotDraft.editingId)
+			: undefined;
 		if (snapshotDraft.editingId && !existing) {
 			existing = await fetchStudioDynamicDetail(snapshotDraft.editingId);
 			if (epochAtStart !== accountEpoch) return null;
 			upsertLocalRecord(existing);
 		}
-		if (epochAtStart !== accountEpoch || sessionAtStart !== editSessionId) return null;
+		if (epochAtStart !== accountEpoch || sessionAtStart !== editSessionId)
+			return null;
 		const saved = await draftSession.save(
-			snapshotDraft, baseRevAtStart ?? existing?.currentRev ?? null, autosave,
+			snapshotDraft,
+			baseRevAtStart ?? existing?.currentRev ?? null,
+			autosave,
 			() => persistOfflineSnapshot(),
 			() => epochAtStart === accountEpoch && sessionAtStart === editSessionId,
 			(id, rev) => {
@@ -962,7 +1046,10 @@ async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null>
 			...draft,
 			editingId: draft.editingId ?? saved.id,
 			autosaving: unchanged ? false : draft.autosaving,
-			deviceSync: unchanged && !getMediaLeaveStatus(draft.media).blocking ? "synced" : "local_only",
+			deviceSync:
+				unchanged && !getMediaLeaveStatus(draft.media).blocking
+					? "synced"
+					: "local_only",
 			lastSavedAt: saved.updatedAt,
 		};
 		void persistOfflineSnapshot(draft, draft.deviceSync, editingBaseRev);
@@ -970,9 +1057,13 @@ async function persistLiveDraft(autosave = false): Promise<StudioDynamic | null>
 	} catch (cause) {
 		if (epochAtStart === accountEpoch && sessionAtStart === editSessionId) {
 			saveFailed = true;
-			toast(cause instanceof ApiFailure && cause.code.includes("CONFLICT")
-				? "保存冲突：服务器上的动态已更新，请核对最新修订后重试"
-				: cause instanceof ApiFailure ? `保存失败（${cause.code}），可重试` : "保存草稿失败，可重试");
+			toast(
+				cause instanceof ApiFailure && cause.code.includes("CONFLICT")
+					? "保存冲突：服务器上的动态已更新，请核对最新修订后重试"
+					: cause instanceof ApiFailure
+						? `保存失败（${cause.code}），可重试`
+						: "保存草稿失败，可重试",
+			);
 		}
 		return null;
 	} finally {
@@ -987,7 +1078,12 @@ async function handleSaveDraft() {
 	if (!mockMode) {
 		if (liveOperationCount) return;
 		const saved = await persistLiveDraft(false);
-		if (saved && sessionAtStart === editSessionId && seqAtStart === draftRevisionSeq) toast("已保存至服务器");
+		if (
+			saved &&
+			sessionAtStart === editSessionId &&
+			seqAtStart === draftRevisionSeq
+		)
+			toast("已保存至服务器");
 		return;
 	}
 	const saved = upsertDynamicFromDraft(
@@ -999,7 +1095,15 @@ async function handleSaveDraft() {
 		clearTimeout(autosaveTimer);
 		composerDirty = false;
 		saveFailed = false;
-		draft = { ...draft, editingId: saved.id, autosaving: false, deviceSync: getMediaLeaveStatus(draft.media).blocking ? "local_only" : "synced", lastSavedAt: saved.updatedAt };
+		draft = {
+			...draft,
+			editingId: saved.id,
+			autosaving: false,
+			deviceSync: getMediaLeaveStatus(draft.media).blocking
+				? "local_only"
+				: "synced",
+			lastSavedAt: saved.updatedAt,
+		};
 		toast("已保存至服务器");
 	}
 }
@@ -1009,7 +1113,10 @@ async function handlePublish(plan: PublishPlan) {
 	liveOperationCount++;
 	try {
 		const validation = validateComposerForPublish(draft, plan);
-		if (!validation.ok) { toast(validation.blockers[0].message); return; }
+		if (!validation.ok) {
+			toast(validation.blockers[0].message);
+			return;
+		}
 		if (!draft.content.trim() && !draft.media.length && !draft.bilibili) {
 			toast("请输入正文或添加图片、B 站视频");
 			return;
@@ -1018,18 +1125,29 @@ async function handlePublish(plan: PublishPlan) {
 			toast(`${leaveStatus.statusLabel}，请等待传完或重试失败图片`);
 			return;
 		}
-		const existing = draft.editingId ? dynamics.find((d) => d.id === draft.editingId) : undefined;
+		const existing = draft.editingId
+			? dynamics.find((d) => d.id === draft.editingId)
+			: undefined;
 		if (!mockMode) {
 			if (draft.visibility === "private") {
 				const session = editSessionId;
 				const seq = draftRevisionSeq;
 				const epoch = accountEpoch;
 				const saved = await persistLiveDraft(false);
-				if (!saved || session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
+				if (
+					!saved ||
+					session !== editSessionId ||
+					seq !== draftRevisionSeq ||
+					epoch !== accountEpoch
+				)
+					return;
 				let stateResult: StudioDynamic | null = null;
 				if (saved.visibility === "public") {
 					try {
-						const res = await updateStudioDynamicState(saved.id, { action: "visibility", visibility: "private" });
+						const res = await updateStudioDynamicState(saved.id, {
+							action: "visibility",
+							visibility: "private",
+						});
 						if (epoch !== accountEpoch) return;
 						if (!("deleted" in res)) {
 							upsertLocalRecord(res);
@@ -1038,26 +1156,45 @@ async function handlePublish(plan: PublishPlan) {
 						}
 					} catch (cause) {
 						if (epoch !== accountEpoch || session !== editSessionId) return;
-						toast(cause instanceof ApiFailure ? `转为仅自己可见失败（${cause.code}）` : "转为仅自己可见失败");
+						toast(
+							cause instanceof ApiFailure
+								? `转为仅自己可见失败（${cause.code}）`
+								: "转为仅自己可见失败",
+						);
 						return;
 					}
 				}
-				if (session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
+				if (
+					session !== editSessionId ||
+					seq !== draftRevisionSeq ||
+					epoch !== accountEpoch
+				)
+					return;
 				resetDraftSession(createEmptyDraft(), null);
 				void persistOfflineSnapshot();
 				collapseComposer();
 				toast(
-					stateResult && ["withdrawing", "partial_withdrawn"].includes(stateResult.publishState)
+					stateResult &&
+						["withdrawing", "partial_withdrawn"].includes(
+							stateResult.publishState,
+						)
 						? "已发起撤回，双源确认下线后转为仅自己可见"
 						: "已保存为仅自己可见",
 				);
 				return;
 			}
-			if (existing && ["withdrawing", "partial_withdrawn"].includes(existing.publishState)) {
+			if (
+				existing &&
+				["withdrawing", "partial_withdrawn"].includes(existing.publishState)
+			) {
 				toast("请等待撤回核验完成");
 				return;
 			}
-			if (existing && existing.visibility === "private" && draft.visibility === "public") {
+			if (
+				existing &&
+				existing.visibility === "private" &&
+				draft.visibility === "public"
+			) {
 				openConfirm({
 					title: "确认从私密转为公开？",
 					body: "该动态将改为公开并锁定待发布快照，进入发布队列后将推送主仓库并执行双源核验。",
@@ -1072,25 +1209,61 @@ async function handlePublish(plan: PublishPlan) {
 			return;
 		}
 		if (draft.visibility === "private") {
-			if (existing && (existing.verifiedSnapshot || ["partial_live", "deploying", "verifying", "pending_verify", "withdrawing", "partial_withdrawn"].includes(existing.publishState))) {
-				openConfirm({ title: "转为仅自己可见？", body: "保存修改并撤回公开版本，双源确认下线后才转为私密。", label: "确认撤回", danger: true, action: () => {
-					const saved = upsertDynamicFromDraft(plan, "unpublished");
-					startWithdrawal(saved);
-					resetDraftSession(createEmptyDraft(), null);
-					collapseComposer();
-				} });
+			if (
+				existing &&
+				(existing.verifiedSnapshot ||
+					[
+						"partial_live",
+						"deploying",
+						"verifying",
+						"pending_verify",
+						"withdrawing",
+						"partial_withdrawn",
+					].includes(existing.publishState))
+			) {
+				openConfirm({
+					title: "转为仅自己可见？",
+					body: "保存修改并撤回公开版本，双源确认下线后才转为私密。",
+					label: "确认撤回",
+					danger: true,
+					action: () => {
+						const saved = upsertDynamicFromDraft(plan, "unpublished");
+						startWithdrawal(saved);
+						resetDraftSession(createEmptyDraft(), null);
+						collapseComposer();
+					},
+				});
 			} else {
 				const saved = upsertDynamicFromDraft(plan, "unpublished");
 				cancelJobs(saved.id);
-				dynamics = dynamics.map((item) => item.id === saved.id ? { ...item, visibility: "private", publishState: "unpublished", pendingRev: undefined } : item);
+				dynamics = dynamics.map((item) =>
+					item.id === saved.id
+						? {
+								...item,
+								visibility: "private",
+								publishState: "unpublished",
+								pendingRev: undefined,
+							}
+						: item,
+				);
 				resetDraftSession(createEmptyDraft(), null);
 				collapseComposer();
 				toast("已保存为仅自己可见");
 			}
 			return;
 		}
-		if (existing && ["withdrawing", "partial_withdrawn"].includes(existing.publishState)) { toast("请等待撤回核验完成"); return; }
-		if (existing && existing.visibility === "private" && draft.visibility === "public") {
+		if (
+			existing &&
+			["withdrawing", "partial_withdrawn"].includes(existing.publishState)
+		) {
+			toast("请等待撤回核验完成");
+			return;
+		}
+		if (
+			existing &&
+			existing.visibility === "private" &&
+			draft.visibility === "public"
+		) {
 			openConfirm({
 				title: "确认从私密转为公开？",
 				body: "该动态将进入公开构建并同步至 Cloudflare 与 EdgeOne。",
@@ -1107,13 +1280,17 @@ async function handlePublish(plan: PublishPlan) {
 	}
 }
 
-async function reconcilePublication(requestId: string, receipt?: StudioDynamic) {
+async function reconcilePublication(
+	requestId: string,
+	receipt?: StudioDynamic,
+) {
 	const id = draft.editingId;
 	if (!id || pendingPublishRequestId !== requestId) return false;
 	const session = editSessionId;
 	try {
-		const accepted = receipt ?? await lookupPublication(id, requestId);
-		if (session !== editSessionId || pendingPublishRequestId !== requestId) return false;
+		const accepted = receipt ?? (await lookupPublication(id, requestId));
+		if (session !== editSessionId || pendingPublishRequestId !== requestId)
+			return false;
 		if (!accepted) {
 			toast("尚未查到发布回执，请确认稿件后重试发布");
 			return false;
@@ -1149,12 +1326,21 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 			const id = draft.editingId;
 			if (!id) return;
 			const receipt = await lookupPublication(id, pending);
-			if (session !== editSessionId || seq !== draftRevisionSeq || pending !== pendingPublishRequestId) return;
+			if (
+				session !== editSessionId ||
+				seq !== draftRevisionSeq ||
+				pending !== pendingPublishRequestId
+			)
+				return;
 			if (receipt) {
 				await reconcilePublication(pending, receipt);
 				return;
 			}
-			if (!publishIntent || publishIntent.changed || publishIntent.plan !== plan) {
+			if (
+				!publishIntent ||
+				publishIntent.changed ||
+				publishIntent.plan !== plan
+			) {
 				publishIntent = undefined;
 				pendingPublishRequestId = undefined;
 				await persistOfflineSnapshot();
@@ -1165,7 +1351,13 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 		const saved = publishIntent
 			? await fetchStudioDynamicDetail(publishIntent.id)
 			: await persistLiveDraft(false);
-		if (!saved || session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
+		if (
+			!saved ||
+			session !== editSessionId ||
+			seq !== draftRevisionSeq ||
+			epoch !== accountEpoch
+		)
+			return;
 		let current = saved;
 		const requestId = pendingPublishRequestId || crypto.randomUUID();
 		try {
@@ -1181,14 +1373,28 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 					upsertLocalRecord(res);
 				}
 			}
-			if (session !== editSessionId || seq !== draftRevisionSeq || epoch !== accountEpoch) return;
+			if (
+				session !== editSessionId ||
+				seq !== draftRevisionSeq ||
+				epoch !== accountEpoch
+			)
+				return;
 			publishIntent ??= {
-				requestId, id: current.id, revision: current.currentRev, plan,
-				scheduledAt: plan === "scheduled" ? scheduledAt : undefined, changed: false,
+				requestId,
+				id: current.id,
+				revision: current.currentRev,
+				plan,
+				scheduledAt: plan === "scheduled" ? scheduledAt : undefined,
+				changed: false,
 			};
 			pendingPublishRequestId = requestId;
 			await persistOfflineSnapshot(draft, "local_only");
-			if (epoch !== accountEpoch || session !== editSessionId || pendingPublishRequestId !== requestId) return;
+			if (
+				epoch !== accountEpoch ||
+				session !== editSessionId ||
+				pendingPublishRequestId !== requestId
+			)
+				return;
 			if (seq !== draftRevisionSeq) {
 				pendingPublishRequestId = undefined;
 				publishIntent = undefined;
@@ -1226,10 +1432,29 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 				sources: queued.sourceReceipts.length
 					? queued.sourceReceipts
 					: [
-							{ source: "cloudflare", label: "Cloudflare", state: "pending", detail: plan === "scheduled" ? "等待定时触发" : "等待串行发布与双源核验" },
-							{ source: "edgeone", label: "EdgeOne", state: "pending", detail: plan === "scheduled" ? "等待定时触发" : "等待串行发布与双源核验" },
+							{
+								source: "cloudflare",
+								label: "Cloudflare",
+								state: "pending",
+								detail:
+									plan === "scheduled"
+										? "等待定时触发"
+										: "等待串行发布与双源核验",
+							},
+							{
+								source: "edgeone",
+								label: "EdgeOne",
+								state: "pending",
+								detail:
+									plan === "scheduled"
+										? "等待定时触发"
+										: "等待串行发布与双源核验",
+							},
 						],
-				steps: createPublishStepsForState(queued.publishState, queued.media.length > 0),
+				steps: createPublishStepsForState(
+					queued.publishState,
+					queued.media.length > 0,
+				),
 			};
 			if (!matchedJob) jobs = [job, ...jobs];
 			dialogTarget = queued;
@@ -1241,13 +1466,19 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 			lastCompletionTrace = [];
 			composerExpanded = false;
 			section = "feed";
-			toast(plan === "scheduled" ? "定时发布已预约并锁定快照" : "已接管并入队，可安全离开本页");
+			toast(
+				plan === "scheduled"
+					? "定时发布已预约并锁定快照"
+					: "已接管并入队，可安全离开本页",
+			);
 		} catch (cause) {
 			if (epoch !== accountEpoch || session !== editSessionId) return;
 			if (!(cause instanceof ApiFailure)) {
-				toast(pendingPublishRequestId
-					? "提交回执丢失：已保留请求标识，恢复网络后将按原标识核对"
-					: "未收到可见性变更回执，请刷新核对后再发布");
+				toast(
+					pendingPublishRequestId
+						? "提交回执丢失：已保留请求标识，恢复网络后将按原标识核对"
+						: "未收到可见性变更回执，请刷新核对后再发布",
+				);
 			} else {
 				pendingPublishRequestId = undefined;
 				publishIntent = undefined;
@@ -1256,7 +1487,8 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 			}
 		}
 	} catch {
-		if (session === editSessionId) toast("无法核对原请求，已保留稿件，请联网后重试");
+		if (session === editSessionId)
+			toast("无法核对原请求，已保留稿件，请联网后重试");
 	} finally {
 		liveOperationCount--;
 	}
@@ -1265,26 +1497,7 @@ async function executeLivePublish(plan: PublishPlan, confirmPublic: boolean) {
 function executePublish(plan: PublishPlan) {
 	const saved = upsertDynamicFromDraft(plan, "queued");
 	cancelJobs(saved.id);
-	const now = new Date().toISOString();
-	const sha = Array.from({ length: 40 }, (_, i) => ((i * 7 + Date.now()) % 16).toString(16)).join("");
-	const job: StudioPublishJob = {
-		id: `job-${Date.now().toString(36)}`,
-		dynamicId: saved.id,
-		title: saved.content.slice(0, 26) || saved.slug,
-		kind: plan === "scheduled" ? "schedule" : "publish",
-		state: "queued",
-		createdAt: now,
-		updatedAt: now,
-		scheduledFor: plan === "scheduled" ? saved.scheduledAt : undefined,
-		rev: saved.currentRev,
-		snapshot: structuredClone(saved),
-		sha,
-		sources: [
-			{ source: "cloudflare", label: "Cloudflare", state: "pending", detail: "等待共享产物" },
-			{ source: "edgeone", label: "EdgeOne", state: "pending", detail: "等待共享产物" },
-		],
-		steps: createPublishStepsForState("queued", saved.media.length > 0),
-	};
+	const job = createMockPublishJob(saved, plan);
 	jobs = [job, ...jobs];
 	dialogTarget = saved;
 	dialogJob = job;
@@ -1294,27 +1507,36 @@ function executePublish(plan: PublishPlan) {
 	composerExpanded = false;
 	section = "feed";
 
-	if (plan === "immediate") {
-		const t1 = setTimeout(() => applyJobTransition(job.id, "deploying"), 700);
-		const t2 = setTimeout(() => applyJobTransition(job.id, "live"), 1800);
-		publishTimers.push(t1, t2);
-	}
+	if (plan === "immediate") mockJobTimers.publish(job.id);
 }
 
 function applyJobTransition(
 	jobId: string,
-	state: "deploying" | "live" | "partial_live" | "failed" | "withdrawing" | "partial_withdrawn" | "withdrawn",
+	state:
+		| "deploying"
+		| "live"
+		| "partial_live"
+		| "failed"
+		| "withdrawing"
+		| "partial_withdrawn"
+		| "withdrawn",
 ) {
 	const transition = mockJobTransition(jobs, dynamics, jobId, state);
 	if (!transition) return;
-	jobs = jobs.map(job => job.id === jobId ? transition.updatedJob : job);
+	jobs = jobs.map((job) => (job.id === jobId ? transition.updatedJob : job));
 	if (dialogJob?.id === jobId) dialogJob = transition.updatedJob;
 	upsertLocalRecord(transition.updatedDynamic);
 }
 
 function handleSimulateJobState(
 	jobId: string,
-	state: "live" | "partial_live" | "failed" | "withdrawing" | "partial_withdrawn" | "withdrawn",
+	state:
+		| "live"
+		| "partial_live"
+		| "failed"
+		| "withdrawing"
+		| "partial_withdrawn"
+		| "withdrawn",
 ) {
 	const job = jobs.find((entry) => entry.id === jobId);
 	if (!job || job.cancelled) return;
@@ -1325,32 +1547,29 @@ function handleSimulateJobState(
 }
 
 function cancelJobs(dynamicId: string) {
-	jobs = jobs.map((job) => job.dynamicId === dynamicId && !["live", "withdrawn"].includes(job.state) ? { ...job, cancelled: true } : job);
+	jobs = jobs.map((job) =>
+		job.dynamicId === dynamicId && !["live", "withdrawn"].includes(job.state)
+			? { ...job, cancelled: true }
+			: job,
+	);
 }
 
 function startWithdrawal(item: StudioDynamic) {
 	const current = dynamics.find((entry) => entry.id === item.id);
 	if (!current) return;
 	cancelJobs(current.id);
-	const now = new Date().toISOString();
-	const job: StudioPublishJob = {
-		id: "job-wd-" + crypto.randomUUID(), dynamicId: current.id, title: "撤回：" + current.slug,
-		kind: "withdraw", state: "withdrawing", createdAt: now, updatedAt: now,
-		rev: current.verifiedSnapshot?.rev ?? current.pendingRev ?? current.currentRev,
-		sources: [
-			{ source: "cloudflare", label: "Cloudflare", state: "pending", detail: "等待下线核验" },
-			{ source: "edgeone", label: "EdgeOne", state: "pending", detail: "等待下线核验" },
-		],
-		steps: createPublishStepsForState("withdrawing", false),
-	};
+	const job = createMockWithdrawalJob(current);
 	jobs = [job, ...jobs];
-	if (dialogKind === "publish" && dialogTarget?.id === current.id) dialogJob = job;
+	if (dialogKind === "publish" && dialogTarget?.id === current.id)
+		dialogJob = job;
 	applyJobTransition(job.id, "withdrawing");
-	publishTimers.push(setTimeout(() => applyJobTransition(job.id, "partial_withdrawn"), 700));
-	publishTimers.push(setTimeout(() => {
-		applyJobTransition(job.id, "withdrawn");
-		if (dynamics.find((entry) => entry.id === current.id)?.publishState === "withdrawn") toast("双源已确认下线，仅自己可见");
-	}, 1800));
+	mockJobTimers.withdraw(job.id, () => {
+		if (
+			dynamics.find((entry) => entry.id === current.id)?.publishState ===
+			"withdrawn"
+		)
+			toast("双源已确认下线，仅自己可见");
+	});
 	toast("撤回中，等待双源确认");
 }
 
@@ -1378,7 +1597,11 @@ function handleEditItem(item: StudioDynamic) {
 	if (item.isLegacyMixed) toast("图文混排历史动态已默认以 Markdown 模式打开");
 }
 
-async function runLiveStateAction(id: string, body: Record<string, unknown>, successText: string) {
+async function runLiveStateAction(
+	id: string,
+	body: Record<string, unknown>,
+	successText: string,
+) {
 	try {
 		const res = await updateStudioDynamicState(id, body);
 		if ("deleted" in res) {
@@ -1389,12 +1612,19 @@ async function runLiveStateAction(id: string, body: Record<string, unknown>, suc
 		}
 		toast(successText);
 	} catch (cause) {
-		toast(cause instanceof ApiFailure ? `操作失败（${cause.code}）` : "操作失败");
+		toast(
+			cause instanceof ApiFailure ? `操作失败（${cause.code}）` : "操作失败",
+		);
 	}
 }
 
-async function openLiveArticleDraft(chosen: StudioDynamic[], confirmPrivate = false) {
-	const privateIds = chosen.filter((d) => d.visibility === "private").map((d) => d.id);
+async function openLiveArticleDraft(
+	chosen: StudioDynamic[],
+	confirmPrivate = false,
+) {
+	const privateIds = chosen
+		.filter((d) => d.visibility === "private")
+		.map((d) => d.id);
 	if (privateIds.length > 0 && !confirmPrivate) {
 		openConfirm({
 			title: "所选动态包含私密记录",
@@ -1410,7 +1640,10 @@ async function openLiveArticleDraft(chosen: StudioDynamic[], confirmPrivate = fa
 		dialogArticle = await createStudioArticleDraft(
 			chosen.map((d) => d.id),
 			{
-				title: chosen.length === 1 ? chosen[0].content.slice(0, 24) || "动态转文章" : "动态精选",
+				title:
+					chosen.length === 1
+						? chosen[0].content.slice(0, 24) || "动态转文章"
+						: "动态精选",
 				includePrivate: privateIds.length > 0,
 				confirmedPrivateIds: privateIds,
 			},
@@ -1418,11 +1651,18 @@ async function openLiveArticleDraft(chosen: StudioDynamic[], confirmPrivate = fa
 		dialogKind = "article";
 		toast("已生成文章草稿并保存至后台草稿箱");
 	} catch (cause) {
-		toast(cause instanceof ApiFailure ? `生成文章草稿失败（${cause.code}）` : "生成文章草稿失败");
+		toast(
+			cause instanceof ApiFailure
+				? `生成文章草稿失败（${cause.code}）`
+				: "生成文章草稿失败",
+		);
 	}
 }
 
-async function openDynamicDialog(item: StudioDynamic, kind: "detail" | "revisions") {
+async function openDynamicDialog(
+	item: StudioDynamic,
+	kind: "detail" | "revisions",
+) {
 	dialogTarget = item;
 	dialogKind = kind;
 	if (!mockMode) {
@@ -1444,10 +1684,16 @@ function handleCardAction(action: string, item: StudioDynamic) {
 	}
 	if (action === "pin") {
 		if (!mockMode) {
-			void runLiveStateAction(item.id, { action: item.pinned ? "unpin" : "pin", pinned: !item.pinned }, item.pinned ? "已取消置顶" : "已置顶动态");
+			void runLiveStateAction(
+				item.id,
+				{ action: item.pinned ? "unpin" : "pin", pinned: !item.pinned },
+				item.pinned ? "已取消置顶" : "已置顶动态",
+			);
 			return;
 		}
-		dynamics = dynamics.map((d) => (d.id === item.id ? { ...d, pinned: !d.pinned } : d));
+		dynamics = dynamics.map((d) =>
+			d.id === item.id ? { ...d, pinned: !d.pinned } : d,
+		);
 		toast(item.pinned ? "已取消置顶" : "已置顶动态");
 		return;
 	}
@@ -1479,10 +1725,18 @@ function handleCardAction(action: string, item: StudioDynamic) {
 				danger: false,
 				action: () => {
 					if (!mockMode) {
-						void runLiveStateAction(item.id, { action: "visibility", visibility: "public", confirm: true }, "已改为公开（待发布上线）");
+						void runLiveStateAction(
+							item.id,
+							{ action: "visibility", visibility: "public", confirm: true },
+							"已改为公开（待发布上线）",
+						);
 						return;
 					}
-					dynamics = dynamics.map((d) => (d.id === item.id ? { ...d, visibility: "public", editState: "dirty" } : d));
+					dynamics = dynamics.map((d) =>
+						d.id === item.id
+							? { ...d, visibility: "public", editState: "dirty" }
+							: d,
+					);
 					toast("已改为公开（待发布上线）");
 				},
 			});
@@ -1498,14 +1752,36 @@ function handleCardAction(action: string, item: StudioDynamic) {
 						void runLiveStateAction(
 							item.id,
 							{ action: "visibility", visibility: "private" },
-							item.verifiedSnapshot ? "已发起撤回（双源核验前保持撤回中）" : "已转为仅自己可见",
+							item.verifiedSnapshot
+								? "已发起撤回（双源核验前保持撤回中）"
+								: "已转为仅自己可见",
 						);
 						return;
 					}
-					if (item.verifiedSnapshot || ["partial_live", "deploying", "verifying", "withdrawing", "partial_withdrawn", "pending_verify"].includes(item.publishState)) startWithdrawal(item);
+					if (
+						item.verifiedSnapshot ||
+						[
+							"partial_live",
+							"deploying",
+							"verifying",
+							"withdrawing",
+							"partial_withdrawn",
+							"pending_verify",
+						].includes(item.publishState)
+					)
+						startWithdrawal(item);
 					else {
 						cancelJobs(item.id);
-						dynamics = dynamics.map((d) => d.id === item.id ? { ...d, visibility: "private", publishState: "unpublished", pendingRev: undefined } : d);
+						dynamics = dynamics.map((d) =>
+							d.id === item.id
+								? {
+										...d,
+										visibility: "private",
+										publishState: "unpublished",
+										pendingRev: undefined,
+									}
+								: d,
+						);
 						toast("已保存为仅自己可见");
 					}
 				},
@@ -1525,18 +1801,33 @@ function handleCardAction(action: string, item: StudioDynamic) {
 					void runLiveStateAction(item.id, { action: "archive" }, "已归档");
 					return;
 				}
-				dynamics = dynamics.map((d) => (d.id === item.id ? { ...d, managementState: "archived" } : d));
-				toast("已归档", () => { dynamics = dynamics.map((d) => d.id === item.id && d.managementState === "archived" ? { ...d, managementState: item.managementState } : d); toast("已撤销归档"); });
+				dynamics = dynamics.map((d) =>
+					d.id === item.id ? { ...d, managementState: "archived" } : d,
+				);
+				toast("已归档", () => {
+					dynamics = dynamics.map((d) =>
+						d.id === item.id && d.managementState === "archived"
+							? { ...d, managementState: item.managementState }
+							: d,
+					);
+					toast("已撤销归档");
+				});
 			},
 		});
 		return;
 	}
 	if (action === "restore") {
 		if (!mockMode) {
-			void runLiveStateAction(item.id, { action: "restore" }, "已恢复至我的动态");
+			void runLiveStateAction(
+				item.id,
+				{ action: "restore" },
+				"已恢复至我的动态",
+			);
 			return;
 		}
-		dynamics = dynamics.map((d) => (d.id === item.id ? { ...d, managementState: "normal" } : d));
+		dynamics = dynamics.map((d) =>
+			d.id === item.id ? { ...d, managementState: "normal" } : d,
+		);
 		toast("已恢复至我的动态");
 		return;
 	}
@@ -1549,7 +1840,10 @@ function handleCardAction(action: string, item: StudioDynamic) {
 			danger: true,
 			action: () => {
 				if (!mockMode) {
-					if (item.publishPlan === "scheduled" && item.publishState === "queued") {
+					if (
+						item.publishPlan === "scheduled" &&
+						item.publishState === "queued"
+					) {
 						void cancelStudioSchedule(item.id).then((updated) => {
 							upsertLocalRecord(updated);
 							toast("已撤销定时预约");
@@ -1563,7 +1857,8 @@ function handleCardAction(action: string, item: StudioDynamic) {
 							})
 							.catch((cause) => {
 								toast(
-									cause instanceof ApiFailure && cause.code === "PRIVATE_ARCHIVE_FAILED"
+									cause instanceof ApiFailure &&
+										cause.code === "PRIVATE_ARCHIVE_FAILED"
 										? "公开转私密失败：公开图片归档回私有存储失败，已阻断撤回以保护图片"
 										: cause instanceof ApiFailure
 											? `撤回失败（${cause.code}）`
@@ -1589,8 +1884,17 @@ function handleCardAction(action: string, item: StudioDynamic) {
 					void runLiveStateAction(item.id, { action: "trash" }, "已移入回收站");
 					return;
 				}
-				dynamics = dynamics.map((d) => (d.id === item.id ? { ...d, managementState: "trash" } : d));
-				toast("已移入回收站", () => { dynamics = dynamics.map((d) => d.id === item.id && d.managementState === "trash" ? { ...d, managementState: item.managementState } : d); toast("已撤销移入回收站"); });
+				dynamics = dynamics.map((d) =>
+					d.id === item.id ? { ...d, managementState: "trash" } : d,
+				);
+				toast("已移入回收站", () => {
+					dynamics = dynamics.map((d) =>
+						d.id === item.id && d.managementState === "trash"
+							? { ...d, managementState: item.managementState }
+							: d,
+					);
+					toast("已撤销移入回收站");
+				});
 			},
 		});
 		return;
@@ -1599,12 +1903,18 @@ function handleCardAction(action: string, item: StudioDynamic) {
 		openConfirm({
 			title: "彻底删除这条动态？",
 			body: "彻底删除后无法在工作台恢复，仅保留未被其他内容引用的延迟清理记录。",
-			hint: mockMode ? "共 1 条动态；此操作仅作用于本地模拟预览。" : "共 1 条动态；将从数据库永久移除此记录。",
+			hint: mockMode
+				? "共 1 条动态；此操作仅作用于本地模拟预览。"
+				: "共 1 条动态；将从数据库永久移除此记录。",
 			label: "确认彻底删除",
 			danger: true,
 			action: () => {
 				if (!mockMode) {
-					void runLiveStateAction(item.id, { action: "permanent_delete", confirm: true }, "已彻底删除");
+					void runLiveStateAction(
+						item.id,
+						{ action: "permanent_delete", confirm: true },
+						"已彻底删除",
+					);
 					return;
 				}
 				dynamics = dynamics.filter((d) => d.id !== item.id);
@@ -1662,18 +1972,37 @@ function batchArchive() {
 		danger: false,
 		action: () => {
 			if (!mockMode) {
-				void Promise.all(chosen.map((c) => updateStudioDynamicState(c.id, { action: "archive" }))).then((results) => {
-					for (const res of results) if (!("deleted" in res)) upsertLocalRecord(res);
+				void Promise.all(
+					chosen.map((c) =>
+						updateStudioDynamicState(c.id, { action: "archive" }),
+					),
+				).then((results) => {
+					for (const res of results)
+						if (!("deleted" in res)) upsertLocalRecord(res);
 					selectedIds = new Set();
 					batchMode = false;
 					toast(`已批量归档 ${chosen.length} 条动态`);
 				});
 				return;
 			}
-			dynamics = dynamics.map((d) => (selectedIds.has(d.id) ? { ...d, managementState: "archived" } : d));
+			dynamics = dynamics.map((d) =>
+				selectedIds.has(d.id) ? { ...d, managementState: "archived" } : d,
+			);
 			selectedIds = new Set();
 			batchMode = false;
-			toast(`已批量归档 ${chosen.length} 条动态`, () => { dynamics = dynamics.map((d) => d.managementState === "archived" && chosen.some((entry) => entry.id === d.id) ? { ...d, managementState: chosen.find((entry) => entry.id === d.id)!.managementState } : d); toast("已撤销批量归档"); });
+			toast(`已批量归档 ${chosen.length} 条动态`, () => {
+				dynamics = dynamics.map((d) =>
+					d.managementState === "archived" &&
+					chosen.some((entry) => entry.id === d.id)
+						? {
+								...d,
+								managementState: chosen.find((entry) => entry.id === d.id)!
+									.managementState,
+							}
+						: d,
+				);
+				toast("已撤销批量归档");
+			});
 		},
 	});
 }
@@ -1696,7 +2025,11 @@ async function handleLiveRetryJob(jobId: string) {
 		await refreshLiveJobs();
 		toast("已重新入队（将先核对远端与已有提交，不重复推送）");
 	} catch (cause) {
-		toast(cause instanceof ApiFailure ? `重试失败（${cause.code}）` : "重试任务失败");
+		toast(
+			cause instanceof ApiFailure
+				? `重试失败（${cause.code}）`
+				: "重试任务失败",
+		);
 	}
 }
 
@@ -1712,14 +2045,21 @@ async function handleLiveVerifyDynamic(dynamicId: string) {
 		await refreshLiveJobs();
 		toast("已触发双源核验复查");
 	} catch (cause) {
-		toast(cause instanceof ApiFailure ? `核验失败（${cause.code}）` : "双源核验失败");
+		toast(
+			cause instanceof ApiFailure
+				? `核验失败（${cause.code}）`
+				: "双源核验失败",
+		);
 	}
 }
 
 function handleBeforeUnload(event: BeforeUnloadEvent) {
-	if (leaveStatus.blocking || liveOperationCount > 0 ||
+	if (
+		leaveStatus.blocking ||
+		liveOperationCount > 0 ||
 		(composerDirty && localState !== "saved") ||
-		(pendingPublishRequestId && localState !== "saved")) {
+		(pendingPublishRequestId && localState !== "saved")
+	) {
 		event.preventDefault();
 		event.returnValue = "仍有内容未保存，确定离开吗？";
 	}
@@ -1770,14 +2110,9 @@ export function afterLogin(): void {
 
 onMount(() => {
 	const mq = matchMedia("(max-width: 850px)");
-	const scheduleTimer = setInterval(() => {
-		if (!mockMode) return;
-		for (const job of jobs) {
-			if (job.kind !== "schedule" || job.cancelled || job.state !== "queued" || !job.scheduledFor || Date.parse(job.scheduledFor) > Date.now()) continue;
-			applyJobTransition(job.id, "deploying");
-			if (jobs.find((entry) => entry.id === job.id)?.state === "deploying") publishTimers.push(setTimeout(() => applyJobTransition(job.id, "live"), 1100));
-		}
-	}, 1000);
+	const scheduleTimer = mockMode
+		? mockJobTimers.watchSchedules(() => jobs)
+		: undefined;
 	const sync = () => (mobileViewport = mq.matches);
 	sync();
 	mq.addEventListener("change", sync);
@@ -1785,21 +2120,23 @@ onMount(() => {
 		isOnline = true;
 		if (mockMode || !liveUser) return;
 		const session = editSessionId;
-		const recoverable = draft.media
-			.filter((m) => !m.mediaId && !m.isHistoricalLocal && localFiles.has(m.id))
-			.map((item) => ({ item, file: localFiles.get(item.id)! }));
-		void runReconnectDraftSync({
-			draft,
-			recoveredFiles: recoverable,
-			pendingPublishRequestId,
-			resumeUploads: (entries) => { if (session === editSessionId) liveUploader.enqueueFiles(entries); },
-			syncDraft: async () => session === editSessionId && Boolean(await persistLiveDraft(true)),
-			reconcilePublish: reconcilePublication,
-		}).then((res) => {
-			if (res.resumedUploads > 0 || res.syncedDraft) {
-				toast("已恢复联网：仅续传与同步草稿，不会自动公开动态");
-			}
-		});
+		void offlineDrafts
+			.reconnect({
+				draft,
+				files: localFiles,
+				pendingPublishRequestId,
+				resumeUploads: (entries) => {
+					if (session === editSessionId) liveUploader.enqueueFiles(entries);
+				},
+				syncDraft: async () =>
+					session === editSessionId && Boolean(await persistLiveDraft(true)),
+				reconcilePublish: reconcilePublication,
+			})
+			.then((res) => {
+				if (res.resumedUploads > 0 || res.syncedDraft) {
+					toast("已恢复联网：仅续传与同步草稿，不会自动公开动态");
+				}
+			});
 	};
 	const onOffline = () => {
 		isOnline = false;
@@ -1854,13 +2191,13 @@ onMount(() => {
 onDestroy(() => {
 	accountEpoch++;
 	editSessionId++;
-	checkpointVersion++;
+	offlineDrafts.invalidate();
 	uploader.cancel();
 	liveUploader.cancel();
 	clearTimeout(toastTimer);
 	clearTimeout(autosaveTimer);
-	publishTimers.forEach(clearTimeout);
-	releasePreviewUrls();
+	mockJobTimers.stop();
+	previewUrls.release();
 });
 </script>
 

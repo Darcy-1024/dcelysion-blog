@@ -137,7 +137,6 @@ html:has([data-vinyl-page]) #content-wrapper {
 	--am-gap: clamp(0.625rem, 2dvh, 1.5rem);
 	--am-slide: 460ms cubic-bezier(0.22, 0.72, 0.18, 1);
 	position: relative;
-	z-index: 1;
 	min-height: 100dvh;
 	padding: clamp(1rem, 3dvh, 2rem) 4vw;
 	display: flex;
@@ -442,11 +441,25 @@ html:has([data-vinyl-page]) #content-wrapper {
 		inset 0 1px 0 color-mix(in oklch, #ffffff 20%, transparent);
 }
 
-.am-route-options:has([data-vinyl-route-choice="r2"][aria-pressed="true"]) .am-route-thumb {
+.am-route-options[data-glide-pill="true"] .am-route-thumb {
+	top: 0;
+	bottom: auto;
+	left: 0;
+	width: 0;
+	height: 0;
+	transform: none;
+	transition: background-color 220ms var(--am-ease-apple);
+}
+
+.am-route-options[data-glide-pill="true"] .am-route-thumb[data-gliding="true"] {
+	will-change: translate, width;
+}
+
+.am-route-options:not([data-glide-pill="true"]):has([data-vinyl-route-choice="r2"][aria-pressed="true"]) .am-route-thumb {
 	transform: translateX(100%);
 }
 
-.am-route-options:has([data-vinyl-route-choice="tencent"][aria-pressed="true"]) .am-route-thumb {
+.am-route-options:not([data-glide-pill="true"]):has([data-vinyl-route-choice="tencent"][aria-pressed="true"]) .am-route-thumb {
 	transform: translateX(200%);
 }
 
@@ -993,10 +1006,44 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 .am-tools {
+	position: relative;
+	isolation: isolate;
 	color: var(--music-text-muted);
 }
 
+.am-tools-pill {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 0;
+	border-radius: var(--radius-full);
+	background: var(--music-accent);
+	pointer-events: none;
+	opacity: 0;
+	scale: 0.72;
+	transform-origin: center center;
+	transition:
+		opacity 160ms cubic-bezier(0.5, 0, 0.75, 0),
+		scale 180ms cubic-bezier(0.5, 0, 0.75, 0),
+		background-color 220ms var(--am-ease-apple);
+}
+
+.am-tools-pill[data-visible="true"] {
+	opacity: 1;
+	scale: 1;
+	transition:
+		opacity 200ms cubic-bezier(0.25, 1, 0.5, 1),
+		scale 460ms cubic-bezier(0.16, 1, 0.3, 1),
+		background-color 220ms var(--am-ease-apple);
+}
+
+.am-tools-pill[data-gliding="true"] {
+	will-change: translate, width, opacity, scale;
+}
+
 .am-tools .am-icon-btn {
+	position: relative;
+	z-index: 1;
 	color: inherit;
 	width: 2.75rem;
 	height: 2.75rem;
@@ -1011,6 +1058,16 @@ html:has([data-vinyl-page]) #content-wrapper {
 .am-tools .am-icon-btn[aria-expanded="true"]:hover {
 	background: var(--music-accent-hover);
 	color: var(--music-on-accent);
+}
+
+.am-tools[data-glide-pill="true"] .am-icon-btn[aria-expanded="true"],
+.am-tools[data-glide-pill="true"] .am-icon-btn[aria-expanded="true"]:hover {
+	background: transparent;
+	color: var(--music-on-accent);
+}
+
+.am-tools[data-glide-pill="true"]:has(.am-icon-btn[aria-expanded="true"]:hover) .am-tools-pill {
+	background: var(--music-accent-hover);
 }
 
 .am-icon-btn {
@@ -1045,14 +1102,6 @@ html:has([data-vinyl-page]) #content-wrapper {
 	transform: scale(0.84);
 }
 
-.am-skip-prev:active {
-	transform: scale(0.84) translateX(-2px);
-}
-
-.am-skip-next:active {
-	transform: scale(0.84) translateX(2px);
-}
-
 .am-icon-btn[data-active="true"] {
 	color: var(--music-accent);
 	background: var(--music-accent-soft);
@@ -1067,7 +1116,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 
 .am-skip-btn {
 	color: var(--music-text);
-	opacity: 0.76;
+	opacity: 0.78;
+	overflow: visible;
 }
 
 .am-skip-btn:hover {
@@ -1077,8 +1127,48 @@ html:has([data-vinyl-page]) #content-wrapper {
 	transform: scale(1.06);
 }
 
-.am-skip-btn svg {
-	font-size: 2.5rem;
+.am-skip-btn.am-skip-prev:active {
+	transform: scale(0.84) translateX(-2px);
+}
+
+.am-skip-btn.am-skip-next:active {
+	transform: scale(0.84) translateX(2px);
+}
+
+.am-skip-svg {
+	width: 2.35rem;
+	height: 1.5rem;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.am-skip-stage {
+	transform-box: view-box;
+	transform-origin: 22px 14px;
+}
+
+.am-skip-prev .am-skip-stage {
+	transform: scaleX(-1);
+}
+
+.am-skip-arrow {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+.am-skip-arrow-enter {
+	opacity: 0;
+	transform: translateX(-6px) scale(0.18);
+}
+
+.am-skip-arrow-back {
+	opacity: 1;
+	transform: translateX(6px) scale(1);
+}
+
+.am-skip-arrow-front {
+	opacity: 1;
+	transform: translateX(19px) scale(1);
 }
 
 .am-play-btn {
@@ -1094,8 +1184,11 @@ html:has([data-vinyl-page]) #content-wrapper {
 		filter 260ms var(--am-ease-apple);
 }
 
-.am-play-glyph svg {
-	font-size: 3.5rem;
+.am-play-svg,
+.am-pause-svg {
+	width: 2.65rem;
+	height: 2.65rem;
+	overflow: visible;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1107,7 +1200,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 .am-play-btn:active {
-	transform: scale(0.88);
+	transform: scale(0.86);
 }
 
 .am-play-glyph {
@@ -1117,19 +1210,33 @@ html:has([data-vinyl-page]) #content-wrapper {
 	align-items: center;
 	justify-content: center;
 	transition:
-		opacity 210ms var(--am-ease-apple),
-		transform 280ms var(--am-spring);
+		opacity 190ms var(--am-ease-apple),
+		transform 300ms var(--am-spring);
 	pointer-events: none;
+}
+
+.am-pause-bar {
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: transform 320ms var(--am-spring);
 }
 
 .am-glyph-play {
 	opacity: 1;
-	transform: scale(1) rotate(0deg);
+	transform: scale(1) translateX(1px);
 }
 
 .am-glyph-pause {
 	opacity: 0;
-	transform: scale(0.55) rotate(-22deg);
+	transform: scale(0.68);
+}
+
+.am-glyph-pause .am-pause-bar-l {
+	transform: translateX(5px) scaleY(0.72) scaleX(0.82);
+}
+
+.am-glyph-pause .am-pause-bar-r {
+	transform: translateX(-5px) scaleY(0.72) scaleX(0.82);
 }
 
 .am-glyph-buffering {
@@ -1139,12 +1246,17 @@ html:has([data-vinyl-page]) #content-wrapper {
 
 .am-stage[data-playing="true"] .am-glyph-play {
 	opacity: 0;
-	transform: scale(0.55) rotate(22deg);
+	transform: scale(0.56) translateX(-1px);
 }
 
 .am-stage[data-playing="true"] .am-glyph-pause {
 	opacity: 1;
-	transform: scale(1) rotate(0deg);
+	transform: scale(1);
+}
+
+.am-stage[data-playing="true"] .am-glyph-pause .am-pause-bar-l,
+.am-stage[data-playing="true"] .am-glyph-pause .am-pause-bar-r {
+	transform: translateX(0) scale(1);
 }
 
 .am-stage[data-buffering="true"] .am-glyph-play,
@@ -1219,7 +1331,6 @@ html:has([data-vinyl-page]) #content-wrapper {
 	min-height: 0;
 	height: min(44rem, calc(100dvh - 8rem));
 	contain: layout style;
-	will-change: transform, opacity;
 	transition: transform var(--am-slide), opacity 260ms ease, visibility 0s;
 }
 
@@ -1671,7 +1782,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 	justify-content: center;
 	align-items: center;
 	overflow: hidden;
-	contain: layout paint;
+	contain: layout style;
 	padding: 1.5rem 0.75rem;
 	animation: am-panel-in 240ms var(--am-ease-apple);
 }
@@ -1754,15 +1865,26 @@ html:has([data-vinyl-page]) #content-wrapper {
 	overflow-wrap: anywhere;
 	mask-image: linear-gradient(
 		to bottom,
-		transparent 0,
-		#000 18px,
-		#000 calc(100% - 28px),
+		transparent 0%,
+		#000 8%,
+		#000 86%,
 		transparent 100%
 	);
 }
 
+:root.dark .am-stage[data-active-tab="lyrics"] .am-lyrics-panel .amll-lyric-player {
+	isolation: auto;
+	mix-blend-mode: plus-lighter;
+}
+
 .am-lyrics-panel [data-amll-role="line"] {
 	line-height: 1.28;
+}
+
+@media (min-width: 761px) {
+	.am-lyrics-panel [data-amll-role="line"] {
+		text-wrap: balance;
+	}
 }
 
 .am-lyrics-panel [role="button"] {
@@ -1799,7 +1921,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 	}
 }
 
-.am-lyrics-panel [data-amll-role="translation"] {
+.am-lyrics-panel [data-amll-role="translation"],
+.am-lyrics-panel [data-amll-role="romanization"] {
 	margin-top: 0.34em;
 	font-size: 0.62em;
 	line-height: 1.45;
@@ -1807,6 +1930,13 @@ html:has([data-vinyl-page]) #content-wrapper {
 	letter-spacing: 0.01em;
 	color: color-mix(in oklch, var(--music-text) 66%, transparent);
 	opacity: 1;
+}
+
+.am-lyrics-panel [data-amll-role="romanization"] {
+	margin-top: 0.22em;
+	font-size: 0.56em;
+	font-weight: 500;
+	color: color-mix(in oklch, var(--music-text) 56%, transparent);
 }
 
 .am-lyrics-panel[data-show-translation="false"] [data-amll-role="translation"],
@@ -1823,9 +1953,12 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 @media (forced-colors: active) {
-	.am-lyrics-panel .amll-lyric-player {
+	.am-lyrics-panel .amll-lyric-player,
+	:root.dark .am-stage[data-active-tab="lyrics"] .am-lyrics-panel .amll-lyric-player {
 		--amll-lp-color: CanvasText;
 		mask-image: none;
+		mix-blend-mode: normal;
+		isolation: isolate;
 	}
 
 	.am-lyrics-panel .FmKaba_interludeDots > * {

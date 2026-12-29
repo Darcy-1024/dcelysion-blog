@@ -4,6 +4,7 @@ import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import { searchArticles } from "../src/utils/search-preview.ts";
+import { replacePageUrl } from "../src/utils/swup-history.ts";
 
 // Exercise the component's real production script with deferred Pagefind data.
 // DOM hydration and Swup navigation are checked separately in the browser.
@@ -25,7 +26,9 @@ function setup() {
 	const window = Object.assign(new EventTarget(), {
 		location,
 		history: {
-			replaceState: (_state, _title, url) => {
+			state: { url: "/search/", source: "swup", index: 4, random: 0.5 },
+			replaceState(state, _title, url) {
+				this.state = state;
 				location.href = new URL(url, location).href;
 			},
 		},
@@ -54,6 +57,16 @@ function setup() {
 		I18nKey: {},
 		i18n: () => "",
 		formatUrl: (url) => url,
+		replacePageUrl: (url) => {
+			const previousWindow = globalThis.window;
+			globalThis.window = window;
+			try {
+				return replacePageUrl(url);
+			} finally {
+				if (previousWindow === undefined) delete globalThis.window;
+				else globalThis.window = previousWindow;
+			}
+		},
 		searchArticles: (query, isCurrent) => {
 			const prevWindow = globalThis.window;
 			globalThis.window = window;
@@ -99,6 +112,27 @@ function setup() {
 }
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test("query edits and clear keep the current Swup history entry in sync", async () => {
+	const search = setup();
+	search.window.pagefind = search.pagefind;
+	const { history, location } = search.window;
+	location.href = "https://example.test/search/?lang=zh#results";
+	const { source, index, random } = history.state;
+	for (const [query, expected] of [
+		["first", "/search/?lang=zh&q=first#results"],
+		["second", "/search/?lang=zh&q=second#results"],
+		["", "/search/?lang=zh#results"],
+	]) {
+		search.input(query);
+		search.debounce();
+		assert.equal(location.href, `https://example.test${expected}`);
+		assert.deepEqual(history.state, { url: expected, source, index, random });
+		search.requests.at(-1)?.finish();
+		await settle();
+	}
+	search.unmount();
+});
 
 test("late results cannot replace newer results or undo a cleared input", async () => {
 	const search = setup();

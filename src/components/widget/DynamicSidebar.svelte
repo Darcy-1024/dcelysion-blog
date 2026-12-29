@@ -7,7 +7,7 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { onMount } from "svelte";
 import type { DynamicEntry } from "@/types/dynamic";
-import { formatDynamicDate, formatDynamicDateFull } from "@/utils/date-utils";
+import { toDynamicCardModel } from "@/utils/dynamic-card-model";
 import { fetchWithDedup } from "@/utils/fetch-dedup";
 import { url } from "@/utils/url-utils";
 
@@ -19,6 +19,17 @@ interface Props {
 let { apiUrl, limit }: Props = $props();
 
 let entries: DynamicEntry[] = $state([]);
+const cards = $derived(
+	entries.map((entry) =>
+		toDynamicCardModel(entry, {
+			surface: "sidebar",
+			resolvePath: url,
+			useLocalTimeZone: apiUrl.startsWith("http"),
+			summaryFormat: "sidebar",
+			showComments: false,
+		}),
+	),
+);
 let totalCount = $state(0);
 let loading = $state(true);
 let error = $state(false);
@@ -43,26 +54,6 @@ function updateCountBadge() {
 		badge.textContent = `(${totalCount})`;
 	}
 }
-
-// 从 HTML 中提取纯文本摘要
-function getPlainText(html: string): string {
-	const div = document.createElement("div");
-	div.innerHTML = html;
-	div.querySelectorAll("[data-bilibili-card]").forEach((node) => {
-		node.remove();
-	});
-	return div.textContent?.trim() || "";
-}
-
-// 格式化日期
-// 本地 API 使用 UTC 字面时间；第三方 API 使用浏览器本地时区
-const isRemoteSource = $derived(apiUrl.startsWith("http"));
-function formatDate(timestamp: number): string {
-	return formatDynamicDate(timestamp, { useLocalTimeZone: isRemoteSource });
-}
-function formatFullDate(timestamp: number): string {
-	return formatDynamicDateFull(timestamp, { useLocalTimeZone: isRemoteSource });
-}
 </script>
 
 <div class="flex flex-col gap-1.5">
@@ -73,16 +64,14 @@ function formatFullDate(timestamp: number): string {
 				<path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
 			</svg>
 		</div>
-	{:else if error || entries.length === 0}
+	{:else if error || cards.length === 0}
 		<p class="m-0 p-3 text-center text-sm text-neutral-500">
 			{i18n(I18nKey.dynamicEmpty)}
 		</p>
 	{:else}
-		{#each entries as entry (entry.id)}
-			{@const text = getPlainText(entry.html)}
-			{@const hasImage = (entry.images?.length ?? 0) > 0}
+		{#each cards as { id, summary: text, hasImage, pinned, permalink, datetime, dateText, dateTitle } (id)}
 			<a
-				href={entry.detailUrl || url(`/dynamic/#dynamic-${entry.id}`)}
+				href={permalink}
 				class="group flex min-w-0 min-h-16 items-center gap-3 rounded-lg p-2
 					text-neutral-700/75 dark:text-neutral-300/75
 					hover:bg-(--btn-plain-bg-hover) hover:text-(--primary)
@@ -94,17 +83,17 @@ function formatFullDate(timestamp: number): string {
 						<svg class="size-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
 						</svg>
-						<time datetime={new Date(entry.published).toISOString()} title={formatFullDate(entry.published)}>
-							{formatDate(entry.published)}
+						<time datetime={datetime} title={dateTitle}>
+							{dateText}
 						</time>
-						{#if hasImage || entry.pinned}
+						{#if hasImage || pinned}
 							<span class="ml-auto inline-flex items-center gap-1.5">
 								{#if hasImage}
 									<svg class="size-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
 										<path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3L14.5 12l4.5 6H5z"/>
 									</svg>
 								{/if}
-								{#if entry.pinned}
+								{#if pinned}
 									<span class="inline-flex items-center gap-0.5 text-[10px] px-1 py-0.5 rounded bg-(--primary)/10 text-(--primary) font-medium">
 										<svg class="size-3" fill="currentColor" viewBox="0 0 24 24"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2z"/></svg>
 										{i18n(I18nKey.pinned)}

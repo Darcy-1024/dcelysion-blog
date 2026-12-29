@@ -54,7 +54,7 @@ pnpm new-dynamic ... # 新建动态
 
 ## 10. 验证要求
 
-仓库没有独立单元测试框架。按受影响的执行路径选择验证；下表不是每次任务的固定套餐。已有检查覆盖同一风险时无需重复，纯文档任务不触发应用构建。
+按受影响的执行路径选择验证；下表列出各类变更的起点。已有检查覆盖同一风险时无需重复，纯文档任务不触发应用构建。
 
 | 变更类型 | 建议验证起点 |
 | --- | --- |
@@ -66,6 +66,10 @@ pnpm new-dynamic ... # 新建动态
 | 仅样式、间距或颜色微调 | 用 `pnpm dev` 或 `pnpm preview` 检查受影响页面和相关主题/尺寸；涉及构建期行为时再加 `pnpm build` |
 | 组件逻辑、交互、Swup 生命周期 | `pnpm check` + `pnpm type-check`，并用 `pnpm dev` 或 `pnpm preview` 验证受影响组合；涉及构建期行为时再加 `pnpm build` |
 | 搜索、字体子集、RSS、OG、部署产物 | 必须完整 `pnpm build`，必要时检查 `dist/` |
+
+- `pnpm test:unit` 用 Node.js 测试运行器执行 `src/` 和 `scripts/` 下的现有单测，适用于已有用例覆盖的逻辑和构建脚本。
+- `pnpm admin:test` 用 Node.js 测试运行器执行 `admin/tests/*.test.ts`，用于独立后台逻辑和服务接口。
+- `pnpm test:e2e` 用 Playwright 针对本地 `dist/` 预览执行 `tests/e2e/`，用于 Swup、搜索和音乐等浏览器交互。使用包含本次改动的构建产物。
 
 用局部脚本解析或转换 `.astro` 文件前，先查看 `node_modules/astro/package.json` 确认已安装的 Astro 声明了哪个编译器依赖，再从 Astro 的模块上下文解析该依赖。当前使用 `@astrojs/compiler-rs`，可在 ESM 脚本中从 `node:module` 导入 `createRequire`，并用 `createRequire(import.meta.resolve('astro')).resolve('@astrojs/compiler-rs')` 定位入口，避免误用 `@astrojs/compiler`。检查 AST 时，先查看 `parse()` 实际返回的节点类型及结构，再编写断言。
 
@@ -115,6 +119,7 @@ pnpm new-dynamic ... # 新建动态
 - 遇到 `split writable root sets`、`helper_unknown_error` 或 `setup refresh`，先判断是否在命令启动前失败。这属于 Codex 沙箱启动问题；同一错误出现后不要靠换引号、换工作目录或重复启动构建碰运气。只对已授权的具体操作走工具审批；审批拒绝时停下该操作。Windows 后端配置应结合当前官方文档和探针验证，不能通过关闭隔离来修复。
 - 修改 Codex 沙箱配置后，现有任务可能仍使用启动时的配置。用新进程验证配置读取，并在应用重新加载后复测普通命令和文件修改；一次 CLI 成功不代表当前任务或浏览器已恢复。
 - `corepack pnpm` 在 `corepack/v1/pnpm/...` 路径报 `ENOENT` 时，先核对 `packageManager` 固定版本及缓存位置，沙箱可能重定向缓存。仅为已授权命令临时将 `COREPACK_HOME` 指向已确认可用的缓存根目录（`v1` 的上一级），核对版本后执行并恢复原环境值。缓存不可用时可用已安装的项目工具入口做局部检查，不因缓存定位错误重装依赖或更改全局配置。
+- 测试或枚举受阻时，读首次失败的操作、路径和错误码。按日志分别判断是 `mkdtemp` 无法创建临时目录、`symlink` / junction 无法创建目录链接、转换缓存初始化或 `rename` 失败，还是用例已执行后断言不符。夹具或缓存受阻时记录已通过、失败及未执行的项，保留原有用例和断言。同一权限条件下停止原样重试；仅在原授权范围内、相关执行条件变化后定向复验受影响项。
 - PowerShell 中含正则、SVG、引号或多行逻辑的 JavaScript，不拼成长串 `node -e`。使用单引号 here-string 写入临时脚本再运行，或通过标准输入执行；临时脚本使用项目依赖时放在项目内的临时目录并在完成后清理。先检查语法，再运行有写入的脚本。
 - `rg` 返回 1 可能只是没有匹配，需结合输出判断；Windows 文件通配优先使用 `rg -g`，不要假设 shell 会展开 `astro.config.*`。限定源码路径，避免扫描压缩资源或输出 base64 到检查日志。
 - 首次需要额外 CLI 时先用 `Get-Command` 探测。没有 `gh` 时，公开仓库的只读检查可直接用 GitHub REST API；需要身份权限时使用已授权连接，不能把工具缺失当成部署失败。部署结果按上方“部署状态核验”小节判断。

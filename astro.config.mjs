@@ -1,4 +1,5 @@
 import { setMaxListeners } from "node:events";
+import { fileURLToPath } from "node:url";
 import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import svelte from "@astrojs/svelte";
@@ -26,6 +27,7 @@ import remarkAdmonitionToBlockquoteCallout from "remark-admonition-to-blockquote
 import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
+import { loadEnv } from "vite";
 import { blogSitemap } from "./scripts/blog-sitemap.mjs";
 import {
 	commentConfig,
@@ -40,7 +42,7 @@ import {
 } from "./src/config";
 import { isRouteEnabled } from "./src/config/pageRegistry.ts";
 import I18nKey from "./src/i18n/i18nKey";
-import { i18n } from "./src/i18n/translation";
+import { buildSiteTranslation, i18n } from "./src/i18n/translation";
 import { BilibiliCardComponent } from "./src/plugins/rehype-component-bilibili-card.mjs";
 import {
 	MusicCardComponent,
@@ -325,7 +327,41 @@ export default defineConfig({
 		}),
 	},
 	vite: {
-		plugins: [tailwindcss()],
+		plugins: [
+			tailwindcss(),
+			{
+				name: "blog:client-config",
+				apply: "build",
+				configEnvironment(name, _config, { mode }) {
+					if (name === "client") {
+						const { PUBLIC_SITE_LANG } = loadEnv(
+							mode,
+							fileURLToPath(new URL(".", import.meta.url)),
+							"PUBLIC_SITE_LANG",
+						);
+						return {
+							define: {
+								__BLOG_CLIENT_BUILD__: "true",
+								__BLOG_CLIENT_TRANSLATION__: JSON.stringify(
+									buildSiteTranslation(PUBLIC_SITE_LANG),
+								),
+							},
+						};
+					}
+				},
+				transform(code, id) {
+					// Drop unused dictionaries and manifest configs, including their initializers.
+					if (
+						this.environment.name === "client" &&
+						/\/src\/(?:config\/(?:musicConfig|galleryConfig)|i18n\/languages\/[^/]+)\.ts$/.test(
+							id,
+						)
+					) {
+						return { code, moduleSideEffects: false };
+					}
+				},
+			},
+		],
 		server: {
 			watch: {
 				ignored: [

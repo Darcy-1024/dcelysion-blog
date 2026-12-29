@@ -301,8 +301,10 @@ const configured = mergeConfig(mergeConfig(defaults, siteSettings), {
 	},
 	feed: { contentMode: s.mode },
 });
+export const defaultSiteLang: SiteConfig["lang"] = configured.lang;
+
 export const siteConfig: SiteConfig = {
 	...configured,
-	lang: resolveSiteLang(configured.lang),
+	lang: resolveSiteLang(defaultSiteLang),
 	pages: resolvePageToggles(desk.pages),
 };

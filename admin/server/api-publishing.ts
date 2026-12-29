@@ -17,6 +17,7 @@ export async function handlePublishing(
 		return error(res, 503, "TARGET_NOT_CONFIGURED", "发布执行器尚未配置");
 	try {
 		let data: unknown;
+		let draftJobs: Awaited<ReturnType<JobService["draftStatus"]>> | undefined;
 		const preview = /^\/api\/previews\/([0-9a-f-]+)\/(.*)$/iu.exec(
 			url.pathname,
 		);
@@ -41,7 +42,14 @@ export async function handlePublishing(
 			data = await jobs.info();
 		else if (url.pathname === "/api/publishing/diff" && req.method === "POST")
 			data = await jobs.diff(ownerId, await body(req));
-		else if (url.pathname === "/api/jobs" && req.method === "GET")
+		else if (url.pathname === "/api/jobs/status" && req.method === "GET") {
+			draftJobs = await jobs.draftStatus(
+				ownerId,
+				url.searchParams.get("draftId"),
+				url.searchParams.get("targetId"),
+			);
+			data = draftJobs;
+		} else if (url.pathname === "/api/jobs" && req.method === "GET")
 			data = await jobs.list(ownerId);
 		else if (url.pathname === "/api/jobs" && req.method === "POST")
 			data = await jobs.create(ownerId, await body(req));
@@ -68,9 +76,13 @@ export async function handlePublishing(
 		if (req.method === "GET" && url.pathname.startsWith("/api/jobs")) {
 			const live = await verified?.();
 			if (live)
-				for (const job of Array.isArray(data) ? data : [data])
+				for (const job of draftJobs
+					? [draftJobs.publication, draftJobs.pushedPublication]
+					: Array.isArray(data)
+						? data
+						: [data])
 					if (
-						(job.kind === "publish" || job.kind === "withdraw") &&
+						(job?.kind === "publish" || job?.kind === "withdraw") &&
 						job.effects.pushed &&
 						job.effects.commit === live.commit
 					)

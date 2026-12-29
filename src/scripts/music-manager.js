@@ -18,6 +18,37 @@ import {
 	parseLRC,
 } from "../utils/media-text";
 import { setMusicThemeCover } from "../utils/music-theme";
+
+const musicDataRequests = new Map();
+
+export function loadMusicData(dataUrl) {
+	let request = musicDataRequests.get(dataUrl);
+	if (!request) {
+		request = fetch(dataUrl)
+			.then(async (response) => {
+				if (!response.ok) {
+					throw new Error(`Music data request failed (${response.status})`);
+				}
+				const data = await response.json();
+				if (
+					!Array.isArray(data?.localPlaylist) ||
+					!data.coverPalettes ||
+					typeof data.coverPalettes !== "object" ||
+					Array.isArray(data.coverPalettes)
+				) {
+					throw new Error("Invalid music data");
+				}
+				return data;
+			})
+			.catch((error) => {
+				musicDataRequests.delete(dataUrl);
+				throw error;
+			});
+		musicDataRequests.set(dataUrl, request);
+	}
+	return request;
+}
+
 export function ensureMusicManager() {
 	// Singleton guard – only create once
 	if (window.__fireflyMusic) return window.__fireflyMusic;
@@ -25,6 +56,15 @@ export function ensureMusicManager() {
 	var carrier = document.getElementById("firefly-music-config");
 	if (!carrier?.dataset.config) return window.__fireflyMusic;
 	var config = JSON.parse(carrier.dataset.config);
+	const dataUrl =
+		config.mode === "local" &&
+		(config.localPlaylist == null || config.coverPalettes == null)
+			? config.dataUrl
+			: undefined;
+	if (dataUrl) {
+		// Start the request before the widget's deferred initialization.
+		void loadMusicData(dataUrl).catch(() => {});
+	}
 
 	// ── Audio element (persistent, attached to body) ────────
 	function initialVolume() {
@@ -49,6 +89,8 @@ export function ensureMusicManager() {
 
 	// ── State ────────────────────────────────────────────────
 	var loadVersion = 0;
+	let playAfterInit = false;
+	let trackIndexAfterInit;
 	var widgetTrackLimit =
 		Number.isInteger(config.widgetTrackLimit) && config.widgetTrackLimit > 0
 			? config.widgetTrackLimit
@@ -241,14 +283,20 @@ export function ensureMusicManager() {
 	}
 
 	function isLyricsUrl(source) {
+		if (/^[^?#]*\.qrc(?:[?#]|$)/i.test(source)) return false;
 		return (
 			/^(https?:)?\//i.test(source) ||
-			/^[^\s[\]]+\.(lrc|txt)([?#].*)?$/i.test(source)
+			/^[^\s[\]]+\.(lrc|ttml|yrc|txt)([?#].*)?$/i.test(source)
 		);
 	}
 
 	function applyLyricsText(text, time) {
-		const lines = parseLRC(text);
+		let lines;
+		try {
+			lines = parseLRC(text);
+		} catch {
+			return setLyrics("invalid");
+		}
 		if (!lines.length) return setLyrics("invalid");
 		if (isInstrumentalLyrics(lines)) return setLyrics("instrumental");
 		setLyrics("loaded", lines);
@@ -301,6 +349,7 @@ export function ensureMusicManager() {
 	let warming = false;
 
 	function pause() {
+		playAfterInit = false;
 		playVersion++;
 		playbackRequested = false;
 		resumeAfterError = false;
@@ -495,8 +544,14 @@ export function ensureMusicManager() {
 
 	// ── Track loading ────────────────────────────────────────
 	function loadTrack(index, autoPlay) {
-		if (!Number.isInteger(index) || index < 0 || index >= state.playlist.length)
+		if (!Number.isInteger(index) || index < 0) return;
+		if (!state.initialized) {
+			trackIndexAfterInit = index;
+			playAfterInit = Boolean(autoPlay);
+			void init();
 			return;
+		}
+		if (index >= state.playlist.length) return;
 		state.currentIndex = index;
 		var track = state.playlist[index];
 		const ver = ++loadVersion;
@@ -545,14 +600,19 @@ export function ensureMusicManager() {
 
 		emit("fm:track", { index: index, track: track, autoPlay: !!autoPlay });
 
-		if (autoPlay && ver === loadVersion) {
+		if (autoPlay && playbackRequested && ver === loadVersion) {
 			selectSource();
-			requestPlayback();
+			if (playbackRequested && ver === loadVersion) requestPlayback();
 		}
 	}
 
 	// ── Playback controls ────────────────────────────────────
 	function togglePlay() {
+		if (!state.initialized) {
+			playAfterInit = !playAfterInit;
+			void init();
+			return;
+		}
 		if (state.playlist.length === 0) return;
 		if (playbackRequested || (!audio.paused && !audio.error)) {
 			pause();
@@ -662,6 +722,10 @@ export function ensureMusicManager() {
 
 	function playTrackByIndex(index, scope) {
 		if (scope) setScope(scope);
+		if (!state.initialized) {
+			loadTrack(index, index !== trackIndexAfterInit || !playAfterInit);
+			return;
+		}
 		if (index === state.currentIndex) {
 			togglePlay();
 		} else {
@@ -804,6 +868,11 @@ export function ensureMusicManager() {
 			if (config.mode === "meting" && config.meting) {
 				await fetchMetingData();
 			} else if (config.mode === "local") {
+				if (dataUrl) {
+					const data = await loadMusicData(dataUrl);
+					config.localPlaylist ??= data.localPlaylist;
+					config.coverPalettes ??= data.coverPalettes;
+				}
 				state.playlist = config.localPlaylist || [];
 			}
 
@@ -817,6 +886,10 @@ export function ensureMusicManager() {
 				if (state.playMode === 2 && poolLen > 0) {
 					startIndex = Math.floor(Math.random() * poolLen);
 				}
+				const validRequestedTrack =
+					trackIndexAfterInit !== undefined &&
+					trackIndexAfterInit < state.playlist.length;
+				if (validRequestedTrack) startIndex = trackIndexAfterInit;
 
 				state.initialized = true;
 
@@ -831,7 +904,13 @@ export function ensureMusicManager() {
 					isMuted: state.isMuted,
 				});
 
-				loadTrack(startIndex, false);
+				if (loadVersion === 0) {
+					loadTrack(
+						startIndex,
+						playAfterInit &&
+							(trackIndexAfterInit === undefined || validRequestedTrack),
+					);
+				}
 			} else {
 				state.initialized = true;
 				emit("fm:init", {
@@ -844,6 +923,10 @@ export function ensureMusicManager() {
 			}
 		} catch (e) {
 			console.error("Music Manager init error:", e);
+			if (dataUrl && !state.initialized) {
+				reportError(config.i18n.error);
+				return;
+			}
 			state.initialized = true;
 			emit("fm:init", {
 				playlist: [],
@@ -853,6 +936,8 @@ export function ensureMusicManager() {
 			});
 			reportError(config.i18n.error);
 		} finally {
+			playAfterInit = false;
+			trackIndexAfterInit = undefined;
 			state.initializing = false;
 		}
 	}

@@ -303,7 +303,13 @@ const vinylI18n = JSON.stringify({
 										title={i18n(I18nKey.musicPrev)}
 										aria-label={i18n(I18nKey.musicPrev)}
 									>
-										<Icon name="material-symbols:fast-rewind-rounded" class="text-3xl" aria-hidden="true" />
+										<svg class="am-skip-svg" viewBox="0 0 44 28" fill="currentColor" aria-hidden="true">
+											<g class="am-skip-stage">
+												<path class="am-skip-arrow am-skip-arrow-enter" data-skip-arrow="enter" d="M5.4 6.1C4.3 5.45 3 6.24 3 7.52v12.96c0 1.28 1.3 2.07 2.4 1.42l10.8-6.48c1.06-.64 1.06-2.2 0-2.84L5.4 6.1Z" />
+												<path class="am-skip-arrow am-skip-arrow-back" data-skip-arrow="back" d="M5.4 6.1C4.3 5.45 3 6.24 3 7.52v12.96c0 1.28 1.3 2.07 2.4 1.42l10.8-6.48c1.06-.64 1.06-2.2 0-2.84L5.4 6.1Z" />
+												<path class="am-skip-arrow am-skip-arrow-front" data-skip-arrow="front" d="M5.4 6.1C4.3 5.45 3 6.24 3 7.52v12.96c0 1.28 1.3 2.07 2.4 1.42l10.8-6.48c1.06-.64 1.06-2.2 0-2.84L5.4 6.1Z" />
+											</g>
+										</svg>
 									</button>
 
 									<button
@@ -314,10 +320,15 @@ const vinylI18n = JSON.stringify({
 										aria-label={i18n(I18nKey.musicPlay)}
 									>
 										<span class="am-play-glyph am-glyph-play" data-vinyl-icon-play aria-hidden="true">
-											<Icon name="material-symbols:play-arrow-rounded" class="text-4xl ml-0.5" />
+											<svg class="am-play-svg" viewBox="0 0 36 36" fill="currentColor">
+												<path d="M12.2 8.2C10.55 7.22 8.5 8.42 8.5 10.34v15.32c0 1.92 2.05 3.12 3.7 2.14l13.2-7.66c1.64-.95 1.64-3.33 0-4.28L12.2 8.2Z" />
+											</svg>
 										</span>
 										<span class="am-play-glyph am-glyph-pause" data-vinyl-icon-pause aria-hidden="true">
-											<Icon name="material-symbols:pause-rounded" class="text-4xl" />
+											<svg class="am-pause-svg" viewBox="0 0 36 36" fill="currentColor">
+												<rect class="am-pause-bar am-pause-bar-l" x="9.5" y="8" width="5.8" height="20" rx="2.3" />
+												<rect class="am-pause-bar am-pause-bar-r" x="20.7" y="8" width="5.8" height="20" rx="2.3" />
+											</svg>
 										</span>
 										<span class="am-play-glyph am-glyph-buffering" data-vinyl-icon-buffering aria-hidden="true">
 											<svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -334,7 +345,13 @@ const vinylI18n = JSON.stringify({
 										title={i18n(I18nKey.musicNext)}
 										aria-label={i18n(I18nKey.musicNext)}
 									>
-										<Icon name="material-symbols:fast-forward-rounded" class="text-3xl" aria-hidden="true" />
+										<svg class="am-skip-svg" viewBox="0 0 44 28" fill="currentColor" aria-hidden="true">
+											<g class="am-skip-stage">
+												<path class="am-skip-arrow am-skip-arrow-enter" data-skip-arrow="enter" d="M5.4 6.1C4.3 5.45 3 6.24 3 7.52v12.96c0 1.28 1.3 2.07 2.4 1.42l10.8-6.48c1.06-.64 1.06-2.2 0-2.84L5.4 6.1Z" />
+												<path class="am-skip-arrow am-skip-arrow-back" data-skip-arrow="back" d="M5.4 6.1C4.3 5.45 3 6.24 3 7.52v12.96c0 1.28 1.3 2.07 2.4 1.42l10.8-6.48c1.06-.64 1.06-2.2 0-2.84L5.4 6.1Z" />
+												<path class="am-skip-arrow am-skip-arrow-front" data-skip-arrow="front" d="M5.4 6.1C4.3 5.45 3 6.24 3 7.52v12.96c0 1.28 1.3 2.07 2.4 1.42l10.8-6.48c1.06-.64 1.06-2.2 0-2.84L5.4 6.1Z" />
+											</g>
+										</svg>
 									</button>
 								</div>
 
@@ -368,7 +385,8 @@ const vinylI18n = JSON.stringify({
 									<Icon name="material-symbols:volume-up-rounded" class="text-lg am-vol-max-icon" aria-hidden="true" />
 								</div>
 
-								<div class="am-tools">
+								<div class="am-tools" data-vinyl-tools>
+									<span class="am-tools-pill" data-vinyl-tools-pill data-visible="false" aria-hidden="true"></span>
 									<button
 										type="button"
 										class="am-icon-btn"

@@ -4,50 +4,17 @@ import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import "@/styles/music-theme.css";
-import { normalizeCoverKey } from "@/utils/color/palette";
-import { url } from "@/utils/url-utils";
+import { getMusicDataAsset } from "@/utils/music-data";
 
 const config = musicPlayerConfig;
-
-const localPlaylist =
-	config.mode === "local" && config.local?.playlist
-		? config.local.playlist.map((song) => {
-				const isFullUrl = (path: string) => /^https?:\/\//.test(path);
-				return {
-					name: song.name,
-					artist: song.artist,
-					url: isFullUrl(song.url) ? song.url : url(song.url),
-					pic: song.cover
-						? isFullUrl(song.cover)
-							? song.cover
-							: url(song.cover)
-						: undefined,
-					lrc: song.lrc
-						? isFullUrl(song.lrc) || /^(\/|\.\/|\.\.\/)/.test(song.lrc)
-							? isFullUrl(song.lrc)
-								? song.lrc
-								: url(song.lrc)
-							: song.lrc
-						: undefined,
-				};
-			})
-		: [];
 
 const managerConfigStr = JSON.stringify({
 	siteTitle: siteConfig.title,
 	mode: config.mode,
 	meting: config.meting,
-	localPlaylist: localPlaylist,
+	dataUrl: getMusicDataAsset()?.url,
 	widgetTrackLimit:
 		config.mode === "local" ? config.widgetTrackLimit : undefined,
-	coverPalettes: Object.fromEntries(
-		Object.entries(config.local?.coverPalettes ?? {}).map(
-			([cover, palette]) => [
-				normalizeCoverKey(/^https?:\/\//.test(cover) ? cover : url(cover)),
-				palette,
-			],
-		),
-	),
 	volume: config.volume ?? 0.7,
 	playMode: config.playMode ?? "list",
 	showLyrics: config.showLyrics ?? true,

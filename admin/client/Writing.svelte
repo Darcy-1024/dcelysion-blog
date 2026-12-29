@@ -1,59 +1,82 @@
 <script lang="ts">
 import { onMount, tick } from "svelte";
 import type { Conflict, DraftDetail } from "../shared/contracts";
-import { inspect, frontmatter, insertImage, patchField } from "../shared/editor";
+import {
+	frontmatter,
+	insertImage,
+	inspect,
+	patchField,
+} from "../shared/editor";
 import type { Media } from "../shared/media";
 import { mediaMarker } from "../shared/media";
 import type { Job, PostSchedule } from "../shared/publishing";
-import { EditorSession } from "./editor-session";
-import {
-	canUseBodyView, changePart, chunks, clampCaretToParts, insertSnippet, offset,
-	resolveEditorView, shiftAnchor, suggestedName,
-} from "./compose";
-import type { EditorView, WritingLayout } from "./compose";
-import { ApiFailure, request, remove, decode, privateImage, message } from "./request";
-import { apiMessage } from "./i18n";
-import { jobStatus, running } from "./publication";
-import { pushSnackbar, upsertTask, snackbars, dismissSnackbar } from "./task-center";
-import Icon from "./Icon.svelte";
-import ThemeButton from "./ThemeButton.svelte";
-import ArticleSettings from "./ArticleSettings.svelte";
 import ArticlePicker from "./ArticlePicker.svelte";
+import ArticleSettings from "./ArticleSettings.svelte";
+import type { EditorView, WritingLayout } from "./compose";
+import {
+	canUseBodyView,
+	changePart,
+	chunks,
+	clampCaretToParts,
+	insertSnippet,
+	offset,
+	resolveEditorView,
+	shiftAnchor,
+	suggestedName,
+} from "./compose";
+import { EditorSession } from "./editor-session";
+import Icon from "./Icon.svelte";
+import { apiMessage } from "./i18n";
+import LivePreview from "./LivePreview.svelte";
+import {
+	findBlockIndexForOffset,
+	type LivePreviewResult,
+} from "./live-preview.js";
 import PublishPanel from "./PublishPanel.svelte";
+import { jobStatus, running } from "./publication";
+import {
+	ApiFailure,
+	decode,
+	message,
+	privateImage,
+	remove,
+	request,
+} from "./request";
 import SyntaxDrawer from "./SyntaxDrawer.svelte";
 import type { SyntaxSnippet } from "./syntax-snippets";
-import LivePreview from "./LivePreview.svelte";
-import { findBlockIndexForOffset, type LivePreviewResult } from "./live-preview.js";
+import ThemeButton from "./ThemeButton.svelte";
+import { dismissSnackbar, pushSnackbar, snackbars } from "./task-center";
+import { createWritingPublishState } from "./writing-publish-state";
 export let go: (target: string) => void;
 export let params: URLSearchParams;
 export let onaddress: (value: string) => void;
 export let dark: boolean;
 export let toggle: () => void;
 const rawFrom = params.get("from") || "home";
-const from = rawFrom === "posts" || rawFrom.startsWith("posts?") ? rawFrom : "home";
+const from =
+	rawFrom === "posts" || rawFrom.startsWith("posts?") ? rawFrom : "home";
 const live = params.get("live") === "1";
-const initialPath = params.get("path"),
-	initialId = params.get("draft");
+const initialPath = params.get("path");
+const initialId = params.get("draft");
 const id = crypto.randomUUID();
-const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(
-	new Date(),
-);
+const today = new Intl.DateTimeFormat("sv-SE", {
+	timeZone: "Asia/Shanghai",
+}).format(new Date());
 const empty = '---\ntitle: ""\npublished: ' + today + "\ndraft: false\n---\n\n";
-let source = empty,
-	custom = "",
-	error = "",
-	loadError = "",
-	jobError = "";
-let loading = !!(initialId || initialPath),
-	saving = false,
-	active = true,
-	settings = false,
-	blocked = false,
-	composing = false,
-	syntaxOpen = false,
-	comparing = false,
-	deleting = false,
-	deleted = false;
+let source = empty;
+let custom = "";
+let error = "";
+let loadError = "";
+let loading = !!(initialId || initialPath);
+let saving = false;
+let active = true;
+let settings = false;
+let blocked = false;
+let composing = false;
+let syntaxOpen = false;
+let comparing = false;
+let deleting = false;
+let deleted = false;
 let deleteError = "";
 let deleteDialog: HTMLDialogElement;
 let layout: WritingLayout = "focus";
@@ -76,33 +99,54 @@ let panelRestores = 0;
 let previewResult: LivePreviewResult | undefined;
 let previewSource: string | undefined;
 let previewRefreshKey = 0;
-let measure: { node: HTMLDivElement; text: Text; range: Range; styleKey: string } | undefined;
+let measure:
+	| { node: HTMLDivElement; text: Text; range: Range; styleKey: string }
+	| undefined;
 let releaseUpload: (() => void) | undefined;
-let session: EditorSession | null = null,
-	detail: DraftDetail | null = null;
-let pending: { requestId: string; kind: string; source: string; path: string } | null = null;
-let copyRequest: { requestId: string; copyFrom: string; source: string } | null = null;
-let panel: Job["kind"] | null = null,
-	picker: "cover" | "body" | null = null,
-	job: Job | null = null;
-let latestPreviewJob: Job | null = null;
-let activeSchedule: PostSchedule | null = null;
-let hasPublishedJob = false;
+let session: EditorSession | null = null;
+let detail: DraftDetail | null = null;
+let pending: {
+	requestId: string;
+	kind: string;
+	source: string;
+	path: string;
+} | null = null;
+let copyRequest: {
+	requestId: string;
+	copyFrom: string;
+	source: string;
+} | null = null;
+let panel: Job["kind"] | null = null;
+let picker: "cover" | "body" | null = null;
+const publication = createWritingPublishState(() =>
+	active ? detail?.draft.id : undefined,
+);
+const { status: publishStatus, refresh: refreshJobStatus } = publication;
+$: ({
+	previewJob,
+	publicationJob,
+	latestPreviewJob,
+	activeSchedule,
+	hasPublishedJob,
+	jobError,
+} = $publishStatus);
 let cancellingSchedule = false;
-let previewLookup: AbortController | undefined;
-let retryPreviewLookup = false;
 let dismissedJobId: string | undefined;
-let previewMenuOpen = false, viewMenuOpen = false;
-let previewMenuWrap: HTMLDivElement, viewMenuWrap: HTMLDivElement;
-let previewButton: HTMLButtonElement, viewButton: HTMLButtonElement;
+let previewMenuOpen = false;
+let viewMenuOpen = false;
+let previewMenuWrap: HTMLDivElement;
+let viewMenuWrap: HTMLDivElement;
+let previewButton: HTMLButtonElement;
+let viewButton: HTMLButtonElement;
 let wordCount = 0;
 let countTimer: ReturnType<typeof setTimeout> | undefined;
-let title: HTMLTextAreaElement, manuscript: HTMLDivElement;
+let title: HTMLTextAreaElement;
+let manuscript: HTMLDivElement;
 let instantContent: HTMLDivElement | undefined;
 let syntaxButton: HTMLButtonElement;
-let timer: ReturnType<typeof setTimeout>, poll: ReturnType<typeof setTimeout>;
-let caret = -1,
-	end = -1;
+let timer: ReturnType<typeof setTimeout>;
+let caret = -1;
+let end = -1;
 type Upload = {
 	file: File;
 	id: string;
@@ -147,13 +191,37 @@ $: path =
 	pending?.path ||
 	custom ||
 	suggestedName(String(meta.values.title || ""), id);
-$: dirty = source !== (detail?.draft.source ?? empty) || !!pending || !!session?.pending;
+$: dirty =
+	source !== (detail?.draft.source ?? empty) || !!pending || !!session?.pending;
 $: conflict = session?.conflict;
-$: synced = !!latestPreviewJob && !dirty && latestPreviewJob.revision === detail?.draft.revision;
-$: previewBusy = job?.kind === "preview" && running(job);
-$: previewFailed = job?.kind === "preview" && job.status === "failed";
-$: previewStatus = previewBusy ? "生成中…" : previewFailed ? "预览失败" : synced ? "已同步" : latestPreviewJob ? "预览待更新" : "未预览";
-$: taskDisabled = saving || composing || !!conflict || (!!job && running(job)) || !!panel;
+$: synced =
+	!!latestPreviewJob &&
+	!dirty &&
+	latestPreviewJob.revision === detail?.draft.revision;
+$: previewBusy = !!previewJob && running(previewJob);
+$: previewFailed = previewJob?.status === "failed";
+$: previewStatus = previewBusy
+	? "生成中…"
+	: previewFailed
+		? "预览失败"
+		: synced
+			? "已同步"
+			: latestPreviewJob
+				? "预览待更新"
+				: "未预览";
+$: publicationBusy = !!publicationJob && running(publicationJob);
+$: job = previewBusy
+	? previewJob
+	: publicationBusy || publicationJob?.status === "failed"
+		? publicationJob
+		: previewJob;
+$: taskDisabled =
+	saving ||
+	composing ||
+	!!conflict ||
+	previewBusy ||
+	publicationBusy ||
+	!!panel;
 $: time = detail
 	? new Date(detail.draft.updatedAt).toLocaleTimeString("zh-CN", {
 			hour: "2-digit",
@@ -182,18 +250,16 @@ function address(value: DraftDetail) {
 }
 function attach(value: DraftDetail, replace = false) {
 	session?.dispose();
-	clearTimeout(poll);
-	job = latestPreviewJob = null;
-	activeSchedule = null;
-	hasPublishedJob = false;
-	jobError = "";
+	publication.reset();
 	dismissedJobId = undefined;
-	retryPreviewLookup = false;
 	detail = value;
 	if (replace) {
 		source = value.draft.source;
 		updateWordCount();
-		editorView = /\.mdx$/i.test(value.draft.path) || !canUseBodyView(source) ? "source" : "blocks";
+		editorView =
+			/\.mdx$/i.test(value.draft.path) || !canUseBodyView(source)
+				? "source"
+				: "blocks";
 	}
 	session = new EditorSession(
 		value,
@@ -201,7 +267,10 @@ function attach(value: DraftDetail, replace = false) {
 			try {
 				return {
 					ok: true,
-					data: await request<DraftDetail>("/api/drafts/" + value.draft.id + "/save", input),
+					data: await request<DraftDetail>(
+						"/api/drafts/" + value.draft.id + "/save",
+						input,
+					),
 				};
 			} catch (cause) {
 				if (!(cause instanceof ApiFailure)) throw cause;
@@ -210,7 +279,8 @@ function attach(value: DraftDetail, replace = false) {
 					error: {
 						code: cause.code,
 						details:
-							"REVISION_CONFLICT" === cause.code || "SOURCE_CONFLICT" === cause.code
+							"REVISION_CONFLICT" === cause.code ||
+							"SOURCE_CONFLICT" === cause.code
 								? (cause.details as Conflict)
 								: undefined,
 					},
@@ -218,53 +288,13 @@ function attach(value: DraftDetail, replace = false) {
 			}
 		},
 		() => {
+			// biome-ignore lint/correctness/noSelfAssign: Svelte legacy reactivity uses assignment to invalidate session.
 			session = session;
 		},
 	);
 	session.edit(source);
 	address(value);
-	void restorePreview(value.draft.id);
-}
-function keepPreview(next: Job) {
-	if (
-		next.kind === "preview" &&
-		next.status === "succeeded" &&
-		(!latestPreviewJob || next.createdAt >= latestPreviewJob.createdAt)
-	)
-		latestPreviewJob = next;
-}
-async function restorePreview(draftId: string) {
-	previewLookup?.abort();
-	const { signal } = (previewLookup = new AbortController());
-	retryPreviewLookup = false;
-	try {
-		const [tasks, schedules] = await Promise.all([
-			request<Job[]>("/api/jobs", undefined, signal),
-			request<PostSchedule[]>("/api/schedules?draftId=" + encodeURIComponent(draftId), undefined, signal).catch(() => [] as PostSchedule[]),
-		]);
-		if (!active || signal.aborted || detail?.draft.id !== draftId) return;
-		activeSchedule = schedules.find((item) => item.status === "scheduled") ?? null;
-		const pubTasks = tasks.filter(
-			(task) => task.draftId === draftId && (task.kind === "publish" || task.kind === "withdraw") && task.effects.pushed,
-		).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-		hasPublishedJob = pubTasks[0]?.kind === "publish";
-		const previews = tasks
-			.filter((task) => task.draftId === draftId && task.kind === "preview")
-			.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-		const ready = previews.find((task) => task.status === "succeeded");
-		if (ready) {
-			keepPreview(ready);
-			upsertTask(ready);
-		}
-		const current = previews.find(running) ?? (previews[0]?.status === "failed" ? previews[0] : undefined);
-		if (current) {
-			if (!job && !panel) trackJob(current);
-			else upsertTask(current);
-		}
-	} catch (cause) {
-		if (active && !signal.aborted && cause instanceof ApiFailure && cause.code === "UNAUTHORIZED")
-			retryPreviewLookup = true;
-	}
+	void refreshJobStatus();
 }
 async function load() {
 	loadError = "";
@@ -272,7 +302,9 @@ async function load() {
 	try {
 		if (initialId || initialPath) {
 			const value = initialId
-				? await request<DraftDetail>("/api/drafts/" + encodeURIComponent(initialId))
+				? await request<DraftDetail>(
+						"/api/drafts/" + encodeURIComponent(initialId),
+					)
 				: await request<DraftDetail>("/api/drafts", {
 						kind: "posts",
 						path: initialPath,
@@ -298,7 +330,10 @@ function computeWordCount(text: string) {
 }
 function updateWordCount() {
 	clearTimeout(countTimer);
-	if (!composing) wordCount = computeWordCount(source.slice(frontmatter(source)?.bodyStart ?? 0));
+	if (!composing)
+		wordCount = computeWordCount(
+			source.slice(frontmatter(source)?.bodyStart ?? 0),
+		);
 }
 function scheduleWordCount() {
 	clearTimeout(countTimer);
@@ -306,7 +341,13 @@ function scheduleWordCount() {
 }
 function schedule() {
 	clearTimeout(timer);
-	if (active && !saving && !composing && !session?.conflict && !(settings && !detail))
+	if (
+		active &&
+		!saving &&
+		!composing &&
+		!session?.conflict &&
+		!(settings && !detail)
+	)
 		timer = setTimeout(() => void save(), 1100);
 }
 function edit(next: string) {
@@ -354,14 +395,18 @@ async function save() {
 		return source === current.savedSource;
 	} catch (cause) {
 		if (!active) return false;
-		if (cause instanceof ApiFailure && ["PATH", "PATH_COLLISION", "INPUT"].includes(cause.code))
+		if (
+			cause instanceof ApiFailure &&
+			["PATH", "PATH_COLLISION", "INPUT"].includes(cause.code)
+		)
 			pending = null;
 		error = message(cause);
 		return false;
 	} finally {
 		if (active) {
 			saving = false;
-			if (!error && source !== detail?.draft.source && source !== empty) schedule();
+			if (!error && source !== detail?.draft.source && source !== empty)
+				schedule();
 		}
 	}
 }
@@ -369,8 +414,7 @@ export function afterLogin() {
 	if (latestPreviewJob) previewRefreshKey++;
 	if (loadError) void load();
 	else if (dirty) void save();
-	if (retryPreviewLookup && detail) void restorePreview(detail.draft.id);
-	if (jobError && job) void follow(job.id);
+	if (detail) void refreshJobStatus();
 }
 function checkPreviewSession() {
 	// The opaque iframe cannot report its HTTP status to the workspace.
@@ -408,7 +452,11 @@ async function copy() {
 	if (!detail || saving || composing) return;
 	saving = true;
 	try {
-		copyRequest ??= { requestId: crypto.randomUUID(), copyFrom: detail.draft.id, source };
+		copyRequest ??= {
+			requestId: crypto.randomUUID(),
+			copyFrom: detail.draft.id,
+			source,
+		};
 		const value = await request<DraftDetail>("/api/drafts", copyRequest);
 		if (active) {
 			attach(value);
@@ -437,13 +485,21 @@ function selection() {
 }
 async function focusAt(position: number, until = position, reveal = true) {
 	await tick();
-	if (composing || layout === "preview" || (layout === "split" && narrow && splitPane === "preview")) return;
+	if (
+		composing ||
+		layout === "preview" ||
+		(layout === "split" && narrow && splitPane === "preview")
+	)
+		return;
 	const range = clampCaretToParts(parts, position, until);
 	if (!range) return;
-	const el = manuscript?.querySelector<HTMLTextAreaElement>('[data-part="' + range.partIndex + '"]');
+	const el = manuscript?.querySelector<HTMLTextAreaElement>(
+		'[data-part="' + range.partIndex + '"]',
+	);
 	if (!el) return;
 	const part = parts[range.partIndex];
-	const index = (n: number) => source.slice(part.start, n).replace(/\r\n?/g, "\n").length;
+	const index = (n: number) =>
+		source.slice(part.start, n).replace(/\r\n?/g, "\n").length;
 	el.focus({ preventScroll: !reveal });
 	el.setSelectionRange(index(range.start), index(range.end));
 	remember(el, part);
@@ -461,7 +517,8 @@ function setView(requested: EditorView) {
 	if (composing) return;
 	const range = selection();
 	editorView = resolveEditorView(source, requested);
-	if (layout === "focus" && editorView !== "source") focusPreferredView = editorView;
+	if (layout === "focus" && editorView !== "source")
+		focusPreferredView = editorView;
 	if (range) void focusAt(range.start, range.end);
 }
 function setLayout(next: WritingLayout) {
@@ -485,7 +542,9 @@ function setPane(next: typeof splitPane) {
 	void restorePanelPosition(selection(), titleFocused);
 }
 function continuousEditor() {
-	return manuscript?.querySelector<HTMLTextAreaElement>('textarea[data-part="0"]');
+	return manuscript?.querySelector<HTMLTextAreaElement>(
+		'textarea[data-part="0"]',
+	);
 }
 function rememberPanelPosition() {
 	if (title?.clientWidth) titleScroll = title.scrollTop;
@@ -495,10 +554,14 @@ function rememberPanelPosition() {
 			if (editorView === "blocks") segmentedScroll = manuscript.scrollTop;
 			else continuousScroll = continuousEditor()?.scrollTop ?? 0;
 		}
-		if (instantContent && (!narrow || splitPane === "preview")) instantScroll = instantContent.scrollTop;
+		if (instantContent && (!narrow || splitPane === "preview"))
+			instantScroll = instantContent.scrollTop;
 	}
 }
-async function restorePanelPosition(range: ReturnType<typeof selection>, restoreTitle = false) {
+async function restorePanelPosition(
+	range: ReturnType<typeof selection>,
+	restoreTitle = false,
+) {
 	panelRestores++;
 	clearSync();
 	try {
@@ -506,16 +569,25 @@ async function restorePanelPosition(range: ReturnType<typeof selection>, restore
 		if (composing || layout === "preview") return;
 		if (layout !== "split" || !narrow || splitPane === "edit") {
 			if (restoreTitle && title) title.focus({ preventScroll: true });
-			else if (range && caret >= 0) await focusAt(range.start, range.end, false);
+			else if (range && caret >= 0)
+				await focusAt(range.start, range.end, false);
 			if (title) title.scrollTop = titleScroll;
 			const editor = continuousEditor();
-			if (layout === "split" && editorView === "blocks") manuscript.scrollTop = segmentedScroll;
-			else if (layout === "split" && editor) editor.scrollTop = continuousScroll;
+			if (layout === "split" && editorView === "blocks")
+				manuscript.scrollTop = segmentedScroll;
+			else if (layout === "split" && editor)
+				editor.scrollTop = continuousScroll;
 			else manuscript.scrollTop = editorScroll;
 		}
-		if (layout === "split" && instantContent && (!narrow || splitPane === "preview"))
+		if (
+			layout === "split" &&
+			instantContent &&
+			(!narrow || splitPane === "preview")
+		)
 			instantContent.scrollTop = instantScroll;
-		await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => resolve()),
+		);
 	} finally {
 		panelRestores--;
 		queueSync("caret");
@@ -537,12 +609,35 @@ function clearSync() {
 function lockSync(owner: typeof syncLock) {
 	syncLock = owner;
 	clearTimeout(syncTimer);
-	syncTimer = setTimeout(() => { syncLock = undefined; }, 150);
+	syncTimer = setTimeout(() => {
+		syncLock = undefined;
+	}, 150);
 }
-const mirrorProperties = ["font-family", "font-size", "font-weight", "font-style", "font-stretch", "font-kerning",
-	"font-variant", "font-feature-settings", "font-variation-settings", "line-height", "letter-spacing", "word-spacing",
-	"white-space", "overflow-wrap", "word-break", "tab-size", "text-indent", "text-transform", "direction",
-	"padding-top", "padding-right", "padding-bottom", "padding-left"];
+const mirrorProperties = [
+	"font-family",
+	"font-size",
+	"font-weight",
+	"font-style",
+	"font-stretch",
+	"font-kerning",
+	"font-variant",
+	"font-feature-settings",
+	"font-variation-settings",
+	"line-height",
+	"letter-spacing",
+	"word-spacing",
+	"white-space",
+	"overflow-wrap",
+	"word-break",
+	"tab-size",
+	"text-indent",
+	"text-transform",
+	"direction",
+	"padding-top",
+	"padding-right",
+	"padding-bottom",
+	"padding-left",
+];
 function measureTextarea(el: HTMLTextAreaElement) {
 	const width = el.clientWidth;
 	if (!width) return;
@@ -562,7 +657,8 @@ function measureTextarea(el: HTMLTextAreaElement) {
 	if (measure.styleKey !== styleKey) {
 		measure.styleKey = styleKey;
 		node.style.width = `${width}px`;
-		for (const [i, prop] of mirrorProperties.entries()) node.style.setProperty(prop, values[i]);
+		for (const [i, prop] of mirrorProperties.entries())
+			node.style.setProperty(prop, values[i]);
 	}
 	// The sentinel keeps the empty last line measurable after a final newline.
 	const value = el.value + "\u200b";
@@ -573,9 +669,10 @@ function measureTextarea(el: HTMLTextAreaElement) {
 		range.collapse(true);
 		return range.getBoundingClientRect();
 	}
-	const origin = rectAt(0).top - (parseFloat(css.paddingTop) || 0);
-	const lineHeight = parseFloat(css.lineHeight) || 24;
-	const top = (index: number) => rectAt(Math.max(0, Math.min(index, length))).top - origin;
+	const origin = rectAt(0).top - (Number.parseFloat(css.paddingTop) || 0);
+	const lineHeight = Number.parseFloat(css.lineHeight) || 24;
+	const top = (index: number) =>
+		rectAt(Math.max(0, Math.min(index, length))).top - origin;
 	const indexAt = (y: number) => {
 		let low = 0;
 		let high = length;
@@ -588,9 +685,14 @@ function measureTextarea(el: HTMLTextAreaElement) {
 	};
 	return { top, indexAt, lineHeight };
 }
-function queueSync(origin: "caret" | "editor" | "preview", _caret = caret, _source = source) {
+function queueSync(
+	origin: "caret" | "editor" | "preview",
+	_caret = caret,
+	_source = source,
+) {
 	if (!active || !syncEnabled || composing || panelRestores) return;
-	if (origin === "preview" ? syncLock === "editor" : syncLock === "preview") return;
+	if (origin === "preview" ? syncLock === "editor" : syncLock === "preview")
+		return;
 	if (origin === "caret" || pendingSync !== "caret") pendingSync = origin;
 	if (!syncFrame) syncFrame = requestAnimationFrame(syncPanels);
 }
@@ -601,43 +703,76 @@ function syncPanels() {
 	const editor = continuousEditor();
 	const preview = instantContent;
 	const blocks = previewResult?.blocks;
-	if (!origin || !syncEnabled || composing || !editor || !preview || !blocks?.length || previewSource !== source || panelRestores) return;
-	if (origin === "preview" ? syncLock === "editor" : syncLock === "preview") return;
+	if (
+		!origin ||
+		!syncEnabled ||
+		composing ||
+		!editor ||
+		!preview ||
+		!blocks?.length ||
+		previewSource !== source ||
+		panelRestores
+	)
+		return;
+	if (origin === "preview" ? syncLock === "editor" : syncLock === "preview")
+		return;
 	const part = parts[0];
 	const measured = origin === "caret" ? undefined : measureTextarea(editor);
 	if (origin !== "caret" && !measured) return;
 	const viewport = preview.getBoundingClientRect();
 	if (origin === "preview") {
-		const elements = preview.querySelectorAll<HTMLElement>("[data-block-index]");
+		const elements =
+			preview.querySelectorAll<HTMLElement>("[data-block-index]");
 		let low = 0;
 		let high = elements.length - 1;
 		while (low < high) {
 			const mid = (low + high) >>> 1;
-			if (elements[mid].getBoundingClientRect().bottom <= viewport.top) low = mid + 1;
+			if (elements[mid].getBoundingClientRect().bottom <= viewport.top)
+				low = mid + 1;
 			else high = mid;
 		}
 		const element = elements[low];
 		if (!element) return;
 		const bounds = element.getBoundingClientRect();
-		const ratio = Math.min(1, Math.max(0, (viewport.top - bounds.top) / Math.max(1, bounds.height)));
+		const ratio = Math.min(
+			1,
+			Math.max(0, (viewport.top - bounds.top) / Math.max(1, bounds.height)),
+		);
 		const start = Number(element.dataset.start);
 		const end = Number(element.dataset.end);
 		const position = start + Math.round(ratio * (end - start));
-		const normalized = source.slice(part.start, position).replace(/\r\n?/g, "\n").length;
+		const normalized = source
+			.slice(part.start, position)
+			.replace(/\r\n?/g, "\n").length;
 		lockSync("preview");
 		if (measured) editor.scrollTop = measured.top(normalized);
 		return;
 	}
-	const position = measured ? part.start + offset(part.text, measured.indexAt(editor.scrollTop)) : caret;
+	const position = measured
+		? part.start + offset(part.text, measured.indexAt(editor.scrollTop))
+		: caret;
 	if (position < 0) return;
 	const index = findBlockIndexForOffset(blocks, position);
 	const block = blocks[index];
-	const element = preview.querySelector<HTMLElement>(`[data-block-index="${index}"]`);
+	const element = preview.querySelector<HTMLElement>(
+		`[data-block-index="${index}"]`,
+	);
 	if (!block || !element) return;
 	const bounds = element.getBoundingClientRect();
-	const ratio = Math.min(1, Math.max(0, (position - block.start) / Math.max(1, block.end - block.start)));
+	const ratio = Math.min(
+		1,
+		Math.max(
+			0,
+			(position - block.start) / Math.max(1, block.end - block.start),
+		),
+	);
 	const anchor = origin === "caret" ? preview.clientHeight * 0.28 : 0;
-	const target = preview.scrollTop + bounds.top - viewport.top + bounds.height * ratio - anchor;
+	const target =
+		preview.scrollTop +
+		bounds.top -
+		viewport.top +
+		bounds.height * ratio -
+		anchor;
 	lockSync("editor");
 	preview.scrollTop = target;
 }
@@ -651,7 +786,9 @@ function jumpToBlock(start: number) {
 }
 function closeSyntax() {
 	if (composing) return;
-	const returnFocus = document.getElementById("syntax-drawer")?.contains(document.activeElement);
+	const returnFocus = document
+		.getElementById("syntax-drawer")
+		?.contains(document.activeElement);
 	syntaxOpen = false;
 	if (returnFocus) syntaxButton?.focus({ preventScroll: true });
 }
@@ -699,7 +836,11 @@ function finishComposition(commit: () => void) {
 		if (dirty) schedule();
 	});
 }
-function writePart(el: HTMLTextAreaElement, part: (typeof parts)[number], index: number) {
+function writePart(
+	el: HTMLTextAreaElement,
+	part: (typeof parts)[number],
+	index: number,
+) {
 	const next = changePart(source, part, el.value);
 	const text = next.slice(part.start, part.end + next.length - source.length);
 	const position = part.start + offset(text, el.selectionStart);
@@ -710,8 +851,12 @@ function writePart(el: HTMLTextAreaElement, part: (typeof parts)[number], index:
 	void tick().then(() => {
 		if (source !== next || composing || !active) return;
 		const range = clampCaretToParts(parts, position, until);
-		if (range && (range.partIndex !== index || range.start !== position) &&
-			(document.activeElement === el || !el.isConnected && document.activeElement === document.body))
+		if (
+			range &&
+			(range.partIndex !== index || range.start !== position) &&
+			(document.activeElement === el ||
+				(!el.isConnected && document.activeElement === document.body))
+		)
 			void focusAt(position, until);
 	});
 }
@@ -753,36 +898,61 @@ async function toggleMenu(menu: "preview" | "view", event: MouseEvent) {
 	else viewMenuOpen = true;
 	if (event.detail === 0) {
 		await tick();
-		if (active) (menu === "preview" ? previewMenuWrap : viewMenuWrap)
-			?.querySelector<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)')?.focus();
+		if (active)
+			(menu === "preview" ? previewMenuWrap : viewMenuWrap)
+				?.querySelector<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)')
+				?.focus();
 	}
 }
 function menuOutside(event: PointerEvent) {
-	if (event.target instanceof Node &&
-		!previewMenuWrap?.contains(event.target) && !viewMenuWrap?.contains(event.target))
+	if (
+		event.target instanceof Node &&
+		!previewMenuWrap?.contains(event.target) &&
+		!viewMenuWrap?.contains(event.target)
+	)
 		closeMenus();
 }
 function menuKeys(event: KeyboardEvent) {
 	if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
 	const menu = event.currentTarget as HTMLElement;
-	const items = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)'));
+	const items = Array.from(
+		menu.querySelectorAll<HTMLButtonElement>(
+			'[role^="menuitem"]:not(:disabled)',
+		),
+	);
 	if (!items.length) return;
 	event.preventDefault();
 	const index = items.indexOf(document.activeElement as HTMLButtonElement);
-	const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 :
-		(index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+	const next =
+		event.key === "Home"
+			? 0
+			: event.key === "End"
+				? items.length - 1
+				: (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) %
+					items.length;
 	items[next]?.focus();
 }
 async function handleKeydown(event: KeyboardEvent) {
 	if (event.key === "Escape") {
-		if (!document.querySelector("dialog[open]") && (previewMenuOpen || viewMenuOpen)) {
+		if (
+			!document.querySelector("dialog[open]") &&
+			(previewMenuOpen || viewMenuOpen)
+		) {
 			event.preventDefault();
 			closeMenus(true);
 		}
 		return;
 	}
-	if (!active || composing || event.isComposing || event.altKey || event.shiftKey ||
-		document.querySelector("dialog[open]") || !(event.ctrlKey || event.metaKey)) return;
+	if (
+		!active ||
+		composing ||
+		event.isComposing ||
+		event.altKey ||
+		event.shiftKey ||
+		document.querySelector("dialog[open]") ||
+		!(event.ctrlKey || event.metaKey)
+	)
+		return;
 	const key = event.key.toLowerCase();
 	if (key === "s") {
 		event.preventDefault();
@@ -802,9 +972,22 @@ async function handleKeydown(event: KeyboardEvent) {
 		}
 		return;
 	}
-	const action = key === "b" ? "bold" : key === "i" ? "italic" : key === "k" ? "link" : undefined;
+	const action =
+		key === "b"
+			? "bold"
+			: key === "i"
+				? "italic"
+				: key === "k"
+					? "link"
+					: undefined;
 	const el = document.activeElement;
-	if (!action || !(el instanceof HTMLTextAreaElement) || !manuscript?.contains(el) || el.dataset.part === undefined) return;
+	if (
+		!action ||
+		!(el instanceof HTMLTextAreaElement) ||
+		!manuscript?.contains(el) ||
+		el.dataset.part === undefined
+	)
+		return;
 	const part = parts[Number(el.dataset.part)];
 	if (!part) return;
 	event.preventDefault();
@@ -812,7 +995,11 @@ async function handleKeydown(event: KeyboardEvent) {
 	remember(el, part);
 	format(action);
 }
-function choose(url: string, cover: boolean, at = caret < 0 ? bodyStart : caret) {
+function choose(
+	url: string,
+	cover: boolean,
+	at = caret < 0 ? bodyStart : caret,
+) {
 	if (composing) return;
 	if (cover) edit(patchField(source, "posts", "image", url));
 	else {
@@ -847,7 +1034,7 @@ async function upload() {
 			const item = queue.find((v) => !v.busy && !v.error);
 			if (!item || !active) return;
 			item.busy = true;
-			queue = queue;
+			queue = [...queue];
 			try {
 				const response = await fetch("/api/library/upload", {
 					method: "POST",
@@ -860,12 +1047,16 @@ async function upload() {
 					body: item.file,
 				});
 				const media = await decode<Media>(response);
-				while (active && composing) await new Promise<void>((resolve) => { releaseUpload = resolve; });
+				while (active && composing)
+					await new Promise<void>((resolve) => {
+						releaseUpload = resolve;
+					});
 				if (!active) return;
 				if (media.kind !== "image") throw new ApiFailure("MEDIA_TYPE");
-				const at = item.at,
-					old = source.length;
-				if (item.cover) edit(patchField(source, "posts", "image", mediaMarker(media.id)));
+				const at = item.at;
+				const old = source.length;
+				if (item.cover)
+					edit(patchField(source, "posts", "image", mediaMarker(media.id)));
 				else {
 					edit(insertImage(source, mediaMarker(media.id), "", at));
 					const delta = source.length - old;
@@ -877,7 +1068,7 @@ async function upload() {
 			} catch (cause) {
 				item.error = message(cause);
 				item.busy = false;
-				queue = queue;
+				queue = [...queue];
 			}
 		}
 	} finally {
@@ -912,10 +1103,18 @@ async function publish(kind: Job["kind"]) {
 		error = meta.errors[0] || "请先填写标题和正文。";
 		return;
 	}
-	if ((await save()) && active && !composing && detail && source === detail.draft.source) panel = kind;
+	if (
+		(await save()) &&
+		active &&
+		!composing &&
+		detail &&
+		source === detail.draft.source
+	)
+		panel = kind;
 }
 function handleScheduled(next: PostSchedule) {
-	activeSchedule = next;
+	publication.setSchedule(next);
+	void refreshJobStatus();
 	pushSnackbar({
 		tone: "success",
 		text: `已安排定时发布：${new Date(next.scheduledAt).toLocaleString("zh-CN")}`,
@@ -928,9 +1127,13 @@ async function cancelActiveSchedule() {
 	cancellingSchedule = true;
 	error = "";
 	try {
-		await request<PostSchedule>(`/api/schedules/${encodeURIComponent(activeSchedule.id)}/cancel`, {});
+		await request<PostSchedule>(
+			`/api/schedules/${encodeURIComponent(activeSchedule.id)}/cancel`,
+			{},
+		);
 		if (!active) return;
-		activeSchedule = null;
+		publication.setSchedule(null);
+		void refreshJobStatus();
 		pushSnackbar({ tone: "info", text: "已取消定时发布计划" });
 	} catch (cause) {
 		if (active) error = message(cause);
@@ -938,38 +1141,27 @@ async function cancelActiveSchedule() {
 		cancellingSchedule = false;
 	}
 }
-async function follow(jobId: string) {
-	clearTimeout(poll);
-	jobError = "";
-	try {
-		const next = await request<Job>("/api/jobs/" + jobId);
-		if (!active || job?.id !== jobId) return;
-		job = next;
-		upsertTask(next);
-		keepPreview(next);
-		if (running(next)) poll = setTimeout(() => void follow(jobId), 1600);
-	} catch (cause) {
-		if (active && job?.id === jobId) jobError = message(cause);
-	}
-}
 function trackJob(next: Job) {
-	clearTimeout(poll);
-	jobError = "";
 	dismissedJobId = undefined;
-	job = next;
-	if (next.kind === "withdraw") activeSchedule = null;
-	if (next.kind === "publish" && next.effects.pushed) hasPublishedJob = true;
-	if (next.kind === "withdraw" && next.effects.pushed) hasPublishedJob = false;
-	upsertTask(next);
-	keepPreview(next);
-	if (running(next)) void follow(next.id);
+	publication.track(next);
+	void refreshJobStatus();
 }
-function fit(node: HTMLTextAreaElement, options: { text: string; enabled: boolean }) {
+function fit(
+	node: HTMLTextAreaElement,
+	initialOptions: { text: string; enabled: boolean },
+) {
+	let options = initialOptions;
 	function resize() {
-		if (!options.enabled) { node.style.removeProperty("height"); return; }
+		if (!options.enabled) {
+			node.style.removeProperty("height");
+			return;
+		}
 		if (!node.clientWidth) return;
 		let scrollParent = node.parentElement;
-		while (scrollParent && !/^(auto|scroll|overlay)$/.test(getComputedStyle(scrollParent).overflowY))
+		while (
+			scrollParent &&
+			!/^(auto|scroll|overlay)$/.test(getComputedStyle(scrollParent).overflowY)
+		)
 			scrollParent = scrollParent.parentElement;
 		const scrollTop = scrollParent?.scrollTop ?? 0;
 		node.style.height = "auto";
@@ -1011,9 +1203,8 @@ onMount(() => {
 		narrowQuery.removeEventListener("change", updateNarrow);
 		clearTimeout(timer);
 		clearTimeout(countTimer);
-		clearTimeout(poll);
+		publication.stop();
 		clearSync();
-		previewLookup?.abort();
 		releaseUpload?.();
 		session?.dispose();
 	};
@@ -1039,11 +1230,11 @@ onMount(() => {
      <p>当前草稿第 {detail?.draft.revision ?? "0（未保存）"} 版</p>
      <p>{#if latestPreviewJob}私有预览第 {latestPreviewJob.revision} 版（{synced ? "已同步" : "已有新改动"}）{:else}尚未生成私有预览{/if}</p>
      {#if latestPreviewJob?.effects.buildMode === "fixture"}<p class="writing-fixture">隔离测试页，非正式排版</p>{/if}
-     {#if previewFailed}<p class="error">预览失败：{job?.error ? apiMessage({code: job.error}) : "请重新生成预览。"}</p>{/if}
+     {#if previewFailed}<p class="error">预览失败：{previewJob?.error ? apiMessage({code: previewJob.error}) : "请重新生成预览。"}</p>{/if}
     </div>
     <button type="button" role="menuitem" disabled={taskDisabled} onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); void publish("preview");}}><Icon name="refresh-1" size={16}/>{latestPreviewJob ? "重新生成预览" : "生成私有预览"}</button>
     {#if layout !== "preview"}<button type="button" role="menuitem" onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); setLayout("preview");}}><Icon name="eye" size={16}/>查看完整预览</button>{/if}
-    {#if job}<button type="button" role="menuitem" onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); go("history?job=" + job?.id);}}><Icon name="time" size={16}/>查看记录</button>{/if}
+    {#if previewJob}<button type="button" role="menuitem" onmousedown={e => e.preventDefault()} onclick={() => {closeMenus(true); go("history?job=" + previewJob?.id);}}><Icon name="time" size={16}/>查看记录</button>{/if}
    </div>
   {/if}
  </div>
@@ -1099,12 +1290,12 @@ onMount(() => {
   <button type="button" class="text" onclick={() => go("history")}>查看记录</button>
  </div>
  {/if}
- {#if job && (running(job) || job.status === "failed" || !!jobError) && dismissedJobId !== job.id}
+ {#if job && (running(job) || job.status === "failed") && dismissedJobId !== job.id}
  <div id="progress" role="status"><span class:error={job.status==="failed"}>{jobStatus(job)}{job.error?" · "+apiMessage({code:job.error}):""}</span>
- {#if jobError}<button class="text" onclick={()=>job&&follow(job.id)}>{jobError} · 重新查询</button>{/if}
  <button class="text" onclick={()=>go("history?job="+job?.id)}>查看记录</button>
  {#if job.status === "failed"}<button type="button" class="icon" aria-label="关闭任务提示" onclick={() => dismissedJobId = job?.id}><Icon name="close" size={16}/></button>{/if}</div>
  {/if}
+ {#if jobError}<p class="error" role="status">{jobError} <button type="button" class="text" onclick={()=>void refreshJobStatus()}>重新查询</button></p>{/if}
  {#if conflict||error||queue.length}
  <section class="editor-notice card">
  {#if error}<div class="error" role="alert"><Icon name="warning"/> {error}{#if dirty&&!conflict}<button class="text" disabled={saving} onclick={save}>重试保存</button>{/if}</div>{/if}
@@ -1165,7 +1356,7 @@ onMount(() => {
     {#if latestPreviewJob?.effects.buildMode === "fixture" || previewFailed}
      <div class="writing-preview-notice" class:is-failed={previewFailed} role="status">
       {#if latestPreviewJob?.effects.buildMode === "fixture"}<span>隔离测试页，非正式排版</span>{/if}
-      {#if previewFailed}<span>预览失败：{job?.error ? apiMessage({code: job.error}) : "请重新生成预览。"}</span>{/if}
+      {#if previewFailed}<span>预览失败：{previewJob?.error ? apiMessage({code: previewJob.error}) : "请重新生成预览。"}</span>{/if}
      </div>
     {/if}
     {#if latestPreviewJob}

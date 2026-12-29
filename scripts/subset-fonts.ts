@@ -192,6 +192,11 @@ async function collectChars(): Promise<{ page: string; music: string }> {
 	}
 
 	for (const file of jsonFiles) {
+		if (
+			/(?:^|[\\/])assets[\\/]data[\\/]music-data\.[^\\/]+\.json$/i.test(file)
+		) {
+			continue;
+		}
 		const json = await fs.readFile(file, "utf-8");
 		const text = extractTextFromJson(json);
 		for (const c of text) charSet.add(c);

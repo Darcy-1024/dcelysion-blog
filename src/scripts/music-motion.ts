@@ -19,6 +19,8 @@ interface MotionData {
 const [ENERGY, BASS, BODY, BRIGHTNESS, ONSET, FLOW] = [0, 1, 2, 3, 4, 5];
 const BASELINE = "M0 14H320";
 const PAUSE_FADE_MS = 350;
+const SILENT_GAIN = 0.0005;
+const CACHE_LIMIT = 24;
 const POINTS = 56;
 const MELODY_STEP = 320 / (POINTS - 1);
 const MELODY_WINDOW = Array.from({ length: POINTS }, (_, i) =>
@@ -31,6 +33,12 @@ const MELODY_X = Array.from({ length: POINTS }, (_, i) => ({
 	midX: ((i + 0.5) * MELODY_STEP).toFixed(1),
 }));
 const cache = new Map<string, MotionData>();
+
+function isAudible(state: ReturnType<MusicManager["getState"]>) {
+	return (
+		state.isPlaying && !state.isBuffering && !state.isMuted && state.volume > 0
+	);
+}
 
 function readMotion(buffer: ArrayBuffer): MotionData | undefined {
 	if (buffer.byteLength < MUSIC_MOTION_HEADER_BYTES) return;
@@ -186,7 +194,7 @@ export function bindMusicMotion({
 	manager: MusicManager;
 	reducedMotion: MediaQueryList;
 	enabled?: boolean;
-	onEnergy?: (bass: number, flow: number) => void;
+	onEnergy?: (bass: number, flow: number, brightness: number) => void;
 }): MusicMotionController {
 	let isEnabled = enabled;
 	const melody = root.querySelector<SVGPathElement>(".am-melody-wrap path");
@@ -211,6 +219,7 @@ export function bindMusicMotion({
 	let nextFrame = 0;
 	let time: number | undefined;
 	let gain = 0;
+	let visualsActive = false;
 	let wasPlaying = false;
 	let pauseAt = Number.NEGATIVE_INFINITY;
 
@@ -238,18 +247,22 @@ export function bindMusicMotion({
 		writtenActive.set(element, active);
 	}
 
-	function writeVisuals(active: boolean) {
-		setMotionValue(glow, "--am-motion-energy", values[ENERGY]);
-		setMotionValue(glow, "--am-motion-bass", values[BASS]);
-		setMotionValue(glow, "--am-motion-onset", values[ONSET]);
-		setMotionValue(eq, "--am-motion-bass", values[BASS]);
-		setMotionValue(eq, "--am-motion-body", values[BODY]);
-		setMotionValue(eq, "--am-motion-brightness", values[BRIGHTNESS]);
-		setMotionValue(melodyWrap, "--am-motion-presence", gain);
+	function writeVisuals(active: boolean, envelope = 1) {
+		visualsActive = active;
+		const outputGain = gain * envelope;
+		const bass = values[BASS] * envelope;
+		const brightness = values[BRIGHTNESS] * envelope;
+		setMotionValue(glow, "--am-motion-energy", values[ENERGY] * envelope);
+		setMotionValue(glow, "--am-motion-bass", bass);
+		setMotionValue(glow, "--am-motion-onset", values[ONSET] * envelope);
+		setMotionValue(eq, "--am-motion-bass", bass);
+		setMotionValue(eq, "--am-motion-body", values[BODY] * envelope);
+		setMotionValue(eq, "--am-motion-brightness", brightness);
+		setMotionValue(melodyWrap, "--am-motion-presence", outputGain);
 		if (melody) {
 			const path =
-				data && time !== undefined && gain >= 0.01
-					? melodyPath(data, time, gain)
+				data && time !== undefined && outputGain >= 0.01
+					? melodyPath(data, time, outputGain)
 					: BASELINE;
 			if (path !== writtenPath) {
 				melody.setAttribute("d", path);
@@ -258,7 +271,11 @@ export function bindMusicMotion({
 		}
 		setMotionActive(deck, active);
 		setMotionActive(eq, active);
-		onEnergy?.(active ? values[BASS] : 0, active ? values[FLOW] : 0);
+		onEnergy?.(
+			active ? bass : 0,
+			active ? values[FLOW] * envelope : 0,
+			active ? brightness : 0,
+		);
 	}
 
 	function reset(active = false) {
@@ -273,14 +290,14 @@ export function bindMusicMotion({
 		frame = lastFrame = nextFrame = 0;
 	}
 
-	function schedule() {
+	function schedule(audible: boolean) {
 		if (
 			!frame &&
 			isEnabled &&
 			data &&
 			!document.hidden &&
 			!reducedMotion.matches &&
-			(wasPlaying || performance.now() < pauseAt + PAUSE_FADE_MS)
+			(audible || visualsActive)
 		) {
 			frame = requestAnimationFrame(render);
 		}
@@ -299,6 +316,7 @@ export function bindMusicMotion({
 			stopFrame();
 			return;
 		}
+		const audible = isAudible(state);
 		if (now >= nextFrame - 0.1) {
 			const interval = 1000 / (smallScreen.matches ? 24 : 30);
 			const elapsed = lastFrame ? now - lastFrame : interval;
@@ -308,11 +326,6 @@ export function bindMusicMotion({
 					: now + interval;
 			lastFrame = now;
 
-			const audible =
-				state.isPlaying &&
-				!state.isBuffering &&
-				!state.isMuted &&
-				state.volume > 0;
 			const scrubbing = progress?.dataset.scrubbing === "true";
 			const currentTime = state.currentTime;
 			if (
@@ -334,23 +347,29 @@ export function bindMusicMotion({
 			const pauseGain = state.isPlaying
 				? 1
 				: Math.max(0, 1 - (now - pauseAt) / PAUSE_FADE_MS);
-			gain += ((audible ? 1 : 0) - gain) * (1 - Math.exp(-elapsed / 95));
-			for (let channel = ENERGY; channel <= FLOW; channel++) {
-				const target =
-					audible && time !== undefined ? sample(data, time, channel) : 0;
-				const smoothing =
-					channel === FLOW ? 700 : channel === BRIGHTNESS ? 120 : 65;
-				values[channel] +=
-					(target - values[channel]) * (1 - Math.exp(-elapsed / smoothing));
+			if (state.isPlaying) {
+				gain += ((audible ? 1 : 0) - gain) * (1 - Math.exp(-elapsed / 95));
+				for (let channel = ENERGY; channel <= FLOW; channel++) {
+					const target =
+						audible && time !== undefined ? sample(data, time, channel) : 0;
+					const smoothing =
+						channel === FLOW ? 700 : channel === BRIGHTNESS ? 120 : 65;
+					values[channel] +=
+						(target - values[channel]) * (1 - Math.exp(-elapsed / smoothing));
+				}
 			}
-			if (!state.isPlaying) {
-				gain *= pauseGain;
-				for (let channel = ENERGY; channel <= FLOW; channel++)
-					values[channel] *= pauseGain;
+			if (
+				!audible &&
+				gain * pauseGain < SILENT_GAIN &&
+				values.every((value) => value * pauseGain < SILENT_GAIN)
+			) {
+				reset();
+				stopFrame();
+				return;
 			}
-			writeVisuals(true);
+			writeVisuals(true, pauseGain);
 		}
-		frame = requestAnimationFrame(render);
+		schedule(audible);
 	}
 
 	function sync() {
@@ -393,12 +412,16 @@ export function bindMusicMotion({
 					)
 						return;
 					cache.set(trackUrl, loaded);
+					if (cache.size > CACHE_LIMIT) {
+						const oldest = cache.keys().next();
+						if (!oldest.done) cache.delete(oldest.value);
+					}
 					data = loaded;
-					schedule();
+					schedule(isAudible(manager.getState()));
 				})
 				.catch(() => {});
 		}
-		schedule();
+		schedule(isAudible(state));
 	}
 
 	function onVisibility() {

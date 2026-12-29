@@ -469,7 +469,6 @@ const foldOnFilter = collapseAllButFirst;
         signal,
       });
       window.addEventListener("popstate", () => this.refreshFilters(), { signal });
-      this.addEventListener("click", (event) => this.changeMetadataFilter(event), { signal });
       if (!this._initialized) {
         this._initialized = true;
         this.bindYearToggles();
@@ -512,19 +511,6 @@ const foldOnFilter = collapseAllButFirst;
       const count = this.applyFilter(tags, categories, uncategorized, metadata);
       this.renderFilterHeader(tags, categories, uncategorized, metadata, count);
       this.updateBannerTitle(tags, categories, uncategorized, metadata);
-    }
-
-    changeMetadataFilter(event) {
-      const button = event.target instanceof Element && event.target.closest("button[data-archive-filter]");
-      if (!button) return;
-      const { archiveFilter: key, value } = button.dataset;
-      const next = new URL(window.location.href);
-      if (!value || next.searchParams.get(key) === value) next.searchParams.delete(key);
-      else next.searchParams.set(key, value);
-      if (next.href !== window.location.href) {
-        history.replaceState(history.state, "", next);
-        this.refreshFilters();
-      }
     }
 
     bindHeatmap() {
@@ -830,4 +816,32 @@ const foldOnFilter = collapseAllButFirst;
   if (!customElements.get("archive-panel")) {
     customElements.define("archive-panel", ArchivePanel);
   }
+</script>
+
+<script>
+	import { registerPageFeature } from "@/utils/page-lifecycle";
+	import { replacePageUrl } from "@/utils/swup-history";
+
+	type ArchivePanelElement = HTMLElement & { refreshFilters(): void };
+
+	registerPageFeature("archive-metadata-filter", () => {
+		const changeMetadataFilter = (event: MouseEvent) => {
+			const button = event.target instanceof Element
+				? event.target.closest<HTMLButtonElement>("button[data-archive-filter]")
+				: null;
+			if (!button) return;
+			const panel = button.closest<ArchivePanelElement>("archive-panel");
+			const { archiveFilter: key, value } = button.dataset;
+			if (!panel || !key) return;
+			const next = new URL(window.location.href);
+			if (!value || next.searchParams.get(key) === value) {
+				next.searchParams.delete(key);
+			} else {
+				next.searchParams.set(key, value);
+			}
+			if (replacePageUrl(next)) panel.refreshFilters();
+		};
+		document.addEventListener("click", changeMetadataFilter);
+		return () => document.removeEventListener("click", changeMetadataFilter);
+	});
 </script>

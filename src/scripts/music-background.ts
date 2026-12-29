@@ -20,7 +20,7 @@ export interface MusicBackgroundController {
 	setThemeEnabled(enabled: boolean): void;
 	setMotionEnabled(enabled: boolean): void;
 	setPlayback(playing: boolean, buffering: boolean): void;
-	setAudioEnergy?(bass: number, flow: number): void;
+	setAudioEnergy?(bass: number, flow: number, brightness?: number): void;
 	destroy(): void;
 }
 
@@ -46,8 +46,10 @@ export function createMusicBackground({
 	let velocity = 0;
 	let bassTarget = 0;
 	let flowTarget = 0;
+	let brightnessTarget = 0;
 	let bassSlow = 0;
 	let flowLevel = 0;
+	let brightnessLevel = 0;
 	let audioUpdatedAt = Number.NEGATIVE_INFINITY;
 	let frame: number | undefined;
 	let previousTime: number | undefined;
@@ -77,7 +79,13 @@ export function createMusicBackground({
 	}
 
 	function resetAudioEnergy() {
-		bassTarget = flowTarget = bassSlow = flowLevel = 0;
+		bassTarget =
+			flowTarget =
+			brightnessTarget =
+			bassSlow =
+			flowLevel =
+			brightnessLevel =
+				0;
 		audioUpdatedAt = Number.NEGATIVE_INFINITY;
 	}
 
@@ -152,12 +160,20 @@ export function createMusicBackground({
 		const tau = speed > velocity ? 0.45 : 0.65;
 		velocity += (speed - velocity) * (1 - Math.exp(-dt / tau));
 		if (!speed && velocity < 0.002) velocity = 0;
-		if (!speed || now - audioUpdatedAt > 400) bassTarget = flowTarget = 0;
-		const bassTau = bassTarget > bassSlow ? 0.3 : 0.8;
+		if (!speed || now - audioUpdatedAt > 400) {
+			bassTarget = flowTarget = brightnessTarget = 0;
+		}
+		const bassTau = bassTarget > bassSlow ? 0.22 : 0.65;
 		bassSlow += (bassTarget - bassSlow) * (1 - Math.exp(-dt / bassTau));
+		const brightTau = brightnessTarget > brightnessLevel ? 0.18 : 0.55;
+		brightnessLevel +=
+			(brightnessTarget - brightnessLevel) * (1 - Math.exp(-dt / brightTau));
 		flowLevel = flowTarget || flowLevel * Math.exp(-dt / 0.1);
 		const energy = 0.4 * bassSlow + 0.6 * flowLevel;
 		const motionSpeed = velocity * (1 + 0.3 * energy);
+		const relax = motionAllowed() ? 1 - velocity : 0;
+		const audioZoom = velocity * Math.max(0, (bassSlow - 0.12) / 0.88);
+		const audioColor = velocity * Math.max(0, (brightnessLevel - 0.1) / 0.9);
 		phaseA = (phaseA + (motionSpeed * dt * FULL_TURN) / 36) % FULL_TURN;
 		phaseB = (phaseB + (motionSpeed * dt * FULL_TURN) / 21) % FULL_TURN;
 		phaseC = (phaseC + (motionSpeed * dt * FULL_TURN) / 60) % FULL_TURN;
@@ -185,6 +201,9 @@ export function createMusicBackground({
 				mix,
 				dark,
 				mix < 1 ? transitionStagger : 0,
+				relax,
+				audioZoom,
+				audioColor,
 			)
 		) {
 			showFallback();
@@ -290,19 +309,21 @@ export function createMusicBackground({
 				cancelFrame();
 				snapTo(target, targetDark);
 			}
-			if (!needsDraw && mix === 1) cancelFrame();
 		}
+		needsDraw = true;
 		schedule();
 	}
 
 	if (renderer) {
 		observer = new ResizeObserver(([entry]) => {
 			const { width, height } = entry.contentRect;
+			const wasSized = sized;
 			sized = width > 0 && height > 0;
 			if (!sized) {
 				showFallback();
 				return;
 			}
+			if (!wasSized) needsDraw = true;
 			const limit = mobile.matches ? 400_000 : 1_000_000;
 			const scale = Math.min(
 				devicePixelRatio,
@@ -357,13 +378,14 @@ export function createMusicBackground({
 		setPlayback(nextPlaying, nextBuffering) {
 			playing = nextPlaying;
 			buffering = nextBuffering;
-			if (!playing || buffering) bassTarget = flowTarget = 0;
+			if (!playing || buffering) bassTarget = flowTarget = brightnessTarget = 0;
 			schedule();
 		},
-		setAudioEnergy(bass, flow) {
+		setAudioEnergy(bass, flow, brightness = 0) {
 			if (destroyed || document.hidden || !speedTarget()) return;
 			bassTarget = clampEnergy(bass);
 			flowTarget = clampEnergy(flow);
+			brightnessTarget = clampEnergy(brightness);
 			audioUpdatedAt = performance.now();
 		},
 		destroy() {

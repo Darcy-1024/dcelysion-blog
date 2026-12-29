@@ -14,6 +14,7 @@ import {
 	getSeriesPosts,
 	getSortedPosts,
 	getSortedPostsList,
+	hasPublicPostContent,
 } from "@utils/content-utils";
 import {
 	resolveOutdatedNotice,
@@ -207,7 +208,9 @@ const jsonLd = {
 	],
 };
 
-const seriesData = await getSeriesPosts(entry);
+const seriesData = isRouteEnabled(pageRegistry.series.path, siteConfig.pages)
+	? await getSeriesPosts(entry)
+	: null;
 const showPostNavigation =
 	!seriesData &&
 	siteConfig.post.postNavigation &&
@@ -221,7 +224,7 @@ const recommendationPlan =
 	!encrypted && siteConfig.post.relatedPosts
 		? planPostRecommendations(
 				entry,
-				await getSortedPostsList(),
+				(await getSortedPostsList()).filter(hasPublicPostContent),
 				new Set(navigationIds.filter((id) => id !== undefined)),
 			)
 		: undefined;

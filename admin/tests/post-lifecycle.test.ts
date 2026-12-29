@@ -2,11 +2,145 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { test } from "node:test";
+import sharp from "sharp";
 import { CandidateExecutor } from "../server/candidate.js";
 import { DraftError } from "../server/drafts.js";
 import { command } from "../server/executor.js";
+import { mediaPlanDigest } from "../server/media.js";
+import { mediaMarker } from "../shared/media.js";
+import { mediaFixture } from "./media-fixture.js";
 import { publication, publicationFixture } from "./publish-fixture.js";
+
+test("定时发布：JSONB 媒体确认、到期并发保存与任务原子关联", async (t) => {
+	const f = await mediaFixture();
+	try {
+		const bytes = await sharp({
+			create: { width: 80, height: 60, channels: 3, background: "#5679bc" },
+		})
+			.png()
+			.toBuffer();
+		const mediaId = randomUUID();
+		await f.media.upload(
+			7,
+			mediaId,
+			"test.png",
+			bytes.length,
+			Readable.from([bytes]),
+			"article",
+		);
+		await f.media.idle();
+		const source = `${publication}[![测试](${mediaMarker(mediaId, "preview")})](${mediaMarker(mediaId)})\n`;
+		const now = new Date("2026-12-25T10:00:00Z");
+		const dueAt = new Date("2026-12-25T11:00:00Z");
+		const planMedia = f.media.plan.bind(f.media);
+		t.mock.method(f.jobs, "kick", () => {});
+		// A deferred check inspects the association at the transaction commit.
+		await f.db.exec(`
+			CREATE FUNCTION dc_admin.require_schedule_link() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN
+				IF NOT EXISTS (SELECT 1 FROM dc_admin.post_schedules
+					WHERE id=NEW.id AND job_id=NEW.id AND status='enqueued') THEN
+					RAISE EXCEPTION 'schedule must be linked when its job is committed';
+				END IF;
+				RETURN NEW;
+			END;
+			$$;
+			CREATE CONSTRAINT TRIGGER require_schedule_link
+				AFTER INSERT ON dc_admin.jobs DEFERRABLE INITIALLY DEFERRED
+				FOR EACH ROW EXECUTE FUNCTION dc_admin.require_schedule_link();
+		`);
+		for (const scenario of [
+			"unchanged",
+			"media-changed",
+			"draft-saved",
+		] as const) {
+			const draft = (
+				await f.drafts.create(7, {
+					requestId: randomUUID(),
+					kind: "posts",
+					path: `${scenario}.md`,
+					source,
+				})
+			).draft;
+			const input = {
+				draftId: draft.id,
+				revision: draft.revision,
+				targetId: f.target.id,
+			};
+			const diff = await f.jobs.diff(7, input);
+			assert.ok(diff.mediaPlan);
+			assert.equal(diff.mediaPlan.dependencies.length, 2);
+			const schedule = await f.jobs.schedule(
+				7,
+				{
+					...input,
+					requestId: randomUUID(),
+					base: diff.base,
+					confirm: f.target.fingerprint,
+					mediaConfirm: diff.mediaConfirm,
+					scheduledAt: dueAt.toISOString(),
+				},
+				now,
+			);
+			const stored = await f.db.query<{
+				media_plan: NonNullable<typeof diff.mediaPlan>;
+			}>("SELECT media_plan FROM dc_admin.post_schedules WHERE id=$1", [
+				schedule.id,
+			]);
+			assert.notEqual(
+				JSON.stringify(stored.rows[0].media_plan),
+				JSON.stringify(diff.mediaPlan),
+			);
+			assert.equal(
+				mediaPlanDigest(stored.rows[0].media_plan),
+				diff.mediaConfirm,
+			);
+
+			const hook = t.mock.method(
+				f.media,
+				"plan",
+				async (...args: Parameters<typeof planMedia>) => {
+					const plan = await planMedia(...args);
+					if (scenario === "media-changed") plan.dependencies.reverse();
+					if (scenario === "draft-saved")
+						await f.drafts.save(7, draft.id, {
+							requestId: randomUUID(),
+							revision: draft.revision,
+							source: source + "\n新版本\n",
+						});
+					return plan;
+				},
+			);
+			await f.jobs.tickScheduled(dueAt);
+			assert.equal(hook.mock.callCount(), 1);
+			hook.mock.restore();
+			const settled = await f.jobs.getSchedule(7, schedule.id);
+			if (scenario === "unchanged") {
+				assert.equal(settled.status, "enqueued");
+				assert.equal(settled.jobId, schedule.id);
+				const job = await f.jobs.get(7, schedule.id);
+				assert.equal(job.revision, draft.revision);
+				assert.deepEqual(job.mediaPlan, diff.mediaPlan);
+			} else {
+				assert.equal(settled.status, "failed");
+				assert.equal(settled.jobId, null);
+				assert.equal(
+					settled.error,
+					scenario === "media-changed"
+						? "MEDIA_CONFIRM_CHANGED"
+						: "REVISION_CONFLICT",
+				);
+				await assert.rejects(f.jobs.get(7, schedule.id), { code: "NOT_FOUND" });
+			}
+		}
+	} finally {
+		await f.jobs.close();
+		await f.media.close();
+		await f.db.close();
+	}
+});
 
 test("文章撤回全链路：校验、移除远端文件、保留草稿、禁止重复撤回及撤回后重新发布", async () => {
 	const f = await publicationFixture();
@@ -370,11 +504,7 @@ test("文章定时发布：时间/隐私校验、幂等、并发防重、删草�
 		// Only one active schedule per draft.
 		await assert.rejects(
 			() =>
-				f.jobs.schedule(
-					7,
-					{ ...scheduleReq, requestId: randomUUID() },
-					now,
-				),
+				f.jobs.schedule(7, { ...scheduleReq, requestId: randomUUID() }, now),
 			(cause: unknown) =>
 				cause instanceof DraftError && cause.code === "SCHEDULE_EXISTS",
 		);
@@ -437,7 +567,9 @@ test("定时发布取消与修订变更拦截（CAS 保护）及 HTTP 接口鉴�
 		const url = new URL(req.url || "/", f.config.origin);
 		void f.api(req, res, url);
 	});
-	await new Promise<void>((resolve) => server.listen(4339, "127.0.0.1", resolve));
+	await new Promise<void>((resolve) =>
+		server.listen(4339, "127.0.0.1", resolve),
+	);
 	try {
 		// Unauthenticated request to /api/schedules must return 401.
 		const unauth = await fetch(`${f.config.origin}/api/schedules`);
@@ -452,7 +584,8 @@ test("定时发布取消与修订变更拦截（CAS 保护）及 HTTP 接口鉴�
 			body: JSON.stringify({ identity: "preview", password: "preview" }),
 		});
 		assert.equal(login.status, 200);
-		const cookie = login.headers.get("set-cookie")!.split(";")[0];
+		const cookie = login.headers.get("set-cookie")?.split(";")[0];
+		assert.ok(cookie);
 		const headers = {
 			cookie,
 			origin: f.config.origin,

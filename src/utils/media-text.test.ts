@@ -361,3 +361,124 @@ test("word progress distinguishes pauses, completion, and backwards seeks", () =
 		index: 0,
 	});
 });
+
+test("parses TTML with word timing, duet agents, background vocals, translation and romanization", () => {
+	const ttml = `<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+  <body>
+    <div>
+      <p begin="00:01.000" end="00:04.200" ttm:agent="v1">
+        <span begin="00:01.000" end="00:02.000">夜を</span><span begin="00:02.000" end="00:03.200">越えて</span>
+        <span ttm:role="x-roman">yoru wo koete</span>
+        <span ttm:role="x-translation">跨越黑夜</span>
+        <span ttm:role="x-bg" begin="00:03.200" end="00:04.200"><span begin="00:03.200" end="00:03.700">oh </span><span begin="00:03.700" end="00:04.200">yeah</span></span>
+      </p>
+      <p begin="00:05.000" end="00:07.500" ttm:agent="v2">
+        <span begin="00:05.000" end="00:06.200">答えて</span><span begin="00:06.200" end="00:07.500">よ</span>
+        <span ttm:role="x-translation">回应我吧</span>
+      </p>
+    </div>
+  </body>
+</tt>`;
+	const lines = parseLRC(ttml);
+	assert.equal(lines.length, 3);
+	const amll = toAmllLyricLines(lines, 20);
+	assert.equal(amll.length, 3);
+	assert.equal(amll[0].isBG, false);
+	assert.equal(amll[0].isDuet, false);
+	assert.equal(amll[0].romanLyric, "yoru wo koete");
+	assert.equal(amll[0].translatedLyric, "跨越黑夜");
+	assert.equal(amll[0].words.length, 2);
+	assert.equal(amll[1].isBG, true);
+	assert.equal(amll[1].isDuet, false);
+	assert.equal(amll[1].words.length, 2);
+	assert.equal(amll[2].isBG, false);
+	assert.equal(amll[2].isDuet, true);
+	assert.equal(amll[2].translatedLyric, "回应我吧");
+});
+
+test("parses YRC word-synced lyrics and preserves explicit line duration", () => {
+	const yrc =
+		"[1000,2500](1000,1200,0)Hello (2200,1300,0)world\n[4000,2000](4000,1000,0)Good (5000,1000,0)night";
+	const lines = parseLRC(yrc);
+	assert.equal(lines.length, 2);
+	const amll = toAmllLyricLines(lines, 20);
+	assert.deepEqual(amll[0].words, [
+		{ word: "Hello ", startTime: 1000, endTime: 2200, obscene: false },
+		{ word: "world", startTime: 2200, endTime: 3500, obscene: false },
+	]);
+	assert.equal(amll[0].endTime, 3500);
+	assert.equal(amll[1].startTime, 4000);
+	assert.equal(amll[1].endTime, 6000);
+});
+
+test("extracts romanization and translation when LRC has three tracks at one timestamp", () => {
+	const [line] = parseLRC(
+		"[00:02.00]光の中へ\n[00:02.00]hikari no naka e\n[00:02.00]走向光芒之中",
+	);
+	assert.equal(line.text, "光の中へ");
+	assert.equal(line.romanization, "hikari no naka e");
+	assert.equal(line.translation, "走向光芒之中");
+	const [amll] = toAmllLyricLines([line], 10);
+	assert.equal(amll.romanLyric, "hikari no naka e");
+	assert.equal(amll.translatedLyric, "走向光芒之中");
+});
+
+test("preserves invalid XML entities and decodes valid Unicode scalars", () => {
+	const [line] = parseLRC(
+		'<tt><p begin="1s">&#x110000; &#1114112; &#xD800; &#57343; &#x10FFFF; &#128512;</p></tt>',
+	);
+	assert.equal(
+		line.text,
+		"&#x110000; &#1114112; &#xD800; &#57343; \u{10FFFF} \u{1F600}",
+	);
+});
+
+test("retains untimed TTML text and infers a missing non-final word end", () => {
+	const [line] = parseLRC(
+		'<tt><p begin="1s" end="4s">Lead <span begin="1s">one</span> and <span begin="2s">two</span><span> now</span><span begin="3s" end="4s"> three</span>!</p></tt>',
+	);
+	assert.equal(line.text, "Lead one and two now three!");
+	assert.deepEqual(line.words, [
+		{ text: "Lead one and ", startMs: 1000, endMs: 2000 },
+		{ text: "two now", startMs: 2000, endMs: 3000 },
+		{ text: " three!", startMs: 3000, endMs: 4000 },
+	]);
+});
+
+test("bounds a main lyric by the next main line and retains a single timed backing word", () => {
+	const lines = parseLRC(
+		'<tt><p begin="1s">Lead<span ttm:role="x-bg"><span begin="1s" end="1.6s">Echo</span></span></p><p begin="3s">Next</p></tt>',
+	);
+	const [lead, backing] = toAmllLyricLines(lines, 10);
+	assert.equal(lead.startTime, 1000);
+	assert.equal(lead.endTime, 3000);
+	assert.equal(lines[1].time, 1);
+	assert.equal(lines[1].endTime, 1.6);
+	assert.deepEqual(lines[1].words, [
+		{ text: "Echo", startMs: 1000, endMs: 1600 },
+	]);
+	assert.equal(backing.isBG, true);
+	assert.equal(backing.startTime, 1000);
+	assert.equal(backing.endTime, 1600);
+});
+
+test("extracts a translation before romanization at the same LRC timestamp", () => {
+	const [line] = parseLRC(
+		"[00:02.00]光の中へ\n[00:02.00]走向光芒之中\n[00:02.00]hikari no naka e",
+	);
+	assert.equal(line.text, "光の中へ");
+	assert.equal(line.translation, "走向光芒之中");
+	assert.equal(line.romanization, "hikari no naka e");
+});
+
+test("preserves ordinary parentheses inside YRC words", () => {
+	const [line] = parseLRC(
+		"[1000,2000](1000,1000,0)Hello (again) (2000,1000,0)world (live)",
+	);
+	assert.equal(line.text, "Hello (again) world (live)");
+	assert.deepEqual(line.words, [
+		{ text: "Hello (again) ", startMs: 1000, endMs: 2000 },
+		{ text: "world (live)", startMs: 2000, endMs: 3000 },
+	]);
+});

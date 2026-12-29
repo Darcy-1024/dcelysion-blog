@@ -9,11 +9,41 @@ import {
 } from "@utils/post-recommendations";
 import { getCategoryUrl, getSeriesSlug } from "@utils/url-utils";
 
+export function isPublishedPost({
+	data,
+}: {
+	data: { draft?: boolean };
+}): boolean {
+	return data.draft !== true;
+}
+
+type PostContentVisibility = {
+	draft?: boolean;
+	encrypted?: boolean;
+};
+
+export function hasPublicPostContent(post: {
+	data: PostContentVisibility;
+}): boolean {
+	return isPublishedPost(post) && !post.data.encrypted;
+}
+
+export function canExportPostFullText(post: {
+	data: PostContentVisibility & { llmExclude?: boolean };
+}): boolean {
+	return hasPublicPostContent(post) && post.data.llmExclude !== true;
+}
+
+function getPostsForSite() {
+	return getCollection(
+		"posts",
+		(post) => !import.meta.env.PROD || isPublishedPost(post),
+	);
+}
+
 // // Retrieve posts and sort them by publication date
 async function getRawSortedPosts() {
-	const allBlogPosts = await getCollection("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+	const allBlogPosts = await getPostsForSite();
 
 	const sorted = allBlogPosts.sort((a, b) => {
 		// 首先按置顶状态排序，置顶文章在前
@@ -198,7 +228,7 @@ export async function getSeriesList(): Promise<Series[]> {
 			return Number.isNaN(t) ? max : Math.max(t, max);
 		}, 0);
 		const firstDesc = posts.find(
-			(p) => !p.data.draft && !p.data.encrypted && p.data.description.trim(),
+			(post) => hasPublicPostContent(post) && post.data.description.trim(),
 		)?.data.description;
 		seriesList.push({
 			name,
@@ -224,9 +254,7 @@ export type Tag = {
 };
 
 export async function getTagList(): Promise<Tag[]> {
-	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+	const allBlogPosts = await getPostsForSite();
 
 	const countMap: { [key: string]: number } = {};
 	allBlogPosts.forEach((post: { data: { tags: string[] } }) => {
@@ -251,9 +279,7 @@ export type Category = {
 };
 
 export async function getCategoryList(): Promise<Category[]> {
-	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+	const allBlogPosts = await getPostsForSite();
 	const count: { [key: string]: number } = {};
 	allBlogPosts.forEach((post: { data: { category: string | null } }) => {
 		if (!post.data.category) {
@@ -293,7 +319,7 @@ export async function getRelatedPosts(
 ): Promise<PostForList[]> {
 	const { items } = planPostRecommendations(
 		currentPost,
-		await getSortedPostsList(),
+		(await getSortedPostsList()).filter(hasPublicPostContent),
 	);
 	return items
 		.filter(({ tier }) => tier !== "explore")

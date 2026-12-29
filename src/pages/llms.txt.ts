@@ -1,9 +1,6 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import {
-	getPublicPostDescription,
-	getSortedPostsList,
-} from "@utils/content-utils";
+import { getSortedPostsList, hasPublicPostContent } from "@utils/content-utils";
 import { getPostUrlBySlug, url } from "@utils/url-utils";
 import type { APIRoute } from "astro";
 import { siteConfig } from "@/config";
@@ -44,9 +41,7 @@ export const GET: APIRoute = async ({ site }) => {
 		[I18nKey.about, "/about/"],
 	].map(([key, path]) => `- [${i18n(key as I18nKey)}](${abs(url(path))})`);
 
-	const posts = (await getSortedPostsList()).filter(
-		({ data }) => !data.draft && !data.encrypted,
-	);
+	const posts = (await getSortedPostsList()).filter(hasPublicPostContent);
 	const lines = [
 		`# ${siteConfig.title}`,
 		"",
@@ -74,9 +69,7 @@ export const GET: APIRoute = async ({ site }) => {
 	lines.push("", "## Posts", "");
 	for (const { data, id } of posts) {
 		const link = abs(getPostUrlBySlug(id));
-		const description = getPublicPostDescription(data)
-			.replace(/\s+/g, " ")
-			.trim();
+		const description = data.description.replace(/\s+/g, " ").trim();
 		lines.push(
 			`- [${label(data.title)}](<${link}>)${description ? `: ${description}` : ""}`,
 		);

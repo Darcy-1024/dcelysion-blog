@@ -91,7 +91,7 @@ for (const mobile of [false, true]) {
 		await expect(links.last()).toContainText("12");
 		expect(
 			await page.evaluate(() => Reflect.get(window, "fragmentReads")),
-		).toBe(5);
+		).toBe(17);
 		expect(requests).toEqual(["GET"]);
 		await input.press("ArrowDown");
 		await expect(links.first()).toHaveClass(/search-result-active/);
@@ -117,6 +117,33 @@ test("搜索页从网址恢复关键词，脚本失败可重试并展示完整�
 	).toBeVisible();
 	await main.getByRole("button", { name: "重试" }).click();
 	await expect(main.locator("h5", { hasText: "zz-many-" })).toHaveCount(17);
+	await expect
+		.poll(() => page.evaluate(() => Reflect.get(window, "fragmentReads")))
+		.toBe(17);
 	expect(requests).toEqual(["GET", "GET"]);
 	await expect(page).toHaveURL(/\?q=zz-many$/);
+});
+
+test("Swup 后退时恢复最后一次搜索词", async ({ page }) => {
+	await mockSearch(page);
+	await page.goto("/search/?q=first");
+	await page.waitForFunction(() => window.history.state?.source === "swup");
+	const main = page.locator("main");
+	const input = main.getByRole("textbox");
+	await input.fill("second");
+	await expect(main.locator("h5", { hasText: "second-" })).toHaveCount(17);
+	await expect(page).toHaveURL(/\?q=second$/);
+	expect(await page.evaluate(() => window.history.state.url)).toBe(
+		"/search/?q=second",
+	);
+
+	await page.evaluate(() => {
+		Reflect.get(window, "swup").navigate("/about/");
+	});
+	await expect(page).toHaveURL(/\/about\/$/);
+	await expect(main.getByRole("textbox")).toHaveCount(0);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/search\/\?q=second$/);
+	await expect(input).toHaveValue("second");
+	await expect(main.locator("h5", { hasText: "second-" })).toHaveCount(17);
 });

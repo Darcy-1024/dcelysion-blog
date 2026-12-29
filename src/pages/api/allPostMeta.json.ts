@@ -1,10 +1,11 @@
-import { getSortedPostsList } from "@/utils/content-utils";
+import { getSortedPostsList, isPublishedPost } from "@/utils/content-utils";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 
 export async function GET(): Promise<Response> {
 	const posts = await getSortedPostsList();
 
 	const allPostsData = posts
+		.filter(isPublishedPost)
 		.map((post) => ({
 			id: post.id,
 			title: post.data.title,

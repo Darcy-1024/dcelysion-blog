@@ -95,6 +95,7 @@ test("public boundary retains routes/search and rejects private inputs", () => {
 		"pagefind/index.pf_index",
 		"_astro/fonts/a.woff2",
 		"api/allPostMeta.json",
+		"assets/data/music-data.0123456789abcdef.json",
 		"site.webmanifest",
 		"og/example.png",
 		"indexnow.txt",

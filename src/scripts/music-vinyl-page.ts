@@ -6,6 +6,16 @@ import {
 import { createMusicBackground } from "@/scripts/music-background";
 import { bindMusicMotion } from "@/scripts/music-motion";
 import { normalizeCoverKey } from "@/utils/color/palette";
+import {
+	type GlideSpan,
+	type GlideState,
+	glideAt,
+	glideSpan,
+	isGlideAtRest,
+	LIVELY_GLIDE_FEEL,
+	prefersReducedMotion,
+	stepGlide,
+} from "@/utils/glide-spring";
 import { assignMedia, mediaRouter } from "@/utils/media-client";
 import { formatTime, toAmllLyricLines } from "@/utils/media-text";
 import {
@@ -143,6 +153,196 @@ function revealCurrent(deck: HTMLElement, smooth = false) {
 	});
 }
 
+interface GlidePillController {
+	moveTo: (target: HTMLElement | null, options?: { snap?: boolean }) => void;
+	snap: () => void;
+	destroy: () => void;
+}
+
+const PILL_FADE_OUT_MS = 180;
+
+function measurePillSpan(
+	target: HTMLElement,
+	container: HTMLElement,
+): (GlideSpan & { top: number; height: number }) | null {
+	if (
+		!target.isConnected ||
+		!container.isConnected ||
+		container.offsetWidth === 0 ||
+		container.offsetHeight === 0 ||
+		target.offsetWidth === 0 ||
+		target.offsetHeight === 0
+	) {
+		return null;
+	}
+	let left = 0;
+	let top = 0;
+	let current: HTMLElement | null = target;
+	while (current && current !== container) {
+		left += current.offsetLeft;
+		top += current.offsetTop;
+		current = current.offsetParent as HTMLElement | null;
+	}
+	let width = target.offsetWidth;
+	let height = target.offsetHeight;
+	if (current !== container) {
+		const cRect = container.getBoundingClientRect();
+		const tRect = target.getBoundingClientRect();
+		if (tRect.width === 0 || tRect.height === 0) return null;
+		const scaleX = cRect.width / container.offsetWidth || 1;
+		const scaleY = cRect.height / container.offsetHeight || 1;
+		const originX = cRect.left + container.clientLeft * scaleX;
+		const originY = cRect.top + container.clientTop * scaleY;
+		left = (tRect.left - originX) / scaleX;
+		top = (tRect.top - originY) / scaleY;
+		width = tRect.width / scaleX;
+		height = tRect.height / scaleY;
+	}
+	return { left, right: left + width, top, height };
+}
+
+function createGlidePill(
+	container: HTMLElement,
+	pill: HTMLElement,
+	canAnimate: () => boolean,
+	cleanups: Array<() => void>,
+): GlidePillController {
+	container.dataset.glidePill = "true";
+	let target: HTMLElement | null = null;
+	let visible = false;
+	let hiddenAt = Number.NEGATIVE_INFINITY;
+	let state: GlideState | null = null;
+	let frame = 0;
+	let lastTime = 0;
+
+	const paint = (span: GlideSpan & { top: number; height: number }) => {
+		const width = Math.max(span.right - span.left, 0);
+		pill.style.translate = `${span.left}px ${span.top}px`;
+		pill.style.width = `${width}px`;
+		pill.style.height = `${span.height}px`;
+	};
+
+	const stop = () => {
+		if (frame) {
+			cancelAnimationFrame(frame);
+			frame = 0;
+		}
+		delete pill.dataset.gliding;
+	};
+
+	const snap = () => {
+		stop();
+		if (!target) return;
+		const span = measurePillSpan(target, container);
+		if (!span) return;
+		state = glideAt(span);
+		paint(span);
+	};
+
+	const tick = (now: number) => {
+		frame = 0;
+		if (!visible && now - hiddenAt >= PILL_FADE_OUT_MS) {
+			delete pill.dataset.gliding;
+			return;
+		}
+		if (!target || !state || !canAnimate() || prefersReducedMotion()) {
+			snap();
+			return;
+		}
+		const span = measurePillSpan(target, container);
+		if (!span) {
+			state = null;
+			delete pill.dataset.gliding;
+			return;
+		}
+		state = stepGlide(state, span, LIVELY_GLIDE_FEEL, now - lastTime);
+		lastTime = now;
+		if (isGlideAtRest(state, span)) {
+			snap();
+			return;
+		}
+		const stretched = glideSpan(state, LIVELY_GLIDE_FEEL);
+		paint({ ...stretched, top: span.top, height: span.height });
+		frame = requestAnimationFrame(tick);
+	};
+
+	const moveTo = (
+		nextTarget: HTMLElement | null,
+		options?: { snap?: boolean },
+	) => {
+		const now = performance.now();
+		const onScreen = visible || now - hiddenAt < PILL_FADE_OUT_MS;
+		if (
+			!nextTarget ||
+			container.offsetWidth === 0 ||
+			container.offsetHeight === 0
+		) {
+			visible = false;
+			hiddenAt = now;
+			pill.dataset.visible = "false";
+			if (container.offsetWidth === 0 || container.offsetHeight === 0) {
+				target = nextTarget;
+				state = null;
+				stop();
+			}
+			return;
+		}
+		const span = measurePillSpan(nextTarget, container);
+		if (!span) {
+			visible = false;
+			target = nextTarget;
+			state = null;
+			hiddenAt = now;
+			pill.dataset.visible = "false";
+			stop();
+			return;
+		}
+		const sameTarget = target === nextTarget;
+		target = nextTarget;
+		visible = true;
+		pill.dataset.visible = "true";
+
+		if (
+			options?.snap ||
+			!onScreen ||
+			!state ||
+			(sameTarget && !frame) ||
+			!canAnimate() ||
+			prefersReducedMotion() ||
+			document.hidden
+		) {
+			stop();
+			state = glideAt(span);
+			paint(span);
+			return;
+		}
+		if (!frame) {
+			pill.dataset.gliding = "true";
+			lastTime = now;
+			frame = requestAnimationFrame(tick);
+		}
+	};
+
+	let ro: ResizeObserver | undefined;
+	if (typeof ResizeObserver !== "undefined") {
+		ro = new ResizeObserver(() => {
+			if (!frame && visible) snap();
+		});
+		ro.observe(container);
+	}
+
+	const destroy = () => {
+		stop();
+		ro?.disconnect();
+		target = null;
+		state = null;
+		delete container.dataset.glidePill;
+	};
+	cleanups.push(destroy);
+
+	return { moveTo, snap, destroy };
+}
+
 interface PanelController {
 	show: (tab: "queue" | "lyrics" | "closed", remember?: boolean) => void;
 	toggle: (tab: "queue" | "lyrics") => void;
@@ -152,6 +352,7 @@ interface PanelController {
 
 function bindPanels(
 	root: HTMLElement,
+	prefs: VisualPrefs,
 	cleanups: Array<() => void>,
 	onTabChange?: (tab: string) => void,
 ): PanelController | null {
@@ -160,6 +361,19 @@ function bindPanels(
 	const close = root.querySelector<HTMLButtonElement>("[data-am-close]");
 	if (!deck || !side || !close) return null;
 	const buttons = root.querySelectorAll<HTMLButtonElement>("[data-am-tab]");
+	const toolsContainer = root.querySelector<HTMLElement>("[data-vinyl-tools]");
+	const toolsPillEl = root.querySelector<HTMLElement>(
+		"[data-vinyl-tools-pill]",
+	);
+	const toolsPill =
+		toolsContainer && toolsPillEl
+			? createGlidePill(
+					toolsContainer,
+					toolsPillEl,
+					() => prefs.motion,
+					cleanups,
+				)
+			: null;
 	const panels = side.querySelectorAll<HTMLElement>("[data-am-panel]");
 	const queuePanel = side.querySelector<HTMLElement>('[data-am-panel="queue"]');
 	const nowEl = root.querySelector<HTMLElement>(".am-now");
@@ -249,12 +463,13 @@ function bindPanels(
 		if (tab === "lyrics" && remember)
 			void window.__fireflyMusic?.requestLyrics();
 		side.inert = closed;
+		let activeButton: HTMLButtonElement | null = null;
 		for (const button of buttons) {
-			button.setAttribute(
-				"aria-expanded",
-				String(button.dataset.amTab === tab),
-			);
+			const expanded = button.dataset.amTab === tab;
+			button.setAttribute("aria-expanded", String(expanded));
+			if (expanded) activeButton = button;
 		}
+		toolsPill?.moveTo(closed ? null : activeButton, { snap: !remember });
 		// Keep the outgoing content visible until the fade finishes.
 		if (!closed) {
 			for (const panel of panels) {
@@ -469,6 +684,7 @@ interface VisualPrefs {
 	motion: boolean;
 	onThemeChange?: (enabled: boolean) => void;
 	onMotionChange?: (enabled: boolean) => void;
+	onPopoverOpen?: () => void;
 }
 
 function readBoolPref(key: string, fallback = true): boolean {
@@ -539,6 +755,7 @@ function bindVisualSettings(
 		trigger.setAttribute("aria-expanded", String(open));
 		popover.hidden = !open;
 		popover.dataset.open = open ? "true" : "false";
+		if (open) prefs.onPopoverOpen?.();
 		if (!open && restoreFocus) {
 			trigger.focus({ preventScroll: true });
 		}
@@ -598,8 +815,15 @@ function bindPlaybackRoutes(
 	root: HTMLElement,
 	labels: VinylI18n["route"],
 	mgr: MusicManagerApi,
+	prefs: VisualPrefs,
 	cleanups: Array<() => void>,
 ): void {
+	const routeOptions = root.querySelector<HTMLElement>(".am-route-options");
+	const routeThumb = root.querySelector<HTMLElement>(".am-route-thumb");
+	const routePill =
+		routeOptions && routeThumb
+			? createGlidePill(routeOptions, routeThumb, () => prefs.motion, cleanups)
+			: null;
 	const choices = root.querySelectorAll<HTMLButtonElement>(
 		"[data-vinyl-route-choice]",
 	);
@@ -631,19 +855,20 @@ function bindPlaybackRoutes(
 	let selecting = false;
 	let trackVersion = 0;
 
-	const sync = () => {
+	const sync = (snapPill = false) => {
 		const state = mgr.getState();
 		const choice = router.manual ? router.preferred : "auto";
 		const pending = router.phase === "pending" || selecting;
 		active.textContent = labels[state.activeSource ?? "idle"];
 		preferred.textContent = labels[choice];
+		let activeChoice: HTMLButtonElement | null = null;
 		for (const button of choices) {
+			const pressed = button.dataset.vinylRouteChoice === choice;
 			button.disabled = pending;
-			button.setAttribute(
-				"aria-pressed",
-				String(button.dataset.vinylRouteChoice === choice),
-			);
+			button.setAttribute("aria-pressed", String(pressed));
+			if (pressed) activeChoice = button;
 		}
+		routePill?.moveTo(activeChoice, { snap: snapPill });
 		retest.disabled = pending;
 		status.textContent = pending
 			? labels.pending
@@ -677,7 +902,11 @@ function bindPlaybackRoutes(
 		);
 	}
 	retest.addEventListener("click", () => void select("auto"), { signal });
-	settings?.addEventListener("click", sync, { signal });
+	settings?.addEventListener("click", () => sync(true), { signal });
+	prefs.onPopoverOpen = () => sync(true);
+	cleanups.push(() => {
+		prefs.onPopoverOpen = undefined;
+	});
 
 	recover.addEventListener(
 		"click",
@@ -706,7 +935,7 @@ function bindPlaybackRoutes(
 		{ signal },
 	);
 
-	router.addEventListener("change", sync, { signal });
+	router.addEventListener("change", () => sync(), { signal });
 	window.addEventListener(
 		"fm:track",
 		() => {
@@ -723,9 +952,9 @@ function bindPlaybackRoutes(
 		"fm:source",
 		"fm:error",
 	]) {
-		window.addEventListener(event, sync, { signal });
+		window.addEventListener(event, () => sync(), { signal });
 	}
-	sync();
+	sync(true);
 }
 
 function attachVinylController(
@@ -738,7 +967,7 @@ function attachVinylController(
 	queueSearch: QueueSearchController,
 	queueRows: HTMLButtonElement[],
 ): void {
-	bindPlaybackRoutes(root, labels.route, mgr, cleanups);
+	bindPlaybackRoutes(root, labels.route, mgr, prefs, cleanups);
 	const deck = root.querySelector<HTMLElement>("[data-vinyl-deck]");
 	const artworkFrame = root.querySelector<HTMLElement>(
 		"[data-vinyl-artwork-frame]",
@@ -1585,9 +1814,152 @@ function attachVinylController(
 		cleanups.push(() => target.removeEventListener("click", fn));
 	};
 
-	bindClick(el.btnPlay, () => mgr.togglePlay());
-	bindClick(el.btnPrev, () => mgr.playPrev());
-	bindClick(el.btnNext, () => mgr.playNext());
+	const skipAnimations = new WeakMap<Element, Animation[]>();
+	const liveControlAnimations = new Set<Animation>();
+	let playPopAnimation: Animation | undefined;
+
+	const trackSkipAnimation = (element: Element, animation: Animation) => {
+		skipAnimations.set(element, [animation]);
+		liveControlAnimations.add(animation);
+		animation.addEventListener(
+			"finish",
+			() => {
+				liveControlAnimations.delete(animation);
+			},
+			{ once: true },
+		);
+	};
+
+	const cancelSkipAnimations = (elements: Element[]) => {
+		for (const element of elements) {
+			const previous = skipAnimations.get(element);
+			if (!previous) continue;
+			for (const animation of previous) {
+				animation.cancel();
+				liveControlAnimations.delete(animation);
+			}
+			skipAnimations.delete(element);
+		}
+	};
+
+	const triggerSkipRelay = (
+		button: HTMLButtonElement,
+		direction: "prev" | "next",
+	) => {
+		if (!prefs.motion || reducedMotion.matches) return;
+		const enter = button.querySelector<SVGElement>('[data-skip-arrow="enter"]');
+		const back = button.querySelector<SVGElement>('[data-skip-arrow="back"]');
+		const front = button.querySelector<SVGElement>('[data-skip-arrow="front"]');
+		const targets: Element[] = [button];
+		if (enter) targets.push(enter);
+		if (back) targets.push(back);
+		if (front) targets.push(front);
+		cancelSkipAnimations(targets);
+		const sign = direction === "next" ? 1 : -1;
+		trackSkipAnimation(
+			button,
+			button.animate(
+				[
+					{ transform: "scale(1) translateX(0)" },
+					{ transform: `scale(0.88) translateX(${sign * 3}px)`, offset: 0.28 },
+					{ transform: `scale(1.04) translateX(${sign * -1}px)`, offset: 0.68 },
+					{ transform: "scale(1) translateX(0)" },
+				],
+				{
+					duration: 340,
+					easing: "cubic-bezier(0.22, 1.15, 0.36, 1)",
+				},
+			),
+		);
+		const springTiming: KeyframeAnimationOptions = {
+			duration: 360,
+			easing: "cubic-bezier(0.22, 1.24, 0.36, 1)",
+		};
+		if (enter) {
+			trackSkipAnimation(
+				enter,
+				enter.animate(
+					[
+						{ transform: "translateX(-6px) scale(0.18)", opacity: 0 },
+						{ transform: "translateX(6px) scale(1)", opacity: 1 },
+					],
+					springTiming,
+				),
+			);
+		}
+		if (back) {
+			trackSkipAnimation(
+				back,
+				back.animate(
+					[
+						{ transform: "translateX(6px) scale(1)", opacity: 1 },
+						{ transform: "translateX(19px) scale(1)", opacity: 1 },
+					],
+					springTiming,
+				),
+			);
+		}
+		if (front) {
+			trackSkipAnimation(
+				front,
+				front.animate(
+					[
+						{ transform: "translateX(19px) scale(1)", opacity: 1 },
+						{ transform: "translateX(27px) scale(0.18)", opacity: 0 },
+					],
+					{
+						duration: 280,
+						easing: "cubic-bezier(0.25, 0.1, 0.25, 1)",
+					},
+				),
+			);
+		}
+	};
+
+	const triggerPlayPop = () => {
+		if (!prefs.motion || reducedMotion.matches) return;
+		playPopAnimation?.cancel();
+		const animation = el.btnPlay.animate(
+			[
+				{ transform: "scale(1)" },
+				{ transform: "scale(0.87)", offset: 0.3 },
+				{ transform: "scale(1.05)", offset: 0.72 },
+				{ transform: "scale(1)" },
+			],
+			{
+				duration: 320,
+				easing: "cubic-bezier(0.22, 1.22, 0.36, 1)",
+			},
+		);
+		playPopAnimation = animation;
+		animation.addEventListener(
+			"finish",
+			() => {
+				if (playPopAnimation === animation) playPopAnimation = undefined;
+			},
+			{ once: true },
+		);
+	};
+
+	cleanups.push(() => {
+		playPopAnimation?.cancel();
+		playPopAnimation = undefined;
+		for (const animation of liveControlAnimations) animation.cancel();
+		liveControlAnimations.clear();
+	});
+
+	bindClick(el.btnPlay, () => {
+		triggerPlayPop();
+		mgr.togglePlay();
+	});
+	bindClick(el.btnPrev, () => {
+		triggerSkipRelay(el.btnPrev, "prev");
+		mgr.playPrev();
+	});
+	bindClick(el.btnNext, () => {
+		triggerSkipRelay(el.btnNext, "next");
+		mgr.playNext();
+	});
 	bindClick(el.btnMode, () => mgr.cyclePlayMode());
 	bindClick(el.btnMute, () => mgr.toggleMute());
 
@@ -1633,20 +2005,26 @@ function attachVinylController(
 		switch (event.key) {
 			case " ":
 			case "Spacebar": {
+				if (target?.closest("#am-visuals-popover")) return;
 				if (target?.tagName === "BUTTON" || target?.tagName === "A") return;
 				event.preventDefault();
+				triggerPlayPop();
 				mgr.togglePlay();
 				break;
 			}
 			case "ArrowLeft": {
-				if (onSlider) return;
+				if (event.repeat || onSlider) return;
+				if (target?.closest('#am-visuals-popover, [role="dialog"]')) return;
 				event.preventDefault();
+				triggerSkipRelay(el.btnPrev, "prev");
 				mgr.playPrev();
 				break;
 			}
 			case "ArrowRight": {
-				if (onSlider) return;
+				if (event.repeat || onSlider) return;
+				if (target?.closest('#am-visuals-popover, [role="dialog"]')) return;
 				event.preventDefault();
+				triggerSkipRelay(el.btnNext, "next");
 				mgr.playNext();
 				break;
 			}
@@ -1748,7 +2126,8 @@ function attachVinylController(
 		reducedMotion,
 		enabled: prefs.motion,
 		onEnergy: background
-			? (bass, flow) => background.setAudioEnergy?.(bass, flow)
+			? (bass, flow, brightness) =>
+					background.setAudioEnergy?.(bass, flow, brightness)
 			: undefined,
 	});
 	prefs.onMotionChange = (enabled) => {
@@ -1776,7 +2155,7 @@ function mountVinylPage(): (() => void) | undefined {
 	);
 	const prefs = bindVisualSettings(root, cleanups);
 	const queueSearch = bindQueueSearch(root, queueRows, cleanups);
-	const panels = bindPanels(root, cleanups, (tab) => {
+	const panels = bindPanels(root, prefs, cleanups, (tab) => {
 		if (tab !== "queue") queueSearch.close();
 	});
 	const win = window;

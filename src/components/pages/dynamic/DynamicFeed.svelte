@@ -5,22 +5,16 @@ import {
 	consumeDynamicAuthReturn,
 	type DynamicAuthReturn,
 } from "@/scripts/content-like-auth";
-import type {
-	DynamicAcgRelation,
-	DynamicEntry,
-	DynamicImage,
-} from "@/types/dynamic";
+import type { DynamicEntry } from "@/types/dynamic";
 import {
-	acgOfficialHref,
-	isAcgCollectionHref,
-	isAcgCover,
-} from "@/utils/content-relations";
-import { formatDynamicDate, formatDynamicDateFull } from "@/utils/date-utils";
+	type DynamicCardModel,
+	extractDynamicSummary,
+	toDynamicCardModel,
+} from "@/utils/dynamic-card-model";
 import { dynamicPermalink, findDynamicTarget } from "@/utils/dynamic-share";
 import {
 	collectDynamicTopicStats,
 	filterDynamicEntries,
-	getDynamicImageSizes,
 	normalizeDynamicTopic,
 } from "@/utils/dynamic-utils";
 import { fetchWithDedup } from "@/utils/fetch-dedup";
@@ -106,35 +100,16 @@ const totalFilteredCount = $derived(
 	entriesLoaded ? filtered.length : (initialTotal ?? 0),
 );
 
-async function shareFromRoot(root: HTMLElement, entry?: DynamicEntry) {
+async function shareFromRoot(root: HTMLElement, card?: DynamicCardModel) {
 	const request = ++shareRequest;
 	const content = root.querySelector<HTMLElement>("[data-dynamic-content]");
-	const text = document.createElement("div");
-	if (entry) {
-		text.innerHTML = entry.html;
-	} else if (content) {
-		text.innerHTML = content.innerHTML;
-	}
-	text
-		.querySelectorAll(
-			"script,style,img,[data-bilibili-card],[data-tq-copy-ignore],[data-tq-engine-break]:not([data-tq-engine-break='MandatoryBreak'])",
-		)
-		.forEach((node) => {
-			node.remove();
-		});
-	text.querySelectorAll("[data-tq-src]").forEach((node) => {
-		if (node.hasAttribute("data-tq-hard-break")) {
-			node.remove();
-		} else {
-			node.replaceWith(
-				document.createTextNode(node.getAttribute("data-tq-src") ?? ""),
-			);
-		}
-	});
-	text.querySelectorAll("br,p,div,li,blockquote").forEach((node) => {
-		node.append("\n");
-	});
-	const description = (text.textContent || "").trim().slice(0, 2000);
+	const description = extractDynamicSummary(
+		card?.html ?? content?.innerHTML ?? "",
+		{
+			format: "share",
+			limit: 2000,
+		},
+	);
 	const firstImage =
 		root.querySelector<HTMLImageElement>(
 			"dynamic-gallery img[data-original-src], dynamic-gallery img",
@@ -143,19 +118,16 @@ async function shareFromRoot(root: HTMLElement, entry?: DynamicEntry) {
 		firstImage?.dataset.originalSrc ||
 		firstImage?.currentSrc ||
 		firstImage?.src ||
-		entry?.images[0]?.src ||
+		card?.images[0]?.originalSrc ||
 		null;
 	const avatar = root.querySelector<HTMLImageElement>(".page-avatar img");
 	const timeEl = root.querySelector<HTMLTimeElement>("[data-dynamic-time]");
-	const pubDate = entry
-		? new Date(entry.published).toISOString()
-		: timeEl?.dateTime || new Date().toISOString();
+	const pubDate =
+		card?.datetime || timeEl?.dateTime || new Date().toISOString();
 	const permalinkEl = root.querySelector<HTMLAnchorElement>(
 		"[data-dynamic-permalink]",
 	);
-	const shareUrl = entry
-		? dynamicPermalink(window.location.href, entry.id, entry.detailUrl)
-		: permalinkEl?.href || window.location.href;
+	const shareUrl = permalinkEl?.href || window.location.href;
 	try {
 		const module = await import("@/components/misc/SharePoster.svelte");
 		if (!alive || request !== shareRequest) return;
@@ -200,7 +172,7 @@ function attachPreviewFallback(
 	);
 }
 
-function bindCardInteractions(root: HTMLElement, entry?: DynamicEntry) {
+function bindCardInteractions(root: HTMLElement, card?: DynamicCardModel) {
 	if (root.dataset.boundInteractions) return;
 	root.dataset.boundInteractions = "true";
 
@@ -233,7 +205,7 @@ function bindCardInteractions(root: HTMLElement, entry?: DynamicEntry) {
 	root
 		.querySelector<HTMLButtonElement>("[data-dynamic-share]")
 		?.addEventListener("click", () => {
-			void shareFromRoot(root, entry);
+			void shareFromRoot(root, card);
 		});
 
 	if (root.dataset.clickable !== "true") {
@@ -487,43 +459,32 @@ function populateYears() {
 
 function setImageSource(
 	element: HTMLImageElement,
-	image: DynamicImage,
-	imageCount: number,
-	index: number,
+	image: DynamicCardModel["images"][number],
 ) {
 	element.alt = image.alt;
 	element.loading = "lazy";
 	element.decoding = "async";
-	element.dataset.originalSrc = image.src;
+	element.dataset.originalSrc = image.originalSrc;
 	if (image.title) element.title = image.title;
-
-	if (!image.preview) {
-		assignMedia(element, image.src);
-		return;
-	}
-
-	element.width = image.preview.width;
-	element.height = image.preview.height;
-	element.sizes = getDynamicImageSizes(imageCount, index);
-	attachPreviewFallback(element, image.preview.src, image.src);
-	assignMedia(element, image.preview.src, image.preview.srcSet);
+	if (image.width !== undefined) element.width = image.width;
+	if (image.height !== undefined) element.height = image.height;
+	if (image.sizes) element.sizes = image.sizes;
+	attachPreviewFallback(element, image.previewSrc, image.originalSrc);
+	assignMedia(element, image.src, image.srcset);
 }
 
 function createAcgCard(
 	template: HTMLTemplateElement,
-	relation: DynamicAcgRelation,
+	relation: Extract<DynamicCardModel["relations"][number], { kind: "acg" }>,
 ) {
-	const href = acgOfficialHref(relation.source, relation.id);
-	if (!href || typeof relation.title !== "string" || !relation.title.trim())
-		return null;
 	const card = template.content.firstElementChild?.cloneNode(true);
 	if (!(card instanceof HTMLElement)) return null;
 	const main = card.querySelector<HTMLAnchorElement>(".dynamic-acg-main");
 	const title = card.querySelector<HTMLElement>("[data-acg-title]");
 	const source = card.querySelector<HTMLElement>("[data-acg-source]");
 	if (!main || !title || !source) return null;
-	const label = relation.source === "bangumi" ? "bangumiLabel" : "vndbLabel";
-	main.href = href;
+	const label = relation.sourceLabel;
+	main.href = relation.href;
 	title.textContent = relation.title;
 	source.textContent = source.dataset[label] ?? "";
 	for (const [selector, value] of [
@@ -532,18 +493,14 @@ function createAcgCard(
 		["[data-acg-score]", relation.score],
 	] as const) {
 		const field = card.querySelector<HTMLElement>(selector);
-		if (!field || typeof value !== "string" || !value.trim()) continue;
+		if (!field || !value) continue;
 		field.textContent = value;
 		const wrapper = field.closest<HTMLElement>(".dynamic-acg-score") ?? field;
 		wrapper.hidden = false;
 	}
 	const list = card.querySelector<HTMLAnchorElement>(".dynamic-acg-list-link");
 	const listLabel = list?.querySelector<HTMLElement>("[data-acg-list-label]");
-	if (
-		list &&
-		listLabel &&
-		isAcgCollectionHref(relation.source, relation.collectionHref)
-	) {
+	if (list && listLabel && relation.collectionHref) {
 		list.href = relation.collectionHref;
 		listLabel.textContent = listLabel.dataset[label] ?? "";
 		list.hidden = false;
@@ -552,11 +509,8 @@ function createAcgCard(
 	const placeholder = card.querySelector<HTMLElement>(
 		"[data-acg-cover-placeholder]",
 	);
-	if (cover && placeholder && isAcgCover(relation.source, relation.cover)) {
-		cover.classList.toggle(
-			"dynamic-acg-cover-blur",
-			relation.nsfwBlur === true,
-		);
+	if (cover && placeholder && relation.cover) {
+		cover.classList.toggle("dynamic-acg-cover-blur", relation.nsfwBlur);
 		cover.src = relation.cover;
 		cover.hidden = false;
 		placeholder.hidden = true;
@@ -564,7 +518,10 @@ function createAcgCard(
 	return card;
 }
 
-function fillRelations(fragment: DocumentFragment, entry: DynamicEntry) {
+function fillRelations(
+	fragment: DocumentFragment,
+	relations: DynamicCardModel["relations"],
+) {
 	const container = fragment.querySelector<HTMLElement>(
 		"[data-dynamic-relations]",
 	);
@@ -574,69 +531,36 @@ function fillRelations(fragment: DocumentFragment, entry: DynamicEntry) {
 	const acgTemplate = fragment.querySelector<HTMLTemplateElement>(
 		"[data-dynamic-acg-template]",
 	);
-	if (!container || !card || !hasPrerendered || !Array.isArray(entry.relations))
-		return;
+	if (!container || !card || !hasPrerendered) return;
 
-	for (const relation of entry.relations) {
-		if (relation?.kind === "acg") {
+	for (const relation of relations) {
+		if (relation.kind === "acg") {
 			const acgCard = acgTemplate && createAcgCard(acgTemplate, relation);
 			if (acgCard) container.append(acgCard);
 			continue;
 		}
-		if (
-			(relation?.kind !== "post" && relation?.kind !== "gallery") ||
-			typeof relation.id !== "string" ||
-			typeof relation.title !== "string"
-		)
-			continue;
 
-		// Rebuild the local URL from the ID so API data cannot set an arbitrary href.
-		const segments = relation.id.split("/");
-		if (
-			segments.some(
-				(part) => !part || part === "." || part === ".." || part.includes("\\"),
-			) ||
-			(relation.kind === "gallery" && segments.length !== 1)
-		)
-			continue;
-		const path = segments
-			.map((part) => encodeURIComponent(part.toWellFormed()))
-			.join("/");
-		const route = relation.kind === "post" ? "posts" : "gallery";
 		const link = card.content.querySelector("a")?.cloneNode(true);
 		if (!(link instanceof HTMLAnchorElement)) continue;
-		link.href = url(`/${route}/${path}/`);
+		link.href = relation.href;
 		link.querySelectorAll("[data-relation-icon]").forEach((icon) => {
 			if (icon.getAttribute("data-relation-icon") !== relation.kind)
 				icon.remove();
 		});
 		const kind = link.querySelector<HTMLElement>(".dynamic-relation-kind");
 		const title = link.querySelector<HTMLElement>(".dynamic-relation-title");
-		if (kind)
-			kind.textContent =
-				relation.kind === "post"
-					? (kind.dataset.postLabel ?? "")
-					: (kind.dataset.galleryLabel ?? "");
+		if (kind) kind.textContent = kind.dataset[relation.labelField] ?? "";
 		if (title) title.textContent = relation.title;
 
-		if (relation.kind === "gallery" && typeof relation.cover === "string") {
-			const cover = URL.parse(relation.cover, window.location.origin);
-			if (
-				cover &&
-				(cover.protocol === "https:" ||
-					cover.origin === window.location.origin) &&
-				!cover.username &&
-				!cover.password
-			) {
-				const image = document.createElement("img");
-				image.src = cover.href;
-				image.alt = "";
-				image.loading = "lazy";
-				image.decoding = "async";
-				image.referrerPolicy = "no-referrer";
-				image.dataset.noGallery = "";
-				link.querySelector(".dynamic-relation-media")?.replaceChildren(image);
-			}
+		if (relation.cover) {
+			const image = document.createElement("img");
+			image.src = new URL(relation.cover, window.location.origin).href;
+			image.alt = "";
+			image.loading = "lazy";
+			image.decoding = "async";
+			image.referrerPolicy = "no-referrer";
+			image.dataset.noGallery = "";
+			link.querySelector(".dynamic-relation-media")?.replaceChildren(image);
 		}
 		container.append(link);
 	}
@@ -648,21 +572,24 @@ function createItem(entry: DynamicEntry) {
 	const fragment = template.content.cloneNode(true) as DocumentFragment;
 	const root = fragment.querySelector<HTMLElement>("[data-dynamic-entry]");
 	if (!root) return null;
-	fillRelations(fragment, entry);
-	const anchorId = `dynamic-${encodeURIComponent(entry.id)}`;
-	const permalink = dynamicPermalink(
-		window.location.href,
-		entry.id,
-		entry.detailUrl,
-	);
+	const card = toDynamicCardModel(entry, {
+		pageUrl: window.location.href,
+		origin: window.location.origin,
+		resolvePath: url,
+		useLocalTimeZone: source.startsWith("http"),
+		timezone,
+		showComments,
+	});
+	const { anchorId, permalink } = card;
+	fillRelations(fragment, card.relations);
 	root.id = anchorId;
-	root.dataset.entryId = entry.id;
-	if (entry.detailUrl) {
+	root.dataset.entryId = card.id;
+	if (card.detailUrl) {
 		root.dataset.clickable = "true";
 	} else {
 		delete root.dataset.clickable;
 	}
-	root.dataset.year = String(new Date(entry.published).getUTCFullYear());
+	root.dataset.year = card.year;
 
 	const author = root.querySelector<HTMLElement>("[data-dynamic-author]");
 	if (author) {
@@ -676,18 +603,13 @@ function createItem(entry: DynamicEntry) {
 		});
 	const time = root.querySelector<HTMLTimeElement>("[data-dynamic-time]");
 	if (time) {
-		const date = new Date(entry.published);
-		const useLocalTimeZone = source.startsWith("http");
-		time.dateTime = date.toISOString();
-		time.textContent = formatDynamicDate(date, { useLocalTimeZone });
-		time.title = formatDynamicDateFull(date, {
-			timezone,
-			useLocalTimeZone,
-		});
+		time.dateTime = card.datetime;
+		time.textContent = card.dateText;
+		time.title = card.dateTitle;
 	}
 	const location = root.querySelector<HTMLElement>("[data-dynamic-location]");
 	if (location) {
-		const locationText = entry.location?.trim();
+		const locationText = card.location;
 		if (locationText) {
 			const text = location.querySelector<HTMLElement>(
 				"[data-dynamic-location-text]",
@@ -702,11 +624,11 @@ function createItem(entry: DynamicEntry) {
 
 	const content = root.querySelector<HTMLElement>("[data-dynamic-content]");
 	if (content) {
-		content.id = `${anchorId}-content`;
-		content.innerHTML = entry.html;
-		entry.images.forEach((image, index) => {
+		content.id = card.contentId;
+		content.innerHTML = card.html;
+		card.images.forEach((image) => {
 			const element = document.createElement("img");
-			setImageSource(element, image, entry.images.length, index);
+			setImageSource(element, image);
 			content.append(element);
 		});
 		const gallery = root.querySelector<HTMLElement>("dynamic-gallery");
@@ -717,15 +639,15 @@ function createItem(entry: DynamicEntry) {
 		"[data-dynamic-topics-list]",
 	);
 	if (topicsList) {
-		const topics = entry.topics ?? [];
+		const topics = card.topics;
 		topicsList.replaceChildren(
-			...topics.map((topic) => {
+			...topics.map(({ topic, href, label }) => {
 				const link = document.createElement("a");
 				link.className = "dynamic-topic-chip";
-				link.href = url(`/dynamic/?topic=${encodeURIComponent(topic)}`);
+				link.href = href;
 				link.dataset.dynamicTopicLink = topic;
 				link.dataset.noSwup = "";
-				link.textContent = `#${topic}`;
+				link.textContent = label;
 				return link;
 			}),
 		);
@@ -734,7 +656,7 @@ function createItem(entry: DynamicEntry) {
 
 	const pinned = root.querySelector<HTMLElement>("[data-dynamic-pinned]");
 	if (pinned) {
-		if (entry.pinned) {
+		if (card.pinned) {
 			pinned.removeAttribute("hidden");
 		} else {
 			pinned.setAttribute("hidden", "");
@@ -747,7 +669,7 @@ function createItem(entry: DynamicEntry) {
 	const decoration = root.querySelector<HTMLElement>(
 		"[data-dynamic-decoration]",
 	);
-	if (entry.detailUrl) {
+	if (card.detailUrl) {
 		if (detailLink) {
 			detailLink.href = permalink;
 			detailLink.removeAttribute("hidden");
@@ -762,20 +684,18 @@ function createItem(entry: DynamicEntry) {
 	}
 
 	const like = root.querySelector<HTMLElement>("content-like");
-	if (like) like.dataset.path = `/dynamic/${entry.id}`;
+	if (like) like.dataset.path = card.likePath;
 
 	const comments = root.querySelector<HTMLElement>("dynamic-inline-comments");
 	if (comments) {
-		if (showComments) {
-			comments.dataset.src = `/dynamic/comments/?path=${encodeURIComponent(
-				`/dynamic/${entry.id}/`,
-			)}`;
+		if (card.commentSrc) {
+			comments.dataset.src = card.commentSrc;
 		} else {
 			comments.remove();
 		}
 	}
 
-	bindCardInteractions(root, entry);
+	bindCardInteractions(root, card);
 	return fragment;
 }
 

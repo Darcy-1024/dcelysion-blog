@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { replacePageUrl } from "@/utils/swup-history";
 
 interface Tab {
 	id: string;
@@ -38,10 +39,7 @@ onMount(() => {
 function clickTab(tabId: string) {
 	onTabChange(tabId);
 	if (useHash) {
-		const nextHash = `#${encodeURIComponent(tabId)}`;
-		if (window.location.hash !== nextHash) {
-			window.history.replaceState(null, "", nextHash);
-		}
+		replacePageUrl(`#${encodeURIComponent(tabId)}`);
 	}
 }
 </script>

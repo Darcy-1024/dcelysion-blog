@@ -163,23 +163,23 @@ test("首选线路失败只切一次，双源失败保留错误并允许点击�
 		});
 	await loadRoutingTrack(page);
 	const play = page.locator("[data-vinyl-play]");
+	const deck = page.locator("[data-vinyl-deck]");
+	const error = deck.getByRole("alert");
 	await play.click();
-	await expect(page.locator("[data-vinyl-status]")).toHaveText("播放器错误");
+	await expect(error).toBeVisible();
+	await expect(error).toHaveText("播放器错误");
 	await expect(play).not.toHaveAttribute("aria-busy", "true");
+	await expect(deck).toHaveAttribute("data-playing", "false");
 	expect(seen).toEqual([primary, backup]);
 	fail = false;
 	await play.click();
-	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
-		"data-playing",
-		"true",
-	);
+	await expect(deck).toHaveAttribute("data-playing", "true");
+	await expect(error).toBeHidden();
 	expect(seen).toEqual([primary, backup, primary, backup]);
 	await play.click();
+	await expect(deck).toHaveAttribute("data-playing", "false");
 	await play.click();
-	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
-		"data-playing",
-		"true",
-	);
+	await expect(deck).toHaveAttribute("data-playing", "true");
 	expect(seen).toHaveLength(4);
 });
 
@@ -285,20 +285,139 @@ test("按需加载歌词，切歌取消未完成的请求，失败状态跨页�
 	expect(reads).toBe(2);
 });
 
-test("移动端收起的列表延后加载封面，展开后补齐", async ({ page }) => {
+test("连续点击不同歌词行后，音频和逐字高亮继续前进", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const lyrics = "https://music.dcelysion.cn/seek-fixture.lrc";
+	await page.route(lyrics, (route) =>
+		route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			body: [
+				"[00:00.00]<00:00.00>Alpha <00:02.00>one",
+				"[00:04.00]<00:04.00>Bravo <00:06.00>two",
+				"[00:08.00]<00:08.00>Charlie <00:10.00>three",
+			].join("\n"),
+		}),
+	);
+	await page.goto("/music/");
+	await page.waitForFunction(
+		() => window.__fireflyMusic?.getState().initialized,
+	);
+	await page.evaluate((url) => {
+		const manager = window.__fireflyMusic;
+		if (!manager) throw new Error("missing manager");
+		manager.getState().playlist[0].lrc = url;
+		manager.loadTrack(0, false);
+	}, lyrics);
+	await page.locator('[data-am-tab="lyrics"]').click();
+	const lines = page.locator('[data-amll-role="line"]');
+	await expect(lines).toHaveText([/Alpha one/, /Bravo two/, /Charlie three/]);
+	await page.locator("[data-vinyl-play]").click();
+	const audio = page.locator("body > audio");
+	await expect(audio).toHaveJSProperty("paused", false);
+	await audio.evaluate((element) => {
+		element.addEventListener("seeking", () => performance.mark("lyric-seek"));
+	});
+	const charlie = lines.filter({ hasText: "Charlie three" });
+	await charlie.click();
+	await expect
+		.poll(() =>
+			charlie.evaluate((line) =>
+				line
+					.getAnimations({ subtree: true })
+					.some(
+						({ effect, playState }) =>
+							playState === "running" &&
+							effect instanceof KeyframeEffect &&
+							effect.getKeyframes().some((frame) => "maskPosition" in frame),
+					),
+			),
+		)
+		.toBe(true);
+	const firstSeekTime = await audio.evaluate(
+		(el: HTMLAudioElement) => el.currentTime,
+	);
+	expect(firstSeekTime).toBeGreaterThan(8);
+
+	const bravo = lines.filter({ hasText: "Bravo two" });
+	await bravo.click();
+	const frames = await bravo.evaluate(async (line) => {
+		const audio = document.querySelector<HTMLAudioElement>("body > audio");
+		if (!audio) throw new Error("missing audio");
+		const word = line.querySelector<HTMLElement>('[style*="mask-image"]');
+		const highlight = word
+			?.getAnimations()
+			.find(
+				({ effect }) =>
+					effect instanceof KeyframeEffect &&
+					effect.getKeyframes().some((frame) => "maskPosition" in frame),
+			);
+		if (!word || !highlight)
+			throw new Error("missing rendered lyric highlight");
+		const frames = [];
+		const start = performance.now();
+		while (performance.now() - start < 850) {
+			await new Promise(requestAnimationFrame);
+			if (typeof highlight.currentTime !== "number")
+				throw new Error("missing lyric highlight playback time");
+			const style = getComputedStyle(word);
+			frames.push({
+				audio: audio.currentTime,
+				highlight: highlight.currentTime,
+				mask: Number.parseFloat(style.maskPosition),
+				masked: style.maskImage !== "none",
+			});
+		}
+		return frames;
+	});
+	const seekTimes = await page.evaluate(() =>
+		performance
+			.getEntriesByName("lyric-seek")
+			.map(({ startTime }) => startTime),
+	);
+	expect(seekTimes).toHaveLength(2);
+	expect(seekTimes[1] - seekTimes[0]).toBeLessThan(500);
+	const first = frames[0];
+	const last = frames.at(-1);
+	if (!first || !last) throw new Error("missing rendered lyric highlight");
+	expect(frames.length).toBeGreaterThan(1);
+	expect(first.audio).toBeGreaterThanOrEqual(4);
+	expect(first.audio).toBeLessThan(4.5);
+	expect(last.audio - first.audio).toBeGreaterThan(0.5);
+	expect(last.audio).toBeLessThan(6);
+	expect(last.highlight - first.highlight).toBeGreaterThan(350);
+	expect(last.mask - first.mask).toBeGreaterThan(1);
+	// Allow native audio clock corrections while catching a jump to stale time.
+	for (const [index, frame] of frames.entries()) {
+		const previous = frames[index - 1] ?? frame;
+		expect(frame.masked).toBe(true);
+		expect(frame.audio).toBeGreaterThanOrEqual(previous.audio);
+		expect(frame.highlight).toBeGreaterThanOrEqual(previous.highlight - 150);
+		expect(Math.abs(frame.highlight - (frame.audio - 4) * 1000)).toBeLessThan(
+			200,
+		);
+	}
+	await expect(audio).toHaveJSProperty("paused", false);
+});
+
+test("移动端歌单展开后按滚动位置加载封面", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/music/");
 	const covers = page.locator("[data-vinyl-track-row] img");
+	const firstCover = covers.first();
+	const lastCover = covers.last();
 	expect(await covers.count()).toBeGreaterThan(1);
 	await expect(page.locator("[data-vinyl-track-row] img[src]")).toHaveCount(0);
 	await page.locator('[data-am-tab="queue"]').click();
-	await expect(page.locator("[data-vinyl-track-row] img[src]")).toHaveCount(
-		await covers.count(),
-	);
 	await expect
 		.poll(() =>
-			covers.first().evaluate((img: HTMLImageElement) => img.naturalWidth),
+			firstCover.evaluate((img: HTMLImageElement) => img.naturalWidth),
 		)
+		.toBeGreaterThan(0);
+	await expect(lastCover).toHaveAttribute("data-src", /.+/);
+	await expect(lastCover).not.toHaveAttribute("src", /.+/);
+	await lastCover.scrollIntoViewIfNeeded();
+	await expect
+		.poll(() => lastCover.evaluate((img: HTMLImageElement) => img.naturalWidth))
 		.toBeGreaterThan(0);
 });
 

@@ -1,7 +1,10 @@
 import type { CollectionEntry } from "astro:content";
 import { Marked, type Token } from "marked";
 import type { DynamicEntry } from "@/types/dynamic";
-import { replaceWalineEmojiWithAlt } from "@/utils/waline-emoji";
+import {
+	bilibiliDirectivePattern,
+	extractDynamicSummary,
+} from "@/utils/dynamic-card-model";
 
 export const sortDynamics = (
 	entries: CollectionEntry<"dynamic">[],
@@ -18,8 +21,6 @@ export const dynamicSlug = (id: string): string =>
 
 export const dynamicAnchor = (id: string): string =>
 	`dynamic-${id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
-
-const bilibiliDirectivePattern = /::bilibili\{([^}]*)\}/g;
 
 const topicPattern = /^[\p{L}\p{N}_-]+$/u;
 const cssColorPattern =
@@ -226,15 +227,7 @@ const extractDirectiveSearchTerms = (body: string): string => {
 type DynamicTextSource = Pick<CollectionEntry<"dynamic">, "body" | "data">;
 
 export const dynamicPlainText = (entry: DynamicTextSource): string =>
-	replaceWalineEmojiWithAlt(entry.body || "")
-		.replace(bilibiliDirectivePattern, " ")
-		.replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
-		.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-		.replace(/<[^>]+>/g, " ")
-		.replace(/(?<![\p{L}\p{N}])#/gu, " ")
-		.replace(/[>*_`~[\]()-]/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
+	extractDynamicSummary(entry.body || "", { format: "markdown" });
 
 export const dynamicSearchText = (
 	entry: DynamicTextSource,
@@ -249,24 +242,3 @@ export const dynamicSearchText = (
 		.filter(Boolean)
 		.join(" ")
 		.toLocaleLowerCase();
-
-export const getDynamicImageSizes = (
-	imageCount: number,
-	index: number,
-): string => {
-	if (imageCount === 1) {
-		return "(max-width: 48rem) calc(100vw - 5.75rem), 36rem";
-	}
-	if (imageCount === 3 && index === 0) {
-		return "(max-width: 48rem) calc((100vw - 6rem) * 0.6667), 28rem";
-	}
-	if (imageCount === 5) {
-		return index === 0
-			? "(max-width: 48rem) calc((100vw - 6rem) / 2), 21rem"
-			: "(max-width: 48rem) calc((100vw - 6.75rem) / 4), 10.5rem";
-	}
-	if (imageCount === 2 || imageCount === 4) {
-		return "(max-width: 48rem) calc((100vw - 6rem) / 2), 14rem";
-	}
-	return "(max-width: 48rem) calc((100vw - 6.5rem) / 3), 14rem";
-};

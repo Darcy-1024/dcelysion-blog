@@ -10,23 +10,31 @@ import { i18n } from "@/i18n/translation";
   fabId="back-to-top"
   icon="material-symbols:keyboard-arrow-up-rounded"
   ariaLabel={i18n(I18nKey.backToTop)}
-  onclick="backToTop()"
   progressRing={true}
   class="hide"
 />
 
-<script is:raw is:inline>
-  function backToTop() {
-    if (window.location.hash) {
-      history.replaceState(
-        null,
-        "",
-        window.location.pathname + window.location.search,
-      );
-    }
-    window.scroll({ top: 0, behavior: "smooth" });
-  }
+<script>
+	import { registerPageFeature } from "@/utils/page-lifecycle";
+	import { replacePageUrl } from "@/utils/swup-history";
 
+	registerPageFeature("back-to-top", () => {
+		const button = document.getElementById("back-to-top-btn");
+		if (!button) return;
+		const backToTop = () => {
+			if (window.location.hash) {
+				const next = new URL(window.location.href);
+				next.hash = "";
+				replacePageUrl(next);
+			}
+			window.scroll({ top: 0, behavior: "smooth" });
+		};
+		button.addEventListener("click", backToTop);
+		return () => button.removeEventListener("click", backToTop);
+	});
+</script>
+
+<script is:raw is:inline>
   // 响应式返回顶部按钮与滚动进度环管理器
   if (typeof window.BackToTopManager === "undefined") {
     window.BackToTopManager = class BackToTopManager {

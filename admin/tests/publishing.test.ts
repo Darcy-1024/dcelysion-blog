@@ -247,6 +247,118 @@ test("构建失败无副作用，push 后安装失败可恢复，中断核对避
 	}
 });
 
+test("单篇任务状态按稿件、所有者和目标查询，保留最近成功预览及已推送状态", async () => {
+	const f = await publicationFixture();
+	const server = createServer(
+		(req, res) =>
+			void f.api(req, res, new URL(req.url || "/", f.config.origin)),
+	);
+	await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+	const { port } = server.address() as { port: number };
+	const origin = `http://127.0.0.1:${port}`;
+	try {
+		const makeDraft = async (path: string) =>
+			(
+				await f.drafts.create(7, {
+					requestId: randomUUID(),
+					kind: "posts",
+					path,
+					source: publication,
+				})
+			).draft;
+		const draft = await makeDraft("status.md");
+		const unrelated = await makeDraft("unrelated.md");
+		const seed = async (
+			kind: string,
+			status: string,
+			day: number,
+			pushed = false,
+			owner = 7,
+			target = f.target,
+		) => {
+			const id = randomUUID();
+			await f.db.query(
+				`INSERT INTO dc_admin.jobs(id,owner_id,request_hash,draft_id,revision,snapshot,target,kind,status,effects,created_at)
+				 VALUES ($1,$2,'fixture',$3,1,$4::jsonb,$5::jsonb,$6,$7,$8::jsonb,$9)`,
+				[
+					id,
+					owner,
+					draft.id,
+					JSON.stringify(draft),
+					JSON.stringify(target),
+					kind,
+					status,
+					JSON.stringify({ pushed }),
+					new Date(Date.UTC(2026, 11, day)).toISOString(),
+				],
+			);
+			return id;
+		};
+		const readyPreview = await seed("preview", "succeeded", 1);
+		const preview = await seed("preview", "failed", 2);
+		const pushedPublication = await seed("publish", "succeeded", 3, true);
+		const publicationJob = await seed("withdraw", "running", 4);
+		const otherTarget = await seed("preview", "queued", 5, false, 7, {
+			...f.target,
+			id: "other",
+		});
+		await seed("publish", "succeeded", 6, true, 8);
+		await f.db.query(
+			`INSERT INTO dc_admin.jobs(id,owner_id,request_hash,draft_id,revision,snapshot,target,kind,status,created_at)
+			 SELECT gen_random_uuid(),7,'fixture',$1,1,$2::jsonb,$3::jsonb,'preview','succeeded','2026-12-07'::timestamptz
+			 FROM generate_series(1,41)`,
+			[unrelated.id, JSON.stringify(unrelated), JSON.stringify(f.target)],
+		);
+		const path = origin + "/api/jobs/status?draftId=" + draft.id;
+		assert.equal((await fetch(path)).status, 401);
+		const session = await f.auth.login("preview", "preview", "");
+		assert.ok(session);
+		const headers = { cookie: `dc_admin_local=${session.token}` };
+		const recent = await (
+			await fetch(origin + "/api/jobs", { headers })
+		).json();
+		assert.equal(recent.data.length, 40);
+		assert.ok(
+			recent.data.every(
+				(entry: { draftId: string }) => entry.draftId === unrelated.id,
+			),
+		);
+		const response = await fetch(path + "&targetId=" + f.target.id, {
+			headers,
+		});
+		assert.equal(response.status, 200);
+		const { data } = await response.json();
+		assert.equal(data.preview.id, preview);
+		assert.equal(data.preview.status, "failed");
+		assert.equal(data.readyPreview.id, readyPreview);
+		assert.equal(data.publication.id, publicationJob);
+		assert.equal(data.publication.status, "running");
+		assert.equal(data.pushedPublication.id, pushedPublication);
+		assert.equal(data.activeSchedule, null);
+		assert.equal(
+			(await (await fetch(path, { headers })).json()).data.preview.id,
+			otherTarget,
+		);
+		const empty = await fetch(path + "&targetId=unknown", { headers });
+		assert.deepEqual((await empty.json()).data, {
+			preview: null,
+			readyPreview: null,
+			publication: null,
+			pushedPublication: null,
+			activeSchedule: null,
+		});
+		assert.equal(
+			(await fetch(origin + "/api/jobs/status?draftId=invalid", { headers }))
+				.status,
+			400,
+		);
+	} finally {
+		await new Promise<void>((resolve) => server.close(() => resolve()));
+		await f.jobs.close();
+		await f.db.close();
+	}
+});
+
 test("来源/远端变化拒绝覆盖，新增 API 权限、CSRF、预览与路径边界", async () => {
 	const f = await publicationFixture();
 	const server = createServer(

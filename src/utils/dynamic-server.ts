@@ -249,15 +249,4 @@ export function getLocalDynamicEntries(): Promise<DynamicEntry[]> {
 	return buildLocalDynamicEntries();
 }
 
-export function extractDynamicSummary(html: string): string {
-	return html
-		.replace(/<[^>]+>/g, " ")
-		.replace(/&nbsp;/gi, " ")
-		.replace(/&amp;/gi, "&")
-		.replace(/&lt;/gi, "<")
-		.replace(/&gt;/gi, ">")
-		.replace(/&quot;/gi, '"')
-		.replace(/&#39;/gi, "'")
-		.replace(/\s+/g, " ")
-		.trim();
-}
+export { extractDynamicSummary } from "@/utils/dynamic-card-model";

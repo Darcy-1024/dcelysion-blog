@@ -10,8 +10,7 @@ import { dynamicConfig, profileConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { DynamicEntry } from "@/types/dynamic";
-import { formatDynamicDate, formatDynamicDateFull } from "@/utils/date-utils";
-import { getDynamicImageSizes } from "@/utils/dynamic-utils";
+import { toDynamicCardModel } from "@/utils/dynamic-card-model";
 import { url } from "@/utils/url-utils";
 
 interface Props {
@@ -21,8 +20,16 @@ interface Props {
 }
 
 const { entry, showComments = true, timezone = "UTC" } = Astro.props;
-const topics = entry?.topics ?? [];
-const relations = entry?.relations ?? [];
+const card = entry
+	? toDynamicCardModel(entry, {
+			timezone,
+			showComments,
+			resolvePath: url,
+			origin: Astro.url.origin,
+		})
+	: undefined;
+const topics = card?.topics ?? [];
+const relations = card?.relations ?? [];
 
 const profileLabel = i18n(I18nKey.dynamicProfile).replace(
 	"{name}",
@@ -30,29 +37,19 @@ const profileLabel = i18n(I18nKey.dynamicProfile).replace(
 );
 const profileUrl = url(dynamicConfig.profileUrl || "/about/");
 
-const anchorId = entry ? `dynamic-${encodeURIComponent(entry.id)}` : undefined;
-const date = entry ? new Date(entry.published) : undefined;
-const permalink = entry
-	? entry.detailUrl ||
-		`${url("/dynamic/")}?entry=${encodeURIComponent(entry.id)}`
-	: undefined;
-const locationText = entry?.location?.trim() || "";
-const contentId = anchorId ? `${anchorId}-content` : undefined;
+const anchorId = card?.anchorId;
+const locationText = card?.location || "";
+const contentId = card?.contentId;
 const gallerySourceId = contentId || "dynamic-template-content";
-const likePath = entry ? `/dynamic/${entry.id}` : "";
-const commentSrc =
-	entry && showComments
-		? `/dynamic/comments/?path=${encodeURIComponent(`/dynamic/${entry.id}/`)}`
-		: "";
 ---
 
 <dynamic-entry
 	id={anchorId}
 	class="page-entry card-base"
 	data-dynamic-entry
-	data-entry-id={entry?.id}
-	data-clickable={entry?.detailUrl ? "true" : undefined}
-	data-year={date ? String(date.getUTCFullYear()) : undefined}
+	data-entry-id={card?.id}
+	data-clickable={card?.detailUrl ? "true" : undefined}
+	data-year={card?.year}
 >
 	<article aria-labelledby={anchorId ? `${anchorId}-author` : undefined}>
 		<header class="page-entry-header">
@@ -73,15 +70,15 @@ const commentSrc =
 				<div class="page-meta">
 					<a
 						class="page-time"
-						href={permalink}
+						href={card?.permalink}
 						data-dynamic-permalink
-						data-no-swup={entry && !entry.detailUrl ? "" : undefined}
+						data-no-swup={card && !card.detailUrl ? "" : undefined}
 					>
 						<time
-							datetime={date?.toISOString()}
-							title={date ? formatDynamicDateFull(date, { timezone }) : undefined}
+							datetime={card?.datetime}
+							title={card?.dateTitle}
 							data-dynamic-time
-						>{date ? formatDynamicDate(date) : ""}</time>
+						>{card?.dateText ?? ""}</time>
 					</a>
 					<span
 						class="page-location"
@@ -97,17 +94,17 @@ const commentSrc =
 			<span
 				class="page-pinned-badge"
 				data-dynamic-pinned
-				hidden={!entry?.pinned}
+				hidden={!card?.pinned}
 			>
 				<Icon name="material-symbols:push-pin" class="size-3" />
 				{i18n(I18nKey.pinned)}
 			</span>
 			<a
-				href={entry?.detailUrl || undefined}
+				href={card?.detailUrl || undefined}
 				class="page-detail-link"
 				data-dynamic-detail-link
 				aria-label={i18n(I18nKey.projectDetails)}
-				hidden={!entry?.detailUrl}
+				hidden={!card?.detailUrl}
 			>
 				<span>{i18n(I18nKey.projectDetails)}</span>
 				<Icon name="material-symbols:chevron-right-rounded" />
@@ -116,7 +113,7 @@ const commentSrc =
 				class="page-entry-decoration"
 				data-dynamic-decoration
 				aria-hidden="true"
-				hidden={Boolean(entry?.detailUrl)}
+				hidden={Boolean(card?.detailUrl)}
 			>
 				<Icon name="material-symbols:format-quote-rounded" />
 			</span>
@@ -128,40 +125,40 @@ const commentSrc =
 			pagefindBody={false}
 			dynamicContent
 		>
-			{entry && <Fragment set:html={entry.html} />}
-			{entry?.images.map((image, index) => (
+			{card && <Fragment set:html={card.html} />}
+			{card?.images.map((image) => (
 				<img
-					src={image.preview?.src || image.src}
-					srcset={image.preview?.srcSet}
-					sizes={image.preview ? getDynamicImageSizes(entry.images.length, index) : undefined}
-					width={image.preview?.width}
-					height={image.preview?.height}
+					src={image.src}
+					srcset={image.srcset}
+					sizes={image.sizes}
+					width={image.width}
+					height={image.height}
 					alt={image.alt}
 					title={image.title}
 					loading="lazy"
 					decoding="async"
-					data-original-src={image.src}
+					data-original-src={image.originalSrc}
 				/>
 			))}
 		</ArticleTypography>
 		<DynamicGallery sourceId={gallerySourceId} />
 		<div class="dynamic-topics" data-dynamic-topics-list hidden={topics.length === 0}>
-			{topics.map((topic) => (
-				<a class="dynamic-topic-chip" href={url(`/dynamic/?topic=${encodeURIComponent(topic)}`)} data-dynamic-topic-link={topic} data-no-swup>#{topic}</a>
+			{topics.map(({ topic, href, label }) => (
+				<a class="dynamic-topic-chip" href={href} data-dynamic-topic-link={topic} data-no-swup>{label}</a>
 			))}
 		</div>
 		<div class="dynamic-relations" data-dynamic-relations hidden={relations.length === 0}>
 			{relations.map((relation) => relation.kind === "acg" ? <DynamicContent acg={relation} /> : (
 				<a class="dynamic-relation" href={relation.href}>
 					<span class="dynamic-relation-media" aria-hidden="true">
-						{relation.kind === "gallery" && relation.cover ? (
+						{relation.cover ? (
 							<img src={relation.cover} alt="" loading="lazy" decoding="async" data-no-gallery referrerpolicy="no-referrer" />
 						) : (
-							<Icon name={relation.kind === "post" ? "material-symbols:article-outline" : "material-symbols:photo-library"} />
+							<Icon name={relation.icon} />
 						)}
 					</span>
 					<span class="dynamic-relation-copy">
-						<span class="dynamic-relation-kind">{i18n(relation.kind === "post" ? I18nKey.dynamicRelationPost : I18nKey.dynamicRelationGallery)}</span>
+						<span class="dynamic-relation-kind">{i18n(relation.labelKey)}</span>
 						<span class="dynamic-relation-title">{relation.title}</span>
 					</span>
 					<Icon name="material-symbols:chevron-right-rounded" class="dynamic-relation-arrow" aria-hidden="true" />
@@ -169,8 +166,8 @@ const commentSrc =
 			))}
 		</div>
 		<div class="dynamic-actions">
-			<LikeButton path={likePath} />
-			{(!entry || showComments) && <DynamicInlineComments src={commentSrc} />}
+			<LikeButton path={card?.likePath ?? ""} />
+			{(!entry || showComments) && <DynamicInlineComments src={card?.commentSrc ?? ""} />}
 			<button type="button" class="dynamic-share-button" data-dynamic-share>
 				<Icon name="material-symbols:share" />
 				<span>{i18n(I18nKey.shareDynamic)}</span>

@@ -86,6 +86,7 @@ jobs:
 
       - name: Run project checks
         run: |
+          node scripts/check-builder-deps.mjs
           pnpm check
           pnpm type-check
           pnpm test:unit
@@ -161,3 +162,7 @@ jobs:
       - name: Test code groups with the draft example
         if: matrix.node == 22
         run: pnpm test:code-groups
+
+      - name: Run key search E2E tests
+        if: matrix.node == 22
+        run: pnpm test:e2e tests/e2e/search.spec.ts

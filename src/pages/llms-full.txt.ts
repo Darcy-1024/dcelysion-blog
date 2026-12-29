@@ -1,4 +1,4 @@
-import { getSortedPosts } from "@utils/content-utils";
+import { canExportPostFullText, getSortedPosts } from "@utils/content-utils";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import type { APIRoute } from "astro";
 import ts from "typescript";
@@ -81,9 +81,7 @@ function cleanBody(body: string, id: string): string {
 
 export const GET: APIRoute = async ({ site }) => {
 	const base = site ?? new URL(siteConfig.site_url);
-	const posts = (await getSortedPosts()).filter(
-		({ data }) => !data.draft && !data.encrypted && !data.llmExclude,
-	);
+	const posts = (await getSortedPosts()).filter(canExportPostFullText);
 	const sections = posts.map(({ id, data, body }) => {
 		const link = new URL(getPostUrlBySlug(id), base).href;
 		return `## ${data.title.replace(/\s+/g, " ")}\n\n<${link}>\n\n${cleanBody(body ?? "", id)}`;

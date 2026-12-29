@@ -82,7 +82,7 @@ export function mediaRouter(): MediaRouter {
 			manifestMediaPolicy ?? defaultMediaPolicy,
 			storage,
 			fetch.bind(globalThis),
-			import.meta.env.PUBLIC_BUILD_REVISION || "",
+			import.meta.env?.PUBLIC_BUILD_REVISION || "",
 		);
 		queueMicrotask(() => void initializeMedia());
 	}
@@ -91,11 +91,13 @@ export function mediaRouter(): MediaRouter {
 export const resolveMedia = (url: string): string =>
 	mediaRouter().attempt(url).url;
 const imageListeners = new WeakSet<HTMLImageElement>();
-const deferred = new WeakSet<HTMLImageElement>();
-const observers = new Set<IntersectionObserver>();
+const deferred = new Map<HTMLImageElement, IntersectionObserver>();
 export function clearDeferredImages(): void {
-	for (const observer of observers) observer.disconnect();
-	observers.clear();
+	for (const [element, observer] of deferred) {
+		if (element.isConnected) continue;
+		observer.disconnect();
+		deferred.delete(element);
+	}
 }
 const attempts = new WeakMap<
 	HTMLMediaElement | HTMLImageElement,
@@ -231,6 +233,8 @@ export async function fetchMedia(
 	}
 }
 export function activateDeferredImages(root: ParentNode = document): void {
+	// The existing content replacement handler scans again after Swup swaps the DOM.
+	clearDeferredImages();
 	// SSR/eager/src-bearing images are already started. Only attach their own error
 	// budget; never rewrite their src or responsive candidates when selection ends.
 	for (const element of root.querySelectorAll<HTMLImageElement>(
@@ -251,8 +255,12 @@ export function activateDeferredImages(root: ParentNode = document): void {
 	for (const element of root.querySelectorAll<HTMLImageElement>(
 		"img[data-media-src]",
 	)) {
-		if (element.dataset.mediaActive || deferred.has(element)) continue;
-		deferred.add(element);
+		if (
+			!element.isConnected ||
+			element.dataset.mediaActive ||
+			deferred.has(element)
+		)
+			continue;
 		const activate = () => {
 			if (!element.isConnected || element.dataset.mediaActive) return;
 			element.dataset.mediaActive = "true";
@@ -266,15 +274,18 @@ export function activateDeferredImages(root: ParentNode = document): void {
 		else {
 			const observer = new IntersectionObserver(
 				(entries) => {
-					if (entries.some((e) => e.isIntersecting)) {
+					if (
+						deferred.get(element) === observer &&
+						entries.some((e) => e.isIntersecting)
+					) {
 						observer.disconnect();
-						observers.delete(observer);
+						deferred.delete(element);
 						activate();
 					}
 				},
 				{ rootMargin: "300px" },
 			);
-			observers.add(observer);
+			deferred.set(element, observer);
 			observer.observe(element);
 		}
 	}

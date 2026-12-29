@@ -1,6 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { open, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
+import {
+	open,
+	readFile,
+	rename,
+	rm,
+	unlink,
+	writeFile,
+} from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
 import pg from "pg";
@@ -46,6 +53,21 @@ import {
 	verifyDynamicVariant,
 } from "./media-validation.js";
 import { inside } from "./paths.js";
+
+export function mediaPlanDigest(plan: MediaPlan): string {
+	return hash(
+		JSON.stringify(plan, (_key, value: unknown) =>
+			value !== null && typeof value === "object" && !Array.isArray(value)
+				? Object.fromEntries(
+						Object.keys(value)
+							.sort()
+							.map((key) => [key, (value as Record<string, unknown>)[key]]),
+					)
+				: value,
+		),
+	);
+}
+
 export type MediaConfiguration = {
 	dynamicMedia?: Partial<DynamicMediaConfig>;
 	destinations?: Partial<Record<MediaPurpose, MediaDestination>>;
@@ -960,9 +982,17 @@ export class MediaService {
 		);
 	}
 	async studioDistribution(owner: number, ids: string[], snapshot: string) {
-		const records = await Promise.all([...new Set(ids)].map((id) => this.get(owner, id)));
-		return publicDistribution(records, snapshot, this.config.publicBase,
-			this.config.tencentBase, this.config.capacityUrl, this.config.probeId);
+		const records = await Promise.all(
+			[...new Set(ids)].map((id) => this.get(owner, id)),
+		);
+		return publicDistribution(
+			records,
+			snapshot,
+			this.config.publicBase,
+			this.config.tencentBase,
+			this.config.capacityUrl,
+			this.config.probeId,
+		);
 	}
 	// Archived derivatives keep their immutable keys. The raw upload identity is
 	// retained for deduplication and historical receipts.
@@ -976,7 +1006,10 @@ export class MediaService {
 					if (!this.store) throw new DraftError(503, "R2_NOT_CONFIGURED");
 					let originalReady = true;
 					try {
-						await verifyFile(await this.localFile(media.original), media.original);
+						await verifyFile(
+							await this.localFile(media.original),
+							media.original,
+						);
 						await this.store.verify("private", media.original);
 					} catch {
 						originalReady = false;
@@ -991,14 +1024,29 @@ export class MediaService {
 						try {
 							await verifyDynamicVariant(await this.localFile(object), object);
 						} catch {
-							if (!this.store.get) throw new DraftError(503, "MEDIA_ARCHIVE_UNAVAILABLE");
-							const temporary = join(this.config.privateRoot, "temporary", randomUUID());
+							if (!this.store.get)
+								throw new DraftError(503, "MEDIA_ARCHIVE_UNAVAILABLE");
+							const temporary = join(
+								this.config.privateRoot,
+								"temporary",
+								randomUUID(),
+							);
 							try {
-								await this.store.get("public", object, temporary, media.destination);
+								await this.store.get(
+									"public",
+									object,
+									temporary,
+									media.destination,
+								);
 								await verifyDynamicVariant(temporary, object);
-								await atomicCopy(join(this.config.privateRoot, "originals"), object.key, temporary, object);
+								await atomicCopy(
+									join(this.config.privateRoot, "originals"),
+									object.key,
+									temporary,
+									object,
+								);
 							} finally {
-								await rm(temporary, {force: true});
+								await rm(temporary, { force: true });
 							}
 						}
 						const file = await this.localFile(object);
@@ -1006,53 +1054,86 @@ export class MediaService {
 						await this.store.put("private", object, file);
 						await this.store.verify("private", object);
 					}
-					await this.patch(id, {privateCopy: "ready", error: null});
+					await this.patch(id, { privateCopy: "ready", error: null });
 				} catch {
-					await this.patch(id, {error: "PRIVATE_ARCHIVE_FAILED"});
-					throw new DraftError(422, "PRIVATE_ARCHIVE_FAILED", {mediaId: id});
+					await this.patch(id, { error: "PRIVATE_ARCHIVE_FAILED" });
+					throw new DraftError(422, "PRIVATE_ARCHIVE_FAILED", { mediaId: id });
 				}
 			}
 		});
 	}
 	cleanupCopies(media: Media, scope: "private_original" | "public_variant") {
 		if (media.purpose !== "dynamic") return [];
-		const objects = scope === "private_original" ? [media.original] : Object.values(dynamicPublicVariants(media));
+		const objects =
+			scope === "private_original"
+				? [media.original]
+				: Object.values(dynamicPublicVariants(media));
 		const storageScope = scope === "private_original" ? "private" : "public";
 		return objects.flatMap((object) => [
-			{object, bucket: storageScope === "private" ? "local:originals" : "local:tencent"},
-			{object, bucket: this.store?.bucket?.(storageScope, object, storageScope === "public" ? media.destination : undefined) || "unconfigured"},
+			{
+				object,
+				bucket:
+					storageScope === "private" ? "local:originals" : "local:tencent",
+			},
+			{
+				object,
+				bucket:
+					this.store?.bucket?.(
+						storageScope,
+						object,
+						storageScope === "public" ? media.destination : undefined,
+					) || "unconfigured",
+			},
 		]);
 	}
 	async withCleanupLock<T>(operation: () => Promise<T>) {
 		await this.start();
 		return this.serial(operation);
 	}
-	async removeCleanupCopy(owner: number, id: string, scope: "private_original" | "public_variant",
-		key: string, sha256: string, size: number, bucket: string) {
-			const media = await this.get(owner, id);
-			const copy = this.cleanupCopies(media, scope).find((item) => item.bucket === bucket &&
-				item.object.key === key && item.object.sha256 === sha256 && item.object.size === size);
-			if (!copy || !key.startsWith(id + "/") || bucket === "unconfigured")
-				throw new DraftError(409, "OBJECT_IDENTITY_UNKNOWN");
-			const {object} = copy;
-			if (scope === "private_original") {
-				if (!this.store) throw new DraftError(503, "R2_NOT_CONFIGURED");
-				for (const variant of Object.values(dynamicPublicVariants(media))) {
-					await verifyDynamicVariant(await this.localFile(variant), variant);
-					await this.store.verify("private", variant);
-				}
+	async removeCleanupCopy(
+		owner: number,
+		id: string,
+		scope: "private_original" | "public_variant",
+		key: string,
+		sha256: string,
+		size: number,
+		bucket: string,
+	) {
+		const media = await this.get(owner, id);
+		const copy = this.cleanupCopies(media, scope).find(
+			(item) =>
+				item.bucket === bucket &&
+				item.object.key === key &&
+				item.object.sha256 === sha256 &&
+				item.object.size === size,
+		);
+		if (!copy || !key.startsWith(id + "/") || bucket === "unconfigured")
+			throw new DraftError(409, "OBJECT_IDENTITY_UNKNOWN");
+		const { object } = copy;
+		if (scope === "private_original") {
+			if (!this.store) throw new DraftError(503, "R2_NOT_CONFIGURED");
+			for (const variant of Object.values(dynamicPublicVariants(media))) {
+				await verifyDynamicVariant(await this.localFile(variant), variant);
+				await this.store.verify("private", variant);
 			}
-			if (bucket.startsWith("local:")) {
-				const root = scope === "private_original" ? join(this.config.privateRoot, "originals") :
-					media.destination?.tencentRoot || this.config.publicRoot;
-				const file = await safeFile(root, key);
-				await verifyFile(file, object);
-				await unlink(file);
-			} else {
-				if (!this.store?.delete) throw new DraftError(503, "MEDIA_DELETE_UNAVAILABLE");
-				await this.store.delete(scope === "private_original" ? "private" : "public", object,
-					scope === "public_variant" ? media.destination : undefined);
-			}
+		}
+		if (bucket.startsWith("local:")) {
+			const root =
+				scope === "private_original"
+					? join(this.config.privateRoot, "originals")
+					: media.destination?.tencentRoot || this.config.publicRoot;
+			const file = await safeFile(root, key);
+			await verifyFile(file, object);
+			await unlink(file);
+		} else {
+			if (!this.store?.delete)
+				throw new DraftError(503, "MEDIA_DELETE_UNAVAILABLE");
+			await this.store.delete(
+				scope === "private_original" ? "private" : "public",
+				object,
+				scope === "public_variant" ? media.destination : undefined,
+			);
+		}
 	}
 	async serve(
 		owner: number,

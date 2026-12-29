@@ -1,5 +1,6 @@
 import type { PendingWrite } from "./draft-session";
 import type { PublishIntent } from "./publish-controller";
+import { recoverableMediaFiles } from "./studio-media";
 /**
  * Offline & weak-network draft recovery with strict site + account + draft isolation (Plan §2.6).
  *
@@ -67,9 +68,17 @@ export function buildDraftRecordKey(
 
 const accountWrites = new Map<string, Promise<void>>();
 
-function queueAccountWrite<T>(namespace: string, write: () => Promise<T>): Promise<T> {
-	const result = (accountWrites.get(namespace) ?? Promise.resolve()).then(write);
-	const done = result.then(() => {}, () => {});
+function queueAccountWrite<T>(
+	namespace: string,
+	write: () => Promise<T>,
+): Promise<T> {
+	const result = (accountWrites.get(namespace) ?? Promise.resolve()).then(
+		write,
+	);
+	const done = result.then(
+		() => {},
+		() => {},
+	);
 	accountWrites.set(namespace, done);
 	void done.then(() => {
 		if (accountWrites.get(namespace) === done) accountWrites.delete(namespace);
@@ -95,7 +104,9 @@ export function createMemoryOfflineStore(): OfflineDraftStore {
 			for (const [k, v] of map.entries()) {
 				if (k.startsWith(prefix)) out.push(cloneRecord(v));
 			}
-			return out.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+			return out.sort(
+				(a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+			);
 		},
 		async deleteByPrefix(prefix) {
 			let removed = 0;
@@ -124,7 +135,9 @@ function cloneRecord(record: OfflineDraftRecord): OfflineDraftRecord {
 
 export { createIndexedDbOfflineStore } from "./draft-persistence";
 
-export function sanitizeDraftForStorage(draft: StudioComposerDraft): StudioComposerDraft {
+export function sanitizeDraftForStorage(
+	draft: StudioComposerDraft,
+): StudioComposerDraft {
 	return {
 		...structuredClone(draft),
 		media: draft.media.map((m) => ({
@@ -150,44 +163,57 @@ export async function saveOfflineDraft(
 		publishIntent?: PublishIntent;
 	},
 ): Promise<OfflineDraftRecord> {
-	return queueAccountWrite(buildDraftNamespace(params.origin, params.accountId), async () => {
-		const key = buildDraftRecordKey(params.origin, params.accountId, params.draftId);
-		const needsFiles = params.draft.media.some(slot =>
-			!slot.mediaId && !slot.isHistoricalLocal && !params.files?.has(slot.id));
-		const existing = needsFiles ? await store.get(key) : null;
-		const blobs: Record<string, OfflineMediaBlobRecord> = {};
-		for (const slot of params.draft.media) {
-			if (slot.mediaId || slot.isHistoricalLocal) continue;
-			const file = params.files?.get(slot.id);
-			if (file) {
-				blobs[slot.id] = {
-					slotId: slot.id,
-					fileName: file.name,
-					mime: file.type || slot.mime || "application/octet-stream",
-					size: file.size,
-					blob: file,
-				};
-			} else if (existing?.blobs?.[slot.id]) {
-				blobs[slot.id] = existing.blobs[slot.id];
+	return queueAccountWrite(
+		buildDraftNamespace(params.origin, params.accountId),
+		async () => {
+			const key = buildDraftRecordKey(
+				params.origin,
+				params.accountId,
+				params.draftId,
+			);
+			const needsFiles = params.draft.media.some(
+				(slot) =>
+					!slot.mediaId &&
+					!slot.isHistoricalLocal &&
+					!params.files?.has(slot.id),
+			);
+			const existing = needsFiles ? await store.get(key) : null;
+			const blobs: Record<string, OfflineMediaBlobRecord> = {};
+			for (const slot of params.draft.media) {
+				if (slot.mediaId || slot.isHistoricalLocal) continue;
+				const file = params.files?.get(slot.id);
+				if (file) {
+					blobs[slot.id] = {
+						slotId: slot.id,
+						fileName: file.name,
+						mime: file.type || slot.mime || "application/octet-stream",
+						size: file.size,
+						blob: file,
+					};
+				} else if (existing?.blobs?.[slot.id]) {
+					blobs[slot.id] = existing.blobs[slot.id];
+				}
 			}
-		}
-		const record: OfflineDraftRecord = {
-			key,
-			origin: params.origin,
-			accountId: String(params.accountId),
-			draftId: params.draftId,
-			updatedAt: new Date().toISOString(),
-			deviceSync: params.deviceSync,
-			...(params.editingBaseRev !== undefined ? { editingBaseRev: params.editingBaseRev } : {}),
-			pendingPublishRequestId: params.pendingPublishRequestId,
-			pendingWrite: params.pendingWrite,
-			publishIntent: params.publishIntent,
-			draft: sanitizeDraftForStorage(params.draft),
-			blobs,
-		};
-		await store.put(record);
-		return record;
-	});
+			const record: OfflineDraftRecord = {
+				key,
+				origin: params.origin,
+				accountId: String(params.accountId),
+				draftId: params.draftId,
+				updatedAt: new Date().toISOString(),
+				deviceSync: params.deviceSync,
+				...(params.editingBaseRev !== undefined
+					? { editingBaseRev: params.editingBaseRev }
+					: {}),
+				pendingPublishRequestId: params.pendingPublishRequestId,
+				pendingWrite: params.pendingWrite,
+				publishIntent: params.publishIntent,
+				draft: sanitizeDraftForStorage(params.draft),
+				blobs,
+			};
+			await store.put(record);
+			return record;
+		},
+	);
 }
 
 export interface RestoredDraftResult {
@@ -268,7 +294,9 @@ export async function restoreOfflineDraft(
 		recoveredFiles,
 		missingSlots,
 		deviceSync,
-		...(record.editingBaseRev !== undefined ? { editingBaseRev: record.editingBaseRev } : {}),
+		...(record.editingBaseRev !== undefined
+			? { editingBaseRev: record.editingBaseRev }
+			: {}),
 		pendingPublishRequestId: record.pendingPublishRequestId,
 		pendingWrite: record.pendingWrite,
 		publishIntent: record.publishIntent,
@@ -302,12 +330,14 @@ export async function runReconnectDraftSync(options: {
 	draft: StudioComposerDraft;
 	recoveredFiles: Array<{ item: StudioMediaItem; file: File }>;
 	pendingPublishRequestId?: string;
-	resumeUploads: (entries: Array<{ item: StudioMediaItem; file: File }>) => void;
+	resumeUploads: (
+		entries: Array<{ item: StudioMediaItem; file: File }>,
+	) => void;
 	syncDraft: () => Promise<boolean>;
 	reconcilePublish?: (requestId: string) => Promise<boolean>;
 }): Promise<ReconnectSyncOutcome> {
 	const pending = options.pendingPublishRequestId;
-	const reconciled = pending && await options.reconcilePublish?.(pending);
+	const reconciled = pending && (await options.reconcilePublish?.(pending));
 	let resumedUploads = 0;
 	if (options.recoveredFiles.length > 0) {
 		options.resumeUploads(options.recoveredFiles);
@@ -315,7 +345,8 @@ export async function runReconnectDraftSync(options: {
 	}
 	let syncedDraft = false;
 	if (
-		(!pending || reconciled) && options.draft.deviceSync === "local_only" &&
+		(!pending || reconciled) &&
+		options.draft.deviceSync === "local_only" &&
 		(options.draft.content.trim() ||
 			options.draft.media.length > 0 ||
 			options.draft.bilibili)
@@ -326,18 +357,83 @@ export async function runReconnectDraftSync(options: {
 		resumedUploads,
 		syncedDraft,
 		autoPublished: false,
-		...(reconciled
-			? { reconciledRequestId: pending }
-			: {}),
+		...(reconciled ? { reconciledRequestId: pending } : {}),
 	};
 }
 
 export function registerStudioServiceWorker(): void {
-	if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
-	void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+	if (typeof navigator === "undefined" || !("serviceWorker" in navigator))
+		return;
+	void navigator.serviceWorker
+		.register("/sw.js", { scope: "/" })
+		.catch(() => {});
 }
 
 export function notifyServiceWorkerSessionCleared(): void {
-	if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
-	navigator.serviceWorker.controller?.postMessage({ type: "STUDIO_CLEAR_SESSION" });
+	if (typeof navigator === "undefined" || !("serviceWorker" in navigator))
+		return;
+	navigator.serviceWorker.controller?.postMessage({
+		type: "STUDIO_CLEAR_SESSION",
+	});
+}
+
+export function createStudioOfflineDrafts(store: OfflineDraftStore) {
+	const draftId = "active";
+	let version = 0;
+	let pending = Promise.resolve();
+
+	return {
+		checkpoint(
+			capture: () => Omit<
+				Parameters<typeof saveOfflineDraft>[1],
+				"origin" | "draftId"
+			>,
+			onSaved: (record: OfflineDraftRecord) => void,
+			onFailure: () => void,
+		) {
+			const current = ++version;
+			pending = saveOfflineDraft(store, {
+				...capture(),
+				origin: location.origin,
+				draftId,
+			}).then(
+				(record) => {
+					if (current === version) onSaved(record);
+				},
+				() => {
+					if (current === version) onFailure();
+				},
+			);
+			return pending;
+		},
+		invalidate() {
+			version++;
+		},
+		wait() {
+			return pending;
+		},
+		restore(accountId: number, preview: (blob: Blob) => string) {
+			return restoreOfflineDraft(
+				store,
+				location.origin,
+				accountId,
+				draftId,
+				preview,
+			);
+		},
+		clear(accountId: number | string) {
+			return clearAccountOfflineDrafts(store, location.origin, accountId);
+		},
+		reconnect({
+			files,
+			...options
+		}: Omit<Parameters<typeof runReconnectDraftSync>[0], "recoveredFiles"> & {
+			files: Map<string, File>;
+		}) {
+			return runReconnectDraftSync({
+				...options,
+				recoveredFiles: recoverableMediaFiles(options.draft.media, files),
+			});
+		},
+	};
 }

@@ -23,6 +23,8 @@ uniform vec3 uPhase;
 uniform float uTransition;
 uniform float uStagger;
 uniform float uDark;
+uniform float uRelax;
+uniform vec2 uAudio;
 uniform bool uDecodeSrgb;
 
 vec2 aspectCorrect(vec2 uv) {
@@ -46,23 +48,26 @@ vec3 decodeSrgb(vec3 encoded) {
 }
 
 void main() {
-	vec2 p = aspectCorrect(vUV);
+	float zoom = 1.0 - 0.055 * uRelax - 0.035 * uAudio.x;
+	vec2 centeredUV = 0.5 + (vUV - 0.5) * zoom;
+	vec2 p = aspectCorrect(centeredUV);
 	vec2 center = vec2(-0.12 * uAspect.x, 0.02);
 	vec2 radial = p - center;
 	float envelope = 1.0 / (1.0 + 1.6 * dot(radial, radial));
-	float angle = uPhase.z + 0.21 * envelope * sin(dot(radial, vec2(2.3, 1.7)));
+	float foldScale = mix(1.0, 0.72, uRelax);
+	float angle = uPhase.z + 0.21 * foldScale * envelope * sin(dot(radial, vec2(2.3, 1.7)));
 	float s = sin(angle);
 	float c = cos(angle);
-	vec2 q = mix(p, center + mat2(c, s, -s, c) * radial, 0.26 * envelope);
-	q.x += 0.091 * sin(4.15 * q.y + 1.3 * q.x + uPhase.x);
-	q.y += 0.075 * sin(4.05 * q.x - 1.8 * q.y - uPhase.x + 1.4);
-	q += 0.039 * vec2(
+	vec2 q = mix(p, center + mat2(c, s, -s, c) * radial, 0.26 * foldScale * envelope);
+	q.x += 0.091 * foldScale * sin(4.15 * q.y + 1.3 * q.x + uPhase.x);
+	q.y += 0.075 * foldScale * sin(4.05 * q.x - 1.8 * q.y - uPhase.x + 1.4);
+	q += 0.039 * foldScale * vec2(
 		sin(dot(q, vec2(1.6, -2.1)) - uPhase.y + 0.9),
 		cos(dot(q, vec2(2.25, 1.35)) + uPhase.y)
 	);
 	float right = smoothstep(0.45, 1.0, vUV.x);
 	float motionMask = 1.0 - 0.38 * right;
-	vec2 baseUV = mix(vec2(0.14), vec2(0.86), vUV);
+	vec2 baseUV = mix(vec2(0.14), vec2(0.86), centeredUV);
 	vec2 offset = (q - p) / uAspect * motionMask;
 	vec2 margin = mix(baseUV - 0.04, 0.96 - baseUV, greaterThanEqual(offset, vec2(0.0)));
 	// Compress the displacement smoothly before it reaches the texture boundary.
@@ -85,6 +90,10 @@ void main() {
 	vec3 color = mix(current, target, tLocal);
 	vec2 corner = abs(2.0 * vUV - 1.0);
 	float protection = 0.64 * right + 0.36 * smoothstep(0.18, 1.0, corner.x * corner.y);
+	// Subtle perceptual saturation lift on bright audio passages and gentle calm when paused.
+	float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+	float satScale = 1.0 + uAudio.y * 0.14 * (1.0 - 0.65 * protection) - uRelax * 0.06 * uDark;
+	color = max(mix(vec3(luma), color, satScale), 0.0);
 	color = mix(mix(color, vec3(1.0), protection * 0.047),
 		color * (1.0 - protection * 0.14), uDark);
 	float dither = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy),
@@ -158,6 +167,8 @@ function createResources(gl: Context) {
 	const transition = gl.getUniformLocation(program, "uTransition");
 	const stagger = gl.getUniformLocation(program, "uStagger");
 	const dark = gl.getUniformLocation(program, "uDark");
+	const relax = gl.getUniformLocation(program, "uRelax");
+	const audio = gl.getUniformLocation(program, "uAudio");
 	const decodeSrgb = gl.getUniformLocation(program, "uDecodeSrgb");
 	const formats = [gl.RGBA16F, gl.SRGB8_ALPHA8, gl.RGBA8];
 	let formatIndex = 0;
@@ -231,6 +242,9 @@ function createResources(gl: Context) {
 			mix: number,
 			darkMix: number,
 			staggerMix: number,
+			relaxAmount: number,
+			audioZoom: number,
+			audioColor: number,
 		) {
 			const shortSide = Math.min(width, height);
 			gl.uniform2f(aspect, width / shortSide, height / shortSide);
@@ -238,6 +252,8 @@ function createResources(gl: Context) {
 			gl.uniform1f(transition, mix);
 			gl.uniform1f(stagger, staggerMix);
 			gl.uniform1f(dark, darkMix);
+			gl.uniform1f(relax, relaxAmount);
+			gl.uniform2f(audio, audioZoom, audioColor);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		},
 	};
@@ -254,6 +270,9 @@ interface MusicBackgroundRenderer {
 		mix: number,
 		dark: number,
 		stagger: number,
+		relax: number,
+		audioZoom: number,
+		audioColor: number,
 	): boolean;
 }
 
@@ -315,13 +334,35 @@ export function createMusicBackgroundRenderer(
 		setFields(current: BackgroundField, target: BackgroundField) {
 			return resources?.setFields(current, target) ?? false;
 		},
-		draw(phaseA, phaseB, phaseC, mix, dark, stagger) {
+		draw(
+			phaseA,
+			phaseB,
+			phaseC,
+			mix,
+			dark,
+			stagger,
+			relax,
+			audioZoom,
+			audioColor,
+		) {
 			if (!resources || context.isContextLost()) return false;
 			const { drawingBufferWidth: width, drawingBufferHeight: height } =
 				context;
 			if (!width || !height) return false;
 			context.viewport(0, 0, width, height);
-			resources.draw(width, height, phaseA, phaseB, phaseC, mix, dark, stagger);
+			resources.draw(
+				width,
+				height,
+				phaseA,
+				phaseB,
+				phaseC,
+				mix,
+				dark,
+				stagger,
+				relax,
+				audioZoom,
+				audioColor,
+			);
 			return true;
 		},
 	};

@@ -15,9 +15,13 @@ export interface LyricWord {
 
 export interface LyricLine {
 	time: number;
+	endTime?: number;
 	text: string;
 	translation?: string;
+	romanization?: string;
 	words?: readonly LyricWord[];
+	isBG?: boolean;
+	isDuet?: boolean;
 }
 
 function timestampMs(minutes: string, seconds: string, fraction = "") {
@@ -72,12 +76,313 @@ function parseWordTags(raw: string, offsetMs: number) {
 	return { text, words };
 }
 
+function decodeXmlEntities(input: string): string {
+	return input
+		.replace(/&#(?:x([0-9a-f]+)|(\d+));/gi, (entity, hex, dec) => {
+			const cp = Number.parseInt(hex ?? dec, hex === undefined ? 10 : 16);
+			return cp >= 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff)
+				? String.fromCodePoint(cp)
+				: entity;
+		})
+		.replace(/&apos;/g, "'")
+		.replace(/&quot;/g, '"')
+		.replace(/&gt;/g, ">")
+		.replace(/&lt;/g, "<")
+		.replace(/&amp;/g, "&");
+}
+
+function parseTtmlTimestampMs(raw: string | undefined): number | undefined {
+	if (!raw) return undefined;
+	const trimmed = raw.trim();
+	const msMatch = /^(\d+(?:\.\d+)?)ms$/i.exec(trimmed);
+	if (msMatch) return Math.round(Number(msMatch[1]));
+	const sMatch = /^(\d+(?:\.\d+)?)s$/i.exec(trimmed);
+	if (sMatch) return Math.round(Number(sMatch[1]) * 1000);
+	const parts = trimmed.split(":");
+	if (parts.length === 1 && /^\d+(?:\.\d+)?$/.test(trimmed)) {
+		return Math.round(Number(trimmed) * 1000);
+	}
+	if (parts.length === 2 || parts.length === 3) {
+		const nums = parts.map(Number);
+		if (nums.some((n) => !Number.isFinite(n) || n < 0)) return undefined;
+		if (parts.length === 2) {
+			return Math.round((nums[0] * 60 + nums[1]) * 1000);
+		}
+		return Math.round((nums[0] * 3600 + nums[1] * 60 + nums[2]) * 1000);
+	}
+	return undefined;
+}
+
+function readXmlAttr(attrs: string, name: string): string | undefined {
+	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const match = new RegExp(
+		`(?:^|\\s)${escaped}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
+		"i",
+	).exec(attrs);
+	return match ? decodeXmlEntities(match[1] ?? match[2] ?? "") : undefined;
+}
+
+function parseTtmlWordSpans(
+	fragment: string,
+	lineEndMs?: number,
+	minWords = 2,
+): {
+	text: string;
+	words?: LyricWord[];
+} {
+	const spanRe = /<span\b([^>]*)>([\s\S]*?)<\/span>/gi;
+	const words: LyricWord[] = [];
+	let plain = "";
+	let leadingText = "";
+	let lastIndex = 0;
+
+	function appendUntimed(text: string) {
+		plain += text;
+		const previous = words.at(-1);
+		if (previous) previous.text += text;
+		else leadingText += text;
+	}
+
+	for (const match of fragment.matchAll(spanRe)) {
+		const index = match.index ?? 0;
+		const between = decodeXmlEntities(
+			fragment.slice(lastIndex, index).replace(/<[^>]+>/g, ""),
+		);
+		appendUntimed(between);
+		lastIndex = index + match[0].length;
+		const attrs = match[1] ?? "";
+		const role = readXmlAttr(attrs, "ttm:role") ?? readXmlAttr(attrs, "role");
+		if (role === "x-translation" || role === "x-roman" || role === "x-bg") {
+			continue;
+		}
+		const content = decodeXmlEntities(match[2].replace(/<[^>]+>/g, ""));
+		const startMs = parseTtmlTimestampMs(readXmlAttr(attrs, "begin"));
+		const endMs = parseTtmlTimestampMs(readXmlAttr(attrs, "end"));
+		if (startMs !== undefined && content.trim()) {
+			plain += content;
+			const word: LyricWord = { text: leadingText + content, startMs };
+			leadingText = "";
+			if (endMs !== undefined && endMs >= startMs) word.endMs = endMs;
+			words.push(word);
+		} else {
+			appendUntimed(content);
+		}
+	}
+	appendUntimed(
+		decodeXmlEntities(fragment.slice(lastIndex).replace(/<[^>]+>/g, "")),
+	);
+	const text = plain.replace(/\s+/g, " ").trim();
+	if (words.length >= minWords) {
+		for (const [index, word] of words.entries()) {
+			const next = words[index + 1];
+			if (word.endMs !== undefined || !next) continue;
+			if (next.startMs > word.startMs) word.endMs = next.startMs;
+			else if (lineEndMs !== undefined && lineEndMs > word.startMs)
+				word.endMs = lineEndMs;
+			else return { text };
+		}
+		words[0].text = words[0].text.trimStart();
+		const last = words[words.length - 1];
+		last.text = last.text.trimEnd();
+		return { text, words };
+	}
+	return { text };
+}
+
+function extractBalancedRoleSpans(
+	input: string,
+	targetRole: string,
+): { rest: string; matches: Array<{ attrs: string; inner: string }> } {
+	const tagRe = /<(\/?)span\b([^>]*)>/gi;
+	const matches: Array<{ attrs: string; inner: string }> = [];
+	let rest = "";
+	let cursor = 0;
+	let captureDepth = 0;
+	let captureStart = 0;
+	let captureAttrs = "";
+	let innerStart = 0;
+
+	for (const match of input.matchAll(tagRe)) {
+		const index = match.index ?? 0;
+		const isClose = match[1] === "/";
+		const attrs = match[2] ?? "";
+		const tagEnd = index + match[0].length;
+		if (!isClose) {
+			const role = readXmlAttr(attrs, "ttm:role") ?? readXmlAttr(attrs, "role");
+			if (captureDepth === 0 && role === targetRole) {
+				rest += input.slice(cursor, index);
+				captureDepth = 1;
+				captureStart = index;
+				captureAttrs = attrs;
+				innerStart = tagEnd;
+			} else if (captureDepth > 0) {
+				captureDepth += 1;
+			}
+		} else if (captureDepth > 0) {
+			captureDepth -= 1;
+			if (captureDepth === 0) {
+				matches.push({
+					attrs: captureAttrs,
+					inner: input.slice(innerStart, index),
+				});
+				cursor = tagEnd;
+			}
+		}
+	}
+	if (captureDepth > 0) {
+		rest += input.slice(captureStart);
+	} else {
+		rest += input.slice(cursor);
+	}
+	return { rest, matches };
+}
+
+function parseTTML(source: string): LyricLine[] {
+	const lines: LyricLine[] = [];
+	let primaryAgent: string | undefined;
+	const pRe = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
+	for (const match of source.matchAll(pRe)) {
+		const attrs = match[1] ?? "";
+		const startMs = parseTtmlTimestampMs(readXmlAttr(attrs, "begin"));
+		const endMs = parseTtmlTimestampMs(readXmlAttr(attrs, "end"));
+		if (startMs === undefined) continue;
+
+		const agent =
+			readXmlAttr(attrs, "ttm:agent") ?? readXmlAttr(attrs, "agent");
+		if (agent && !primaryAgent) primaryAgent = agent;
+		const isDuet = Boolean(agent && primaryAgent && agent !== primaryAgent);
+
+		const bgExtracted = extractBalancedRoleSpans(match[2] ?? "", "x-bg");
+		const bgLines: LyricLine[] = [];
+		for (const bg of bgExtracted.matches) {
+			const bgTrans = extractBalancedRoleSpans(bg.inner, "x-translation");
+			const bgRom = extractBalancedRoleSpans(bgTrans.rest, "x-roman");
+			const bgTranslation = bgTrans.matches
+				.map((m) => decodeXmlEntities(m.inner.replace(/<[^>]+>/g, "")).trim())
+				.find(Boolean);
+			const bgRoman = bgRom.matches
+				.map((m) => decodeXmlEntities(m.inner.replace(/<[^>]+>/g, "")).trim())
+				.find(Boolean);
+			const bgEndAttr = parseTtmlTimestampMs(readXmlAttr(bg.attrs, "end"));
+			const parsedBg = parseTtmlWordSpans(bgRom.rest, bgEndAttr ?? endMs, 1);
+			if (!parsedBg.text) continue;
+			const bgStart =
+				parseTtmlTimestampMs(readXmlAttr(bg.attrs, "begin")) ??
+				parsedBg.words?.[0]?.startMs ??
+				startMs;
+			const bgEnd = bgEndAttr ?? parsedBg.words?.at(-1)?.endMs ?? endMs;
+			const bgLine: LyricLine = {
+				time: bgStart / 1000,
+				text: parsedBg.text,
+				isBG: true,
+			};
+			if (bgEnd !== undefined && bgEnd >= bgStart)
+				bgLine.endTime = bgEnd / 1000;
+			if (parsedBg.words) bgLine.words = parsedBg.words;
+			if (bgTranslation) bgLine.translation = bgTranslation;
+			if (bgRoman) bgLine.romanization = bgRoman;
+			if (isDuet) bgLine.isDuet = true;
+			bgLines.push(bgLine);
+		}
+
+		const transExtracted = extractBalancedRoleSpans(
+			bgExtracted.rest,
+			"x-translation",
+		);
+		const romanExtracted = extractBalancedRoleSpans(
+			transExtracted.rest,
+			"x-roman",
+		);
+		const translation = transExtracted.matches
+			.map((m) => decodeXmlEntities(m.inner.replace(/<[^>]+>/g, "")).trim())
+			.find(Boolean);
+		const romanization = romanExtracted.matches
+			.map((m) => decodeXmlEntities(m.inner.replace(/<[^>]+>/g, "")).trim())
+			.find(Boolean);
+
+		const parsed = parseTtmlWordSpans(romanExtracted.rest, endMs);
+		if (parsed.text) {
+			const line: LyricLine = {
+				time: startMs / 1000,
+				text: parsed.text,
+			};
+			if (endMs !== undefined && endMs >= startMs) line.endTime = endMs / 1000;
+			if (parsed.words) line.words = parsed.words;
+			if (translation) line.translation = translation;
+			if (romanization) line.romanization = romanization;
+			if (isDuet) line.isDuet = true;
+			lines.push(line);
+		}
+		lines.push(...bgLines);
+	}
+	return lines.sort((a, b) => a.time - b.time);
+}
+
+function parseYRC(source: string): LyricLine[] {
+	const lines: LyricLine[] = [];
+	const lineRe = /^\[(\d+),(\d+)\](.*)$/;
+	const wordRe = /\((\d+),(\d+),\d+\)(.*?)(?=\(\d+,\d+,\d+\)|$)/g;
+	for (const rawLine of source.split("\n")) {
+		const trimmed = rawLine.trim();
+		const match = lineRe.exec(trimmed);
+		if (!match) continue;
+		const startMs = Number(match[1]);
+		const durationMs = Number(match[2]);
+		const body = match[3] ?? "";
+		const words: LyricWord[] = [];
+		let text = "";
+		for (const wordMatch of body.matchAll(wordRe)) {
+			const wStart = Number(wordMatch[1]);
+			const wDur = Number(wordMatch[2]);
+			const wText = wordMatch[3] ?? "";
+			if (!wText) continue;
+			text += wText;
+			words.push({
+				text: wText,
+				startMs: wStart,
+				endMs: wStart + Math.max(0, wDur),
+			});
+		}
+		const cleanText = text.trim();
+		if (!cleanText) continue;
+		const line: LyricLine = {
+			time: startMs / 1000,
+			endTime: (startMs + Math.max(0, durationMs)) / 1000,
+			text: cleanText,
+		};
+		if (words.filter((word) => word.text.trim()).length >= 2) {
+			words[0].text = words[0].text.trimStart();
+			const last = words[words.length - 1];
+			last.text = last.text.trimEnd();
+			line.words = words;
+		}
+		lines.push(line);
+	}
+	return lines.sort((a, b) => a.time - b.time);
+}
+
+function isLikelyRomanization(text: string): boolean {
+	return (
+		/[a-zA-Z]/.test(text) &&
+		!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(
+			text,
+		)
+	);
+}
+
 export function parseLRC(lrc: string): LyricLine[] {
 	const source = lrc
 		.replace(/^\uFEFF/, "")
 		.replace(/\r\n?/g, "\n")
 		.trim();
 	if (/^<(?:!doctype\b|html\b|head\b|body\b|!--)/i.test(source)) return [];
+	if (/^(?:<\?xml\b[\s\S]*?)?<tt\b/i.test(source) && /<\/tt>/i.test(source)) {
+		return parseTTML(source);
+	}
+	if (/^\[\d+,\d+\]\(\d+,\d+,\d+\)/m.test(source)) {
+		const yrcLines = parseYRC(source);
+		if (yrcLines.length) return yrcLines;
+	}
 
 	const offsets = source.matchAll(/^\s*\[offset:([+-]?\d+)\][ \t]*$/gim);
 	let offsetMs = 0;
@@ -123,11 +428,22 @@ export function parseLRC(lrc: string): LyricLine[] {
 				time: Math.max(0, rawMs - offsetMs) / 1_000,
 				...primary,
 			};
-			const translation = variants.find(
+			const extras = variants.filter(
 				({ text, words }) =>
 					text && text !== primary.text && (!enhanced || !words),
 			);
-			if (translation) line.translation = translation.text;
+			const [first, second] = extras;
+			if (first) {
+				line.translation = first.text;
+				if (second) {
+					const firstIsRoman = isLikelyRomanization(first.text);
+					const secondIsRoman = isLikelyRomanization(second.text);
+					if (firstIsRoman !== secondIsRoman) {
+						line.romanization = firstIsRoman ? first.text : second.text;
+						line.translation = firstIsRoman ? second.text : first.text;
+					}
+				}
+			}
 			return line;
 		});
 	return lines.some(({ text }) => text) ? lines : [];
@@ -202,34 +518,51 @@ export function toAmllLyricLines(
 
 	return lines.flatMap((line, index) => {
 		if (!line.text.trim()) return [];
-		const next = lines[index + 1];
+		const startMs = Math.round(line.time * 1000);
+		const explicitEndMs =
+			line.endTime !== undefined && Number.isFinite(line.endTime)
+				? Math.round(line.endTime * 1000)
+				: undefined;
+		let nextIndex = index + 1;
+		if (!line.isBG && explicitEndMs === undefined) {
+			while (lines[nextIndex]?.isBG) nextIndex++;
+		}
+		const next = lines[nextIndex];
 		const nextMs = next
 			? Math.round(next.time * 1000)
 			: Number.POSITIVE_INFINITY;
-		const startMs = Math.round(line.time * 1000);
 		const lineLimitMs = Math.min(nextMs, trackEndMs);
 		if (line.words?.length) {
-			const words = lyricDisplayWords(line.words, nextMs, trackEndMs).map(
-				(word) => ({
-					word: word.text,
-					startTime: word.startMs,
-					endTime: Math.round(word.endMs ?? word.startMs),
-					obscene: false,
-				}),
-			);
+			const words = lyricDisplayWords(
+				line.words,
+				explicitEndMs ?? nextMs,
+				trackEndMs,
+			).map((word) => ({
+				word: word.text,
+				startTime: word.startMs,
+				endTime: Math.round(word.endMs ?? word.startMs),
+				obscene: false,
+			}));
 			return {
 				words,
 				startTime: words[0].startTime,
-				endTime: words[words.length - 1].endTime,
+				endTime: Math.max(
+					words[words.length - 1].endTime,
+					explicitEndMs ?? words[words.length - 1].endTime,
+				),
 				translatedLyric: line.translation ?? "",
-				romanLyric: "",
-				isBG: false,
-				isDuet: false,
+				romanLyric: line.romanization ?? "",
+				isBG: Boolean(line.isBG),
+				isDuet: Boolean(line.isDuet),
 			};
 		}
 		const lineEndMs = Math.max(
 			startMs,
-			Number.isFinite(lineLimitMs) ? lineLimitMs : startMs + 4000,
+			explicitEndMs !== undefined
+				? Math.min(explicitEndMs, trackEndMs)
+				: Number.isFinite(lineLimitMs)
+					? lineLimitMs
+					: startMs + 4000,
 		);
 		return {
 			words: [
@@ -246,9 +579,9 @@ export function toAmllLyricLines(
 			startTime: startMs,
 			endTime: lineEndMs,
 			translatedLyric: line.translation ?? "",
-			romanLyric: "",
-			isBG: false,
-			isDuet: false,
+			romanLyric: line.romanization ?? "",
+			isBG: Boolean(line.isBG),
+			isDuet: Boolean(line.isDuet),
 		};
 	});
 }

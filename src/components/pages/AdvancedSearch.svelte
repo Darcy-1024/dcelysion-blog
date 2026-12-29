@@ -6,6 +6,7 @@ import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
 import { trackDeskSearch } from "@/utils/desk-events";
 import { searchArticles } from "@/utils/search-preview";
+import { replacePageUrl } from "@/utils/swup-history";
 import { url as formatUrl } from "@/utils/url-utils";
 
 // --- Props ---
@@ -39,11 +40,7 @@ const syncQueryToUrl = (value: string): void => {
 	} else {
 		nextUrlObj.searchParams.delete("q");
 	}
-	const nextUrl = `${nextUrlObj.pathname}${nextUrlObj.search}${nextUrlObj.hash}`;
-	const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-	if (nextUrl !== currentUrl) {
-		window.history.replaceState(window.history.state, "", nextUrl);
-	}
+	replacePageUrl(nextUrlObj);
 };
 
 // --- Mocks for Dev Mode ---
