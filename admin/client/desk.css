@@ -221,6 +221,10 @@ hr {
   display: none;
 }
 .frame {
+  /* Shell overlays sit above page-owned fixed surfaces, including Studio toasts (120). */
+  --desk-z-scrim: 130;
+  --desk-z-drawer: 131;
+  --desk-z-popover: 132;
   padding-left: var(--rail);
 }
 .rail {
@@ -1288,7 +1292,6 @@ dialog article {
     inset: 0;
     background: #160c2340;
     backdrop-filter: blur(3px);
-    z-index: 3;
     border-radius: 0;
   }
   body:has(.drawer) {
@@ -1553,13 +1556,6 @@ dialog article {
   }
 }
 @media (max-width: 850px) {
-  .drawer .scrim {
-    z-index: 5;
-    left: 246px;
-  }
-  .drawer .rail {
-    z-index: 6;
-  }
   .drawer .rail nav .mobile {
     display: flex;
   }
@@ -1892,7 +1888,7 @@ dialog article {
 .linear-progress { position: absolute; inset: auto 0 0; height: 3px; overflow: hidden; background: var(--soft); }
 .linear-progress span { display: block; width: 34%; height: 100%; background: var(--primary); border-radius: 3px; animation: desk-progress 1.4s var(--ease-standard) infinite; }
 @keyframes desk-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
-.desk-popover { position: fixed; z-index: 12; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-elevated); opacity: 0; visibility: hidden; pointer-events: none; transform: scale(0.97) translateY(4px); transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-normal) var(--ease-standard), visibility var(--dur-normal); }
+.desk-popover { position: fixed; z-index: var(--desk-z-popover); background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-elevated); opacity: 0; visibility: hidden; pointer-events: none; transform: scale(0.97) translateY(4px); transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-normal) var(--ease-standard), visibility var(--dur-normal); }
 .desk-popover.shown { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
 .account-popover { bottom: 78px; left: 12px; width: 216px; padding: 8px; transform-origin: bottom left; }
 .account-popover hr { margin: 6px 8px; }
@@ -1956,9 +1952,9 @@ dialog[open]::backdrop { opacity: 1; }
   .palette-trigger { width: 38px; padding: 0; }
 }
 @media (max-width: 850px) {
-  .frame .rail { display: flex; width: 246px; padding: 0 16px calc(14px + env(safe-area-inset-bottom)); z-index: 6; transform: translateX(-100%); visibility: hidden; pointer-events: none; transition: transform var(--dur-slow) var(--ease-standard), visibility var(--dur-slow); }
+  .frame .rail { display: flex; width: 246px; padding: 0 16px calc(14px + env(safe-area-inset-bottom)); z-index: var(--desk-z-drawer); transform: translateX(-100%); visibility: hidden; pointer-events: none; transition: transform var(--dur-slow) var(--ease-standard), visibility var(--dur-slow); }
   .drawer .rail { transform: none; visibility: visible; pointer-events: auto; }
-  .frame .scrim { display: block; position: fixed; inset: 0 0 0 246px; z-index: 5; background: #160c2340; border-radius: 0; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-normal), visibility var(--dur-normal); }
+  .frame .scrim { display: block; position: fixed; inset: 0; z-index: var(--desk-z-scrim); background: #160c2340; border-radius: 0; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-normal), visibility var(--dur-normal); }
   .drawer .scrim { opacity: 1; visibility: visible; pointer-events: auto; }
   .account-popover { bottom: calc(82px + env(safe-area-inset-bottom)); }
   .snackbar-region { bottom: calc(74px + env(safe-area-inset-bottom)); }

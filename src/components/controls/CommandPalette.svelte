@@ -6,6 +6,7 @@ import { onMount, tick } from "svelte";
 import { DARK_MODE, LIGHT_MODE } from "@/constants/constants";
 import type { SearchResult } from "@/global";
 import { trackDeskSearch } from "@/utils/desk-events";
+import { closeMobileMenu } from "@/utils/floating-panel-utils";
 import {
 	getPageState,
 	onBeforeSwap,
@@ -157,6 +158,12 @@ function dismissPalette(): void {
 async function openPalette(fromSlashShortcut = false): Promise<void> {
 	syncRuntimeState();
 	if (!open) {
+		const mobileMenu = document.getElementById("nav-menu-panel");
+		const visibleModal = document.querySelector(
+			'dialog:modal, [role="dialog"][aria-modal="true"]:not([inert], [inert] *, [aria-hidden="true"], #nav-menu-panel *)',
+		);
+		if (visibleModal) return;
+		if (mobileMenu) closeMobileMenu(mobileMenu, true);
 		focusOrigin =
 			document.activeElement instanceof HTMLElement
 				? document.activeElement
@@ -477,6 +484,7 @@ onMount(() => {
 
 		if (event.key === "Escape" && open) {
 			event.preventDefault();
+			event.stopPropagation();
 			dismissPalette();
 		}
 	};
@@ -675,7 +683,7 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 	.cp-backdrop {
 		position: fixed;
 		inset: 0;
-		z-index: var(--z-modal-backdrop, 1040);
+		z-index: var(--z-modal);
 		display: flex;
 		align-items: flex-start;
 		justify-content: center;

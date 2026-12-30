@@ -2401,12 +2401,23 @@
 .ds-root.embedded .ds-topbar {
 	position: relative;
 	top: auto;
+	z-index: 1;
 	height: auto;
 	min-height: 44px;
 	padding: 0 2px 10px;
 	background: transparent;
 	backdrop-filter: none;
 	border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.ds-root.embedded .ds-topbar .ds-more-menu {
+	top: calc(100% + 6px);
+	bottom: auto;
+}
+.ds-root.embedded .ds-feed-list {
+	isolation: isolate;
+}
+.ds-root.embedded .ds-filter-tools {
+	z-index: 1;
 }
 .ds-root.embedded .ds-content {
 	max-width: 980px;

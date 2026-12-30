@@ -64,7 +64,7 @@ function getTypeColor(seasonType: number): string {
 {#if anime}
 	<div
 		use:portal
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+		class="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
 		onclick={handleBackdropClick}
 		onkeydown={handleKeydown}
 		role="dialog"

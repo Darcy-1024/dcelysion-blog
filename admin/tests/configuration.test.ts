@@ -286,8 +286,13 @@ test("trusted migration preserves playlist, album scan/urls/preview and supporte
 			music.tracks?.map((track) => track.id),
 			["track-1", "track-2"],
 		);
+		const adaptedPlaylist = musicFromManifest(music).local?.playlist;
 		assert.deepEqual(
-			musicFromManifest(music).local?.playlist,
+			adaptedPlaylist?.map((track) => track.id),
+			["track-1", "track-2"],
+		);
+		assert.deepEqual(
+			adaptedPlaylist?.map(({ id: _id, ...track }) => track),
 			legacyMusic.local?.playlist,
 		);
 		assert.deepEqual(
