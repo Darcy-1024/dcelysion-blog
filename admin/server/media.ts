@@ -30,6 +30,7 @@ import {
 	reportExecutorError,
 	safeFile,
 } from "./executor.js";
+import { ensureFlacSeektable } from "./flac-seektable.js";
 import { deliverMedia, objectIdentity, serveMedia } from "./media-delivery.js";
 import {
 	dynamicPublicVariants,
@@ -470,35 +471,41 @@ export class MediaService {
 			} finally {
 				await output.close();
 			}
-			const sha256 = checksum.digest("hex");
+			const uploadHash = checksum.digest("hex");
 			if (existing?.local === "ready") {
 				if (
-					existing.original.sha256 !== sha256 ||
-					existing.original.size !== size
+					existing.original.sha256 === uploadHash &&
+					existing.original.size === size
+				) {
+					this.kick();
+					return this.get(owner, id);
+				}
+				// A FLAC retry may contain the bytes from before SEEKTABLE insertion.
+				if (existing.original.ext !== "flac")
+					throw new DraftError(409, "REQUEST_REUSE");
+			} else {
+				// A failed upload with known immutable bytes can never be reused for replacement bytes.
+				const receipt = (
+					await this.db.query(
+						"SELECT upload_hash FROM dc_admin.media WHERE id=$1 AND owner_id=$2",
+						[id, owner],
+					)
+				).rows[0];
+				if (
+					receipt.upload_hash &&
+					(receipt.upload_hash !== uploadHash ||
+						existing?.original.size !== size)
 				)
 					throw new DraftError(409, "REQUEST_REUSE");
-				this.kick();
-				return this.get(owner, id);
 			}
-			// A failed upload with known immutable bytes can never be reused for replacement bytes.
-			const receipt = (
-				await this.db.query(
-					"SELECT upload_hash FROM dc_admin.media WHERE id=$1 AND owner_id=$2",
-					[id, owner],
-				)
-			).rows[0];
-			if (
-				receipt.upload_hash &&
-				(receipt.upload_hash !== sha256 || existing?.original.size !== size)
-			)
-				throw new DraftError(409, "REQUEST_REUSE");
 			const dynamic = (existing?.purpose ?? purpose) === "dynamic";
 			if (dynamic)
 				await this.db.query(
 					"UPDATE dc_admin.media SET upload_hash=$1,document=jsonb_set(document,'{original,size}',to_jsonb($2::bigint)),updated_at=now() WHERE id=$3 AND owner_id=$4",
-					[sha256, size, id, owner],
+					[uploadHash, size, id, owner],
 				);
-			await this.patch(id, { stage: "validating" });
+			if (existing?.local !== "ready")
+				await this.patch(id, { stage: "validating" });
 			let metadata: Awaited<ReturnType<typeof inspectUpload>>;
 			try {
 				metadata = dynamic
@@ -516,13 +523,29 @@ export class MediaService {
 							existing?.purpose ?? (purpose as MediaPurpose),
 						);
 			} catch (cause) {
+				if (existing?.local === "ready")
+					throw new DraftError(409, "REQUEST_REUSE");
 				if (cause instanceof DraftError) throw cause;
 				throw new DraftError(422, "MEDIA_TYPE");
 			}
+			const identity =
+				metadata.kind === "audio" &&
+				metadata.ext === "flac" &&
+				(await ensureFlacSeektable(temporary))
+					? await digest(createReadStream(temporary), mediaLimits.audio)
+					: { sha256: uploadHash, size };
+			if (existing?.local === "ready") {
+				if (
+					existing.original.sha256 !== identity.sha256 ||
+					existing.original.size !== identity.size
+				)
+					throw new DraftError(409, "REQUEST_REUSE");
+				this.kick();
+				return this.get(owner, id);
+			}
 			const original: MediaVariant = {
-				key: `${id}/original-${sha256}.${metadata.ext}`,
-				sha256,
-				size,
+				key: `${id}/original-${identity.sha256}.${metadata.ext}`,
+				...identity,
 				mime: metadata.mime,
 				ext: metadata.ext,
 				...(dynamic ? { width: metadata.width, height: metadata.height } : {}),
@@ -587,7 +610,7 @@ export class MediaService {
 			await rename(folder, join(this.config.privateRoot, "originals", id));
 			await this.db.query(
 				"UPDATE dc_admin.media SET document=$1::jsonb,upload_hash=$2,updated_at=now() WHERE id=$3",
-				[JSON.stringify(media), sha256, id],
+				[JSON.stringify(media), original.sha256, id],
 			);
 			created = false;
 			this.kick();
