@@ -25,6 +25,9 @@ const allowed = (name: string) =>
 	!name.startsWith("src/content/dynamic/") &&
 	!/^(?:public\/(?:gallery|assets\/(?:music|videos))\/)/u.test(name);
 const extras = [
+	"src/data/now.ts",
+	"src/pages/now.astro",
+	"src/utils/now-photos.ts",
 	"src/config/manifest-adapters.ts",
 	"src/config/manifests/music.json",
 	"src/config/manifests/gallery.json",

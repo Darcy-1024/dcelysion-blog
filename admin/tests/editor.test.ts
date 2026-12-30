@@ -658,6 +658,9 @@ test("真实 API 路由 + 模拟身份：未授权、Origin、会话撤销、保
 		const { data: choices } = await picker.json();
 		assert.equal(choices.total, 1);
 		assert.equal(choices.uniqueSlugMatch.slug, "memos/manual-78dc");
+		assert.deepEqual(choices.items[0].photos, [
+			{ file: "local.png", alt: "图片" },
+		]);
 		assert.equal(
 			choices.items[0].thumbnail,
 			"/api/content/dynamic-media?path=local.png",

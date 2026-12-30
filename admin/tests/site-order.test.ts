@@ -8,11 +8,13 @@ import test from "node:test";
 import sharp from "sharp";
 import {
 	announcementActive,
+	type DeskFriend,
 	defaults,
 	deskSchema,
-	type DeskFriend,
 	friendSchema,
+	resolveDesk,
 } from "../../src/config/contracts/desk.js";
+import { nowPhotos } from "../../src/utils/now-photos.js";
 import { siteKey } from "../../src/utils/site-key.js";
 import { command } from "../server/executor.js";
 import {
@@ -21,7 +23,13 @@ import {
 	serializeConfiguration,
 } from "../shared/configuration.js";
 import { mediaMarker } from "../shared/media.js";
-import { automatic, effective, pin, reorder } from "../shared/site-settings.js";
+import {
+	automatic,
+	compareSettings,
+	effective,
+	pin,
+	reorder,
+} from "../shared/site-settings.js";
 import { configurationFixture } from "./configuration-fixture.js";
 import { listenLocal } from "./local-listener.js";
 
@@ -109,6 +117,63 @@ test("reorder yields legal strictly descending weights at zero and the integer c
 			),
 		);
 	}
+});
+
+test("now settings fall back for old sites and replace notes and photos explicitly", () => {
+	const original = resolveDesk({}).now;
+	assert.deepEqual(deskSchema.parse({ now: original }).now, defaults.now);
+	const now = {
+		date: "2026-12-31",
+		intro: "第一行\n第二行。",
+		photo: null,
+		notes: [{ title: "在读", text: "一篇随笔。" }],
+	};
+	const next = deskSchema.parse({ now });
+	assert.deepEqual(resolveDesk(next).now, now);
+	assert.ok(resolveDesk().now.photo);
+	assert.equal(
+		compareSettings(
+			'{"version":1}',
+			JSON.stringify({ version: 1, desk: next }),
+		),
+		"此刻",
+	);
+	for (const change of [
+		{ date: "2026-02-29" },
+		{ notes: [] },
+		{ intro: "   " },
+		{ intro: "<script>" },
+		{ photo: { ...original.photo, file: "../private.png" } },
+		{ photo: { ...original.photo, entry: "../draft" } },
+		...[
+			"javascript:alert(1)",
+			"//example.org",
+			"/__admin_media/secret",
+			"/api/private",
+		].map((path) => ({
+			notes: [{ ...now.notes[0], link: { label: "链接", path } }],
+		})),
+	])
+		assert.equal(
+			deskSchema.safeParse({ now: { ...now, ...change } }).success,
+			false,
+		);
+	assert.deepEqual(
+		nowPhotos(
+			[
+				"![图 1](./images/one.png)",
+				"![重复](./images/one.png)",
+				"![图 2](./images/two%20b.avif)",
+				"![越界](./images/..%2Fprivate.png)",
+				"![外链](https://example.org/three.jpg)",
+				"`![代码](./images/fake.png)`",
+			].join("\n\n"),
+		),
+		[
+			{ file: "one.png", alt: "图 1" },
+			{ file: "two b.avif", alt: "图 2" },
+		],
+	);
 });
 
 test("scheduled announcements use Beijing time with inclusive start and exclusive end", () => {

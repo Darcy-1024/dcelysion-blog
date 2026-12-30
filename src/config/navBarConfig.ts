@@ -70,6 +70,9 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			// 关于页面
 			LinkPresets.About,
 
+			// 此刻
+			LinkPresets.Now,
+
 			// 项目
 			LinkPresets.Projects,
 
@@ -278,6 +281,11 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		name: "关于我",
 		url: "/about/",
 		icon: "material-symbols:person",
+	},
+	Now: {
+		name: "此刻",
+		url: "/now/",
+		icon: "material-symbols:auto-awesome",
 	},
 };
 

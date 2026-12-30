@@ -1,0 +1,190 @@
+---
+import { Image } from "astro:assets";
+import { getEntry } from "astro:content";
+import type { ImageMetadata } from "astro";
+import { Icon } from "astro-icon/components";
+import Card from "@/components/ui/Card.astro";
+import { siteConfig } from "@/config";
+import { desk } from "@/config/manifest-adapters";
+import { isRouteEnabled } from "@/config/pageRegistry";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { dynamicDetailPath } from "@/utils/dynamic-share";
+import { nowPhotos } from "@/utils/now-photos";
+import { url } from "@/utils/url-utils";
+
+const title = i18n(I18nKey.nowPage);
+const { now } = desk;
+const snapshot = now.photo;
+const entry =
+	siteConfig.pages.dynamic && snapshot
+		? await getEntry("dynamic", snapshot.entry)
+		: undefined;
+const photos = import.meta.glob<ImageMetadata>(
+	"/src/content/dynamic/images/*.{jpg,jpeg,png,avif,webp}",
+	{ import: "default" },
+);
+const photo =
+	snapshot &&
+	entry &&
+	!entry.data.draft &&
+	nowPhotos(entry.body ?? "").some(({ file }) => file === snapshot.file)
+		? await photos[`/src/content/dynamic/images/${snapshot.file}`]?.()
+		: undefined;
+---
+
+<MainGridLayout title={title} description={now.intro}>
+	<Card as="article" padding="lg" class="text-(--on-surface)">
+		<header class="prologue">
+			<div>
+				<time datetime={now.date} class="text-sm tabular-nums text-(--text-secondary)">
+					{i18n(I18nKey.lastModifiedPrefix)} {now.date}
+				</time>
+				<h1 class="mt-3 mb-4 text-3xl font-bold">{title}</h1>
+				<p class="text-lg leading-loose">{now.intro}</p>
+			</div>
+			{photo && snapshot && (
+				<a class="snapshot" href={url(dynamicDetailPath(snapshot.entry))}>
+					<Image src={photo} alt={snapshot.alt} width={420} loading="eager" />
+					{snapshot.caption && <span>{snapshot.caption}</span>}
+				</a>
+			)}
+		</header>
+		{now.notes.map((note) => {
+			const link = note.link;
+			const isExternal = Boolean(link && /^https:\/\//i.test(link.path));
+			const showLink =
+				link &&
+				(isExternal ||
+					!link.path.startsWith("/") ||
+					isRouteEnabled(new URL(link.path, Astro.url).pathname, siteConfig.pages));
+			return (
+				<section class="note">
+					<h2 class="font-bold text-(--primary)">{note.title}</h2>
+					<div>
+						<p>{note.text}</p>
+						{showLink && link && (
+							<a
+								class="note-link"
+								href={isExternal ? link.path : url(link.path)}
+								target={isExternal ? "_blank" : undefined}
+								rel={isExternal ? "noopener noreferrer" : undefined}
+							>
+								{link.label}
+								<Icon
+									name={isExternal ? "material-symbols:arrow-outward-rounded" : "material-symbols:arrow-forward-rounded"}
+									aria-hidden="true"
+								/>
+							</a>
+						)}
+					</div>
+				</section>
+			);
+		})}
+		<footer class="border-t border-(--line-divider) pt-4 text-right">
+			<a class="note-link" href={url("/about/")}>
+				{i18n(I18nKey.about)}
+				<Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+			</a>
+		</footer>
+	</Card>
+</MainGridLayout>
+
+<style>
+	.prologue p, .note p { white-space: pre-line; }
+	.prologue, .note { overflow-wrap: anywhere; }
+	.prologue {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 2rem;
+		padding-bottom: 1.75rem;
+	}
+
+	.snapshot {
+		flex: none;
+		width: 11rem;
+		padding: 0.5rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.6rem;
+		background: var(--card-bg);
+		box-shadow: 0 4px 16px var(--line-divider);
+		transform: rotate(2deg);
+		transition:
+			transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+			box-shadow 0.25s ease;
+		text-align: center;
+		color: var(--text-secondary);
+		font-size: 0.8rem;
+	}
+
+	:global(:root.dark) .snapshot {
+		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+	}
+
+	@media (hover: hover) {
+		.snapshot:hover {
+			transform: rotate(0deg) translateY(-2px);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.snapshot,
+		.snapshot:hover {
+			transition: none;
+			transform: rotate(2deg);
+		}
+	}
+
+	.snapshot img {
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		margin-bottom: 0.5rem;
+		border-radius: 0.3rem;
+	}
+
+	.note {
+		display: grid;
+		grid-template-columns: 6rem 1fr;
+		border-top: 1px dashed var(--line-divider);
+		padding: 1.35rem 0;
+		line-height: 1.9;
+	}
+
+	.note-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin-top: 0.25rem;
+		font-size: 0.925rem;
+		color: var(--primary);
+		font-weight: 600;
+	}
+
+	.note-link:hover,
+	.snapshot:hover span {
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+
+	@media (max-width: 640px) {
+		.prologue {
+			flex-direction: column;
+			gap: 1.25rem;
+		}
+
+		.snapshot,
+		.snapshot:hover {
+			width: min(15rem, 100%);
+			transform: none;
+		}
+
+		.note {
+			grid-template-columns: 1fr;
+			gap: 0.375rem;
+			padding: 1rem 0;
+		}
+	}
+</style>

@@ -176,6 +176,23 @@ test("public projections keep draft previews local and redact protected entries"
 	assert.equal(entries[2].description, "");
 	assert.equal(entries[2].content, "Protected");
 	assert.equal(entries[2].isPasswordProtected, true);
+	for (const includeContent of [true, false]) {
+		const atom = feed.buildAtomFeed({
+			site,
+			title: "Blog",
+			subtitle: "",
+			authorName: "Author",
+			generator: "Test",
+			entries: await feed.renderFeedEntries(posts, { site, includeContent }),
+			includeContent,
+		});
+		assert.match(atom, /<summary type="text">Public description<\/summary>/);
+		const protectedXml = atom
+			.match(/<entry>[\s\S]*?<\/entry>/g)
+			.find((entry) => entry.includes("/posts/protected/"));
+		assert.doesNotMatch(protectedXml, /<summary|Private/);
+		assert.match(protectedXml, /<content [^>]+>.*Protected.*<\/content>/);
+	}
 });
 
 test("dynamic JSON follows the page switch before reading local entries", async () => {

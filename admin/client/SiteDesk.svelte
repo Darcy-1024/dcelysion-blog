@@ -30,6 +30,7 @@ import ArticlePicker from "./ArticlePicker.svelte";
 import { EditorSession } from "./editor-session";
 import FriendDesk from "./FriendDesk.svelte";
 import Icon from "./Icon.svelte";
+import NowDesk from "./NowDesk.svelte";
 import PublishPanel from "./PublishPanel.svelte";
 import { jobStatus, running } from "./publication";
 import { ApiFailure, decode, message, privateImage, request } from "./request";
@@ -39,15 +40,17 @@ export let receipt: Job | null;
 export let onjob: (j: Job) => void;
 export let go: (route: string) => void;
 const tabs = Object.keys(titles) as Tab[];
+const layoutKeys = ["layout", "mobileLayout"] as const;
 const groups: Record<number, string> = {
 	0: "常规",
-	3: "内容与导航",
-	6: "外观与阅读",
-	10: "其他",
+	4: "内容与导航",
+	7: "外观与阅读",
+	11: "其他",
 };
 const icons = [
 	"settings-3",
 	"user-3",
+	"quill-pen",
 	"notification",
 	"link-2",
 	"menu",
@@ -164,14 +167,30 @@ function serialize() {
 		desk: Object.keys(desk).length ? desk : undefined,
 	};
 	const check = deskSchema.safeParse(desk);
-	invalid = check.success
-		? ""
-		: check.error.issues[0].path.join(" · ") +
-			"：" +
-			check.error.issues[0].message;
+	invalid = check.success ? "" : validationMessage(check.error.issues[0]);
 	if (!model.title?.trim() || !model.navbarTitle?.trim())
 		invalid = "请填写网站名称和导航标题。";
 	return serializeConfiguration(data);
+}
+function validationMessage(issue: { path: PropertyKey[]; message: string }) {
+	const [area, group, index, field, detail] = issue.path;
+	if (area !== "now") return issue.path.join(" · ") + "：" + issue.message;
+	const labels: Record<string, string> = {
+		date: "更新日期",
+		intro: "开场白",
+		photo: "照片",
+		alt: "图片描述",
+		caption: "图注",
+		title: "小标题",
+		text: "正文",
+		path: "链接地址",
+		label: "链接文字",
+	};
+	const part =
+		group === "notes" && typeof index === "number"
+			? `第 ${index + 1} 条` + (labels[String(detail ?? field)] || "")
+			: labels[String(index ?? group)] || "近况";
+	return "此刻 · " + part + "：" + issue.message;
 }
 let inflateDefaults: Required<Desk>;
 let cleared = new Set<string>();
@@ -393,7 +412,8 @@ function remove(arr: unknown[], i: number) {
 async function launch(kind: "preview" | "publish") {
 	await flush();
 	if (!dirty && !busy && !invalid && status === "saved") {
-		previewPage = tab === "friends" ? "friends/index.html" : "index.html";
+		previewPage =
+			tab === "friends" || tab === "now" ? tab + "/index.html" : "index.html";
 		action = kind;
 	}
 }
@@ -469,7 +489,7 @@ onMount(() => {
  {#if receipt}<p class="notice" role="status">{jobStatus(receipt)}
  {#if receipt.kind==="preview"&&receipt.status==="succeeded"}<button class="text" onclick={()=>{preview=true;previewDialog.showModal()}}>查看预览</button>{/if}
  <button class="text" onclick={()=>go("history?job="+receipt?.id)}>查看记录</button></p>{/if}
- <div class="fields" oninput={()=>{if(tab!=="friends")queueMicrotask(change)}} onchange={()=>{if(tab!=="friends")queueMicrotask(change)}}>
+ <div class="fields" oninput={()=>{if(tab!=="friends"&&tab!=="now")queueMicrotask(change)}} onchange={()=>{if(tab!=="friends"&&tab!=="now")queueMicrotask(change)}}>
  {#if tab==="basic"}
  <div class="line wide"><img class="badgepic" src={privateImage(model.desk.icon)||badge} alt=""/><div class="grow"><b>网站图标</b><small>JPG、PNG、WebP 或 AVIF</small></div><button class="soft" onclick={()=>picker="icon"}><Icon name="upload" size={17}/>更换图片</button></div>
  <label class="field"><span>网站名称</span><input bind:value={model.title}/></label>
@@ -486,6 +506,8 @@ onMount(() => {
  <div class="line wide"><input aria-label="社交名称" bind:value={link.name}/><input aria-label="社交链接" bind:value={link.url}/><select aria-label="图标" bind:value={link.icon}>{#each ["fa7-brands:qq","fa7-brands:bilibili","fa7-solid:envelope","fa7-solid:rss","fa7-solid:link","fa7-brands:github"] as icon}<option value={icon}>{icon.split(":")[1]}</option>{/each}</select><button class="text" onclick={()=>remove(model.desk.profile.links,i)}>移除</button></div>
  {/each}
  <button class="soft" onclick={()=>{model.desk.profile.links=[...model.desk.profile.links,{name:"链接",url:"/",icon:"fa7-solid:link",showName:true}];change()}}>添加社交链接</button>
+ {:else if tab==="now"}
+ <div class="wide"><NowDesk value={model.desk.now} dynamicEnabled={model.desk.pages.dynamic !== false} onedit={next=>{model.desk.now=next;change()}}/></div>
  {:else if tab==="announcement"}
  <label class="setting-row wide">
   <span class="setting-copy"><b>启用公告</b><small>在侧栏显示有效时段内的公告</small></span>
@@ -505,7 +527,7 @@ onMount(() => {
  {#each deskPages as key}
  <label class="setting-row wide">
   <span class="setting-copy"><b>{labels[key]}</b><small>{pageRegistry[key].path}</small></span>
-  <span class="m3-switch"><input type="checkbox" role="switch" bind:checked={model.desk.pages[key]}/><span class="switch-track" aria-hidden="true"></span></span>
+  <span class="m3-switch"><input type="checkbox" role="switch" checked={model.desk.pages[key]} onchange={e=>model.desk.pages[key]=e.currentTarget.checked}/><span class="switch-track" aria-hidden="true"></span></span>
  </label>
  {/each}
  </div>
@@ -546,7 +568,7 @@ onMount(() => {
  <label class="field wide"><span>主题色 · {model.desk.appearance.hue}°</span><input type="range" min="0" max="359" style:accent-color={"oklch(60% .18 "+model.desk.appearance.hue+")"} bind:value={model.desk.appearance.hue}/></label>
  <label class="field"><span>默认模式</span><select bind:value={model.desk.appearance.mode}><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
  <label class="field"><span>壁纸模式</span><select bind:value={model.desk.appearance.wallpaper}><option value="banner">横幅</option><option value="fullscreen">全屏</option><option value="overlay">覆盖</option><option value="none">纯色</option></select></label>
- {#each ["layout","mobileLayout"] as key}<label class="field"><span>{key==="layout"?"桌面":"手机"}文章布局</span><select bind:value={model.desk.appearance[key as "layout"|"mobileLayout"]}><option value="list">列表</option><option value="grid">网格</option></select></label>{/each}
+ {#each layoutKeys as key}<label class="field"><span>{key==="layout"?"桌面":"手机"}文章布局</span><select value={model.desk.appearance[key]} onchange={e=>model.desk.appearance[key]=e.currentTarget.value==="grid"?"grid":"list"}><option value="list">列表</option><option value="grid">网格</option></select></label>{/each}
  <div class="settings-list wide">
  <label class="setting-row wide">
   <span class="setting-copy"><b>卡片边框</b><small>为卡片显示轮廓边框</small></span>
@@ -663,7 +685,7 @@ onMount(() => {
  <header><h2>私有预览</h2><button class="plain" onclick={()=>phone=!phone}>{phone?"桌面":"手机"}</button>
  <button class="icon" aria-label="关闭预览" onclick={()=>previewDialog.close()}><Icon name="close"/></button></header>
  {#if preview&&receipt?.kind==="preview"}<div class="previewline"><small>第 {receipt.revision} 版 · 静态排版，脚本及外部资源已停用</small>
- <select aria-label="预览页面" bind:value={previewPage}><option value="index.html">首页</option><option value="friends/index.html">友链</option><option value="about/index.html">关于</option></select></div>
+ <select aria-label="预览页面" bind:value={previewPage}><option value="index.html">首页</option><option value="friends/index.html">友链</option><option value="about/index.html">关于</option><option value="now/index.html">此刻</option></select></div>
  <iframe class:phone title="站点设置预览" sandbox="" src={"/api/previews/"+receipt.id+"/"+previewPage}></iframe>{/if}
 </dialog>
 <style>

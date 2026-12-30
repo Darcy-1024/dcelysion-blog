@@ -51,6 +51,7 @@ export const zh_CN: Translation = {
 	[Key.articleTypography]: "优化中文排版",
 	[Key.home]: "主页",
 	[Key.about]: "关于我",
+	[Key.nowPage]: "此刻",
 	[Key.archive]: "归档",
 	[Key.search]: "搜索",
 	[Key.searchNoResults]: "找不到相关结果。",

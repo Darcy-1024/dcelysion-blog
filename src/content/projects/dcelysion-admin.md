@@ -5,7 +5,7 @@ published: 2026-12-24
 draft: false
 order: 80
 summary: "从写稿、预览到发布，在同一个工作台管理博客内容与读者评论。"
-description: "配套 DcElysion 博客的独立 Svelte 5 + Node.js 内容工作台，采用静动态分离架构，集成文章私存预览、原生动态 PWA、四用途分桶媒体库、13 分区站点设置、评论治理与自建访问分析。"
+description: "配套 DcElysion 博客的独立 Svelte 5 + Node.js 内容工作台，采用静动态分离架构，集成文章私存预览、原生动态 PWA、四用途分桶媒体库、14 分区站点设置、评论治理与自建访问分析。"
 image: "/assets/images/projects/dcelysion-admin.webp"
 cardImage: "/assets/images/projects/dcelysion-admin/workspace-overview.webp"
 status: "published"
@@ -48,9 +48,9 @@ link:
 
 ## 站点设置、互动治理与访问分析
 
-- **13 分区可视化站点设置**：与前台共享 `src/config/contracts/` 配置契约，涵盖基本设置、个人资料、公告、友链、导航、页面开关、外观、侧栏、阅读、评论、页脚、订阅与设置历史；所有改动先落本人私有草稿，支持桌面与手机双端隔离预览、单页恢复默认及历史修订回溯。
+- **14 分区可视化站点设置**：与前台共享 `src/config/contracts/` 配置契约，涵盖基本设置、个人资料、此刻、公告、友链、导航、页面开关、外观、侧栏、阅读、评论、页脚、订阅与设置历史；所有改动先落本人私有草稿，支持桌面与手机双端隔离预览、单页恢复默认及历史修订回溯。
 
-![后台站点设置：13 个配置分区的私有保存、隔离预览与单页恢复默认](/assets/images/projects/dcelysion-admin/settings.webp)
+![后台站点设置：14 个配置分区的私有保存、隔离预览与单页恢复默认](/assets/images/projects/dcelysion-admin/settings.webp)
 
 - **评论与用户治理**：深度对接自托管 Waline `management-v1` 扩展，支持按精确文章路径与状态筛选、查看上下文线程、审核 / 编辑 / 以博主身份回复与删除影响预估；评论用户支持条件并发更新（`guest ↔ banned`）与版本递增保护，本人账号支持查看并即时吊销后台存储会话。
 - **自建访问分析面板**：服务端只读对接自建 **Umami 3.4.0**，展示总览趋势（PV / 区间 UV / 访问次数）、热门文章、来源与友链往来及后台宿主运行状态；内置 60 秒分项缓存、同键并发合并、429 退避与陈旧快照降级提示，所有查询凭据严守服务端不透传浏览器。

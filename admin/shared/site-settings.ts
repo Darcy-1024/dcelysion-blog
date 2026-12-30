@@ -16,6 +16,7 @@ export type Revision = {
 export const titles = {
 	basic: "基本设置",
 	profile: "个人资料",
+	now: "此刻",
 	announcement: "公告管理",
 	friends: "友情链接",
 	navigation: "导航管理",

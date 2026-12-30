@@ -100,8 +100,11 @@ export function createApi(
 		const search = url.searchParams.get("search") || "";
 		const slugs = url.searchParams.getAll("slug");
 		const selectedSlugs = url.searchParams.getAll("selectedSlug");
+		const hasPhotosParam = url.searchParams.get("hasPhotos");
 		if (
 			!["all", "published", "draft"].includes(status) ||
+			(hasPhotosParam !== null &&
+				!["1", "true", "0", "false"].includes(hasPhotosParam)) ||
 			!Number.isSafeInteger(page) ||
 			page < 1 ||
 			!Number.isSafeInteger(pageSize) ||
@@ -120,6 +123,9 @@ export function createApi(
 			slugs,
 			selectedSlugs,
 			search,
+			...(hasPhotosParam === "1" || hasPhotosParam === "true"
+				? { hasPhotos: true }
+				: {}),
 		};
 	}
 	async function api(req: IncomingMessage, res: ServerResponse, url: URL) {

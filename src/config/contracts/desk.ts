@@ -1,4 +1,5 @@
 import { z } from "astro/zod";
+import { now as defaultNow } from "../../data/now.js";
 import { type PageKey, pageRegistry } from "../pageRegistry.js";
 import { mergeConfig } from "./merge.js";
 
@@ -28,6 +29,7 @@ type ProfileIcon =
 export type Desk = Partial<{
 	icon: string;
 	startDate: string;
+	now: NowPage;
 	profile: {
 		avatar: string;
 		name: string;
@@ -124,6 +126,48 @@ const link = z
 const remote = z
 	.string()
 	.refine((s) => publicLink(s, true), "请填写 HTTPS 网址");
+const nowText = z
+	.string()
+	.max(500, "请控制在 500 字以内")
+	.regex(/^[^\p{Cc}<>]*(?:\n[^\p{Cc}<>]*)*$/u, "请使用纯文本")
+	.refine((s) => !!s.trim(), "请填写内容");
+export const nowPhotoFile: RegExp =
+	/^[\p{L}\p{N}_-][\p{L}\p{N} ._-]*\.(?:jpg|jpeg|png|avif|webp)$/u;
+export type NowPage = {
+	date: string;
+	intro: string;
+	photo: { entry: string; file: string; alt: string; caption: string } | null;
+	notes: {
+		title: string;
+		text: string;
+		link?: { label: string; path: string };
+	}[];
+};
+const nowPageSchema: z.ZodType<NowPage> = z.strictObject({
+	date: z.iso.date("请选择有效日期"),
+	intro: nowText,
+	photo: z
+		.strictObject({
+			entry: z
+				.string()
+				.max(200)
+				.regex(/^[\p{L}\p{N}_-]+(?:\/[\p{L}\p{N}_-]+)*$/u, "请选择公开动态"),
+			file: z.string().max(255).regex(nowPhotoFile, "请选择动态中的图片"),
+			alt: name,
+			caption: text,
+		})
+		.nullable(),
+	notes: z
+		.array(
+			z.strictObject({
+				title: name.max(30, "小标题最多 30 字"),
+				text: nowText,
+				link: z.strictObject({ label: name, path: link }).optional(),
+			}),
+		)
+		.min(1, "请至少保留一条近况")
+		.max(12, "最多添加 12 条近况"),
+});
 const image = z.union([
 	link,
 	z.string().regex(/^\/__admin_media\/[a-z0-9._/-]+$/i),
@@ -168,6 +212,7 @@ export const deskSchema: z.ZodType<Desk> = z
 	.strictObject({
 		icon: image,
 		startDate: z.iso.date(),
+		now: nowPageSchema,
 		profile: z.strictObject({
 			avatar: z.union([image, z.literal("assets/images/asuka.jpg")]),
 			name,
@@ -274,6 +319,7 @@ export const deskSchema: z.ZodType<Desk> = z
 export const defaults: DeskDefaults = {
 	icon: "",
 	startDate: "2026-07-09",
+	now: defaultNow,
 	announcement: {
 		enabled: false,
 		title: "",

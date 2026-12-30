@@ -83,6 +83,7 @@ export async function configurationFixture(port = 4327) {
 		"add",
 		"--",
 		"src/config",
+		"src/data/now.ts",
 		"src/utils/gallery-utils.ts",
 		"src/utils/media-contract.ts",
 		"src/utils/media-client.ts",

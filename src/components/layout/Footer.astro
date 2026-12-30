@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { profileConfig } from "@/config";
 import { desk, hasFooterOverride } from "@/config/manifest-adapters";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import { url } from "@/utils/url-utils";
 
 const f = desk.footer;
@@ -45,6 +47,10 @@ try {
 				&copy; <span id="copyright-year">{currentYear}</span>
 				{f.copyright||profileConfig.name+". All Rights Reserved."}
         {f.links.map(link=><a class="link" href={link.url} rel="noreferrer">{link.name}</a>)}
+				<span aria-hidden="true">/</span>
+				<a
+					class="transition link text-(--primary) font-medium"
+					href={url("/now/")}>{i18n(I18nKey.nowPage)}</a>
         {desk.sharing.rss&&<>
 				<span aria-hidden="true">/</span>
 				<a

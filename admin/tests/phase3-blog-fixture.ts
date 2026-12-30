@@ -120,7 +120,8 @@ export async function buildPhaseThreeBlog(settingsSource?: string) {
 				stdio: "inherit",
 				windowsHide: true,
 				env: {
-					PATH: [join(modules, ".bin"), process.env.PATH]
+					// pnpm 的 Windows 启动器从 .bin 相对定位同级 .pnpm，不能经过临时目录联接。
+					PATH: [join(installed, ".bin"), process.env.PATH]
 						.filter(Boolean)
 						.join(delimiter),
 					SystemRoot: process.env.SystemRoot,

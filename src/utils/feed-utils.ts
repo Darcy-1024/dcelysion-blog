@@ -221,17 +221,22 @@ export function buildAtomFeed(opts: {
 		.map((e) => {
 			const entryUrl = toAbsoluteUrl(site, e.link);
 			const entryAuthor = e.author ?? authorName;
+			// 加密文章不输出摘要字段；摘要模式也只提供公开的加密提示。
+			const summaryXml = e.isPasswordProtected
+				? ""
+				: `\n      <summary type="text">${escapeXml(e.description)}</summary>`;
 			const contentXml = includeContent
 				? `\n      <content type="html">${cdataWrapped(e.content)}</content>`
-				: "";
+				: e.isPasswordProtected
+					? `\n      <content type="text">${escapeXml(i18n(I18nKey.passwordProtectedRss))}</content>`
+					: "";
 			return `    <entry>
       <id>${escapeXml(entryUrl)}</id>
       <title type="text">${escapeXml(e.title)}</title>
       <published>${e.published.toISOString()}</published>
       <updated>${e.updated.toISOString()}</updated>
       <author><name>${escapeXml(entryAuthor)}</name></author>
-      <link rel="alternate" href="${escapeXml(entryUrl)}"/>
-      <summary type="text">${escapeXml(e.description)}</summary>${contentXml}
+      <link rel="alternate" href="${escapeXml(entryUrl)}"/>${summaryXml}${contentXml}
     </entry>`;
 		})
 		.join("\n");

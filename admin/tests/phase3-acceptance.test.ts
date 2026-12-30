@@ -191,7 +191,16 @@ test("settings history restore and failed publication preserve owner-only drafts
 		const desired = {
 			...parseConfiguration("settings", initial.source),
 			title: "第三阶段隔离标题",
-			desk: { pages: { guestbook: false }, comments: false },
+			desk: {
+				pages: { guestbook: false },
+				comments: false,
+				now: {
+					date: "2026-12-30",
+					intro: "隔离近况",
+					photo: null,
+					notes: [{ title: "在读", text: "测试手记" }],
+				},
+			},
 		};
 		const changed = (
 			await f.drafts.save(owner, initial.id, {
@@ -243,6 +252,10 @@ test("settings history restore and failed publication preserve owner-only drafts
 		);
 
 		const historyPath = "/api/drafts/" + initial.id + "/history";
+		assert.deepEqual(
+			parseConfiguration("settings", committed).desk?.now,
+			desired.desk.now,
+		);
 		assert.equal(
 			(await api.request(historyPath, undefined, false)).status,
 			401,
@@ -264,6 +277,10 @@ test("settings history restore and failed publication preserve owner-only drafts
 		assert.equal(
 			parseConfiguration("settings", restored.source).title,
 			"隔离站点",
+		);
+		assert.equal(
+			parseConfiguration("settings", restored.source).desk?.now,
+			undefined,
 		);
 		assert.equal(await f.releases.current(), baseRelease);
 		assert.equal(

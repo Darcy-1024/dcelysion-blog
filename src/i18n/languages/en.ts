@@ -58,6 +58,7 @@ export const en: Translation = {
 	[Key.articleTypography]: "Enhanced Chinese typography",
 	[Key.home]: "Home",
 	[Key.about]: "About",
+	[Key.nowPage]: "Now",
 	[Key.archive]: "Archive",
 	[Key.search]: "Search",
 	[Key.searchNoResults]: "No results found.",

@@ -45,6 +45,7 @@ enum I18nKey {
 	articleTypography = "articleTypography",
 	home = "home",
 	about = "about",
+	nowPage = "nowPage",
 	archive = "archive",
 	search = "search",
 	searchNoResults = "searchNoResults",

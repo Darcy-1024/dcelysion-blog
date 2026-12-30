@@ -58,6 +58,7 @@ export const ko: Translation = {
 	[Key.articleTypography]: "중국어 조판 최적화",
 	[Key.home]: "홈",
 	[Key.about]: "소개",
+	[Key.nowPage]: "요즘",
 	[Key.archive]: "아카이브",
 	[Key.search]: "검색",
 	[Key.searchNoResults]: "검색 결과가 없습니다.",

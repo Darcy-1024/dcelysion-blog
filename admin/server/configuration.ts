@@ -33,6 +33,7 @@ export const configurationDependencies = {
 		...manifestDependencies,
 		"src/config/brand.ts",
 		"src/config/contracts/desk.ts",
+		"src/data/now.ts",
 		"src/config/pageRegistry.ts",
 		"src/config/profileConfig.ts",
 		"src/config/navBarConfig.ts",

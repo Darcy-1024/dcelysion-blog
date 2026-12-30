@@ -73,6 +73,7 @@ export const es: Translation = {
 		"La publicación no está disponible o ya no es pública.",
 	[Key.home]: "Inicio",
 	[Key.about]: "Sobre mí",
+	[Key.nowPage]: "Ahora",
 	[Key.archive]: "Archivo",
 	[Key.search]: "Buscar",
 	[Key.searchNoResults]: "No se han encontrado resultados.",

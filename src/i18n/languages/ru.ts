@@ -58,6 +58,7 @@ export const ru: Translation = {
 	[Key.articleTypography]: "Улучшенная китайская типографика",
 	[Key.home]: "Главная",
 	[Key.about]: "О нас",
+	[Key.nowPage]: "Сейчас",
 	[Key.archive]: "Архив",
 	[Key.search]: "Поиск",
 	[Key.searchNoResults]: "Результаты не найдены.",

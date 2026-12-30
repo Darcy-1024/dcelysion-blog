@@ -3,6 +3,7 @@ import { extname, resolve } from "node:path";
 import { glob } from "glob";
 import matter from "gray-matter";
 import { marked } from "marked";
+import { nowPhotos } from "../../src/utils/now-photos.js";
 
 import { contentIdentity } from "../shared/identity.js";
 
@@ -14,6 +15,7 @@ export type ContentItem = {
 	id: string;
 	slug: string;
 	thumbnail?: string;
+	photos?: ReturnType<typeof nowPhotos>;
 	title: string;
 	published: string;
 	publishedDate: string;
@@ -42,6 +44,7 @@ export type ContentQuery = {
 	pageSize: number;
 	slugs?: readonly string[];
 	selectedSlugs?: readonly string[];
+	hasPhotos?: boolean;
 };
 
 export const dynamicMediaDirectory = "src/content/dynamic/images";
@@ -149,6 +152,12 @@ export async function contentInventory(
 			id,
 			slug,
 			...(kind === "dynamic" ? { thumbnail: dynamicThumbnail(body) } : {}),
+			...(kind === "dynamic" &&
+			!data.draft &&
+			!data.encrypted &&
+			data.password === undefined
+				? { photos: nowPhotos(body) }
+				: {}),
 			commentPath: kind === "posts" ? `/posts/${slug}/` : `/dynamic/${slug}/`,
 			title,
 			published: date.toISOString(),
@@ -188,6 +197,7 @@ export async function listContent(
 				(!slugs.size || slugs.has(item.slug)) &&
 				(query.status === "all" ||
 					(item.draft ? "draft" : "published") === query.status) &&
+				(!query.hasPhotos || (item.photos?.length ?? 0) > 0) &&
 				(!search ||
 					[
 						item.title,
