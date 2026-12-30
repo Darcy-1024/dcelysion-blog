@@ -2,8 +2,8 @@ import { fetchMedia } from "@/utils/media-client";
 import {
 	MUSIC_MOTION_CHANNELS,
 	MUSIC_MOTION_HEADER_BYTES,
+	MUSIC_MOTION_LEGACY_VERSION,
 	MUSIC_MOTION_MAGIC,
-	MUSIC_MOTION_SAMPLE_RATE,
 	MUSIC_MOTION_VERSION,
 	resolveMotionUrls,
 } from "@/utils/music-motion-url";
@@ -11,27 +11,28 @@ import {
 type MusicManager = NonNullable<Window["__fireflyMusic"]>;
 
 interface MotionData {
+	sampleRate: number;
 	frames: Uint8Array;
 	flow: Float32Array;
 	melody: Float32Array;
 }
 
 const [ENERGY, BASS, BODY, BRIGHTNESS, ONSET, FLOW] = [0, 1, 2, 3, 4, 5];
-const BASELINE = "M0 14H320";
 const PAUSE_FADE_MS = 350;
 const SILENT_GAIN = 0.0005;
 const CACHE_LIMIT = 24;
-const POINTS = 56;
-const MELODY_STEP = 320 / (POINTS - 1);
-const MELODY_WINDOW = Array.from({ length: POINTS }, (_, i) =>
+const POINTS = 96;
+const COLOR_REFRESH_MS = 120;
+const COMPACT_PANEL_QUERY =
+	"(max-width: 760px) and (min-height: 501px), (max-width: 559px)";
+const SLOW_FRAME_LIMIT = 6;
+const FRAME_RECOVERY_MS = 500;
+const MELODY_WINDOW = Float32Array.from({ length: POINTS }, (_, i) =>
 	i === 0 || i === POINTS - 1
 		? 0
 		: Math.sin(Math.PI * (i / (POINTS - 1))) ** 1.35,
 );
-const MELODY_X = Array.from({ length: POINTS }, (_, i) => ({
-	x: (i * MELODY_STEP).toFixed(1),
-	midX: ((i + 0.5) * MELODY_STEP).toFixed(1),
-}));
+const MELODY_Y = new Float32Array(POINTS);
 const cache = new Map<string, MotionData>();
 
 function isAudible(state: ReturnType<MusicManager["getState"]>) {
@@ -43,18 +44,22 @@ function isAudible(state: ReturnType<MusicManager["getState"]>) {
 function readMotion(buffer: ArrayBuffer): MotionData | undefined {
 	if (buffer.byteLength < MUSIC_MOTION_HEADER_BYTES) return;
 	const header = new DataView(buffer);
+	const version = header.getUint8(4);
+	const sampleRate = header.getUint16(6, true);
 	const frameCount = header.getUint32(8, true);
 	const durationMs = header.getUint32(12, true);
 	if (
 		String.fromCharCode(...new Uint8Array(buffer, 0, 4)) !==
 			MUSIC_MOTION_MAGIC ||
-		header.getUint8(4) !== MUSIC_MOTION_VERSION ||
+		(version !== MUSIC_MOTION_VERSION &&
+			version !== MUSIC_MOTION_LEGACY_VERSION) ||
 		header.getUint8(5) !== MUSIC_MOTION_CHANNELS ||
-		header.getUint16(6, true) !== MUSIC_MOTION_SAMPLE_RATE ||
+		sampleRate <= 0 ||
+		sampleRate > 480 ||
 		!frameCount ||
 		!durationMs ||
-		Math.abs(frameCount - (durationMs * MUSIC_MOTION_SAMPLE_RATE) / 1000) >
-			1.02 ||
+		Math.abs(frameCount - (durationMs * sampleRate) / 1000) >
+			Math.max(1.02, sampleRate * 0.02) ||
 		buffer.byteLength !==
 			MUSIC_MOTION_HEADER_BYTES + frameCount * MUSIC_MOTION_CHANNELS
 	) {
@@ -79,7 +84,7 @@ function readMotion(buffer: ArrayBuffer): MotionData | undefined {
 		activity[i] = fade * fade * (3 - 2 * fade);
 	}
 
-	const radius = MUSIC_MOTION_SAMPLE_RATE;
+	const radius = sampleRate;
 	const weight = (frame: number) => {
 		const offset = frame * MUSIC_MOTION_CHANNELS;
 		return (
@@ -121,7 +126,7 @@ function readMotion(buffer: ArrayBuffer): MotionData | undefined {
 	for (let i = 0; i < frameCount; i++) {
 		melody[i] = 12.5 * Math.tanh((melody[i] * trackGain) / 12.5);
 	}
-	return { frames, flow, melody };
+	return { sampleRate, frames, flow, melody };
 }
 
 async function loadMotion(url: string, signal: AbortSignal) {
@@ -140,7 +145,7 @@ async function loadMotion(url: string, signal: AbortSignal) {
 function sample(data: MotionData, time: number, channel: number) {
 	const position = Math.min(
 		data.flow.length - 1,
-		Math.max(0, time * MUSIC_MOTION_SAMPLE_RATE),
+		Math.max(0, time * data.sampleRate),
 	);
 	const index = Math.floor(position);
 	const next = Math.min(index + 1, data.flow.length - 1);
@@ -152,28 +157,152 @@ function sample(data: MotionData, time: number, channel: number) {
 	return (left + (right - left) * mix) / 255;
 }
 
-function melodyPath(data: MotionData, time: number, gain: number) {
-	if (gain < 0.01) return BASELINE;
-	const { melody } = data;
+function sampleMelodyCubic(melody: Float32Array, position: number) {
 	const last = melody.length - 1;
-	const points = [];
-	for (let i = 0; i < POINTS; i++) {
-		const ratio = i / (POINTS - 1);
-		const t = time - 1.6 + ratio * 3.5;
-		const position = Math.min(last, Math.max(0, t * MUSIC_MOTION_SAMPLE_RATE));
-		const index = Math.floor(position);
-		const displacement =
-			melody[index] +
-			(melody[Math.min(index + 1, last)] - melody[index]) * (position - index);
-		points.push(14 - displacement * gain * MELODY_WINDOW[i]);
-	}
+	const i1 = Math.floor(position);
+	const t = position - i1;
+	const p0 = melody[Math.max(0, i1 - 1)];
+	const p1 = melody[i1];
+	const p2 = melody[Math.min(last, i1 + 1)];
+	const p3 = melody[Math.min(last, i1 + 2)];
+	const t2 = t * t;
+	const t3 = t2 * t;
+	return (
+		0.5 *
+		(2 * p1 +
+			(-p0 + p2) * t +
+			(2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+			(-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+	);
+}
 
-	let path = "M0 14";
-	for (let i = 1; i < POINTS - 1; i++) {
-		const { x, midX } = MELODY_X[i];
-		path += `Q${x} ${points[i].toFixed(2)} ${midX} ${((points[i] + points[i + 1]) / 2).toFixed(2)}`;
-	}
-	return `${path}T320 14`;
+function createMelodyCanvas(
+	wrap: HTMLElement | null,
+	canvas: HTMLCanvasElement | null,
+) {
+	const ctx = canvas?.getContext("2d");
+	if (!wrap || !canvas || !ctx) return null;
+
+	let width = 0;
+	let height = 0;
+	let dpr = 1;
+	let fadeMask: CanvasGradient | null = null;
+	let strokeColor = "";
+	let lastColorCheck = Number.NEGATIVE_INFINITY;
+	let lastWasBaseline = false;
+	let wasVisible = false;
+
+	const refreshColor = (next: string, now: number) => {
+		lastColorCheck = now;
+		if (next && next !== strokeColor) {
+			strokeColor = next;
+			lastWasBaseline = false;
+		}
+	};
+
+	const resize = (nextW: number, nextH: number) => {
+		const nextDpr = Math.min(window.devicePixelRatio || 1, 3);
+		if (width === nextW && height === nextH && dpr === nextDpr) return false;
+		width = nextW;
+		height = nextH;
+		dpr = nextDpr;
+		const pxW = Math.max(1, Math.round(width * dpr));
+		const pxH = Math.max(1, Math.round(height * dpr));
+		if (canvas.width !== pxW) canvas.width = pxW;
+		if (canvas.height !== pxH) canvas.height = pxH;
+		fadeMask = ctx.createLinearGradient(0, 0, width, 0);
+		fadeMask.addColorStop(0, "rgba(0, 0, 0, 0)");
+		fadeMask.addColorStop(0.32, "rgba(0, 0, 0, 0.64)");
+		fadeMask.addColorStop(0.52, "rgba(0, 0, 0, 1)");
+		fadeMask.addColorStop(0.72, "rgba(0, 0, 0, 0.64)");
+		fadeMask.addColorStop(1, "rgba(0, 0, 0, 0)");
+		return true;
+	};
+
+	const draw = (
+		data: MotionData | undefined,
+		time: number | undefined,
+		gain: number,
+		hidden: boolean,
+		defer: boolean,
+	) => {
+		if (hidden) {
+			wasVisible = false;
+			return false;
+		}
+		const style = getComputedStyle(wrap);
+		if (style.display === "none" || style.visibility !== "visible") {
+			wasVisible = false;
+			return false;
+		}
+		const rect = wrap.getBoundingClientRect();
+		if (rect.width <= 0 || rect.height <= 0) {
+			wasVisible = false;
+			return false;
+		}
+		const resized = resize(rect.width, rect.height);
+		if (!fadeMask) return false;
+		const force = !wasVisible || resized;
+		wasVisible = true;
+
+		const isBaseline = !data || time === undefined || gain < 0.01;
+		if (defer && !force && isBaseline === lastWasBaseline) return true;
+		const now = performance.now();
+		if (force || !strokeColor || now - lastColorCheck >= COLOR_REFRESH_MS) {
+			refreshColor(style.color, now);
+		}
+		if (isBaseline && lastWasBaseline && !force) return true;
+		lastWasBaseline = isBaseline;
+
+		ctx.save();
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.clearRect(0, 0, width, height);
+
+		const midY = height / 2;
+		const scaleY = height / 28;
+		ctx.beginPath();
+		if (isBaseline) {
+			ctx.moveTo(0, midY);
+			ctx.lineTo(width, midY);
+		} else {
+			const { melody, sampleRate } = data;
+			const last = melody.length - 1;
+			const stepX = width / (POINTS - 1);
+			for (let i = 0; i < POINTS; i++) {
+				const ratio = i / (POINTS - 1);
+				const t = time - 1.6 + ratio * 3.5;
+				const position = Math.min(last, Math.max(0, t * sampleRate));
+				const displacement = sampleMelodyCubic(melody, position);
+				MELODY_Y[i] = midY - displacement * gain * MELODY_WINDOW[i] * scaleY;
+			}
+			ctx.moveTo(0, midY);
+			for (let i = 1; i < POINTS - 1; i++) {
+				const x = i * stepX;
+				const midX = (i + 0.5) * stepX;
+				ctx.quadraticCurveTo(
+					x,
+					MELODY_Y[i],
+					midX,
+					(MELODY_Y[i] + MELODY_Y[i + 1]) / 2,
+				);
+			}
+			ctx.lineTo(width, midY);
+		}
+
+		ctx.strokeStyle = strokeColor || "#ffffff";
+		ctx.lineWidth = 1.35;
+		ctx.lineCap = "round";
+		ctx.lineJoin = "round";
+		ctx.stroke();
+
+		ctx.globalCompositeOperation = "destination-in";
+		ctx.fillStyle = fadeMask;
+		ctx.fillRect(0, 0, width, height);
+		ctx.restore();
+		return true;
+	};
+
+	return draw;
 }
 
 export interface MusicMotionController {
@@ -197,31 +326,79 @@ export function bindMusicMotion({
 	onEnergy?: (bass: number, flow: number, brightness: number) => void;
 }): MusicMotionController {
 	let isEnabled = enabled;
-	const melody = root.querySelector<SVGPathElement>(".am-melody-wrap path");
 	const melodyWrap = root.querySelector<HTMLElement>(".am-melody-wrap");
+	const melodyCanvasEl = root.querySelector<HTMLCanvasElement>(
+		"[data-melody-canvas]",
+	);
 	const glow = root.querySelector<HTMLElement>(".am-artwork-glow");
 	const progress = root.querySelector<HTMLElement>(
 		"[data-vinyl-progress-wrap]",
 	);
-	const smallScreen = matchMedia("(max-width: 760px)");
 	const listeners = new AbortController();
+	const compactPanel = matchMedia(COMPACT_PANEL_QUERY);
+	const drawMelody = createMelodyCanvas(melodyWrap, melodyCanvasEl);
 	const values = new Float32Array(6);
 	const writtenValues = new WeakMap<HTMLElement, Map<string, string>>();
 	const writtenActive = new WeakMap<HTMLElement, boolean>();
-	let writtenPath: string | undefined;
 	let eq: HTMLElement | null = null;
+	let activeEq: HTMLElement | null = null;
 	let request: AbortController | undefined;
 	let url: string | undefined;
 	let index = -1;
 	let data: MotionData | undefined;
 	let frame = 0;
-	let lastFrame = 0;
-	let nextFrame = 0;
+	let lastFrame: number | undefined;
+	let frameBudget = 1000 / 60;
+	let lastInterval = 0;
+	let lastRenderCost = 0;
+	let slowFrames = 0;
+	let stableSlowFrames = 0;
+	let healthySince: number | undefined;
+	let underLoad = false;
+	let deferredWave = false;
 	let time: number | undefined;
+	let clockRaw = Number.NaN;
+	let clockAnchor = 0;
+	let clockPerf = 0;
+	let clockLast = Number.NaN;
 	let gain = 0;
 	let visualsActive = false;
+	let visualEnvelope = 1;
 	let wasPlaying = false;
 	let pauseAt = Number.NEGATIVE_INFINITY;
+
+	function resetClock() {
+		clockRaw = Number.NaN;
+		clockAnchor = 0;
+		clockPerf = 0;
+		clockLast = Number.NaN;
+	}
+
+	function sampleMotionClock(raw: number, now: number) {
+		if (Number.isNaN(clockRaw)) {
+			clockRaw = raw;
+			clockAnchor = raw;
+			clockPerf = now;
+			clockLast = raw;
+			return raw;
+		}
+		if (raw !== clockRaw) {
+			const predicted = clockAnchor + (now - clockPerf) / 1000;
+			const drift = raw - predicted;
+			clockRaw = raw;
+			clockAnchor = Math.abs(drift) > 0.15 ? raw : predicted + drift * 0.35;
+			clockPerf = now;
+		}
+		const estimated = Math.min(
+			clockAnchor + (now - clockPerf) / 1000,
+			clockRaw + 0.15,
+		);
+		const monotonic = Number.isNaN(clockLast)
+			? estimated
+			: Math.max(clockLast, estimated);
+		clockLast = monotonic;
+		return monotonic;
+	}
 
 	function setMotionValue(
 		element: HTMLElement | null,
@@ -247,39 +424,61 @@ export function bindMusicMotion({
 		writtenActive.set(element, active);
 	}
 
-	function writeVisuals(active: boolean, envelope = 1) {
-		visualsActive = active;
-		const outputGain = gain * envelope;
-		const bass = values[BASS] * envelope;
-		const brightness = values[BRIGHTNESS] * envelope;
-		setMotionValue(glow, "--am-motion-energy", values[ENERGY] * envelope);
-		setMotionValue(glow, "--am-motion-bass", bass);
-		setMotionValue(glow, "--am-motion-onset", values[ONSET] * envelope);
-		setMotionValue(eq, "--am-motion-bass", bass);
-		setMotionValue(eq, "--am-motion-body", values[BODY] * envelope);
-		setMotionValue(eq, "--am-motion-brightness", brightness);
-		setMotionValue(melodyWrap, "--am-motion-presence", outputGain);
-		if (melody) {
-			const path =
-				data && time !== undefined && outputGain >= 0.01
-					? melodyPath(data, time, outputGain)
-					: BASELINE;
-			if (path !== writtenPath) {
-				melody.setAttribute("d", path);
-				writtenPath = path;
-			}
+	function refreshDecorations(deferWave = false) {
+		const tab = deck.dataset.activeTab;
+		const panelCoversArtwork =
+			compactPanel.matches && (tab === "queue" || tab === "lyrics");
+		const outputGain = gain * visualEnvelope;
+		const melodyVisible = drawMelody?.(
+			data,
+			time,
+			outputGain,
+			document.hidden || panelCoversArtwork || !isEnabled,
+			deferWave,
+		);
+		if (document.hidden) return;
+		if (melodyVisible) {
+			setMotionValue(melodyWrap, "--am-motion-presence", outputGain);
 		}
-		setMotionActive(deck, active);
-		setMotionActive(eq, active);
+		const bass = values[BASS] * visualEnvelope;
+		if (!panelCoversArtwork) {
+			setMotionValue(
+				glow,
+				"--am-motion-energy",
+				values[ENERGY] * visualEnvelope,
+			);
+			setMotionValue(glow, "--am-motion-bass", bass);
+			setMotionValue(glow, "--am-motion-onset", values[ONSET] * visualEnvelope);
+		}
+		if (tab === "queue") {
+			if (activeEq !== eq) setMotionActive(activeEq, false);
+			setMotionValue(eq, "--am-motion-bass", bass);
+			setMotionValue(eq, "--am-motion-body", values[BODY] * visualEnvelope);
+			setMotionValue(
+				eq,
+				"--am-motion-brightness",
+				values[BRIGHTNESS] * visualEnvelope,
+			);
+			setMotionActive(eq, visualsActive);
+			activeEq = visualsActive ? eq : null;
+		}
+		setMotionActive(deck, visualsActive);
+	}
+
+	function writeVisuals(active: boolean, envelope = 1, deferWave = false) {
+		visualsActive = active;
+		visualEnvelope = envelope;
+		refreshDecorations(deferWave);
 		onEnergy?.(
-			active ? bass : 0,
+			active ? values[BASS] * envelope : 0,
 			active ? values[FLOW] * envelope : 0,
-			active ? brightness : 0,
+			active ? values[BRIGHTNESS] * envelope : 0,
 		);
 	}
 
 	function reset(active = false) {
 		time = undefined;
+		resetClock();
 		gain = 0;
 		values.fill(0);
 		writeVisuals(active);
@@ -287,7 +486,14 @@ export function bindMusicMotion({
 
 	function stopFrame() {
 		if (frame) cancelAnimationFrame(frame);
-		frame = lastFrame = nextFrame = 0;
+		frame = 0;
+		lastFrame = undefined;
+		frameBudget = 1000 / 60;
+		lastInterval = lastRenderCost = slowFrames = stableSlowFrames = 0;
+		healthySince = undefined;
+		underLoad = deferredWave = false;
+		resetClock();
+		watchIdleMelody();
 	}
 
 	function schedule(audible: boolean) {
@@ -299,13 +505,51 @@ export function bindMusicMotion({
 			!reducedMotion.matches &&
 			(audible || visualsActive)
 		) {
+			idleMelodyObserver.disconnect();
 			frame = requestAnimationFrame(render);
 		}
+	}
+
+	function shouldDeferWave(now: number, interval: number) {
+		if (interval <= 0 || interval > 250) {
+			// A suspended frame provides no information about the display cadence.
+			lastInterval = slowFrames = stableSlowFrames = 0;
+			healthySince = undefined;
+		} else if (interval > Math.max(frameBudget * 1.55, frameBudget + 2)) {
+			healthySince = undefined;
+			slowFrames++;
+			// A regular lower cadence with spare render time can be a refresh switch.
+			const cadenceChanged =
+				interval < 45 &&
+				lastRenderCost < frameBudget * 0.55 &&
+				Math.abs(interval - lastInterval) < Math.max(1, interval * 0.12);
+			stableSlowFrames = cadenceChanged ? stableSlowFrames + 1 : 0;
+			if (stableSlowFrames >= 3) {
+				frameBudget = interval;
+				slowFrames = stableSlowFrames = 0;
+			} else if (slowFrames >= SLOW_FRAME_LIMIT) {
+				underLoad = true;
+			}
+			lastInterval = interval;
+		} else {
+			const weight = interval < frameBudget ? 0.35 : 0.08;
+			frameBudget = Math.max(
+				1000 / 240,
+				frameBudget + (interval - frameBudget) * weight,
+			);
+			lastInterval = interval;
+			slowFrames = stableSlowFrames = 0;
+			healthySince ??= now;
+			if (now - healthySince >= FRAME_RECOVERY_MS) underLoad = false;
+		}
+		deferredWave = underLoad && !deferredWave;
+		return deferredWave;
 	}
 
 	function render(now: number) {
 		frame = 0;
 		if (!isEnabled || !data || document.hidden || reducedMotion.matches) return;
+		const renderStarted = performance.now();
 		const state = manager.getState();
 		if (state.track?.url !== url || state.currentIndex !== index) {
 			sync();
@@ -317,58 +561,56 @@ export function bindMusicMotion({
 			return;
 		}
 		const audible = isAudible(state);
-		if (now >= nextFrame - 0.1) {
-			const interval = 1000 / (smallScreen.matches ? 24 : 30);
-			const elapsed = lastFrame ? now - lastFrame : interval;
-			nextFrame =
-				nextFrame && now - nextFrame < interval
-					? nextFrame + interval
-					: now + interval;
-			lastFrame = now;
+		const elapsed = Math.max(0, now - (lastFrame ?? now));
+		const deferWave = shouldDeferWave(now, elapsed);
+		lastFrame = now;
 
-			const scrubbing = progress?.dataset.scrubbing === "true";
-			const currentTime = state.currentTime;
-			if (
-				audible &&
-				Number.isFinite(currentTime) &&
-				(!scrubbing || time === undefined)
-			) {
-				if (
-					time !== undefined &&
-					(currentTime < time - 0.02 ||
-						currentTime - time > elapsed / 1000 + 0.18)
-				) {
-					values.fill(0);
-					gain = 0;
-				}
-				time = currentTime;
+		const scrubbing = progress?.dataset.scrubbing === "true";
+		const currentTime = state.currentTime;
+		if (
+			audible &&
+			Number.isFinite(currentTime) &&
+			(!scrubbing || time === undefined)
+		) {
+			const jumped =
+				time !== undefined &&
+				(currentTime < time - 0.05 ||
+					currentTime - time > Math.max(0.25, elapsed / 1000 + 0.18));
+			if (jumped) {
+				values.fill(0);
+				gain = 0;
+				resetClock();
 			}
-
-			const pauseGain = state.isPlaying
-				? 1
-				: Math.max(0, 1 - (now - pauseAt) / PAUSE_FADE_MS);
-			if (state.isPlaying) {
-				gain += ((audible ? 1 : 0) - gain) * (1 - Math.exp(-elapsed / 95));
-				for (let channel = ENERGY; channel <= FLOW; channel++) {
-					const target =
-						audible && time !== undefined ? sample(data, time, channel) : 0;
-					const smoothing =
-						channel === FLOW ? 700 : channel === BRIGHTNESS ? 120 : 65;
-					values[channel] +=
-						(target - values[channel]) * (1 - Math.exp(-elapsed / smoothing));
-				}
-			}
-			if (
-				!audible &&
-				gain * pauseGain < SILENT_GAIN &&
-				values.every((value) => value * pauseGain < SILENT_GAIN)
-			) {
-				reset();
-				stopFrame();
-				return;
-			}
-			writeVisuals(true, pauseGain);
+			time = sampleMotionClock(currentTime, now);
+		} else {
+			resetClock();
 		}
+
+		const pauseGain = state.isPlaying
+			? 1
+			: Math.max(0, 1 - (now - pauseAt) / PAUSE_FADE_MS);
+		if (state.isPlaying) {
+			gain += ((audible ? 1 : 0) - gain) * (1 - Math.exp(-elapsed / 95));
+			for (let channel = ENERGY; channel <= FLOW; channel++) {
+				const target =
+					audible && time !== undefined ? sample(data, time, channel) : 0;
+				const smoothing =
+					channel === FLOW ? 700 : channel === BRIGHTNESS ? 120 : 65;
+				values[channel] +=
+					(target - values[channel]) * (1 - Math.exp(-elapsed / smoothing));
+			}
+		}
+		if (
+			!audible &&
+			gain * pauseGain < SILENT_GAIN &&
+			values.every((value) => value * pauseGain < SILENT_GAIN)
+		) {
+			reset();
+			stopFrame();
+			return;
+		}
+		writeVisuals(true, pauseGain, deferWave);
+		lastRenderCost = performance.now() - renderStarted;
 		schedule(audible);
 	}
 
@@ -428,10 +670,41 @@ export function bindMusicMotion({
 		if (document.hidden) {
 			stopFrame();
 			reset();
-		} else sync();
+		} else {
+			sync();
+			refreshDecorations();
+		}
 	}
 
+	function watchIdleMelody() {
+		if (!melodyWrap || listeners.signal.aborted) return;
+		idleMelodyObserver.observe(melodyWrap, {
+			attributeFilter: ["class", "hidden", "style"],
+		});
+	}
+
+	const idleMelodyObserver = new MutationObserver(() => refreshDecorations());
+	const tabObserver = new MutationObserver(() => refreshDecorations());
+	tabObserver.observe(deck, { attributeFilter: ["data-active-tab"] });
+	const resizeObserver =
+		melodyWrap && typeof ResizeObserver !== "undefined"
+			? new ResizeObserver(() => {
+					if (!frame) refreshDecorations();
+				})
+			: null;
+	if (melodyWrap) resizeObserver?.observe(melodyWrap);
+
 	const { signal } = listeners;
+	compactPanel.addEventListener("change", () => refreshDecorations(), {
+		signal,
+	});
+	window.addEventListener(
+		"resize",
+		() => {
+			if (!frame) refreshDecorations();
+		},
+		{ signal },
+	);
 	for (const event of [
 		"fm:init",
 		"fm:track",
@@ -443,7 +716,9 @@ export function bindMusicMotion({
 	}
 	document.addEventListener("visibilitychange", onVisibility, { signal });
 	reducedMotion.addEventListener("change", sync, { signal });
+	watchIdleMelody();
 	sync();
+	refreshDecorations();
 
 	return {
 		setEnabled(next: boolean) {
@@ -456,10 +731,14 @@ export function bindMusicMotion({
 				reset();
 			} else {
 				sync();
+				refreshDecorations();
 			}
 		},
 		destroy() {
 			listeners.abort();
+			idleMelodyObserver.disconnect();
+			tabObserver.disconnect();
+			resizeObserver?.disconnect();
 			request?.abort();
 			request = undefined;
 			stopFrame();

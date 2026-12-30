@@ -15,7 +15,7 @@ import {
 
 const ANALYSIS_SAMPLE_RATE = 22050;
 const FFT_SIZE = 2048;
-const HOP_SIZE = 512;
+const HOP_SIZE = 256;
 const HALF_FFT = FFT_SIZE >> 1;
 const BIN_HZ = ANALYSIS_SAMPLE_RATE / FFT_SIZE;
 
@@ -371,7 +371,10 @@ function extractMotionFeatures(pcm: Float32Array): ExtractedMotion {
 		}
 	}
 
-	const onsetAdaptive = medianFilterSubtract(rawFlux, 7);
+	const onsetAdaptive = medianFilterSubtract(
+		rawFlux,
+		Math.max(1, Math.round(0.16 * stftRate)),
+	);
 
 	const normEnergy = normalizeByQuantiles(rawRmsDb, activeMask, 0.1, 0.95, 10);
 	const normBass = normalizeByQuantiles(rawBassDb, activeMask, 0.1, 0.95, 12);
@@ -401,13 +404,13 @@ function extractMotionFeatures(pcm: Float32Array): ExtractedMotion {
 		normOnset[f] *= g;
 	}
 
-	const smoothEnergy = asymmetricSmooth(normEnergy, stftRate, 70, 320);
-	const smoothBass = asymmetricSmooth(normBass, stftRate, 45, 220);
-	const smoothBody = asymmetricSmooth(normBody, stftRate, 85, 360);
-	const smoothBright = asymmetricSmooth(normBright, stftRate, 120, 450);
-	const smoothOnset = asymmetricSmooth(normOnset, stftRate, 15, 140);
+	const smoothEnergy = asymmetricSmooth(normEnergy, stftRate, 65, 300);
+	const smoothBass = asymmetricSmooth(normBass, stftRate, 35, 200);
+	const smoothBody = asymmetricSmooth(normBody, stftRate, 75, 340);
+	const smoothBright = asymmetricSmooth(normBright, stftRate, 100, 420);
+	const smoothOnset = asymmetricSmooth(normOnset, stftRate, 8, 120);
 
-	// Downsample to 20Hz and quantize to uint8
+	// Downsample to MUSIC_MOTION_SAMPLE_RATE (60Hz) and quantize to uint8
 	const outFrames = Math.max(
 		1,
 		Math.ceil(durationSec * MUSIC_MOTION_SAMPLE_RATE),

@@ -299,16 +299,7 @@ const vinylI18n = JSON.stringify({
 								</div>
 
 								<div class="am-melody-wrap" aria-hidden="true">
-									<svg viewBox="0 0 320 28" preserveAspectRatio="none" fill="none">
-										<linearGradient id="am-melody-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="320" y2="0">
-											<stop offset="0%" stop-color="currentColor" stop-opacity="0" />
-											<stop offset="32%" stop-color="currentColor" stop-opacity="0.64" />
-											<stop offset="52%" stop-color="currentColor" />
-											<stop offset="72%" stop-color="currentColor" stop-opacity="0.64" />
-											<stop offset="100%" stop-color="currentColor" stop-opacity="0" />
-										</linearGradient>
-										<path d="M0 14H320" stroke="url(#am-melody-fade)" stroke-width="1.35" vector-effect="non-scaling-stroke" />
-									</svg>
+									<canvas class="am-melody-canvas" data-melody-canvas></canvas>
 								</div>
 
 								<!-- Apple Music 风格无圆点弹性膨胀进度条 -->
@@ -521,105 +512,108 @@ const vinylI18n = JSON.stringify({
 								</button>
 							</div>
 
-							<!-- 歌单内折叠搜索栏 -->
-							<div class="am-queue-search" id="am-queue-search" data-vinyl-search-bar hidden>
-								<svg class="am-queue-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-									<circle cx="11" cy="11" r="7" />
-									<path d="m20 20-3.5-3.5" />
-								</svg>
-								<input
-									type="search"
-									class="am-queue-search-input"
-									data-vinyl-search-input
-									placeholder={i18n(I18nKey.musicVinylSearchPlaceholder)}
-									aria-label={i18n(I18nKey.musicVinylSearchPlaceholder)}
-									autocomplete="off"
-									spellcheck="false"
-								/>
-								<span class="am-queue-search-count hidden" data-vinyl-search-count></span>
-								<button
-									type="button"
-									class="am-queue-search-clear hidden"
-									data-vinyl-search-clear
-									aria-label={i18n(I18nKey.musicVinylHidePanel)}
-								>
-									<Icon name="material-symbols:close-rounded" class="text-base" aria-hidden="true" />
-								</button>
-							</div>
+							<!-- 歌单与歌词切换舞台 -->
+							<div class="am-side-stage" data-am-stage>
+								<!-- 歌单面板（含折叠搜索栏） -->
+								<div class="am-queue-pane" data-am-panel="queue">
+									<div class="am-queue-search" id="am-queue-search" data-vinyl-search-bar hidden>
+										<svg class="am-queue-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<circle cx="11" cy="11" r="7" />
+											<path d="m20 20-3.5-3.5" />
+										</svg>
+										<input
+											type="search"
+											class="am-queue-search-input"
+											data-vinyl-search-input
+											placeholder={i18n(I18nKey.musicVinylSearchPlaceholder)}
+											aria-label={i18n(I18nKey.musicVinylSearchPlaceholder)}
+											autocomplete="off"
+											spellcheck="false"
+										/>
+										<span class="am-queue-search-count hidden" data-vinyl-search-count></span>
+										<button
+											type="button"
+											class="am-queue-search-clear hidden"
+											data-vinyl-search-clear
+											aria-label={i18n(I18nKey.musicVinylHidePanel)}
+										>
+											<Icon name="material-symbols:close-rounded" class="text-base" aria-hidden="true" />
+										</button>
+									</div>
 
-							<!-- 歌单面板 -->
-							<div
-								class="am-queue-list custom-scrollbar"
-								id="am-queue"
-								role="region"
-								aria-label={i18n(I18nKey.musicVinylQueue)}
-								data-am-panel="queue"
-							>
-								{tracks.map((track) => (
-									<button
-										type="button"
-										class="am-track-row"
-										data-vinyl-track-row
-										data-index={track.index}
-										data-track-id={track.id}
-										data-search-text={`${track.name} ${track.artist} ${pad2(track.index + 1)}`.toLowerCase()}
-										data-audible="false"
-										aria-current={track.index === 0 ? "true" : undefined}
-										aria-label={`${track.name} - ${track.artist}`}
+									<div
+										class="am-queue-list custom-scrollbar"
+										id="am-queue"
+										role="region"
+										aria-label={i18n(I18nKey.musicVinylQueue)}
 									>
-										<span class="am-row-thumb">
-											{track.cover ? (
-												<img data-src={track.cover} alt="" loading="lazy" decoding="async" />
-											) : (
-												<span class="w-full h-full flex items-center justify-center text-(--primary)/50">
-													<Icon name="material-symbols:music-note-rounded" class="text-xl" />
+										{tracks.map((track) => (
+											<button
+												type="button"
+												class="am-track-row"
+												data-vinyl-track-row
+												data-index={track.index}
+												data-track-id={track.id}
+												data-search-text={`${track.name} ${track.artist} ${pad2(track.index + 1)}`.toLowerCase()}
+												data-audible="false"
+												aria-current={track.index === 0 ? "true" : undefined}
+												aria-label={`${track.name} - ${track.artist}`}
+											>
+												<span class="am-row-thumb">
+													{track.cover ? (
+														<img data-src={track.cover} alt="" loading="lazy" decoding="async" />
+													) : (
+														<span class="w-full h-full flex items-center justify-center text-(--primary)/50">
+															<Icon name="material-symbols:music-note-rounded" class="text-xl" />
+														</span>
+													)}
+													<span class="am-row-overlay" aria-hidden="true">
+														<span class="am-eq-bars">
+															<span></span>
+															<span></span>
+															<span></span>
+														</span>
+														<Icon name="material-symbols:play-arrow-rounded" class="am-row-play-icon text-xl" />
+													</span>
 												</span>
-											)}
-											<span class="am-row-overlay" aria-hidden="true">
-												<span class="am-eq-bars">
-													<span></span>
-													<span></span>
-													<span></span>
+												<span class="am-row-meta">
+													<span class="am-row-name block">{track.name}</span>
+													<span class="am-row-artist block">{track.artist}</span>
 												</span>
-												<Icon name="material-symbols:play-arrow-rounded" class="am-row-play-icon text-xl" />
-											</span>
-										</span>
-										<span class="am-row-meta">
-											<span class="am-row-name block">{track.name}</span>
-											<span class="am-row-artist block">{track.artist}</span>
-										</span>
-										<span class="am-row-right">
-											<span class="am-row-index">{pad2(track.index + 1)}</span>
-										</span>
-									</button>
-								))}
-								<p class="am-queue-empty hidden" data-vinyl-search-empty>
-									{i18n(I18nKey.musicVinylSearchEmpty)}
-								</p>
-							</div>
-
-							<!-- 景深歌词面板 -->
-							<div
-								class="am-lyrics-panel custom-scrollbar hidden"
-								data-show-romanization="false"
-								id="am-lyrics"
-								role="region"
-								aria-label={i18n(I18nKey.musicLyrics)}
-								data-am-panel="lyrics"
-								data-vinyl-lyrics
-								data-has-lines="false"
-							>
-								<div class="am-lyrics-status">
-									<span class="am-lyrics-orb" aria-hidden="true">
-										<Icon name="material-symbols:music-note-rounded" class="text-4xl" />
-									</span>
-									<span class="am-lyrics-message" data-am-lyrics-message role="status">{i18n(I18nKey.musicNoLyrics)}</span>
-									<span class="am-lyrics-sub" data-am-lyrics-sub hidden>{i18n(I18nKey.musicVinylInstrumentalHint)}</span>
-									<button type="button" class="am-lyrics-action" data-am-lyrics-retry hidden>{i18n(I18nKey.musicLyricsRetry)}</button>
+												<span class="am-row-right">
+													<span class="am-row-index">{pad2(track.index + 1)}</span>
+												</span>
+											</button>
+										))}
+										<p class="am-queue-empty hidden" data-vinyl-search-empty>
+											{i18n(I18nKey.musicVinylSearchEmpty)}
+										</p>
+									</div>
 								</div>
-								<div class="am-lyrics-lines" data-am-lines></div>
+
+								<!-- 景深歌词面板 -->
+								<div
+									class="am-lyrics-panel custom-scrollbar hidden"
+									data-show-romanization="false"
+									id="am-lyrics"
+									role="region"
+									aria-label={i18n(I18nKey.musicLyrics)}
+									data-am-panel="lyrics"
+									data-vinyl-lyrics
+									data-has-lines="false"
+								>
+									<div class="am-lyrics-status">
+										<span class="am-lyrics-orb" aria-hidden="true">
+											<Icon name="material-symbols:music-note-rounded" class="text-4xl" />
+										</span>
+										<span class="am-lyrics-message" data-am-lyrics-message role="status">{i18n(I18nKey.musicNoLyrics)}</span>
+										<span class="am-lyrics-sub" data-am-lyrics-sub hidden>{i18n(I18nKey.musicVinylInstrumentalHint)}</span>
+										<button type="button" class="am-lyrics-action" data-am-lyrics-retry hidden>{i18n(I18nKey.musicLyricsRetry)}</button>
+									</div>
+									<div class="am-lyrics-lines" data-am-lines></div>
+									<button type="button" class="am-lyrics-action am-lyrics-return" data-am-lyrics-return hidden>{i18n(I18nKey.musicLyricsReturn)}</button>
+								</div>
 							</div>
-							<button type="button" class="am-lyrics-action am-lyrics-return" data-am-lyrics-return hidden>{i18n(I18nKey.musicLyricsReturn)}</button>
 						</aside>
 					</div>
 				) : (

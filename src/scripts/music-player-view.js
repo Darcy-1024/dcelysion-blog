@@ -521,7 +521,10 @@ import { ensureMusicManager } from "./music-manager.js";
 				lineEl.setAttribute("role", "option");
 				lineEl.setAttribute("aria-label", line.text);
 				lineEl.onclick = () => {
+					resetLyricScrolling();
+					const alreadyHighlighted = index === local.currentLrcIndex;
 					mgr.seekToTime(line.time);
+					if (alreadyHighlighted) scrollToLyric(lineEl);
 				};
 				ui.lrcContainer.appendChild(lineEl);
 			});

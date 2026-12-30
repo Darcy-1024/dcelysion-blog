@@ -147,11 +147,15 @@ export function ensureMusicManager() {
 			audio.duration <= 0
 		)
 			return;
-		navigator.mediaSession.setPositionState({
-			duration: audio.duration,
-			position: Math.min(audio.duration, audio.currentTime),
-			playbackRate: audio.playbackRate,
-		});
+		try {
+			navigator.mediaSession.setPositionState({
+				duration: audio.duration,
+				position: Math.min(audio.duration, audio.currentTime),
+				playbackRate: audio.playbackRate,
+			});
+		} catch {
+			// Optional position updates must not interrupt playback events.
+		}
 	}
 
 	function syncMediaTrack(track) {
@@ -903,6 +907,7 @@ export function ensureMusicManager() {
 		if (audio.paused || audio.error) return;
 		announcePlayback();
 		setBuffering(false);
+		syncLyricIndex();
 		emit("fm:playing", {
 			currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
 		});

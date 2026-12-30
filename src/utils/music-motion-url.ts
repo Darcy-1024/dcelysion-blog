@@ -1,8 +1,9 @@
-export const MUSIC_MOTION_VERSION = 1;
+export const MUSIC_MOTION_VERSION = 2;
+export const MUSIC_MOTION_LEGACY_VERSION = 1;
 export const MUSIC_MOTION_MAGIC = "DCM1";
 export const MUSIC_MOTION_HEADER_BYTES = 20;
 export const MUSIC_MOTION_CHANNELS = 5;
-export const MUSIC_MOTION_SAMPLE_RATE = 20;
+export const MUSIC_MOTION_SAMPLE_RATE = 60;
 
 const REMOTE_MOTION_BASE = "https://music.dcelysion.cn/motion";
 const LOCAL_DEV_MOTION_BASE = "/assets/music/motion";
@@ -28,24 +29,31 @@ export function motionStemFromTrackUrl(trackUrl: string): string | null {
 	return sanitized || null;
 }
 
-export function motionFilenameFromTrackUrl(trackUrl: string): string | null {
+export function motionFilenameFromTrackUrl(
+	trackUrl: string,
+	version: number = MUSIC_MOTION_VERSION,
+): string | null {
 	const stem = motionStemFromTrackUrl(trackUrl);
-	return stem ? `${stem}.v${MUSIC_MOTION_VERSION}.bin` : null;
+	return stem ? `${stem}.v${version}.bin` : null;
 }
 
 /**
  * Resolve candidate URLs for a track's precomputed motion binary.
- * In dev mode, check the local generated copy first, then fall back to R2.
+ * Prefer the current v2 (60Hz) sidecar and fall back to v1 (20Hz) until remote mirrors finish syncing.
  */
 export function resolveMotionUrls(
 	trackUrl: string,
 	preferLocalDev: boolean,
 ): string[] {
-	const filename = motionFilenameFromTrackUrl(trackUrl);
-	if (!filename) return [];
-	const remote = `${REMOTE_MOTION_BASE}/${filename}`;
-	if (preferLocalDev) {
-		return [`${LOCAL_DEV_MOTION_BASE}/${filename}`, remote];
+	const versions = [MUSIC_MOTION_VERSION, MUSIC_MOTION_LEGACY_VERSION];
+	const urls: string[] = [];
+	for (const version of versions) {
+		const filename = motionFilenameFromTrackUrl(trackUrl, version);
+		if (!filename) continue;
+		if (preferLocalDev) {
+			urls.push(`${LOCAL_DEV_MOTION_BASE}/${filename}`);
+		}
+		urls.push(`${REMOTE_MOTION_BASE}/${filename}`);
 	}
-	return [remote];
+	return urls;
 }
