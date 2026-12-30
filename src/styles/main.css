@@ -267,6 +267,7 @@ html {
     /* 导航栏样式适配 */
     .enable-card-border #navbar > div:not(.absolute) {
         @apply transition-all duration-300 border shadow-xs;
+        border-top: 0;
         border-color: var(--line-divider);
     }
 

@@ -126,12 +126,10 @@
 		oklch(0.8 0.1 360)
 	);
 
-	/* 导航栏玻璃高光与发丝线（浅色） */
+	/* 导航栏玻璃发丝线（浅色；顶边贴齐视口不加内高光，避免与状态栏间出现缝隙感） */
 	--navbar-glass-highlight: rgba(255, 255, 255, 0.18);
 	--navbar-glass-hairline: rgba(0, 0, 0, 0.06);
-	--navbar-edge-shadow:
-		inset 0 1px 0 var(--navbar-glass-highlight),
-		0 1px 0 var(--navbar-glass-hairline);
+	--navbar-edge-shadow: 0 1px 0 var(--navbar-glass-hairline);
 
 	/* ===== 响应式断点与容器宽度 ===== */
 	--breakpoint-xs: 320px;
