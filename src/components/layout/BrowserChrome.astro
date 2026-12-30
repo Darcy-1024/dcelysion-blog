@@ -11,8 +11,10 @@
         updatePending = false;
         const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
         if (!meta || !context || !document.body) return;
+        const scheme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+        if (document.documentElement.style.colorScheme !== scheme) document.documentElement.style.colorScheme = scheme;
         const probe = document.createElement("span");
-        probe.style.cssText = "position:absolute;width:0;height:0;visibility:hidden;background-color:var(--page-bg)";
+        probe.style.cssText = "position:absolute;width:0;height:0;visibility:hidden;background-color:var(--browser-theme-color, var(--page-bg))";
         document.body.append(probe);
         const color = getComputedStyle(probe).backgroundColor;
         probe.remove();
@@ -22,8 +24,6 @@
         const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
         const hex = `#${[red, green, blue].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
         if (meta.content !== hex) meta.content = hex;
-        const scheme = document.documentElement.classList.contains("dark") ? "dark" : "light";
-        if (document.documentElement.style.colorScheme !== scheme) document.documentElement.style.colorScheme = scheme;
     }
 
     function scheduleBrowserTheme(): void {

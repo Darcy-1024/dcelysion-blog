@@ -106,6 +106,10 @@
 
 ![我的歌单双栏沉浸式播放视图](docs/images/dcelysion/music-vinyl.webp)
 
+手机上，歌单页会将封面配色延伸到屏幕上下边缘。
+
+<p align="center"><img src="docs/images/dcelysion/music-vinyl-mobile.webp" alt="手机端歌单播放页" width="320" /></p>
+
 如果你对阅读界面有自己的偏好，可以在显示设置里把首页文章从单列切换为网格、调整阅读字号与深浅色主题，或是拉动卡片透明度，让底下的背景壁纸多透出来一点。到了小屏手机上，首页也会自动换用竖幅壁纸与单列卡片。
 
 <table><tr>
@@ -114,6 +118,10 @@
 </tr></table>
 
 <p align="center"><img src="docs/images/dcelysion/mobile.webp" alt="手机端博客首页" width="320" /></p>
+
+手机上的全屏和覆盖壁纸会延伸到视口上下边缘，全屏首屏的标题仍居中显示。
+
+<p align="center"><img src="docs/images/dcelysion/home-fullscreen-mobile.webp" alt="手机端全屏壁纸与居中的首页标题" width="320" /></p>
 
 ## 认识我，或者留下脚印
 

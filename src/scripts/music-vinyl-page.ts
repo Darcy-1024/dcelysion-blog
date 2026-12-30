@@ -1549,8 +1549,19 @@ function attachVinylController(
 				motionEnabled: prefs.motion,
 			})
 		: undefined;
+	const syncBrowserThemeColor = () => {
+		const root = document.documentElement;
+		if (!prefs.theme) {
+			root.style.removeProperty("--browser-theme-color");
+			return;
+		}
+		const bg = getComputedStyle(deck).getPropertyValue("--music-bg").trim();
+		if (bg) root.style.setProperty("--browser-theme-color", bg);
+		else root.style.removeProperty("--browser-theme-color");
+	};
 	const renderTheme = (theme: MusicThemeState) => {
 		if (prefs.theme && !theme.pending) applyMusicThemeVars(deck, theme.tokens);
+		syncBrowserThemeColor();
 		background?.setTheme(theme);
 	};
 	const readTheme = (): MusicThemeState => ({
@@ -1567,6 +1578,8 @@ function attachVinylController(
 		!prefs.theme
 	) {
 		renderTheme(initialTheme);
+	} else {
+		syncBrowserThemeColor();
 	}
 	cleanups.push(subscribeMusicTheme(renderTheme), () => background?.destroy());
 	prefs.onThemeChange = (enabled) => {
@@ -1576,6 +1589,7 @@ function attachVinylController(
 	};
 	cleanups.push(() => {
 		prefs.onThemeChange = undefined;
+		document.documentElement.style.removeProperty("--browser-theme-color");
 		metadataAnimation?.cancel();
 		artworkFrame?.classList.remove("is-switching");
 		artworkFrame?.style.removeProperty("--old-cover");

@@ -3,8 +3,15 @@
 /* 我的歌单页：纯净全视口 Apple Music 正在播放双栏视图，仅保留返回主页出口，基于 tokens.css OKLCH 变量 */
 
 /* 全视口纯净壳层：基于 :has([data-vinyl-page]) 隐藏全部博客外框，Swup 往返零 JS、音频不断流 */
+html:has([data-vinyl-page]) {
+	background-color: var(--browser-theme-color, var(--page-bg));
+	overscroll-behavior-y: none;
+}
+
 body:has([data-vinyl-page]) {
 	overflow-x: hidden;
+	background-color: var(--browser-theme-color, var(--page-bg));
+	overscroll-behavior-y: none;
 }
 
 html:has([data-vinyl-page]) #top-row,
@@ -74,9 +81,9 @@ html:has([data-vinyl-page]) #content-wrapper {
 	position: relative;
 	width: 100%;
 	min-height: 100dvh;
-	overflow: hidden;
+	overflow-x: clip;
 	isolation: isolate;
-	background: var(--page-bg);
+	background: var(--music-bg, var(--page-bg));
 }
 
 :root.dark .am-stage {
@@ -94,6 +101,16 @@ html:has([data-vinyl-page]) #content-wrapper {
 	z-index: -2;
 	overflow: hidden;
 	pointer-events: none;
+}
+
+/* 移动端纵向出血冗余：覆盖 Safari 顶部状态栏、悬浮底栏背后（100lvh）及回弹区域，内容区仍由 100dvh + safe-area 约束 */
+@media (max-width: 1023px) {
+	.am-backdrop-layers {
+		--am-bg-bleed-top: max(120px, env(safe-area-inset-top));
+		--am-bg-bleed-bottom: max(160px, env(safe-area-inset-bottom));
+		inset: calc(-1 * var(--am-bg-bleed-top)) 0 auto 0;
+		height: calc(100lvh + var(--am-bg-bleed-top) + var(--am-bg-bleed-bottom));
+	}
 }
 
 .am-scene,

@@ -979,3 +979,23 @@ html[data-wallpaper-mode="fullscreen"][data-fullscreen-layout="classic"] #wallpa
         min-height: calc(100vh - 5.5rem) !important;
     }
 }
+
+/* 移动端全屏/覆盖固定壁纸纵向出血冗余：覆盖 Safari 顶部状态栏、悬浮底栏背后（100lvh）及橡皮筋回弹区。
+   对称上下外扩确保图片居中裁切稳定，并通过 #banner-overlay-container 内缩保持首页标题在视口居中；classic 文档流模式不参与。 */
+@media (max-width: 1023px) {
+    html[data-wallpaper-mode="overlay"] #wallpaper-wrapper,
+    #wallpaper-wrapper.wallpaper-overlay,
+    html[data-wallpaper-mode="fullscreen"]:not([data-fullscreen-layout="classic"]) #wallpaper-wrapper,
+    html:not([data-fullscreen-layout="classic"]) #wallpaper-wrapper.wallpaper-fullscreen {
+        --mobile-wallpaper-bleed: max(140px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+        inset: calc(-1 * var(--mobile-wallpaper-bleed)) 0 auto 0 !important;
+        top: calc(-1 * var(--mobile-wallpaper-bleed)) !important;
+        height: calc(100lvh + var(--mobile-wallpaper-bleed) * 2) !important;
+    }
+
+    html[data-wallpaper-mode="fullscreen"]:not([data-fullscreen-layout="classic"]) #banner-overlay-container,
+    html:not([data-fullscreen-layout="classic"]) #wallpaper-wrapper.wallpaper-fullscreen #banner-overlay-container {
+        top: var(--mobile-wallpaper-bleed, 0px);
+        bottom: var(--mobile-wallpaper-bleed, 0px);
+    }
+}
