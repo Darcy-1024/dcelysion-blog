@@ -103,13 +103,27 @@ html:has([data-vinyl-page]) #content-wrapper {
 	pointer-events: none;
 }
 
-/* 移动端纵向出血冗余：覆盖 Safari 顶部状态栏、悬浮底栏背后（100lvh）及回弹区域，内容区仍由 100dvh + safe-area 约束 */
+/* 移动端背景随舞台滚动，边缘与 Safari 的视口填充色衔接。 */
 @media (max-width: 1023px) {
 	.am-backdrop-layers {
-		--am-bg-bleed-top: max(120px, env(safe-area-inset-top));
-		--am-bg-bleed-bottom: max(160px, env(safe-area-inset-bottom));
-		inset: calc(-1 * var(--am-bg-bleed-top)) 0 auto 0;
-		height: calc(100lvh + var(--am-bg-bleed-top) + var(--am-bg-bleed-bottom));
+		position: absolute;
+		inset: 0;
+		height: auto;
+		min-height: 100%;
+	}
+
+	.am-backdrop-layers::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: linear-gradient(
+			to bottom,
+			var(--browser-theme-color, var(--page-bg)),
+			transparent 28px,
+			transparent calc(100% - 40px),
+			var(--browser-theme-color, var(--page-bg))
+		);
 	}
 }
 
@@ -2368,7 +2382,10 @@ html:has([data-vinyl-page]) #content-wrapper {
 
 	.am-stage-inner {
 		--am-gap: 0.4rem;
-		padding-block: 0.5rem;
+		padding: max(0.5rem, env(safe-area-inset-top))
+			max(4vw, env(safe-area-inset-right))
+			max(0.5rem, env(safe-area-inset-bottom))
+			max(4vw, env(safe-area-inset-left));
 	}
 
 	.am-now {

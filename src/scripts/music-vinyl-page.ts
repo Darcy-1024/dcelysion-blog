@@ -1555,8 +1555,11 @@ function attachVinylController(
 			root.style.removeProperty("--browser-theme-color");
 			return;
 		}
-		const bg = getComputedStyle(deck).getPropertyValue("--music-bg").trim();
-		if (bg) root.style.setProperty("--browser-theme-color", bg);
+		const style = getComputedStyle(deck);
+		const edge =
+			style.getPropertyValue("--music-edge").trim() ||
+			style.getPropertyValue("--music-bg").trim();
+		if (edge) root.style.setProperty("--browser-theme-color", edge);
 		else root.style.removeProperty("--browser-theme-color");
 	};
 	const renderTheme = (theme: MusicThemeState) => {

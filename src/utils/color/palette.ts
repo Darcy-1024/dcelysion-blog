@@ -30,6 +30,7 @@ export type CoverPaletteRecord = {
 
 export type ResolvedMusicThemeTokens = Record<
 	| "--music-bg"
+	| "--music-edge"
 	| "--music-surface"
 	| "--music-text"
 	| "--music-text-muted"
@@ -293,8 +294,32 @@ export function resolveMusicThemeTokens(
 			alpha,
 		);
 
+	// Blend in OKLab so nearby hues mix correctly across the 0° boundary.
+	const edgeMix: Oklab = [0, 0, 0];
+	const edgeColors = [
+		[dominant, 0.55],
+		[secondary, 0.25],
+		[neutral, 0.2],
+	] as const;
+	for (const [[l, c, h], weight] of edgeColors) {
+		const radians = (h * Math.PI) / 180;
+		edgeMix[0] += l * weight;
+		edgeMix[1] += c * Math.cos(radians) * weight;
+		edgeMix[2] += c * Math.sin(radians) * weight;
+	}
+	const { l: edgeL, c: edgeC, h: edgeH } = oklabToOklch(...edgeMix);
+	const edge = fitOklchToSrgb(
+		dark ? 0.26 + edgeL * 0.07 : 0.88 + edgeL * 0.05,
+		Math.min(
+			edgeC * (dark ? 0.5 : 0.25),
+			monochrome ? 0.01 : dark ? 0.07 : 0.035,
+		),
+		edgeH,
+	);
+
 	return {
 		"--music-bg": formatOklch(...bg),
+		"--music-edge": formatOklch(...edge),
 		"--music-surface": formatOklch(...surface),
 		"--music-text": formatOklch(...text),
 		"--music-text-muted": formatOklch(...muted),
