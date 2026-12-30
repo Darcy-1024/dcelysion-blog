@@ -4,6 +4,7 @@ export interface LoadedMusicData {
 		name: string;
 		artist: string;
 		url: string;
+		alacUrl?: string;
 		pic?: string;
 		preview?: string;
 		lrc?: string;
@@ -12,4 +13,4 @@ export interface LoadedMusicData {
 }
 
 export function loadMusicData(url: string): Promise<LoadedMusicData>;
-export function ensureMusicManager(): void;
+export function ensureMusicManager(): Window["__fireflyMusic"];

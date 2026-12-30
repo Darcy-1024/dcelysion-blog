@@ -21,6 +21,7 @@ declare global {
 		__loadPagefind?: (retry?: boolean) => Promise<void>;
 		__pagefindLoading?: Promise<void>;
 		__fireflyMusic?: {
+			supportsAlac: boolean;
 			warmUp: () => void;
 			requestLyrics: () => Promise<void>;
 			switchSourceAndResume: (source?: MediaSource) => Promise<boolean>;
@@ -31,6 +32,7 @@ declare global {
 					name: string;
 					artist: string;
 					url: string;
+					alacUrl?: string;
 					pic: string;
 					preview?: string;
 					lrc?: string;
@@ -40,6 +42,7 @@ declare global {
 					name: string;
 					artist: string;
 					url: string;
+					alacUrl?: string;
 					pic: string;
 					preview?: string;
 					lrc?: string;

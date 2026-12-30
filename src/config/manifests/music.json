@@ -7,7 +7,8 @@
 			"artist": " 折戸伸治/Key ",
 			"url": "https://music.dcelysion.cn/tracks/hane-orito-shinji-8f927736.flac",
 			"cover": "https://music.dcelysion.cn/covers/hane-c245b3c0.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/hane-orito-shinji-8f927736.m4a"
 		},
 		{
 			"id": "track-2",
@@ -15,7 +16,8 @@
 			"artist": "TAMUSIC",
 			"url": "https://music.dcelysion.cn/tracks/touhou-suimusou-0210439d.flac",
 			"cover": "https://music.dcelysion.cn/covers/touhou-suimusou-c104f7fe.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/touhou-suimusou-0210439d.m4a"
 		},
 		{
 			"id": "track-3",
@@ -23,7 +25,8 @@
 			"artist": "深澤秀行",
 			"url": "https://music.dcelysion.cn/tracks/kuonji-alice-4a7394d7.flac",
 			"cover": "https://music.dcelysion.cn/covers/mahoutsukai-no-yoru-82612496.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/kuonji-alice-4a7394d7.m4a"
 		},
 		{
 			"id": "track-4",
@@ -31,7 +34,8 @@
 			"artist": "深澤秀行",
 			"url": "https://music.dcelysion.cn/tracks/mahoutsukai-no-yoru-main-theme-fcb1095c.flac",
 			"cover": "https://music.dcelysion.cn/covers/mahoutsukai-no-yoru-82612496.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/mahoutsukai-no-yoru-main-theme-fcb1095c.m4a"
 		},
 		{
 			"id": "track-5",
@@ -39,7 +43,8 @@
 			"artist": "深澤秀行",
 			"url": "https://music.dcelysion.cn/tracks/gogo-no-nemuri-a8185375.flac",
 			"cover": "https://music.dcelysion.cn/covers/mahoutsukai-no-yoru-82612496.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/gogo-no-nemuri-a8185375.m4a"
 		},
 		{
 			"id": "track-6",
@@ -47,7 +52,8 @@
 			"artist": "深澤秀行",
 			"url": "https://music.dcelysion.cn/tracks/nostalgia-e5518847.flac",
 			"cover": "https://music.dcelysion.cn/covers/mahoutsukai-no-yoru-82612496.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/nostalgia-e5518847.m4a"
 		},
 		{
 			"id": "track-7",
@@ -55,7 +61,8 @@
 			"artist": "川井憲次",
 			"url": "https://music.dcelysion.cn/tracks/kodoku-na-junrei-a4603f1e1202.flac",
 			"cover": "https://music.dcelysion.cn/covers/kodoku-na-junrei-6bd1e927.jpg",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/kodoku-na-junrei-a4603f1e1202.m4a"
 		},
 		{
 			"id": "track-8",
@@ -63,7 +70,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/nights-crown-of-flowers-9b033bee4c19.flac",
 			"cover": "https://music.dcelysion.cn/covers/nights-crown-of-flowers-e6d348b6.webp",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/nights-crown-of-flowers-9b033bee4c19.m4a"
 		},
 		{
 			"id": "track-9",
@@ -71,7 +79,8 @@
 			"artist": "Württembergisches Kammerorch.",
 			"url": "https://music.dcelysion.cn/tracks/kanon-d-dur-d688ec887b24.flac",
 			"cover": "https://music.dcelysion.cn/covers/kanon-eeb5186e.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/kanon-d-dur-d688ec887b24.m4a"
 		},
 		{
 			"id": "track-10",
@@ -79,7 +88,8 @@
 			"artist": "宇多田ヒカル",
 			"url": "https://music.dcelysion.cn/tracks/first-love-f406286237.flac",
 			"cover": "https://music.dcelysion.cn/covers/first-love-d91cbfd6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-10-cdf6f87628fe.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-10-cdf6f87628fe.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/first-love-f406286237.m4a"
 		},
 		{
 			"id": "track-11",
@@ -87,7 +97,8 @@
 			"artist": "久保ユリカ / 水瀬いのり",
 			"url": "https://music.dcelysion.cn/tracks/track-7921394c36.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-b9ce422e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-11-03a703882bac.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-11-03a703882bac.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-7921394c36.m4a"
 		},
 		{
 			"id": "track-12",
@@ -95,7 +106,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-7e75256ea7.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-12-c94cebf33636.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-12-c94cebf33636.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-7e75256ea7.m4a"
 		},
 		{
 			"id": "track-13",
@@ -103,7 +115,8 @@
 			"artist": "久石譲",
 			"url": "https://music.dcelysion.cn/tracks/track-52e2e31da9.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-5556d8f7.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-52e2e31da9.m4a"
 		},
 		{
 			"id": "track-14",
@@ -111,7 +124,8 @@
 			"artist": "小木曽雪菜 / 米澤円",
 			"url": "https://music.dcelysion.cn/tracks/white-album-live-at-campus-fes-tv-anime-ve-71d7c7ff2c.flac",
 			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-tv-anime-ve-eb5c011b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-14-a5daa1f8f1e9.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-14-a5daa1f8f1e9.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/white-album-live-at-campus-fes-tv-anime-ve-71d7c7ff2c.m4a"
 		},
 		{
 			"id": "track-15",
@@ -119,7 +133,8 @@
 			"artist": "Lia",
 			"url": "https://music.dcelysion.cn/tracks/track-b79c5d9800.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-5d86c876.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-15-0a6f95db22c0.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-15-0a6f95db22c0.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-b79c5d9800.m4a"
 		},
 		{
 			"id": "track-16",
@@ -127,7 +142,8 @@
 			"artist": "Sound Horizon",
 			"url": "https://music.dcelysion.cn/tracks/track-08c50edcaa.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-14a8c403.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-16-244a2bd386a1.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-16-244a2bd386a1.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-08c50edcaa.m4a"
 		},
 		{
 			"id": "track-17",
@@ -135,7 +151,8 @@
 			"artist": "やなぎなぎ",
 			"url": "https://music.dcelysion.cn/tracks/track-1cba7438cc.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-8d20722f.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-17-5443e8cf9db8.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-17-5443e8cf9db8.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-1cba7438cc.m4a"
 		},
 		{
 			"id": "track-18",
@@ -143,7 +160,8 @@
 			"artist": "arianne schreiber",
 			"url": "https://music.dcelysion.cn/tracks/komm-susser-tod-m-10-director-s-edit-versi-ad989961d8.flac",
 			"cover": "https://music.dcelysion.cn/covers/komm-susser-tod-m-10-director-s-edit-versi-e3499b5e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-18-17c799a961d8.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-18-17c799a961d8.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/komm-susser-tod-m-10-director-s-edit-versi-ad989961d8.m4a"
 		},
 		{
 			"id": "track-19",
@@ -151,7 +169,8 @@
 			"artist": "Famishin / KOTOKO",
 			"url": "https://music.dcelysion.cn/tracks/track-f0b542030a.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-80f1a288.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-19-ee1771b16a11.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-19-ee1771b16a11.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-f0b542030a.m4a"
 		},
 		{
 			"id": "track-20",
@@ -159,7 +178,8 @@
 			"artist": "宇多田ヒカル",
 			"url": "https://music.dcelysion.cn/tracks/2021-remastered-459f904f8a.flac",
 			"cover": "https://music.dcelysion.cn/covers/2021-remastered-52cecfb3.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-20-122f5072d176.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-20-122f5072d176.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/2021-remastered-459f904f8a.m4a"
 		},
 		{
 			"id": "track-21",
@@ -167,7 +187,8 @@
 			"artist": "平野綾",
 			"url": "https://music.dcelysion.cn/tracks/track-ecc16acfa6.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-92e85d81.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-21-f071f8595ba1.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-21-f071f8595ba1.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-ecc16acfa6.m4a"
 		},
 		{
 			"id": "track-22",
@@ -175,7 +196,8 @@
 			"artist": "和紗",
 			"url": "https://music.dcelysion.cn/tracks/distance-voice-piano-cad454dedf.flac",
 			"cover": "https://music.dcelysion.cn/covers/distance-voice-piano-b8f918cc.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-22-55ecc7cefcb2.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-22-55ecc7cefcb2.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/distance-voice-piano-cad454dedf.m4a"
 		},
 		{
 			"id": "track-23",
@@ -183,7 +205,8 @@
 			"artist": "ういにゃす",
 			"url": "https://music.dcelysion.cn/tracks/track-026f7a0794.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-0e0dec0f.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-23-fe5bc1b6049a.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-23-fe5bc1b6049a.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-026f7a0794.m4a"
 		},
 		{
 			"id": "track-24",
@@ -191,7 +214,8 @@
 			"artist": "FictionJunction / 南里侑香",
 			"url": "https://music.dcelysion.cn/tracks/track-d20f8a7a61.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-80b9e27a.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-24-10c74a94309b.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-24-10c74a94309b.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-d20f8a7a61.m4a"
 		},
 		{
 			"id": "track-25",
@@ -199,7 +223,8 @@
 			"artist": "宇多田ヒカル",
 			"url": "https://music.dcelysion.cn/tracks/beautiful-world-d20dd8ead7.flac",
 			"cover": "https://music.dcelysion.cn/covers/2021-remastered-52cecfb3.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-25-079736b50774.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-25-079736b50774.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/beautiful-world-d20dd8ead7.m4a"
 		},
 		{
 			"id": "track-26",
@@ -207,7 +232,8 @@
 			"artist": "梶浦由記",
 			"url": "https://music.dcelysion.cn/tracks/sis-puella-magica-1a59fe1d0a.flac",
 			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-26-b83b0010eed0.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-26-b83b0010eed0.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/sis-puella-magica-1a59fe1d0a.m4a"
 		},
 		{
 			"id": "track-27",
@@ -215,7 +241,8 @@
 			"artist": "林原めぐみ",
 			"url": "https://music.dcelysion.cn/tracks/track-b0b73bb747.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-c89087a6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-27-0a60fb552a2e.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-27-0a60fb552a2e.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-b0b73bb747.m4a"
 		},
 		{
 			"id": "track-28",
@@ -223,7 +250,8 @@
 			"artist": "QUEEN BEE",
 			"url": "https://music.dcelysion.cn/tracks/track-8b45917ac5.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-af4f3704.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-28-b595c2d5b308.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-28-b595c2d5b308.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-8b45917ac5.m4a"
 		},
 		{
 			"id": "track-29",
@@ -231,7 +259,8 @@
 			"artist": "乃紫",
 			"url": "https://music.dcelysion.cn/tracks/track-018a9175c5.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-2705e645.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-29-d4e4bb1bda60.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-29-d4e4bb1bda60.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-018a9175c5.m4a"
 		},
 		{
 			"id": "track-30",
@@ -239,7 +268,8 @@
 			"artist": "Kalafina",
 			"url": "https://music.dcelysion.cn/tracks/magia-7afd532484.flac",
 			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-30-d2668b1db0c2.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-30-d2668b1db0c2.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/magia-7afd532484.m4a"
 		},
 		{
 			"id": "track-31",
@@ -247,7 +277,8 @@
 			"artist": "milet",
 			"url": "https://music.dcelysion.cn/tracks/drown-048f00f76f.flac",
 			"cover": "https://music.dcelysion.cn/covers/drown-7507c0b1.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-31-c726a2b5e252.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-31-c726a2b5e252.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/drown-048f00f76f.m4a"
 		},
 		{
 			"id": "track-32",
@@ -255,7 +286,8 @@
 			"artist": "三Z-STUDIO / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/come-alive-276fa6092a.flac",
 			"cover": "https://music.dcelysion.cn/covers/come-alive-36c47dd3.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-32-844108062748.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-32-844108062748.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/come-alive-276fa6092a.m4a"
 		},
 		{
 			"id": "track-33",
@@ -263,7 +295,8 @@
 			"artist": "山本麻里安 / 那須めぐみ / 田村ゆかり / 浅野るり / たなか久美 / 利田優子 / 水樹奈々 / 菊池志穂 / 池澤春菜 / 仲西環 / 千葉紗子 / 南里侑香 / 間島淳司 / 小尾元政 / 松来未佑",
 			"url": "https://music.dcelysion.cn/tracks/track-5ec95c42b9.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-5f249c31.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-33-ac588508c926.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-33-ac588508c926.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-5ec95c42b9.m4a"
 		},
 		{
 			"id": "track-34",
@@ -271,7 +304,8 @@
 			"artist": "ヒグチアイ",
 			"url": "https://music.dcelysion.cn/tracks/track-9fddfc8d04.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-fbc3ed0a.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-34-5dfc03e7cc4d.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-34-5dfc03e7cc4d.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-9fddfc8d04.m4a"
 		},
 		{
 			"id": "track-35",
@@ -279,7 +313,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/camellia-night-57b970ef4b.flac",
 			"cover": "https://music.dcelysion.cn/covers/camellia-night-6ae4f7c2.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/camellia-night-57b970ef4b.m4a"
 		},
 		{
 			"id": "track-36",
@@ -287,7 +322,8 @@
 			"artist": "Calvaria",
 			"url": "https://music.dcelysion.cn/tracks/track-efa4400aaf.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-34ffb699.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-36-507fe1ef26ab.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-36-507fe1ef26ab.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-efa4400aaf.m4a"
 		},
 		{
 			"id": "track-37",
@@ -295,7 +331,8 @@
 			"artist": "fripSide",
 			"url": "https://music.dcelysion.cn/tracks/only-my-railgun-81a59b7b89.flac",
 			"cover": "https://music.dcelysion.cn/covers/only-my-railgun-5ca176fc.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-37-4bdc8ce291e7.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-37-4bdc8ce291e7.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/only-my-railgun-81a59b7b89.m4a"
 		},
 		{
 			"id": "track-38",
@@ -303,7 +340,8 @@
 			"artist": "鷺巣詩郎",
 			"url": "https://music.dcelysion.cn/tracks/peaceful-times-the-london-tokyo-meeting-00882293a9.flac",
 			"cover": "https://music.dcelysion.cn/covers/peaceful-times-the-london-tokyo-meeting-d81492e6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-38-ba02f926e146.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-38-ba02f926e146.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/peaceful-times-the-london-tokyo-meeting-00882293a9.m4a"
 		},
 		{
 			"id": "track-39",
@@ -311,7 +349,8 @@
 			"artist": "宇多田ヒカル",
 			"url": "https://music.dcelysion.cn/tracks/one-last-kiss-dbcd390b0b.flac",
 			"cover": "https://music.dcelysion.cn/covers/one-last-kiss-d8e43bc9.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-39-857c2350f4f0.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-39-857c2350f4f0.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/one-last-kiss-dbcd390b0b.m4a"
 		},
 		{
 			"id": "track-40",
@@ -319,7 +358,8 @@
 			"artist": "雪野五月",
 			"url": "https://music.dcelysion.cn/tracks/you-8c157be1e3.flac",
 			"cover": "https://music.dcelysion.cn/covers/you-bea7e4b4.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-40-8176b22adfa2.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-40-8176b22adfa2.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/you-8c157be1e3.m4a"
 		},
 		{
 			"id": "track-41",
@@ -327,7 +367,8 @@
 			"artist": "HalcyonMusic",
 			"url": "https://music.dcelysion.cn/tracks/hikaru-nara-from-your-lie-in-april-classic-94db2d9cec.flac",
 			"cover": "https://music.dcelysion.cn/covers/hikaru-nara-from-your-lie-in-april-classic-c8313c05.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/hikaru-nara-from-your-lie-in-april-classic-94db2d9cec.m4a"
 		},
 		{
 			"id": "track-42",
@@ -335,7 +376,8 @@
 			"artist": "椎名治美",
 			"url": "https://music.dcelysion.cn/tracks/track-73e7c4af3f.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-35752882.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-73e7c4af3f.m4a"
 		},
 		{
 			"id": "track-43",
@@ -343,7 +385,8 @@
 			"artist": "HalcyonMusic",
 			"url": "https://music.dcelysion.cn/tracks/shine-as-usual-from-bocchi-the-rock-re-pia-991b43d11b.flac",
 			"cover": "https://music.dcelysion.cn/covers/shine-as-usual-from-bocchi-the-rock-re-pia-9c5fbf20.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/shine-as-usual-from-bocchi-the-rock-re-pia-991b43d11b.m4a"
 		},
 		{
 			"id": "track-44",
@@ -351,7 +394,8 @@
 			"artist": "陈慧娴",
 			"url": "https://music.dcelysion.cn/tracks/track-636430da87.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-d05b7405.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-44-49039706e224.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-44-49039706e224.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-636430da87.m4a"
 		},
 		{
 			"id": "track-45",
@@ -359,7 +403,8 @@
 			"artist": "三Z-STUDIO / HOYO-MiX / Alaina Cross",
 			"url": "https://music.dcelysion.cn/tracks/furyon-765a5ea22a.flac",
 			"cover": "https://music.dcelysion.cn/covers/furyon-cda5509e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-45-f60762320256.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-45-f60762320256.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/furyon-765a5ea22a.m4a"
 		},
 		{
 			"id": "track-46",
@@ -367,7 +412,8 @@
 			"artist": "岡崎律子",
 			"url": "https://music.dcelysion.cn/tracks/for-e10bdfb256.flac",
 			"cover": "https://music.dcelysion.cn/covers/for-ee2355f9.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-46-29cd174cb339.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-46-29cd174cb339.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/for-e10bdfb256.m4a"
 		},
 		{
 			"id": "track-47",
@@ -375,7 +421,8 @@
 			"artist": "久石譲",
 			"url": "https://music.dcelysion.cn/tracks/track-06c44b3c99.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-5dae6521.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-06c44b3c99.m4a"
 		},
 		{
 			"id": "track-48",
@@ -383,14 +430,16 @@
 			"artist": "深澤秀行",
 			"url": "https://music.dcelysion.cn/tracks/track-fa6b31cf7f.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-36d081d8.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-fa6b31cf7f.m4a"
 		},
 		{
 			"id": "track-49",
 			"name": "What If? prototype",
 			"artist": "鷺巣詩郎 / Michelle John-Douglas",
 			"url": "https://music.dcelysion.cn/tracks/what-if-prototype-d659496711.flac",
-			"cover": "https://music.dcelysion.cn/covers/what-if-prototype-272755b6.avif"
+			"cover": "https://music.dcelysion.cn/covers/what-if-prototype-272755b6.avif",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/what-if-prototype-d659496711.m4a"
 		},
 		{
 			"id": "track-50",
@@ -398,7 +447,8 @@
 			"artist": "Famishin / Angel Note",
 			"url": "https://music.dcelysion.cn/tracks/track-c0de37bf26.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-80f1a288.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-c0de37bf26.m4a"
 		},
 		{
 			"id": "track-51",
@@ -406,7 +456,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/die-mittsommernacht-fantasie-3998c18eb0.flac",
 			"cover": "https://music.dcelysion.cn/covers/die-mittsommernacht-fantasie-6b03ad06.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/die-mittsommernacht-fantasie-3998c18eb0.m4a"
 		},
 		{
 			"id": "track-52",
@@ -414,7 +465,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-a1e43fa8cd.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-52-1e416db40314.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-52-1e416db40314.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-a1e43fa8cd.m4a"
 		},
 		{
 			"id": "track-53",
@@ -422,7 +474,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/wordless-cliffs-128e0dba3e.flac",
 			"cover": "https://music.dcelysion.cn/covers/wordless-cliffs-b1b0a716.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/wordless-cliffs-128e0dba3e.m4a"
 		},
 		{
 			"id": "track-54",
@@ -430,7 +483,8 @@
 			"artist": "阿部真央",
 			"url": "https://music.dcelysion.cn/tracks/ding-dong-34f67abedd.flac",
 			"cover": "https://music.dcelysion.cn/covers/ding-dong-6ed9a20b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-54-77871592c45d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-54-77871592c45d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/ding-dong-34f67abedd.m4a"
 		},
 		{
 			"id": "track-55",
@@ -438,7 +492,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/through-clouds-and-rivers-48b749cd9f.flac",
 			"cover": "https://music.dcelysion.cn/covers/camellia-night-6ae4f7c2.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/through-clouds-and-rivers-48b749cd9f.m4a"
 		},
 		{
 			"id": "track-56",
@@ -446,7 +501,8 @@
 			"artist": "TRUE",
 			"url": "https://music.dcelysion.cn/tracks/sincerely-6c21591854.flac",
 			"cover": "https://music.dcelysion.cn/covers/sincerely-d4836bce.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-56-4858a6ea64ae.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-56-4858a6ea64ae.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/sincerely-6c21591854.m4a"
 		},
 		{
 			"id": "track-57",
@@ -454,7 +510,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/stories-of-remote-antiquity-ffed259387.flac",
 			"cover": "https://music.dcelysion.cn/covers/wordless-cliffs-b1b0a716.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/stories-of-remote-antiquity-ffed259387.m4a"
 		},
 		{
 			"id": "track-58",
@@ -462,7 +519,8 @@
 			"artist": "林原めぐみ",
 			"url": "https://music.dcelysion.cn/tracks/track-1e7c138032.flac",
 			"cover": "https://music.dcelysion.cn/covers/komm-susser-tod-m-10-director-s-edit-versi-e3499b5e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-58-58aaf1b2050d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-58-58aaf1b2050d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-1e7c138032.m4a"
 		},
 		{
 			"id": "track-59",
@@ -470,7 +528,8 @@
 			"artist": "いきものがかり",
 			"url": "https://music.dcelysion.cn/tracks/sakura-921641cebf.flac",
 			"cover": "https://music.dcelysion.cn/covers/sakura-4e770826.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-59-543ee52c58d5.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-59-543ee52c58d5.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/sakura-921641cebf.m4a"
 		},
 		{
 			"id": "track-60",
@@ -478,7 +537,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/symphony-of-boreal-wind-87bdc9a578.flac",
 			"cover": "https://music.dcelysion.cn/covers/symphony-of-boreal-wind-a5cfe998.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/symphony-of-boreal-wind-87bdc9a578.m4a"
 		},
 		{
 			"id": "track-61",
@@ -486,7 +546,8 @@
 			"artist": "YOASOBI",
 			"url": "https://music.dcelysion.cn/tracks/track-cb13843f60.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-0e3f53ac.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-61-32c5dc70604a.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-61-32c5dc70604a.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-cb13843f60.m4a"
 		},
 		{
 			"id": "track-62",
@@ -494,7 +555,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/the-swinging-motion-of-the-hulls-00e9b7ad00.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/the-swinging-motion-of-the-hulls-00e9b7ad00.m4a"
 		},
 		{
 			"id": "track-63",
@@ -502,7 +564,8 @@
 			"artist": "Kan R. Gao / Laura Shigihara",
 			"url": "https://music.dcelysion.cn/tracks/everything-s-alright-13ff60335f.flac",
 			"cover": "https://music.dcelysion.cn/covers/everything-s-alright-a69fb9f6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-63-35406f9c6e3d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-63-35406f9c6e3d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/everything-s-alright-13ff60335f.m4a"
 		},
 		{
 			"id": "track-64",
@@ -510,7 +573,8 @@
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/movie-ver-85e3a487be.flac",
 			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-64-0ecd241aaa4f.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-64-0ecd241aaa4f.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/movie-ver-85e3a487be.m4a"
 		},
 		{
 			"id": "track-65",
@@ -518,7 +582,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/combat-beneath-the-waves-c1beb86015.flac",
 			"cover": "https://music.dcelysion.cn/covers/combat-beneath-the-waves-0b52e568.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/combat-beneath-the-waves-c1beb86015.m4a"
 		},
 		{
 			"id": "track-66",
@@ -526,7 +591,8 @@
 			"artist": "深澤秀行",
 			"url": "https://music.dcelysion.cn/tracks/track-5024d40f7f.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-36d081d8.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-5024d40f7f.m4a"
 		},
 		{
 			"id": "track-67",
@@ -534,7 +600,8 @@
 			"artist": "Kalafina",
 			"url": "https://music.dcelysion.cn/tracks/storia-d80833ff7c.flac",
 			"cover": "https://music.dcelysion.cn/covers/storia-6c1c65d9.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-67-0afa5311f742.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-67-0afa5311f742.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/storia-d80833ff7c.m4a"
 		},
 		{
 			"id": "track-68",
@@ -542,7 +609,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/inevitable-conflict-909903564f.flac",
 			"cover": "https://music.dcelysion.cn/covers/wordless-cliffs-b1b0a716.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/inevitable-conflict-909903564f.m4a"
 		},
 		{
 			"id": "track-69",
@@ -550,7 +618,8 @@
 			"artist": "梅艳芳 / 张学友",
 			"url": "https://music.dcelysion.cn/tracks/track-e3d585412c.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-d684c754.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-69-37d0ca593be9.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-69-37d0ca593be9.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-e3d585412c.m4a"
 		},
 		{
 			"id": "track-70",
@@ -558,7 +627,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/straight-through-the-snowtide-acd438ef38.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/straight-through-the-snowtide-acd438ef38.m4a"
 		},
 		{
 			"id": "track-71",
@@ -566,7 +636,8 @@
 			"artist": "HalcyonMusic",
 			"url": "https://music.dcelysion.cn/tracks/if-i-could-be-a-constellation-from-bocchi-eef5ae0c2f.flac",
 			"cover": "https://music.dcelysion.cn/covers/if-i-could-be-a-constellation-from-bocchi-f52982a0.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/if-i-could-be-a-constellation-from-bocchi-eef5ae0c2f.m4a"
 		},
 		{
 			"id": "track-72",
@@ -574,7 +645,8 @@
 			"artist": "Angel Note / ゆずひこ",
 			"url": "https://music.dcelysion.cn/tracks/instrument-version-a247fc466e.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-80f1a288.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/instrument-version-a247fc466e.m4a"
 		},
 		{
 			"id": "track-73",
@@ -582,7 +654,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/seaside-town-251492d7fc.flac",
 			"cover": "https://music.dcelysion.cn/covers/seaside-town-e8ad81a1.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/seaside-town-251492d7fc.m4a"
 		},
 		{
 			"id": "track-74",
@@ -590,7 +663,8 @@
 			"artist": "M.Graveyard / 癒月",
 			"url": "https://music.dcelysion.cn/tracks/you-2014-thanks-you-ver-feat-69b97a473f.flac",
 			"cover": "https://music.dcelysion.cn/covers/you-2014-thanks-you-ver-feat-524046d5.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-74-b30cde299219.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-74-b30cde299219.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/you-2014-thanks-you-ver-feat-69b97a473f.m4a"
 		},
 		{
 			"id": "track-75",
@@ -598,7 +672,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-4638fa34eb.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-75-1263c8285c31.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-75-1263c8285c31.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-4638fa34eb.m4a"
 		},
 		{
 			"id": "track-76",
@@ -606,7 +681,8 @@
 			"artist": "Ado",
 			"url": "https://music.dcelysion.cn/tracks/track-6ffb8376f0.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-51a8dbc2.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-76-1eb533c5fef7.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-76-1eb533c5fef7.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-6ffb8376f0.m4a"
 		},
 		{
 			"id": "track-77",
@@ -614,7 +690,8 @@
 			"artist": "encounter+",
 			"url": "https://music.dcelysion.cn/tracks/track-474c6a82fc.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-06645504.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-77-b026175ba010.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-77-b026175ba010.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-474c6a82fc.m4a"
 		},
 		{
 			"id": "track-78",
@@ -622,7 +699,8 @@
 			"artist": "三Z-STUDIO / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/come-alive-stripped-bf60dec844.flac",
 			"cover": "https://music.dcelysion.cn/covers/come-alive-stripped-a8204d7b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-78-9b5d8c4175b0.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-78-9b5d8c4175b0.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/come-alive-stripped-bf60dec844.m4a"
 		},
 		{
 			"id": "track-79",
@@ -630,7 +708,8 @@
 			"artist": "小木曽雪菜 / 米澤円",
 			"url": "https://music.dcelysion.cn/tracks/sound-of-destiny-live-at-campus-fes-tv-ani-5787ce36f5.flac",
 			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-tv-anime-ve-eb5c011b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-79-2ff369ccf471.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-79-2ff369ccf471.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/sound-of-destiny-live-at-campus-fes-tv-ani-5787ce36f5.m4a"
 		},
 		{
 			"id": "track-80",
@@ -638,7 +717,8 @@
 			"artist": "Aqu3ra / 月見ヤチヨ(cv.早見沙織) / 超かぐや姫！",
 			"url": "https://music.dcelysion.cn/tracks/track-39aac60b4a.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-330542c2.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-80-0dc6ce0c1a0b.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-80-0dc6ce0c1a0b.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-39aac60b4a.m4a"
 		},
 		{
 			"id": "track-81",
@@ -646,7 +726,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/the-jadeite-reflection-f089558b87.flac",
 			"cover": "https://music.dcelysion.cn/covers/camellia-night-6ae4f7c2.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/the-jadeite-reflection-f089558b87.m4a"
 		},
 		{
 			"id": "track-82",
@@ -654,7 +735,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-fe473909c3.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-82-e698e02a0a1a.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-82-e698e02a0a1a.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-fe473909c3.m4a"
 		},
 		{
 			"id": "track-83",
@@ -662,7 +744,8 @@
 			"artist": "上原れな",
 			"url": "https://music.dcelysion.cn/tracks/track-6755fdcdeb.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-531a7aa8.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-83-3252bdbbd133.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-83-3252bdbbd133.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-6755fdcdeb.m4a"
 		},
 		{
 			"id": "track-84",
@@ -670,7 +753,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/fontaine-9c9526b7c2.flac",
 			"cover": "https://music.dcelysion.cn/covers/fontaine-9b7832ab.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/fontaine-9c9526b7c2.m4a"
 		},
 		{
 			"id": "track-85",
@@ -678,7 +762,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/caelestinum-finale-termini-24cf3d0589.flac",
 			"cover": "https://music.dcelysion.cn/covers/caelestinum-finale-termini-30a46a6f.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/caelestinum-finale-termini-24cf3d0589.m4a"
 		},
 		{
 			"id": "track-86",
@@ -686,7 +771,8 @@
 			"artist": "鈴木このみ / VISUAL ARTS / Key",
 			"url": "https://music.dcelysion.cn/tracks/track-68fc7d4361.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-d73727f6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-86-fce6282be257.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-86-fce6282be257.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-68fc7d4361.m4a"
 		},
 		{
 			"id": "track-87",
@@ -694,7 +780,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/raven-beneath-the-tender-moon-4989686851.flac",
 			"cover": "https://music.dcelysion.cn/covers/raven-beneath-the-tender-moon-45e56dd5.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/raven-beneath-the-tender-moon-4989686851.m4a"
 		},
 		{
 			"id": "track-88",
@@ -702,7 +789,8 @@
 			"artist": "叶蒨文",
 			"url": "https://music.dcelysion.cn/tracks/track-dc6a53947a.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-19396a30.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-88-378cb90364aa.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-88-378cb90364aa.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-dc6a53947a.m4a"
 		},
 		{
 			"id": "track-89",
@@ -710,7 +798,8 @@
 			"artist": "HalcyonMusic",
 			"url": "https://music.dcelysion.cn/tracks/guitar-loneliness-and-blue-planet-from-boc-7a6340bb3c.flac",
 			"cover": "https://music.dcelysion.cn/covers/guitar-loneliness-and-blue-planet-from-boc-013dbe57.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/guitar-loneliness-and-blue-planet-from-boc-7a6340bb3c.m4a"
 		},
 		{
 			"id": "track-90",
@@ -718,7 +807,8 @@
 			"artist": "小木曽雪菜",
 			"url": "https://music.dcelysion.cn/tracks/white-album-live-at-campus-fes-8b6f4e3ba0.flac",
 			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-b1c9691e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-90-d8a7485eaa43.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-90-d8a7485eaa43.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/white-album-live-at-campus-fes-8b6f4e3ba0.m4a"
 		},
 		{
 			"id": "track-91",
@@ -726,7 +816,8 @@
 			"artist": "三Z-STUDIO / HOYO-MiX / Ashley Alisha",
 			"url": "https://music.dcelysion.cn/tracks/tiny-giant-d5f0bc4602.flac",
 			"cover": "https://music.dcelysion.cn/covers/tiny-giant-a4b31b59.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-91-d0138fbe6f41.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-91-d0138fbe6f41.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/tiny-giant-d5f0bc4602.m4a"
 		},
 		{
 			"id": "track-92",
@@ -734,7 +825,8 @@
 			"artist": "李克勤",
 			"url": "https://music.dcelysion.cn/tracks/track-1b543e3568.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-b78e3c4e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-92-50cef3549046.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-92-50cef3549046.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-1b543e3568.m4a"
 		},
 		{
 			"id": "track-93",
@@ -742,7 +834,8 @@
 			"artist": "HalcyonMusic",
 			"url": "https://music.dcelysion.cn/tracks/alka-tale-from-summer-pockets-piano-versio-d3a0d2bfc1.flac",
 			"cover": "https://music.dcelysion.cn/covers/alka-tale-from-summer-pockets-piano-versio-2cd3bcc2.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/alka-tale-from-summer-pockets-piano-versio-d3a0d2bfc1.m4a"
 		},
 		{
 			"id": "track-191",
@@ -750,7 +843,8 @@
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-35ffeed7cc.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-29c3d3a9.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-191-466d8b7d9b7c.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-191-466d8b7d9b7c.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-35ffeed7cc.m4a"
 		},
 		{
 			"id": "track-95",
@@ -758,7 +852,8 @@
 			"artist": "宫阁 / 三Z-STUDIO / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/my-curse-my-fate-destin-et-malediction-047b457eed.flac",
 			"cover": "https://music.dcelysion.cn/covers/my-curse-my-fate-destin-et-malediction-d849efac.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-95-dc8e9628cedb.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-95-dc8e9628cedb.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/my-curse-my-fate-destin-et-malediction-047b457eed.m4a"
 		},
 		{
 			"id": "track-96",
@@ -766,7 +861,8 @@
 			"artist": "RADWIMPS / 十明",
 			"url": "https://music.dcelysion.cn/tracks/feat-d08c4ca30f.flac",
 			"cover": "https://music.dcelysion.cn/covers/feat-db2cd328.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-96-e1d10468149a.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-96-e1d10468149a.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/feat-d08c4ca30f.m4a"
 		},
 		{
 			"id": "track-97",
@@ -774,7 +870,8 @@
 			"artist": "三Z-STUDIO / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/track-b3de941ee3.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-07fb6105.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-97-5ae7cef058b4.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-97-5ae7cef058b4.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-b3de941ee3.m4a"
 		},
 		{
 			"id": "track-98",
@@ -782,7 +879,8 @@
 			"artist": "米津玄師",
 			"url": "https://music.dcelysion.cn/tracks/track-de8a04a285.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-784b6d06.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-98-9751c7d18a5d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-98-9751c7d18a5d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-de8a04a285.m4a"
 		},
 		{
 			"id": "track-99",
@@ -790,7 +888,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-d77079de1a.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-99-ffe26ed6a7c6.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-99-ffe26ed6a7c6.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-d77079de1a.m4a"
 		},
 		{
 			"id": "track-100",
@@ -798,7 +897,8 @@
 			"artist": "Evan Call",
 			"url": "https://music.dcelysion.cn/tracks/time-flows-ever-onward-4448d33bc7.flac",
 			"cover": "https://music.dcelysion.cn/covers/time-flows-ever-onward-c03db398.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/time-flows-ever-onward-4448d33bc7.m4a"
 		},
 		{
 			"id": "track-101",
@@ -806,7 +906,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/what-a-delightful-scenery-6fdbd36c53.flac",
 			"cover": "https://music.dcelysion.cn/covers/camellia-night-6ae4f7c2.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/what-a-delightful-scenery-6fdbd36c53.m4a"
 		},
 		{
 			"id": "track-102",
@@ -814,7 +915,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/moonlike-smile-ac3062b619.flac",
 			"cover": "https://music.dcelysion.cn/covers/moonlike-smile-b55be7e6.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/moonlike-smile-ac3062b619.m4a"
 		},
 		{
 			"id": "track-103",
@@ -822,7 +924,8 @@
 			"artist": "HalcyonMusic",
 			"url": "https://music.dcelysion.cn/tracks/literature-from-majo-no-tabitabi-piano-arr-0ef869b12e.flac",
 			"cover": "https://music.dcelysion.cn/covers/literature-from-majo-no-tabitabi-piano-arr-52ea599c.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/literature-from-majo-no-tabitabi-piano-arr-0ef869b12e.m4a"
 		},
 		{
 			"id": "track-104",
@@ -830,7 +933,8 @@
 			"artist": "Fenvalur",
 			"url": "https://music.dcelysion.cn/tracks/fathomless-swirls-in-the-forest-acaa0565a8.flac",
 			"cover": "https://music.dcelysion.cn/covers/fathomless-swirls-in-the-forest-534bb2a6.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/fathomless-swirls-in-the-forest-acaa0565a8.m4a"
 		},
 		{
 			"id": "track-105",
@@ -838,7 +942,8 @@
 			"artist": "久石譲",
 			"url": "https://music.dcelysion.cn/tracks/merry-go-round-of-life-10af3c0b83.flac",
 			"cover": "https://music.dcelysion.cn/covers/merry-go-round-of-life-335d3d0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/merry-go-round-of-life-10af3c0b83.m4a"
 		},
 		{
 			"id": "track-106",
@@ -846,7 +951,8 @@
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-25b35b6f08.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-15aaa9bc.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-106-9934d49a533c.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-106-9934d49a533c.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-25b35b6f08.m4a"
 		},
 		{
 			"id": "track-107",
@@ -854,7 +960,8 @@
 			"artist": "阿兰 / 三Z-STUDIO / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/track-2923906891.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-e503fc4e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-107-4148a3787bf6.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-107-4148a3787bf6.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-2923906891.m4a"
 		},
 		{
 			"id": "track-108",
@@ -862,7 +969,8 @@
 			"artist": "YOASOBI",
 			"url": "https://music.dcelysion.cn/tracks/track-974e8db5b2.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-ca2dca81.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-108-ac587dea6b5c.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-108-ac587dea6b5c.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-974e8db5b2.m4a"
 		},
 		{
 			"id": "track-109",
@@ -870,7 +978,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-997a3acee5.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-109-a759337971f4.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-109-a759337971f4.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-997a3acee5.m4a"
 		},
 		{
 			"id": "track-110",
@@ -878,7 +987,8 @@
 			"artist": "女王蜂",
 			"url": "https://music.dcelysion.cn/tracks/personal-ed-theme-to-hell-s-paradise-jigok-b588924237.flac",
 			"cover": "https://music.dcelysion.cn/covers/personal-ed-theme-to-hell-s-paradise-jigok-294652ce.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-110-b116bba0054f.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-110-b116bba0054f.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/personal-ed-theme-to-hell-s-paradise-jigok-b588924237.m4a"
 		},
 		{
 			"id": "track-111",
@@ -886,7 +996,8 @@
 			"artist": "Dunedin Consort / John Butt",
 			"url": "https://music.dcelysion.cn/tracks/requiem-in-d-minor-k-626-viii-lacrimosa-c61241c013.flac",
 			"cover": "https://music.dcelysion.cn/covers/requiem-in-d-minor-k-626-viii-lacrimosa-44e87209.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/requiem-in-d-minor-k-626-viii-lacrimosa-c61241c013.m4a"
 		},
 		{
 			"id": "track-112",
@@ -894,7 +1005,8 @@
 			"artist": "Cécile Corbel / 岩佐美咲",
 			"url": "https://music.dcelysion.cn/tracks/track-62d1ed566e.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-e8e57762.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-112-02f48140b5a3.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-112-02f48140b5a3.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-62d1ed566e.m4a"
 		},
 		{
 			"id": "track-113",
@@ -902,7 +1014,8 @@
 			"artist": "Aimer",
 			"url": "https://music.dcelysion.cn/tracks/track-2be5ce2977.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-fdc85110.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-113-92239a93f843.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-113-92239a93f843.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-2be5ce2977.m4a"
 		},
 		{
 			"id": "track-114",
@@ -910,7 +1023,8 @@
 			"artist": "Sound Horizon",
 			"url": "https://music.dcelysion.cn/tracks/track-31d58be5b2.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-2561c9a6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-114-677f6c5873e0.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-114-677f6c5873e0.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-31d58be5b2.m4a"
 		},
 		{
 			"id": "track-115",
@@ -918,7 +1032,8 @@
 			"artist": "YOASOBI",
 			"url": "https://music.dcelysion.cn/tracks/track-0f84af07c1.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-2c8d7bd7.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-115-1b7627ce504f.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-115-1b7627ce504f.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-0f84af07c1.m4a"
 		},
 		{
 			"id": "track-116",
@@ -926,7 +1041,8 @@
 			"artist": "三Z-STUDIO / HOYO-MiX / 于梓贝",
 			"url": "https://music.dcelysion.cn/tracks/track-37f0a1d7a3.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-91cc7c7f.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-116-c7232ff5af86.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-116-c7232ff5af86.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-37f0a1d7a3.m4a"
 		},
 		{
 			"id": "track-117",
@@ -934,7 +1050,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/tales-from-the-snow-mountain-28fd1b0b0b.flac",
 			"cover": "https://music.dcelysion.cn/covers/tales-from-the-snow-mountain-2b0cacfa.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/tales-from-the-snow-mountain-28fd1b0b0b.m4a"
 		},
 		{
 			"id": "track-118",
@@ -942,7 +1059,8 @@
 			"artist": "王菲",
 			"url": "https://music.dcelysion.cn/tracks/track-d936bda1fc.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-5cdc3516.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-118-6b8f60101ea0.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-118-6b8f60101ea0.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-d936bda1fc.m4a"
 		},
 		{
 			"id": "track-119",
@@ -950,7 +1068,8 @@
 			"artist": "ClariS",
 			"url": "https://music.dcelysion.cn/tracks/track-49d809a6df.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-8826f2e9.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-119-ed277e0966dd.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-119-ed277e0966dd.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-49d809a6df.m4a"
 		},
 		{
 			"id": "track-120",
@@ -966,7 +1085,8 @@
 			"artist": "希林娜依高 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/emberfire-c4ff12e299.flac",
 			"cover": "https://music.dcelysion.cn/covers/emberfire-4f173295.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-121-33b07afd8b43.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-121-33b07afd8b43.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/emberfire-c4ff12e299.m4a"
 		},
 		{
 			"id": "track-122",
@@ -974,7 +1094,8 @@
 			"artist": "久石譲",
 			"url": "https://music.dcelysion.cn/tracks/track-351433fa87.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-5556d8f7.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-351433fa87.m4a"
 		},
 		{
 			"id": "track-123",
@@ -982,7 +1103,8 @@
 			"artist": "YOASOBI",
 			"url": "https://music.dcelysion.cn/tracks/track-6b1be85b83.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7e52326d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-123-ab1874289258.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-123-ab1874289258.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-6b1be85b83.m4a"
 		},
 		{
 			"id": "track-124",
@@ -990,7 +1112,8 @@
 			"artist": "Kodály Quartet",
 			"url": "https://music.dcelysion.cn/tracks/string-quartet-in-f-major-op-3-no-5-hob-ii-bf0fba5c63.flac",
 			"cover": "https://music.dcelysion.cn/covers/string-quartet-in-f-major-op-3-no-5-hob-ii-afa4dbc6.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/string-quartet-in-f-major-op-3-no-5-hob-ii-bf0fba5c63.m4a"
 		},
 		{
 			"id": "track-125",
@@ -998,7 +1121,8 @@
 			"artist": "小木曽雪菜",
 			"url": "https://music.dcelysion.cn/tracks/live-at-campus-fes-47015399dd.flac",
 			"cover": "https://music.dcelysion.cn/covers/white-album-live-at-campus-fes-b1c9691e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-125-5925b823ee9f.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-125-5925b823ee9f.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/live-at-campus-fes-47015399dd.m4a"
 		},
 		{
 			"id": "track-126",
@@ -1006,7 +1130,8 @@
 			"artist": "鷺巣詩郎 / 林原めぐみ",
 			"url": "https://music.dcelysion.cn/tracks/voyager-4d79d0d4a7.flac",
 			"cover": "https://music.dcelysion.cn/covers/voyager-220e63f6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-126-9acd3ea8a974.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-126-9acd3ea8a974.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/voyager-4d79d0d4a7.m4a"
 		},
 		{
 			"id": "track-127",
@@ -1014,7 +1139,8 @@
 			"artist": "Dai",
 			"url": "https://music.dcelysion.cn/tracks/you-ca4209683b.flac",
 			"cover": "https://music.dcelysion.cn/covers/you-083d66f0.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/you-ca4209683b.m4a"
 		},
 		{
 			"id": "track-128",
@@ -1022,7 +1148,8 @@
 			"artist": "karuta",
 			"url": "https://music.dcelysion.cn/tracks/original-version-59f3b00900.flac",
 			"cover": "https://music.dcelysion.cn/covers/original-version-0b910db5.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-128-8461620404be.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-128-8461620404be.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/original-version-59f3b00900.m4a"
 		},
 		{
 			"id": "track-129",
@@ -1030,7 +1157,8 @@
 			"artist": "Isabelle Faust / Isabelle Faust (violin)",
 			"url": "https://music.dcelysion.cn/tracks/partita-no-2-in-d-minor-bwv-1004-v-ciaconn-e35928394e.flac",
 			"cover": "https://music.dcelysion.cn/covers/partita-no-2-in-d-minor-bwv-1004-v-ciaconn-e1d02a80.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/partita-no-2-in-d-minor-bwv-1004-v-ciaconn-e35928394e.m4a"
 		},
 		{
 			"id": "track-130",
@@ -1038,7 +1166,8 @@
 			"artist": "三Z-STUDIO / HOYO-MiX / 于梓贝",
 			"url": "https://music.dcelysion.cn/tracks/track-bcd8fa25a0.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-91cc7c7f.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-130-7bb49f36d187.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-130-7bb49f36d187.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-bcd8fa25a0.m4a"
 		},
 		{
 			"id": "track-131",
@@ -1046,7 +1175,8 @@
 			"artist": "MYTH & ROID",
 			"url": "https://music.dcelysion.cn/tracks/styx-helix-d938712987.flac",
 			"cover": "https://music.dcelysion.cn/covers/styx-helix-e0ef6449.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-131-fd2adc7603e2.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-131-fd2adc7603e2.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/styx-helix-d938712987.m4a"
 		},
 		{
 			"id": "track-132",
@@ -1054,7 +1184,8 @@
 			"artist": "ヨルシカ",
 			"url": "https://music.dcelysion.cn/tracks/track-7d7669c0ec.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-2b43c6bb.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-132-bc71331d11ae.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-132-bc71331d11ae.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-7d7669c0ec.m4a"
 		},
 		{
 			"id": "track-133",
@@ -1062,7 +1193,8 @@
 			"artist": "美波",
 			"url": "https://music.dcelysion.cn/tracks/track-c8c89d5d4f.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-af8eb874.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-133-cdbc62647a24.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-133-cdbc62647a24.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-c8c89d5d4f.m4a"
 		},
 		{
 			"id": "track-134",
@@ -1070,7 +1202,8 @@
 			"artist": "Daniel Barenboim",
 			"url": "https://music.dcelysion.cn/tracks/piano-sonata-no-14-in-c-sharp-minor-op-27-80c1db210f.flac",
 			"cover": "https://music.dcelysion.cn/covers/piano-sonata-no-14-in-c-sharp-minor-op-27-9e9f745f.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/piano-sonata-no-14-in-c-sharp-minor-op-27-80c1db210f.m4a"
 		},
 		{
 			"id": "track-135",
@@ -1078,7 +1211,8 @@
 			"artist": "Aimer",
 			"url": "https://music.dcelysion.cn/tracks/i-beg-you-6a8d604bd7.flac",
 			"cover": "https://music.dcelysion.cn/covers/i-beg-you-5cd737dd.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-135-41838c19c810.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-135-41838c19c810.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/i-beg-you-6a8d604bd7.m4a"
 		},
 		{
 			"id": "track-136",
@@ -1086,7 +1220,8 @@
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-5fa4099ea4.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-2ac203c1.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-136-77055fc25856.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-136-77055fc25856.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-5fa4099ea4.m4a"
 		},
 		{
 			"id": "track-137",
@@ -1094,7 +1229,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/duel-in-the-mist-a3eb26214f.flac",
 			"cover": "https://music.dcelysion.cn/covers/duel-in-the-mist-6fa168c3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/duel-in-the-mist-a3eb26214f.m4a"
 		},
 		{
 			"id": "track-138",
@@ -1102,7 +1238,8 @@
 			"artist": "Lia / 多田葵",
 			"url": "https://music.dcelysion.cn/tracks/track-88875378d7.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-e2ad691a.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-138-0209ef6aeb6f.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-138-0209ef6aeb6f.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-88875378d7.m4a"
 		},
 		{
 			"id": "track-139",
@@ -1110,7 +1247,8 @@
 			"artist": "minami",
 			"url": "https://music.dcelysion.cn/tracks/kawakiwoameku-45c69b7c07.flac",
 			"cover": "https://music.dcelysion.cn/covers/kawakiwoameku-01888878.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-139-cdbc62647a24.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-139-cdbc62647a24.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/kawakiwoameku-45c69b7c07.m4a"
 		},
 		{
 			"id": "track-140",
@@ -1118,7 +1256,8 @@
 			"artist": "木村弓",
 			"url": "https://music.dcelysion.cn/tracks/track-0be238bfdf.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-5556d8f7.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-140-1e11ed8634b0.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-140-1e11ed8634b0.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-0be238bfdf.m4a"
 		},
 		{
 			"id": "track-141",
@@ -1134,7 +1273,8 @@
 			"artist": "岸部眞明",
 			"url": "https://music.dcelysion.cn/tracks/nagareyuku-kumo-b17519fe4e.flac",
 			"cover": "https://music.dcelysion.cn/covers/nagareyuku-kumo-aec42fef.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/nagareyuku-kumo-b17519fe4e.m4a"
 		},
 		{
 			"id": "track-143",
@@ -1142,7 +1282,8 @@
 			"artist": "Barbarian On The Groove / 茶太",
 			"url": "https://music.dcelysion.cn/tracks/track-dbc88df018.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-97b94032.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-143-ceb6ff957ce6.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-143-ceb6ff957ce6.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-dbc88df018.m4a"
 		},
 		{
 			"id": "track-144",
@@ -1150,7 +1291,8 @@
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/movie-edit-babc132ac9.flac",
 			"cover": "https://music.dcelysion.cn/covers/movie-edit-87386c8b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-144-fc52eb249738.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-144-fc52eb249738.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/movie-edit-babc132ac9.m4a"
 		},
 		{
 			"id": "track-145",
@@ -1158,7 +1300,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/anthem-of-eras-a1a2dd8eec.flac",
 			"cover": "https://music.dcelysion.cn/covers/anthem-of-eras-a68da689.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/anthem-of-eras-a1a2dd8eec.m4a"
 		},
 		{
 			"id": "track-146",
@@ -1166,7 +1309,8 @@
 			"artist": "川井憲次 / 佐々木寿子",
 			"url": "https://music.dcelysion.cn/tracks/track-ef717ff89e.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-a99c6aed.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-ef717ff89e.m4a"
 		},
 		{
 			"id": "track-147",
@@ -1174,7 +1318,8 @@
 			"artist": "横山智佐 / 帝国歌劇団",
 			"url": "https://music.dcelysion.cn/tracks/track-8fea123974.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-a9dc12f6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-147-671983637cdd.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-147-671983637cdd.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-8fea123974.m4a"
 		},
 		{
 			"id": "track-148",
@@ -1182,7 +1327,8 @@
 			"artist": "Glenn Gould",
 			"url": "https://music.dcelysion.cn/tracks/goldberg-variations-bwv-988-aria-8b808f0830.flac",
 			"cover": "https://music.dcelysion.cn/covers/goldberg-variations-bwv-988-aria-5f46c39f.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/goldberg-variations-bwv-988-aria-8b808f0830.m4a"
 		},
 		{
 			"id": "track-149",
@@ -1190,7 +1336,8 @@
 			"artist": "石川綾子",
 			"url": "https://music.dcelysion.cn/tracks/only-my-railgun-8f30301b54.flac",
 			"cover": "https://music.dcelysion.cn/covers/only-my-railgun-8e92da91.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/only-my-railgun-8f30301b54.m4a"
 		},
 		{
 			"id": "track-150",
@@ -1198,7 +1345,8 @@
 			"artist": "王菲",
 			"url": "https://music.dcelysion.cn/tracks/track-3b1e8466d2.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-c139f9e5.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-150-23082843e9b9.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-150-23082843e9b9.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-3b1e8466d2.m4a"
 		},
 		{
 			"id": "track-151",
@@ -1206,7 +1354,8 @@
 			"artist": "Janos Starker",
 			"url": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-703e07a6fa.flac",
 			"cover": "https://music.dcelysion.cn/covers/cello-suite-no-1-in-g-major-bwv-1007-i-pre-573ce48b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/cello-suite-no-1-in-g-major-bwv-1007-i-pre-703e07a6fa.m4a"
 		},
 		{
 			"id": "track-152",
@@ -1214,7 +1363,8 @@
 			"artist": "深澤秀行",
 			"url": "https://music.dcelysion.cn/tracks/track-6a372525d5.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-36d081d8.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-6a372525d5.m4a"
 		},
 		{
 			"id": "track-153",
@@ -1222,7 +1372,8 @@
 			"artist": "Sihan / 三Z-STUDIO / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/damidami-2f999fb657.flac",
 			"cover": "https://music.dcelysion.cn/covers/damidami-b64b6f7d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-153-15a141c8e5ac.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-153-15a141c8e5ac.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/damidami-2f999fb657.m4a"
 		},
 		{
 			"id": "track-154",
@@ -1230,7 +1381,8 @@
 			"artist": "Kalafina",
 			"url": "https://music.dcelysion.cn/tracks/oblivious-076ae434be.flac",
 			"cover": "https://music.dcelysion.cn/covers/oblivious-6700ba2c.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-154-2c35f3a49a50.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-154-2c35f3a49a50.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/oblivious-076ae434be.m4a"
 		},
 		{
 			"id": "track-155",
@@ -1238,7 +1390,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/moon-in-one-s-cup-062d81016f.flac",
 			"cover": "https://music.dcelysion.cn/covers/moon-in-one-s-cup-794331b3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/moon-in-one-s-cup-062d81016f.m4a"
 		},
 		{
 			"id": "track-156",
@@ -1246,7 +1399,8 @@
 			"artist": "Wendy Anderson",
 			"url": "https://music.dcelysion.cn/tracks/track-88e734e9fd.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-8a8bfb55.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-88e734e9fd.m4a"
 		},
 		{
 			"id": "track-157",
@@ -1254,7 +1408,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/hearthfire-3dab9dcf8e.flac",
 			"cover": "https://music.dcelysion.cn/covers/hearthfire-1055155d.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/hearthfire-3dab9dcf8e.m4a"
 		},
 		{
 			"id": "track-158",
@@ -1262,7 +1417,8 @@
 			"artist": "李克勤",
 			"url": "https://music.dcelysion.cn/tracks/track-3d4d4a4e8a.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-8e8d45b1.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-158-132f4e238bea.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-158-132f4e238bea.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-3d4d4a4e8a.m4a"
 		},
 		{
 			"id": "track-159",
@@ -1270,7 +1426,8 @@
 			"artist": "Freiburger Barockorchester",
 			"url": "https://music.dcelysion.cn/tracks/suite-no-3-in-d-major-bwv-1068-ii-air-f562fbc0e4.flac",
 			"cover": "https://music.dcelysion.cn/covers/suite-no-3-in-d-major-bwv-1068-ii-air-602c5d14.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/suite-no-3-in-d-major-bwv-1068-ii-air-f562fbc0e4.m4a"
 		},
 		{
 			"id": "track-160",
@@ -1278,7 +1435,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/tremor-of-menace-5be03f2344.flac",
 			"cover": "https://music.dcelysion.cn/covers/wordless-cliffs-b1b0a716.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/tremor-of-menace-5be03f2344.m4a"
 		},
 		{
 			"id": "track-161",
@@ -1286,7 +1444,8 @@
 			"artist": "洪卓立",
 			"url": "https://music.dcelysion.cn/tracks/track-c7a0675cbd.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-45ced494.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-161-21673e1f4231.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-161-21673e1f4231.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-c7a0675cbd.m4a"
 		},
 		{
 			"id": "track-162",
@@ -1294,7 +1453,8 @@
 			"artist": "Simón Bolívar Symphony Orchestra of Venezuela / Gustavo Dudamel",
 			"url": "https://music.dcelysion.cn/tracks/symphony-no-5-in-c-minor-op-67-i-allegro-c-c48476151d.flac",
 			"cover": "https://music.dcelysion.cn/covers/symphony-no-5-in-c-minor-op-67-i-allegro-c-a93c3c1e.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/symphony-no-5-in-c-minor-op-67-i-allegro-c-c48476151d.m4a"
 		},
 		{
 			"id": "track-163",
@@ -1302,7 +1462,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/whirling-of-leaves-and-petals-0c1db2ba0e.flac",
 			"cover": "https://music.dcelysion.cn/covers/whirling-of-leaves-and-petals-2a362ad8.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/whirling-of-leaves-and-petals-0c1db2ba0e.m4a"
 		},
 		{
 			"id": "track-164",
@@ -1310,7 +1471,8 @@
 			"artist": "梁静茹",
 			"url": "https://music.dcelysion.cn/tracks/track-c3b40cb7a5.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-9a71f010.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-164-4b96377a637d.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-164-4b96377a637d.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-c3b40cb7a5.m4a"
 		},
 		{
 			"id": "track-165",
@@ -1318,7 +1480,8 @@
 			"artist": "Vladimir Jurowski / London Philharmonic Choir / London Philharmonic Orchestra / Neville Creed",
 			"url": "https://music.dcelysion.cn/tracks/the-planets-suite-op-32-i-mars-dc14d67454.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-planets-suite-op-32-i-mars-0571ada9.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/the-planets-suite-op-32-i-mars-dc14d67454.m4a"
 		},
 		{
 			"id": "track-166",
@@ -1326,7 +1489,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/when-winter-arrives-when-light-rises-719ff94a86.flac",
 			"cover": "https://music.dcelysion.cn/covers/raven-beneath-the-tender-moon-45e56dd5.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/when-winter-arrives-when-light-rises-719ff94a86.m4a"
 		},
 		{
 			"id": "track-167",
@@ -1334,7 +1498,8 @@
 			"artist": "周柏豪 / 郑融",
 			"url": "https://music.dcelysion.cn/tracks/track-ed81e881cc.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-17b09ac5.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-167-3b5b588dcb7d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-167-3b5b588dcb7d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-ed81e881cc.m4a"
 		},
 		{
 			"id": "track-168",
@@ -1342,7 +1507,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-552323aad1.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-168-4431afd7745c.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-168-4431afd7745c.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-552323aad1.m4a"
 		},
 		{
 			"id": "track-169",
@@ -1350,7 +1516,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/lullaby-of-the-new-moon-i-somnias-a-luna-0c139eab00.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/lullaby-of-the-new-moon-i-somnias-a-luna-0c139eab00.m4a"
 		},
 		{
 			"id": "track-170",
@@ -1358,7 +1525,8 @@
 			"artist": "fripSide",
 			"url": "https://music.dcelysion.cn/tracks/sister-s-noise-cee4a0998e.flac",
 			"cover": "https://music.dcelysion.cn/covers/sister-s-noise-e41acc53.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-170-784298c271d6.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-170-784298c271d6.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/sister-s-noise-cee4a0998e.m4a"
 		},
 		{
 			"id": "track-171",
@@ -1366,7 +1534,8 @@
 			"artist": "Scottish Chamber Orchestra / Sir Charles Mackerras",
 			"url": "https://music.dcelysion.cn/tracks/symphony-no-40-in-g-minor-k-550-i-molto-al-77a15dea43.flac",
 			"cover": "https://music.dcelysion.cn/covers/symphony-no-40-in-g-minor-k-550-i-molto-al-1c70d1d9.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/symphony-no-40-in-g-minor-k-550-i-molto-al-77a15dea43.m4a"
 		},
 		{
 			"id": "track-172",
@@ -1374,7 +1543,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/desire-s-intent-325fa7416d.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/desire-s-intent-325fa7416d.m4a"
 		},
 		{
 			"id": "track-173",
@@ -1382,7 +1552,8 @@
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-047c98445a.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-29c3d3a9.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-173-3ce981458dfa.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-173-3ce981458dfa.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-047c98445a.m4a"
 		},
 		{
 			"id": "track-174",
@@ -1390,7 +1561,8 @@
 			"artist": "Academy of St. Martin in the Fields",
 			"url": "https://music.dcelysion.cn/tracks/serenade-in-g-k-525-eine-kleine-nachtmusik-14c66777ac.flac",
 			"cover": "https://music.dcelysion.cn/covers/serenade-in-g-k-525-eine-kleine-nachtmusik-67c8f8fb.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/serenade-in-g-k-525-eine-kleine-nachtmusik-14c66777ac.m4a"
 		},
 		{
 			"id": "track-175",
@@ -1398,7 +1570,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/withered-waltz-b454544f67.flac",
 			"cover": "https://music.dcelysion.cn/covers/raven-beneath-the-tender-moon-45e56dd5.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/withered-waltz-b454544f67.m4a"
 		},
 		{
 			"id": "track-176",
@@ -1406,7 +1579,8 @@
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-259998be72.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-e9deab66.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-176-c5b55f759164.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-176-c5b55f759164.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-259998be72.m4a"
 		},
 		{
 			"id": "track-177",
@@ -1414,7 +1588,8 @@
 			"artist": "Anne-Sophie Mutter / Herbert von Karajan / Peter Alward / Wiener Philharmoniker",
 			"url": "https://music.dcelysion.cn/tracks/the-four-seasons-violin-concerto-in-f-mino-8cfc6973df.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-four-seasons-violin-concerto-in-f-mino-1bad7431.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/the-four-seasons-violin-concerto-in-f-mino-8cfc6973df.m4a"
 		},
 		{
 			"id": "track-178",
@@ -1422,7 +1597,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/kitsune-s-mask-80a505b333.flac",
 			"cover": "https://music.dcelysion.cn/covers/duel-in-the-mist-6fa168c3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/kitsune-s-mask-80a505b333.m4a"
 		},
 		{
 			"id": "track-179",
@@ -1430,7 +1606,8 @@
 			"artist": "Česká Filharmonie / Jiri Belohlavek",
 			"url": "https://music.dcelysion.cn/tracks/ma-vlast-jb1-112-2-vltava-8ab2709a4b.flac",
 			"cover": "https://music.dcelysion.cn/covers/ma-vlast-jb1-112-2-vltava-2f68fd35.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/ma-vlast-jb1-112-2-vltava-8ab2709a4b.m4a"
 		},
 		{
 			"id": "track-180",
@@ -1438,7 +1615,8 @@
 			"artist": "Maria Joao Pires / Frédéric François Chopin",
 			"url": "https://music.dcelysion.cn/tracks/nocturne-no-2-in-e-flat-major-op-9-no-2-a3c5813b36.flac",
 			"cover": "https://music.dcelysion.cn/covers/nocturne-no-2-in-e-flat-major-op-9-no-2-502579e4.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/nocturne-no-2-in-e-flat-major-op-9-no-2-a3c5813b36.m4a"
 		},
 		{
 			"id": "track-181",
@@ -1446,7 +1624,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/la-vaguelette-8a7423015a.flac",
 			"cover": "https://music.dcelysion.cn/covers/la-vaguelette-d3bbbdb1.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-181-3d52238c4a82.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-181-3d52238c4a82.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/la-vaguelette-8a7423015a.m4a"
 		},
 		{
 			"id": "track-182",
@@ -1454,7 +1633,8 @@
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/shall-we-talk-tre-lune-mmxix-c4e7d19a29.flac",
 			"cover": "https://music.dcelysion.cn/covers/shall-we-talk-tre-lune-mmxix-54c286bf.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-182-4ea2ca143584.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-182-4ea2ca143584.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/shall-we-talk-tre-lune-mmxix-c4e7d19a29.m4a"
 		},
 		{
 			"id": "track-183",
@@ -1462,7 +1642,8 @@
 			"artist": "Angela Hewitt / Wolfgang Amadeus Mozart",
 			"url": "https://music.dcelysion.cn/tracks/piano-sonata-no-11-in-a-major-k-331-iii-al-01c8024e80.flac",
 			"cover": "https://music.dcelysion.cn/covers/piano-sonata-no-11-in-a-major-k-331-iii-al-99bf56ee.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/piano-sonata-no-11-in-a-major-k-331-iii-al-01c8024e80.m4a"
 		},
 		{
 			"id": "track-184",
@@ -1470,7 +1651,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/sumeru-e0b2563389.flac",
 			"cover": "https://music.dcelysion.cn/covers/whirling-of-leaves-and-petals-2a362ad8.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/sumeru-e0b2563389.m4a"
 		},
 		{
 			"id": "track-185",
@@ -1478,7 +1660,8 @@
 			"artist": "蔡国权",
 			"url": "https://music.dcelysion.cn/tracks/track-c34dd74e13.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-af4a563e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-185-6a84353753c6.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-185-6a84353753c6.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-c34dd74e13.m4a"
 		},
 		{
 			"id": "track-186",
@@ -1486,7 +1669,8 @@
 			"artist": "SawanoHiroyuki[nZk] / 瑞葵(mizuki)",
 			"url": "https://music.dcelysion.cn/tracks/avid-b9363041df.flac",
 			"cover": "https://music.dcelysion.cn/covers/avid-5ea17d0d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-186-2fa76fcf987a.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-186-2fa76fcf987a.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/avid-b9363041df.m4a"
 		},
 		{
 			"id": "track-187",
@@ -1494,7 +1678,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/anthem-of-the-savannah-063fb6b7d1.flac",
 			"cover": "https://music.dcelysion.cn/covers/anthem-of-the-savannah-cae77376.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/anthem-of-the-savannah-063fb6b7d1.m4a"
 		},
 		{
 			"id": "track-188",
@@ -1502,7 +1687,8 @@
 			"artist": "彭家丽",
 			"url": "https://music.dcelysion.cn/tracks/track-b4731d9d47.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-e03c7a83.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-188-85ad56879538.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-188-85ad56879538.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-b4731d9d47.m4a"
 		},
 		{
 			"id": "track-189",
@@ -1510,7 +1696,8 @@
 			"artist": "Martin Ermen",
 			"url": "https://music.dcelysion.cn/tracks/gymnopedie-no-1-8e0a2ee60b.flac",
 			"cover": "https://music.dcelysion.cn/covers/gymnopedie-no-1-262faf5f.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/gymnopedie-no-1-8e0a2ee60b.m4a"
 		},
 		{
 			"id": "track-190",
@@ -1518,7 +1705,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/sea-shanties-resounding-1620f17ad3.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/sea-shanties-resounding-1620f17ad3.m4a"
 		},
 		{
 			"id": "track-192",
@@ -1526,7 +1714,8 @@
 			"artist": "Nicola Benedetti / London Symphony Orchestra / Daniel Harding",
 			"url": "https://music.dcelysion.cn/tracks/meditation-meditation-from-thais-29de3e287b.flac",
 			"cover": "https://music.dcelysion.cn/covers/meditation-meditation-from-thais-cbaa3a6e.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/meditation-meditation-from-thais-29de3e287b.m4a"
 		},
 		{
 			"id": "track-193",
@@ -1534,7 +1723,8 @@
 			"artist": "HOYO-MiX / Anthony Lynch",
 			"url": "https://music.dcelysion.cn/tracks/take-the-journey-cb5886f518.flac",
 			"cover": "https://music.dcelysion.cn/covers/take-the-journey-d5fb228b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-193-de85bdbb01bd.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-193-de85bdbb01bd.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/take-the-journey-cb5886f518.m4a"
 		},
 		{
 			"id": "track-194",
@@ -1542,7 +1732,8 @@
 			"artist": "Sound Horizon",
 			"url": "https://music.dcelysion.cn/tracks/side-e-af953df75e.flac",
 			"cover": "https://music.dcelysion.cn/covers/side-e-9683f6ef.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-194-e09ba08ee541.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-194-e09ba08ee541.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/side-e-af953df75e.m4a"
 		},
 		{
 			"id": "track-195",
@@ -1550,7 +1741,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/streets-of-elegance-64ab926efc.flac",
 			"cover": "https://music.dcelysion.cn/covers/duel-in-the-mist-6fa168c3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/streets-of-elegance-64ab926efc.m4a"
 		},
 		{
 			"id": "track-196",
@@ -1558,7 +1750,8 @@
 			"artist": "海鸣威",
 			"url": "https://music.dcelysion.cn/tracks/remix-3e83a8de92.flac",
 			"cover": "https://music.dcelysion.cn/covers/remix-80f990dd.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-196-0802c94c1fc3.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-196-0802c94c1fc3.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/remix-3e83a8de92.m4a"
 		},
 		{
 			"id": "track-197",
@@ -1566,7 +1759,8 @@
 			"artist": "Sinfonieorchester Basel / Ivor Bolton",
 			"url": "https://music.dcelysion.cn/tracks/pavane-op-50-2279ced38c.flac",
 			"cover": "https://music.dcelysion.cn/covers/pavane-op-50-a93d9469.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/pavane-op-50-2279ced38c.m4a"
 		},
 		{
 			"id": "track-198",
@@ -1574,7 +1768,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/ballad-of-many-waters-3fe34f8bbb.flac",
 			"cover": "https://music.dcelysion.cn/covers/fontaine-9b7832ab.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/ballad-of-many-waters-3fe34f8bbb.m4a"
 		},
 		{
 			"id": "track-199",
@@ -1582,7 +1777,8 @@
 			"artist": "张国荣",
 			"url": "https://music.dcelysion.cn/tracks/track-640583f3fc.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-36af0c2f.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-199-1e92aefff643.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-199-1e92aefff643.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-640583f3fc.m4a"
 		},
 		{
 			"id": "track-200",
@@ -1590,7 +1786,8 @@
 			"artist": "Aimer",
 			"url": "https://music.dcelysion.cn/tracks/ref-rain-7689d4dc45.flac",
 			"cover": "https://music.dcelysion.cn/covers/ref-rain-4bb4a234.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-200-5cb4856428bd.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-200-5cb4856428bd.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/ref-rain-7689d4dc45.m4a"
 		},
 		{
 			"id": "track-201",
@@ -1598,7 +1795,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/elogia-cinerosa-a4cf86555d.flac",
 			"cover": "https://music.dcelysion.cn/covers/die-mittsommernacht-fantasie-6b03ad06.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/elogia-cinerosa-a4cf86555d.m4a"
 		},
 		{
 			"id": "track-202",
@@ -1606,7 +1804,8 @@
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/track-3658ea6175.flac",
 			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-3658ea6175.m4a"
 		},
 		{
 			"id": "track-203",
@@ -1622,7 +1821,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/undersea-encounters-27bc1684b2.flac",
 			"cover": "https://music.dcelysion.cn/covers/combat-beneath-the-waves-0b52e568.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/undersea-encounters-27bc1684b2.m4a"
 		},
 		{
 			"id": "track-205",
@@ -1630,7 +1830,8 @@
 			"artist": "花玲 / 喵☆酱 / 宴宁 / kinsen",
 			"url": "https://music.dcelysion.cn/tracks/track-1e276ba0ef.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-eccc5af4.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-205-3673d62a3b42.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-205-3673d62a3b42.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-1e276ba0ef.m4a"
 		},
 		{
 			"id": "track-206",
@@ -1638,7 +1839,8 @@
 			"artist": "Kun Woo Paik",
 			"url": "https://music.dcelysion.cn/tracks/piano-sonata-no-8-in-c-minor-op-13-patheti-85bc3993fd.flac",
 			"cover": "https://music.dcelysion.cn/covers/piano-sonata-no-8-in-c-minor-op-13-patheti-ec556bac.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/piano-sonata-no-8-in-c-minor-op-13-patheti-85bc3993fd.m4a"
 		},
 		{
 			"id": "track-207",
@@ -1646,7 +1848,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/termination-of-desires-06f1ed763d.flac",
 			"cover": "https://music.dcelysion.cn/covers/termination-of-desires-c73428f3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/termination-of-desires-06f1ed763d.m4a"
 		},
 		{
 			"id": "track-208",
@@ -1654,7 +1857,8 @@
 			"artist": "林忆莲",
 			"url": "https://music.dcelysion.cn/tracks/track-c4c359b71c.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-e2278daa.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-208-d5f7ffd277b6.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-208-d5f7ffd277b6.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-c4c359b71c.m4a"
 		},
 		{
 			"id": "track-209",
@@ -1662,7 +1866,8 @@
 			"artist": "傅聪",
 			"url": "https://music.dcelysion.cn/tracks/12-etudes-op-25-no-11-in-a-minor-lento-all-fd36d69a36.flac",
 			"cover": "https://music.dcelysion.cn/covers/12-etudes-op-25-no-11-in-a-minor-lento-all-d71bc51b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/12-etudes-op-25-no-11-in-a-minor-lento-all-fd36d69a36.m4a"
 		},
 		{
 			"id": "track-210",
@@ -1670,7 +1875,8 @@
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-ba9932bcc3.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-b4f8e68b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-210-c376251fffac.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-210-c376251fffac.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-ba9932bcc3.m4a"
 		},
 		{
 			"id": "track-211",
@@ -1678,7 +1884,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/no-turning-back-143f555674.flac",
 			"cover": "https://music.dcelysion.cn/covers/combat-beneath-the-waves-0b52e568.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/no-turning-back-143f555674.m4a"
 		},
 		{
 			"id": "track-212",
@@ -1686,7 +1893,8 @@
 			"artist": "高鱼",
 			"url": "https://music.dcelysion.cn/tracks/track-b29e27b450.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-b071401f.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-212-5e285cdae7cb.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-212-5e285cdae7cb.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-b29e27b450.m4a"
 		},
 		{
 			"id": "track-213",
@@ -1694,7 +1902,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-fe10a684d3.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-213-b3be218a8424.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-213-b3be218a8424.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-fe10a684d3.m4a"
 		},
 		{
 			"id": "track-214",
@@ -1702,7 +1911,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/streets-abuzz-c294552162.flac",
 			"cover": "https://music.dcelysion.cn/covers/hearthfire-1055155d.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/streets-abuzz-c294552162.m4a"
 		},
 		{
 			"id": "track-215",
@@ -1710,7 +1920,8 @@
 			"artist": "Kalafina",
 			"url": "https://music.dcelysion.cn/tracks/track-88b0981dad.flac",
 			"cover": "https://music.dcelysion.cn/covers/sis-puella-magica-a6e971ae.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-215-1e88e4717003.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-215-1e88e4717003.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-88b0981dad.m4a"
 		},
 		{
 			"id": "track-216",
@@ -1718,7 +1929,8 @@
 			"artist": "久石譲",
 			"url": "https://music.dcelysion.cn/tracks/track-dd05147f2d.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-fb3bb9f5.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-dd05147f2d.m4a"
 		},
 		{
 			"id": "track-217",
@@ -1726,7 +1938,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/a-dance-in-fire-3b1d9d58d0.flac",
 			"cover": "https://music.dcelysion.cn/covers/anthem-of-the-savannah-cae77376.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/a-dance-in-fire-3b1d9d58d0.m4a"
 		},
 		{
 			"id": "track-218",
@@ -1734,7 +1947,8 @@
 			"artist": "陈慧娴",
 			"url": "https://music.dcelysion.cn/tracks/track-b384d5646c.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-c7fce7ab.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-218-268d4ef36439.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-218-268d4ef36439.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-b384d5646c.m4a"
 		},
 		{
 			"id": "track-219",
@@ -1742,7 +1956,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/dawn-winery-theme-b2921976b6.flac",
 			"cover": "https://music.dcelysion.cn/covers/symphony-of-boreal-wind-a5cfe998.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/dawn-winery-theme-b2921976b6.m4a"
 		},
 		{
 			"id": "track-220",
@@ -1750,7 +1965,8 @@
 			"artist": "郁可唯",
 			"url": "https://music.dcelysion.cn/tracks/track-b4862c4f7c.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-28b0674c.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-220-3ff5f526e64d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-220-3ff5f526e64d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-b4862c4f7c.m4a"
 		},
 		{
 			"id": "track-221",
@@ -1758,7 +1974,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/wandering-rhymes-c0e498d3ff.flac",
 			"cover": "https://music.dcelysion.cn/covers/anthem-of-eras-a68da689.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/wandering-rhymes-c0e498d3ff.m4a"
 		},
 		{
 			"id": "track-222",
@@ -1766,7 +1983,8 @@
 			"artist": "supercell",
 			"url": "https://music.dcelysion.cn/tracks/my-dearest-06f815fc56.flac",
 			"cover": "https://music.dcelysion.cn/covers/my-dearest-59be58de.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-222-aaa86bec80d1.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-222-aaa86bec80d1.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/my-dearest-06f815fc56.m4a"
 		},
 		{
 			"id": "track-223",
@@ -1774,7 +1992,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/fiery-pursuit-b0459626b6.flac",
 			"cover": "https://music.dcelysion.cn/covers/duel-in-the-mist-6fa168c3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/fiery-pursuit-b0459626b6.m4a"
 		},
 		{
 			"id": "track-224",
@@ -1782,7 +2001,8 @@
 			"artist": "陈慧娴",
 			"url": "https://music.dcelysion.cn/tracks/track-2d2717b135.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-10872734.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-224-e895cbe3cdd3.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-224-e895cbe3cdd3.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-2d2717b135.m4a"
 		},
 		{
 			"id": "track-225",
@@ -1790,7 +2010,8 @@
 			"artist": "HOYO-MiX / 尚雯婕",
 			"url": "https://music.dcelysion.cn/tracks/se-mettre-sur-son-trente-et-un-d3abad59f1.flac",
 			"cover": "https://music.dcelysion.cn/covers/se-mettre-sur-son-trente-et-un-78264f1c.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-225-e7282a2e2e7f.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-225-e7282a2e2e7f.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/se-mettre-sur-son-trente-et-un-d3abad59f1.m4a"
 		},
 		{
 			"id": "track-226",
@@ -1798,7 +2019,8 @@
 			"artist": "澤野弘之 / Cyua",
 			"url": "https://music.dcelysion.cn/tracks/vogel-im-kafig-230a85aef3.flac",
 			"cover": "https://music.dcelysion.cn/covers/vogel-im-kafig-0beb8822.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-226-001f0024ebfe.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-226-001f0024ebfe.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/vogel-im-kafig-230a85aef3.m4a"
 		},
 		{
 			"id": "track-227",
@@ -1806,7 +2028,8 @@
 			"artist": "久石譲",
 			"url": "https://music.dcelysion.cn/tracks/track-116618e23e.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-fa820171.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-116618e23e.m4a"
 		},
 		{
 			"id": "track-228",
@@ -1814,7 +2037,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/era-nova-2dc692687d.flac",
 			"cover": "https://music.dcelysion.cn/covers/era-nova-58e1066a.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/era-nova-2dc692687d.m4a"
 		},
 		{
 			"id": "track-229",
@@ -1822,7 +2046,8 @@
 			"artist": "かぐや(cv.夏吉ゆうこ) / 月見ヤチヨ(cv.早見沙織) / 超かぐや姫！",
 			"url": "https://music.dcelysion.cn/tracks/ray-version-20e9a5ecb9.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-330542c2.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-229-4cfd7cf67d00.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-229-4cfd7cf67d00.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/ray-version-20e9a5ecb9.m4a"
 		},
 		{
 			"id": "track-230",
@@ -1830,7 +2055,8 @@
 			"artist": "Berliner Philharmoniker / Sir Simon Rattle / Eva Vogel / Rundfunkchor Berlin / Dimitry Ivashchenko / Christian Elsner / Annette Dasch",
 			"url": "https://music.dcelysion.cn/tracks/symphony-no-9-in-d-minor-op-125-ivb-presto-982846c46b.flac",
 			"cover": "https://music.dcelysion.cn/covers/symphony-no-9-in-d-minor-op-125-ivb-presto-4a7a4c50.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/symphony-no-9-in-d-minor-op-125-ivb-presto-982846c46b.m4a"
 		},
 		{
 			"id": "track-231",
@@ -1838,7 +2064,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/a-narcissus-lullaby-f59644ee9b.flac",
 			"cover": "https://music.dcelysion.cn/covers/a-narcissus-lullaby-b0852e44.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/a-narcissus-lullaby-f59644ee9b.m4a"
 		},
 		{
 			"id": "track-232",
@@ -1846,7 +2073,8 @@
 			"artist": "邓丽欣",
 			"url": "https://music.dcelysion.cn/tracks/track-7e70033371.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-140673ee.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-232-da5c60dd193e.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-232-da5c60dd193e.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-7e70033371.m4a"
 		},
 		{
 			"id": "track-233",
@@ -1854,7 +2082,8 @@
 			"artist": "Vladimir Jurowski / London Philharmonic Choir / London Philharmonic Orchestra / Neville Creed",
 			"url": "https://music.dcelysion.cn/tracks/the-planets-suite-op-32-iv-jupiter-fd374091c6.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-planets-suite-op-32-i-mars-0571ada9.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/the-planets-suite-op-32-iv-jupiter-fd374091c6.m4a"
 		},
 		{
 			"id": "track-234",
@@ -1862,7 +2091,8 @@
 			"artist": "iroha(sasaki) / kuma / 鏡音リン",
 			"url": "https://music.dcelysion.cn/tracks/track-46bd27e59d.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-f54a0995.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-234-190ec075df5d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-234-190ec075df5d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-46bd27e59d.m4a"
 		},
 		{
 			"id": "track-235",
@@ -1870,7 +2100,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/pluie-sur-la-ville-7241ced034.flac",
 			"cover": "https://music.dcelysion.cn/covers/fontaine-9b7832ab.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/pluie-sur-la-ville-7241ced034.m4a"
 		},
 		{
 			"id": "track-236",
@@ -1878,7 +2109,8 @@
 			"artist": "郭宴",
 			"url": "https://music.dcelysion.cn/tracks/track-0237d6bc4a.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-5bd0174a.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-236-9ff36116a33a.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-236-9ff36116a33a.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-0237d6bc4a.m4a"
 		},
 		{
 			"id": "track-237",
@@ -1886,7 +2118,8 @@
 			"artist": "milet",
 			"url": "https://music.dcelysion.cn/tracks/anytime-anywhere-9dbefce737.flac",
 			"cover": "https://music.dcelysion.cn/covers/anytime-anywhere-46b67f09.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-237-9ba007f56c2a.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-237-9ba007f56c2a.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/anytime-anywhere-9dbefce737.m4a"
 		},
 		{
 			"id": "track-238",
@@ -1894,7 +2127,8 @@
 			"artist": "fripSide",
 			"url": "https://music.dcelysion.cn/tracks/level5-judgelight-c8951ab539.flac",
 			"cover": "https://music.dcelysion.cn/covers/level5-judgelight-afb60f8b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-238-3515dd85ca38.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-238-3515dd85ca38.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/level5-judgelight-c8951ab539.m4a"
 		},
 		{
 			"id": "track-239",
@@ -1902,7 +2136,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/hustle-and-bustle-of-ormos-4961cc5b77.flac",
 			"cover": "https://music.dcelysion.cn/covers/whirling-of-leaves-and-petals-2a362ad8.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/hustle-and-bustle-of-ormos-4961cc5b77.m4a"
 		},
 		{
 			"id": "track-240",
@@ -1910,7 +2145,8 @@
 			"artist": "周柏豪",
 			"url": "https://music.dcelysion.cn/tracks/track-ba226afbdb.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-4a786898.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-240-e0d18dcf9767.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-240-e0d18dcf9767.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-ba226afbdb.m4a"
 		},
 		{
 			"id": "track-241",
@@ -1918,7 +2154,8 @@
 			"artist": "Vladimir Jurowski / London Philharmonic Orchestra",
 			"url": "https://music.dcelysion.cn/tracks/symphony-no-4-in-f-minor-op-36-i-andante-s-f006617c64.flac",
 			"cover": "https://music.dcelysion.cn/covers/symphony-no-4-in-f-minor-op-36-i-andante-s-af125e57.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/symphony-no-4-in-f-minor-op-36-i-andante-s-f006617c64.m4a"
 		},
 		{
 			"id": "track-242",
@@ -1926,7 +2163,8 @@
 			"artist": "阿梨粤",
 			"url": "https://music.dcelysion.cn/tracks/track-dbc170ce89.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-1a93ab6b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-242-7904e4669f84.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-242-7904e4669f84.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-dbc170ce89.m4a"
 		},
 		{
 			"id": "track-243",
@@ -1934,7 +2172,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/peaceful-hike-qingce-daytime-672406509b.flac",
 			"cover": "https://music.dcelysion.cn/covers/moon-in-one-s-cup-794331b3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/peaceful-hike-qingce-daytime-672406509b.m4a"
 		},
 		{
 			"id": "track-244",
@@ -1942,7 +2181,8 @@
 			"artist": "fripSide",
 			"url": "https://music.dcelysion.cn/tracks/late-in-autumn-83278e67d3.flac",
 			"cover": "https://music.dcelysion.cn/covers/only-my-railgun-5ca176fc.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-244-64038648b3df.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-244-64038648b3df.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/late-in-autumn-83278e67d3.m4a"
 		},
 		{
 			"id": "track-245",
@@ -1950,7 +2190,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-b9d1a509f2.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-245-66f0e1bd363a.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-245-66f0e1bd363a.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-b9d1a509f2.m4a"
 		},
 		{
 			"id": "track-246",
@@ -1958,7 +2199,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/track-845af8ce1f.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-fd06d7ec.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-845af8ce1f.m4a"
 		},
 		{
 			"id": "track-247",
@@ -1966,7 +2208,8 @@
 			"artist": "林奕匡",
 			"url": "https://music.dcelysion.cn/tracks/track-c0a56253ab.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-43978215.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-247-4d61c3778af1.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-247-4d61c3778af1.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-c0a56253ab.m4a"
 		},
 		{
 			"id": "track-248",
@@ -1974,7 +2217,8 @@
 			"artist": "Murray Perahia / Wolfgang Amadeus Mozart / English Chamber Orchestra",
 			"url": "https://music.dcelysion.cn/tracks/piano-concerto-no-23-in-a-major-k-488-i-al-84a7838208.flac",
 			"cover": "https://music.dcelysion.cn/covers/piano-concerto-no-23-in-a-major-k-488-i-al-ab5cf073.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/piano-concerto-no-23-in-a-major-k-488-i-al-84a7838208.m4a"
 		},
 		{
 			"id": "track-249",
@@ -1982,7 +2226,8 @@
 			"artist": "さちかぜあきの",
 			"url": "https://music.dcelysion.cn/tracks/track-0f19f79cc2.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-edd40c9f.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-249-0ddd450ed31d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-249-0ddd450ed31d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-0f19f79cc2.m4a"
 		},
 		{
 			"id": "track-250",
@@ -1990,7 +2235,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/soar-in-the-wind-72eb64f4b7.flac",
 			"cover": "https://music.dcelysion.cn/covers/die-mittsommernacht-fantasie-6b03ad06.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/soar-in-the-wind-72eb64f4b7.m4a"
 		},
 		{
 			"id": "track-251",
@@ -1998,7 +2244,8 @@
 			"artist": "古巨基",
 			"url": "https://music.dcelysion.cn/tracks/track-78245ebc84.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-b7d5a501.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-251-26ce0afeaedb.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-251-26ce0afeaedb.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-78245ebc84.m4a"
 		},
 		{
 			"id": "track-252",
@@ -2006,7 +2253,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-eb5e759ab0.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-252-663521467a29.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-252-663521467a29.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-eb5e759ab0.m4a"
 		},
 		{
 			"id": "track-253",
@@ -2014,7 +2262,8 @@
 			"artist": "吴雨霏",
 			"url": "https://music.dcelysion.cn/tracks/track-3b744604d9.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-3a36ea9b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-253-cbc88c2fbffb.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-253-cbc88c2fbffb.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-3b744604d9.m4a"
 		},
 		{
 			"id": "track-254",
@@ -2022,7 +2271,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/shatter-the-god-s-crown-ecf7cf9ca9.flac",
 			"cover": "https://music.dcelysion.cn/covers/era-nova-58e1066a.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/shatter-the-god-s-crown-ecf7cf9ca9.m4a"
 		},
 		{
 			"id": "track-255",
@@ -2030,7 +2280,8 @@
 			"artist": "陈奕迅",
 			"url": "https://music.dcelysion.cn/tracks/track-ad94e0260a.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-45ee7ecd.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-255-3e2d20d10ad9.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-255-3e2d20d10ad9.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-ad94e0260a.m4a"
 		},
 		{
 			"id": "track-256",
@@ -2038,7 +2289,8 @@
 			"artist": "梶浦由記",
 			"url": "https://music.dcelysion.cn/tracks/decretum-5017ebef87.flac",
 			"cover": "https://music.dcelysion.cn/covers/decretum-29b81690.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/decretum-5017ebef87.m4a"
 		},
 		{
 			"id": "track-257",
@@ -2046,7 +2298,8 @@
 			"artist": "MUSIRISCA",
 			"url": "https://music.dcelysion.cn/tracks/forest-in-the-mist-5648c35bfc.flac",
 			"cover": "https://music.dcelysion.cn/covers/forest-in-the-mist-83846bea.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/forest-in-the-mist-5648c35bfc.m4a"
 		},
 		{
 			"id": "track-258",
@@ -2054,7 +2307,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/blossoms-of-summer-night-2d82475f70.flac",
 			"cover": "https://music.dcelysion.cn/covers/termination-of-desires-c73428f3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/blossoms-of-summer-night-2d82475f70.m4a"
 		},
 		{
 			"id": "track-259",
@@ -2062,7 +2316,8 @@
 			"artist": "tayori / 倚水",
 			"url": "https://music.dcelysion.cn/tracks/track-def611a724.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-a55b85e6.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-259-3d71037026aa.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-259-3d71037026aa.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-def611a724.m4a"
 		},
 		{
 			"id": "track-260",
@@ -2070,7 +2325,8 @@
 			"artist": "Jordi Savall / Hesperion XXI / Johann Pachelbel",
 			"url": "https://music.dcelysion.cn/tracks/kanon-und-gigue-4ca00ee3bc.flac",
 			"cover": "https://music.dcelysion.cn/covers/kanon-und-gigue-6801208e.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/kanon-und-gigue-4ca00ee3bc.m4a"
 		},
 		{
 			"id": "track-261",
@@ -2078,7 +2334,8 @@
 			"artist": "张国荣",
 			"url": "https://music.dcelysion.cn/tracks/track-944e07d353.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-d33d735d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-261-fc7de0b2822d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-261-fc7de0b2822d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-944e07d353.m4a"
 		},
 		{
 			"id": "track-262",
@@ -2086,7 +2343,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/unfurling-night-6dc5adf194.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/unfurling-night-6dc5adf194.m4a"
 		},
 		{
 			"id": "track-263",
@@ -2094,7 +2352,8 @@
 			"artist": "Giga / 鏡音リン / 鏡音レン",
 			"url": "https://music.dcelysion.cn/tracks/track-9489d899bd.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-d28faf18.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-263-c98fb4bb998c.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-263-c98fb4bb998c.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-9489d899bd.m4a"
 		},
 		{
 			"id": "track-264",
@@ -2102,7 +2361,8 @@
 			"artist": "Alexander Rudin",
 			"url": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-c38de4074e.flac",
 			"cover": "https://music.dcelysion.cn/covers/cello-suite-no-1-in-g-major-bwv-1007-i-pre-71450bbd.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/cello-suite-no-1-in-g-major-bwv-1007-i-pre-c38de4074e.m4a"
 		},
 		{
 			"id": "track-265",
@@ -2110,7 +2370,8 @@
 			"artist": "KOKIA",
 			"url": "https://music.dcelysion.cn/tracks/track-87f00c26bb.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-675a23ee.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-265-a9da365ff459.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-265-a9da365ff459.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-87f00c26bb.m4a"
 		},
 		{
 			"id": "track-266",
@@ -2118,7 +2379,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/venture-of-tonalamatl-c8d560ced9.flac",
 			"cover": "https://music.dcelysion.cn/covers/anthem-of-the-savannah-cae77376.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/venture-of-tonalamatl-c8d560ced9.m4a"
 		},
 		{
 			"id": "track-267",
@@ -2126,7 +2388,8 @@
 			"artist": "RU",
 			"url": "https://music.dcelysion.cn/tracks/ru-remaster-25f1b8f85b.flac",
 			"cover": "https://music.dcelysion.cn/covers/ru-remaster-1b1a3cd8.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-267-3865b602ae5f.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-267-3865b602ae5f.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/ru-remaster-25f1b8f85b.m4a"
 		},
 		{
 			"id": "track-268",
@@ -2134,7 +2397,8 @@
 			"artist": "Bôa",
 			"url": "https://music.dcelysion.cn/tracks/duvet-8dc887f75f.flac",
 			"cover": "https://music.dcelysion.cn/covers/duvet-2c3da372.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-268-cfc23060108f.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-268-cfc23060108f.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/duvet-8dc887f75f.m4a"
 		},
 		{
 			"id": "track-269",
@@ -2142,7 +2406,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/the-blaze-lilies-0f4233269c.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-blaze-lilies-09ca72d2.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/the-blaze-lilies-0f4233269c.m4a"
 		},
 		{
 			"id": "track-270",
@@ -2150,7 +2415,8 @@
 			"artist": "陈慧娴",
 			"url": "https://music.dcelysion.cn/tracks/track-dc5c87214f.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-10872734.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-270-4b651cabc568.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-270-4b651cabc568.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-dc5c87214f.m4a"
 		},
 		{
 			"id": "track-271",
@@ -2158,7 +2424,8 @@
 			"artist": "赫兹Hazel",
 			"url": "https://music.dcelysion.cn/tracks/etude-op-10-no-5-4b135ff878.flac",
 			"cover": "https://music.dcelysion.cn/covers/etude-op-10-no-5-939a21fe.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/etude-op-10-no-5-4b135ff878.m4a"
 		},
 		{
 			"id": "track-272",
@@ -2166,7 +2433,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/natlan-4c696e1b00.flac",
 			"cover": "https://music.dcelysion.cn/covers/anthem-of-the-savannah-cae77376.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-272-42022abea9da.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-272-42022abea9da.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/natlan-4c696e1b00.m4a"
 		},
 		{
 			"id": "track-273",
@@ -2174,7 +2442,8 @@
 			"artist": "郭静",
 			"url": "https://music.dcelysion.cn/tracks/track-13f042d61e.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-4a1c916e.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-273-9f06e04ccf03.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-273-9f06e04ccf03.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-13f042d61e.m4a"
 		},
 		{
 			"id": "track-274",
@@ -2182,7 +2451,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/inazuma-ae5397b60b.flac",
 			"cover": "https://music.dcelysion.cn/covers/duel-in-the-mist-6fa168c3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/inazuma-ae5397b60b.m4a"
 		},
 		{
 			"id": "track-275",
@@ -2190,7 +2460,8 @@
 			"artist": "孙燕姿",
 			"url": "https://music.dcelysion.cn/tracks/track-447a2bbfa5.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-13f73845.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-275-0dd56f55bd21.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-275-0dd56f55bd21.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-447a2bbfa5.m4a"
 		},
 		{
 			"id": "track-276",
@@ -2198,7 +2469,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/springtide-of-qiaoying-81c2c58402.flac",
 			"cover": "https://music.dcelysion.cn/covers/camellia-night-6ae4f7c2.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/springtide-of-qiaoying-81c2c58402.m4a"
 		},
 		{
 			"id": "track-277",
@@ -2206,7 +2478,8 @@
 			"artist": "小木曽雪菜",
 			"url": "https://music.dcelysion.cn/tracks/twinkle-snow-5f6771ebb3.flac",
 			"cover": "https://music.dcelysion.cn/covers/twinkle-snow-bb6a1f61.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-277-0aa6bc542037.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-277-0aa6bc542037.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/twinkle-snow-5f6771ebb3.m4a"
 		},
 		{
 			"id": "track-278",
@@ -2214,7 +2487,8 @@
 			"artist": "Aimer / EGOIST",
 			"url": "https://music.dcelysion.cn/tracks/ninelie-2ccaad3c71.flac",
 			"cover": "https://music.dcelysion.cn/covers/ninelie-e2e7dd33.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-278-b26b5ccff9cf.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-278-b26b5ccff9cf.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/ninelie-2ccaad3c71.m4a"
 		},
 		{
 			"id": "track-279",
@@ -2222,7 +2496,8 @@
 			"artist": "神聖かまってちゃん",
 			"url": "https://music.dcelysion.cn/tracks/track-8feee81ad5.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-6d37cb0f.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-279-7a90030f9bce.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-279-7a90030f9bce.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-8feee81ad5.m4a"
 		},
 		{
 			"id": "track-280",
@@ -2230,7 +2505,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/embers-18186434f5.flac",
 			"cover": "https://music.dcelysion.cn/covers/hearthfire-1055155d.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/embers-18186434f5.m4a"
 		},
 		{
 			"id": "track-281",
@@ -2238,7 +2514,8 @@
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/track-39ce7d14f3.flac",
 			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-281-a83249802c36.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-281-a83249802c36.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-39ce7d14f3.m4a"
 		},
 		{
 			"id": "track-282",
@@ -2246,7 +2523,8 @@
 			"artist": "Rachel Podger",
 			"url": "https://music.dcelysion.cn/tracks/violin-concerto-in-e-major-op-8-no-1-rv-26-5b60c94963.flac",
 			"cover": "https://music.dcelysion.cn/covers/violin-concerto-in-e-major-op-8-no-1-rv-26-fcd92fbc.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/violin-concerto-in-e-major-op-8-no-1-rv-26-5b60c94963.m4a"
 		},
 		{
 			"id": "track-283",
@@ -2254,7 +2532,8 @@
 			"artist": "吴若希",
 			"url": "https://music.dcelysion.cn/tracks/track-fd3ecec030.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-e103dd4a.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-283-a690d854a747.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-283-a690d854a747.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-fd3ecec030.m4a"
 		},
 		{
 			"id": "track-284",
@@ -2262,7 +2541,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/frozen-tides-a2f9c2e8d3.flac",
 			"cover": "https://music.dcelysion.cn/covers/era-nova-58e1066a.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/frozen-tides-a2f9c2e8d3.m4a"
 		},
 		{
 			"id": "track-285",
@@ -2270,7 +2550,8 @@
 			"artist": "谭维维",
 			"url": "https://music.dcelysion.cn/tracks/track-1d4dddd36d.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-22d2b303.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-285-7e3f7b05378e.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-285-7e3f7b05378e.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-1d4dddd36d.m4a"
 		},
 		{
 			"id": "track-286",
@@ -2278,7 +2559,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-4a5b5d07b3.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-286-1aa748d5455f.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-286-1aa748d5455f.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-4a5b5d07b3.m4a"
 		},
 		{
 			"id": "track-287",
@@ -2286,7 +2568,8 @@
 			"artist": "郭静",
 			"url": "https://music.dcelysion.cn/tracks/track-f463316e2d.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-4b3cc172.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-287-c89cfa2db75b.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-287-c89cfa2db75b.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-f463316e2d.m4a"
 		},
 		{
 			"id": "track-288",
@@ -2294,7 +2577,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/for-riddles-for-wonders-f97e0655d1.flac",
 			"cover": "https://music.dcelysion.cn/covers/whirling-of-leaves-and-petals-2a362ad8.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/for-riddles-for-wonders-f97e0655d1.m4a"
 		},
 		{
 			"id": "track-289",
@@ -2302,7 +2586,8 @@
 			"artist": "邝美云",
 			"url": "https://music.dcelysion.cn/tracks/track-37eba5fc02.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-da80c999.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-289-e237fc0a9122.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-289-e237fc0a9122.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-37eba5fc02.m4a"
 		},
 		{
 			"id": "track-290",
@@ -2310,7 +2595,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/rage-beneath-the-mountains-1630d75fb0.flac",
 			"cover": "https://music.dcelysion.cn/covers/tales-from-the-snow-mountain-2b0cacfa.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/rage-beneath-the-mountains-1630d75fb0.m4a"
 		},
 		{
 			"id": "track-291",
@@ -2318,7 +2604,8 @@
 			"artist": "澤野弘之 / R!N / Gemie",
 			"url": "https://music.dcelysion.cn/tracks/youseebiggirl-t-t-82726706f1.flac",
 			"cover": "https://music.dcelysion.cn/covers/youseebiggirl-t-t-849dbb42.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-291-b06d0f329d9b.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-291-b06d0f329d9b.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/youseebiggirl-t-t-82726706f1.m4a"
 		},
 		{
 			"id": "track-292",
@@ -2326,7 +2613,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/dzwony-na-nieszpory-118df560f1.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/dzwony-na-nieszpory-118df560f1.m4a"
 		},
 		{
 			"id": "track-293",
@@ -2334,7 +2622,8 @@
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/movie-ver-309b76a33a.flac",
 			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-293-d322271a9cd0.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-293-d322271a9cd0.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/movie-ver-309b76a33a.m4a"
 		},
 		{
 			"id": "track-294",
@@ -2342,7 +2631,8 @@
 			"artist": "King's College Choir, Cambridge / Academy of St. Martin in the Fields / David Willcocks",
 			"url": "https://music.dcelysion.cn/tracks/herz-und-mund-und-tat-und-leben-bwv-147-ch-bec801a3e8.flac",
 			"cover": "https://music.dcelysion.cn/covers/herz-und-mund-und-tat-und-leben-bwv-147-ch-d08f02cf.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/herz-und-mund-und-tat-und-leben-bwv-147-ch-bec801a3e8.m4a"
 		},
 		{
 			"id": "track-295",
@@ -2350,7 +2640,8 @@
 			"artist": "Loren / MASH",
 			"url": "https://music.dcelysion.cn/tracks/thanatos-if-i-can-t-be-yours-935cf07859.flac",
 			"cover": "https://music.dcelysion.cn/covers/thanatos-if-i-can-t-be-yours-26d2f130.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-295-6cc87e3d294d.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-295-6cc87e3d294d.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/thanatos-if-i-can-t-be-yours-935cf07859.m4a"
 		},
 		{
 			"id": "track-296",
@@ -2358,7 +2649,8 @@
 			"artist": "AURORA / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/nod-krai-38a11219f8.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-296-4e9e809b93bc.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-296-4e9e809b93bc.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/nod-krai-38a11219f8.m4a"
 		},
 		{
 			"id": "track-297",
@@ -2366,7 +2658,8 @@
 			"artist": "张敬轩",
 			"url": "https://music.dcelysion.cn/tracks/track-203c025fde.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-b4ee6cfd.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-297-38938eece4ff.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-297-38938eece4ff.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-203c025fde.m4a"
 		},
 		{
 			"id": "track-298",
@@ -2374,7 +2667,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/distortion-8ebb376bfb.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-298-61c3125cb63b.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-298-61c3125cb63b.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/distortion-8ebb376bfb.m4a"
 		},
 		{
 			"id": "track-299",
@@ -2382,7 +2676,8 @@
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/track-2e63526b85.flac",
 			"cover": "https://music.dcelysion.cn/covers/movie-edit-87386c8b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-299-5bf84d52fd61.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-299-5bf84d52fd61.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-2e63526b85.m4a"
 		},
 		{
 			"id": "track-300",
@@ -2390,7 +2685,8 @@
 			"artist": "HalcyonMusic",
 			"url": "https://music.dcelysion.cn/tracks/nameless-faces-theme-song-from-honkai-star-e5dd3847ed.flac",
 			"cover": "https://music.dcelysion.cn/covers/nameless-faces-theme-song-from-honkai-star-68c5b74c.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/nameless-faces-theme-song-from-honkai-star-e5dd3847ed.m4a"
 		},
 		{
 			"id": "track-301",
@@ -2398,7 +2694,8 @@
 			"artist": "吴雨霏",
 			"url": "https://music.dcelysion.cn/tracks/track-1123b1a521.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-3a36ea9b.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-301-614823989a78.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-301-614823989a78.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-1123b1a521.m4a"
 		},
 		{
 			"id": "track-302",
@@ -2406,7 +2703,8 @@
 			"artist": "Alice Sara Ott",
 			"url": "https://music.dcelysion.cn/tracks/suite-bergamasque-l-75-3-clair-de-lune-7c15939a2e.flac",
 			"cover": "https://music.dcelysion.cn/covers/suite-bergamasque-l-75-3-clair-de-lune-d4153bd6.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/suite-bergamasque-l-75-3-clair-de-lune-7c15939a2e.m4a"
 		},
 		{
 			"id": "track-303",
@@ -2414,7 +2712,8 @@
 			"artist": "水沢依緒",
 			"url": "https://music.dcelysion.cn/tracks/white-album-2e1f32efe3.flac",
 			"cover": "https://music.dcelysion.cn/covers/twinkle-snow-bb6a1f61.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-303-b4218b32929b.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-303-b4218b32929b.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/white-album-2e1f32efe3.m4a"
 		},
 		{
 			"id": "track-304",
@@ -2422,7 +2721,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/a-harmonious-rest-9cad08eab6.flac",
 			"cover": "https://music.dcelysion.cn/covers/duel-in-the-mist-6fa168c3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/a-harmonious-rest-9cad08eab6.m4a"
 		},
 		{
 			"id": "track-305",
@@ -2430,7 +2730,8 @@
 			"artist": "ヨルシカ",
 			"url": "https://music.dcelysion.cn/tracks/track-e8fa3ded6c.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-a6e39be0.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-305-5f5c53f0f597.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-305-5f5c53f0f597.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-e8fa3ded6c.m4a"
 		},
 		{
 			"id": "track-306",
@@ -2438,7 +2739,8 @@
 			"artist": "Goose house",
 			"url": "https://music.dcelysion.cn/tracks/track-4c296e1429.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-c4475e50.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-306-9c3b90ea1e93.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-306-9c3b90ea1e93.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-4c296e1429.m4a"
 		},
 		{
 			"id": "track-307",
@@ -2446,7 +2748,8 @@
 			"artist": "杨千嬅",
 			"url": "https://music.dcelysion.cn/tracks/track-509500d898.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-0b3d31ad.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-307-a5df2fbabbb6.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-307-a5df2fbabbb6.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-509500d898.m4a"
 		},
 		{
 			"id": "track-308",
@@ -2454,7 +2757,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/the-parade-of-flying-squirrels-bde3e0dc5b.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-parade-of-flying-squirrels-f2d6401a.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/the-parade-of-flying-squirrels-bde3e0dc5b.m4a"
 		},
 		{
 			"id": "track-309",
@@ -2462,7 +2766,8 @@
 			"artist": "王菲",
 			"url": "https://music.dcelysion.cn/tracks/track-fd436894f8.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-2b1e2553.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-309-20f2e0b6d200.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-309-20f2e0b6d200.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-fd436894f8.m4a"
 		},
 		{
 			"id": "track-310",
@@ -2470,7 +2775,8 @@
 			"artist": "马友友 / Johann Sebastian Bach",
 			"url": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-1bbc9a067d.flac",
 			"cover": "https://music.dcelysion.cn/covers/cello-suite-no-1-in-g-major-bwv-1007-i-pre-82cdb966.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/cello-suite-no-1-in-g-major-bwv-1007-i-pre-1bbc9a067d.m4a"
 		},
 		{
 			"id": "track-311",
@@ -2478,7 +2784,8 @@
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/movie-ver-732b649146.flac",
 			"cover": "https://music.dcelysion.cn/covers/movie-ver-016ab868.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-311-415ee3463e55.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-311-415ee3463e55.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/movie-ver-732b649146.m4a"
 		},
 		{
 			"id": "track-312",
@@ -2486,7 +2793,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/syntyloitsut-of-koitar-ed0d51c863.flac",
 			"cover": "https://music.dcelysion.cn/covers/the-swinging-motion-of-the-hulls-39441f0b.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/syntyloitsut-of-koitar-ed0d51c863.m4a"
 		},
 		{
 			"id": "track-313",
@@ -2494,7 +2802,8 @@
 			"artist": "Ceui",
 			"url": "https://music.dcelysion.cn/tracks/track-9aeb3cfead.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-641e90f3.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-313-450a2c97abbd.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-313-450a2c97abbd.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-9aeb3cfead.m4a"
 		},
 		{
 			"id": "track-314",
@@ -2502,7 +2811,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-ed0be869b3.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-314-aee2b91ecc5b.ttml"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-314-aee2b91ecc5b.ttml",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-ed0be869b3.m4a"
 		},
 		{
 			"id": "track-315",
@@ -2510,7 +2820,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/le-souvenir-avec-le-crepuscule-c461257b10.flac",
 			"cover": "https://music.dcelysion.cn/covers/fontaine-9b7832ab.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/le-souvenir-avec-le-crepuscule-c461257b10.m4a"
 		},
 		{
 			"id": "track-316",
@@ -2518,7 +2829,8 @@
 			"artist": "STUDY WITH MIKU",
 			"url": "https://music.dcelysion.cn/tracks/study-with-miku-ver-7cd2e4221a.flac",
 			"cover": "https://music.dcelysion.cn/covers/study-with-miku-ver-c5b300f7.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/study-with-miku-ver-7cd2e4221a.m4a"
 		},
 		{
 			"id": "track-317",
@@ -2526,7 +2838,8 @@
 			"artist": "結束バンド",
 			"url": "https://music.dcelysion.cn/tracks/track-bb78b78854.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-7db3b15d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-317-10ecc650b3dc.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-317-10ecc650b3dc.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-bb78b78854.m4a"
 		},
 		{
 			"id": "track-318",
@@ -2534,7 +2847,8 @@
 			"artist": "陈致逸 / HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/liyue-4b3436d31a.flac",
 			"cover": "https://music.dcelysion.cn/covers/moon-in-one-s-cup-794331b3.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/liyue-4b3436d31a.m4a"
 		},
 		{
 			"id": "track-319",
@@ -2542,7 +2856,8 @@
 			"artist": "RADWIMPS",
 			"url": "https://music.dcelysion.cn/tracks/track-41b6fd9db8.flac",
 			"cover": "https://music.dcelysion.cn/covers/feat-db2cd328.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-319-feca830ffd9e.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-319-feca830ffd9e.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-41b6fd9db8.m4a"
 		},
 		{
 			"id": "track-320",
@@ -2550,7 +2865,8 @@
 			"artist": "Khatia Buniatishvili / Paavo Järvi / Česká Filharmonie",
 			"url": "https://music.dcelysion.cn/tracks/piano-concerto-no-2-in-c-minor-op-18-i-mod-604a50fa4c.flac",
 			"cover": "https://music.dcelysion.cn/covers/piano-concerto-no-2-in-c-minor-op-18-i-mod-180fe130.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/piano-concerto-no-2-in-c-minor-op-18-i-mod-604a50fa4c.m4a"
 		},
 		{
 			"id": "track-321",
@@ -2558,7 +2874,8 @@
 			"artist": "杨千嬅",
 			"url": "https://music.dcelysion.cn/tracks/track-831ade3e25.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-cae01b4d.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-321-d6fc3d919457.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-321-d6fc3d919457.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-831ade3e25.m4a"
 		},
 		{
 			"id": "track-322",
@@ -2566,7 +2883,8 @@
 			"artist": "HOYO-MiX",
 			"url": "https://music.dcelysion.cn/tracks/swirls-of-the-stream-c9616a5192.flac",
 			"cover": "https://music.dcelysion.cn/covers/whirling-of-leaves-and-petals-2a362ad8.avif",
-			"lrc": "[00:00.00]纯音乐"
+			"lrc": "[00:00.00]纯音乐",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/swirls-of-the-stream-c9616a5192.m4a"
 		},
 		{
 			"id": "track-323",
@@ -2574,7 +2892,8 @@
 			"artist": "金玟岐",
 			"url": "https://music.dcelysion.cn/tracks/track-ea397ec1ee.flac",
 			"cover": "https://music.dcelysion.cn/covers/cover-dbad6b99.avif",
-			"lrc": "https://music.dcelysion.cn/lyrics/track-323-b22a1cae5809.lrc"
+			"lrc": "https://music.dcelysion.cn/lyrics/track-323-b22a1cae5809.lrc",
+			"alacUrl": "https://music.dcelysion.cn/tracks-alac/track-ea397ec1ee.m4a"
 		}
 	],
 	"coverPalettes": {

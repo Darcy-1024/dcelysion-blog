@@ -82,6 +82,7 @@ export function ensureMusicManager() {
 	}
 
 	var audio = document.createElement("audio");
+	const supportsAlac = Boolean(audio.canPlayType('audio/mp4; codecs="alac"'));
 	// Native playback can use cached audio responses without CORS headers.
 	audio.style.display = "none";
 	audio.preload = "none";
@@ -450,7 +451,7 @@ export function ensureMusicManager() {
 		resumeAfterError = false;
 		state.error = null;
 		announcePlayback();
-		setBuffering(audio.readyState < 3);
+		setBuffering(audio.seeking || audio.readyState < 3);
 		// Keep play() in the user gesture. Never reselect the source on resume.
 		audio.play().catch((error) => {
 			// The native error event owns source fallback, including when it
@@ -637,7 +638,9 @@ export function ensureMusicManager() {
 		playbackRequested = !!autoPlay;
 		setBuffering(Boolean(autoPlay));
 
-		currentTrackUrls = [track.url];
+		const alacUrl = supportsAlac ? track.alacUrl : undefined;
+		currentTrackUrls =
+			alacUrl && alacUrl !== track.url ? [alacUrl, track.url] : [track.url];
 		currentTrackUrlIndex = 0;
 
 		var matchId = track.url.match(/[?&]id=([^&]+)/);
@@ -696,7 +699,7 @@ export function ensureMusicManager() {
 		var len = activePlaylistLength();
 		if (!len) return;
 		if (state.playMode === 1 && auto) {
-			audio.currentTime = 0;
+			seekToTime(0);
 			requestPlayback();
 			return;
 		}
@@ -765,6 +768,9 @@ export function ensureMusicManager() {
 		const { value, relative } = pendingSeek;
 		pendingSeek = undefined;
 		const time = relative ? value * audio.duration : value;
+		if (playbackRequested || (!audio.paused && !audio.ended)) {
+			setBuffering(true);
+		}
 		audio.currentTime = Math.max(0, Math.min(time, audio.duration));
 		syncLyricIndex();
 		syncMediaPosition();
@@ -803,7 +809,12 @@ export function ensureMusicManager() {
 
 	// ── Audio events → broadcast ─────────────────────────────
 	function emitAudioTime() {
-		if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+		if (
+			audio.seeking ||
+			!Number.isFinite(audio.duration) ||
+			audio.duration <= 0
+		)
+			return;
 		var ct = audio.currentTime;
 		var dur = audio.duration;
 		var pct = (ct / dur) * 100;
@@ -871,16 +882,16 @@ export function ensureMusicManager() {
 	});
 	audio.addEventListener("seeked", () => {
 		if (audio.seeking) return;
-		if (audio.paused || audio.readyState >= 3) {
+		emit("fm:seeked", {
+			currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+			duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+		});
+		if (!audio.seeking && (audio.paused || audio.readyState >= 3)) {
 			setBuffering(false);
 		}
 		emitAudioTime();
 		syncLyricIndex();
 		syncMediaPosition();
-		emit("fm:seeked", {
-			currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
-			duration: Number.isFinite(audio.duration) ? audio.duration : 0,
-		});
 	});
 	audio.addEventListener("canplay", () => {
 		if (!audio.seeking) {
@@ -906,7 +917,7 @@ export function ensureMusicManager() {
 	audio.addEventListener("playing", () => {
 		if (audio.paused || audio.error) return;
 		announcePlayback();
-		setBuffering(false);
+		if (!audio.seeking) setBuffering(false);
 		syncLyricIndex();
 		emit("fm:playing", {
 			currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
@@ -926,6 +937,11 @@ export function ensureMusicManager() {
 		if (!audio.error || !audio.hasAttribute("src")) return;
 		const version = ++playVersion;
 		const managed = managedMedia(audio);
+		const track = state.playlist[state.currentIndex];
+		const canFallBackToOriginal =
+			track?.alacUrl &&
+			currentTrackUrls[currentTrackUrlIndex] === track.alacUrl &&
+			currentTrackUrls[currentTrackUrlIndex + 1] === track.url;
 		// The short-lived permit often expires while browsing the queue.
 		// Only wait for it on a real, not-yet-started playback attempt.
 		if (
@@ -937,15 +953,21 @@ export function ensureMusicManager() {
 			await mediaRouter().refreshCapacity();
 			if (version !== playVersion) return;
 		}
-		setBuffering(false);
-		if (managed && backupMedia(audio)) {
-			emit("fm:source");
-			if (playbackRequested) requestPlayback();
-			return;
-		}
-		if (!managed && currentTrackUrlIndex < currentTrackUrls.length - 1) {
-			currentTrackUrlIndex++;
-			selectSource();
+		const resumeTime = audio.currentTime;
+		const backedUp = managed && backupMedia(audio);
+		const hasNextCandidate =
+			canFallBackToOriginal ||
+			(!managed && currentTrackUrlIndex < currentTrackUrls.length - 1);
+		if (backedUp || hasNextCandidate) {
+			if (resumeTime > 0) {
+				pendingSeek ??= { value: resumeTime, relative: false };
+			}
+			if (backedUp) {
+				emit("fm:source");
+			} else {
+				currentTrackUrlIndex++;
+				selectSource({ allowAsync: false });
+			}
 			if (playbackRequested) requestPlayback();
 			return;
 		}
@@ -1042,6 +1064,7 @@ export function ensureMusicManager() {
 
 	// ── Public API ───────────────────────────────────────────
 	window.__fireflyMusic = {
+		supportsAlac,
 		init: init,
 		warmUp,
 		requestLyrics,

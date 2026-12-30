@@ -90,20 +90,42 @@ function bindSlider(
 	read: () => number,
 	write: (ratio: number) => void,
 	cleanups: Array<() => void>,
-	preview?: (ratio: number) => void,
+	preview?: {
+		start: () => void;
+		update: (ratio: number) => void;
+		cancel: () => void;
+	},
 ): void {
 	let pointerId: number | null = null;
+	let previewFrame: number | undefined;
+	let previewRatio = 0;
 	const setScrubbing = (active: boolean) => {
 		slider.dataset.dragging = active ? "true" : "false";
 		if (wrap) wrap.dataset.scrubbing = active ? "true" : "false";
 	};
-	const update = (event: PointerEvent) => {
+	const readPointer = (event: PointerEvent) => {
 		const { left, width } = slider.getBoundingClientRect();
-		if (width > 0) {
-			const ratio = Math.max(0, Math.min(1, (event.clientX - left) / width));
-			if (preview && event.type !== "pointerup") preview(ratio);
-			else write(ratio);
+		if (width > 0)
+			return Math.max(0, Math.min(1, (event.clientX - left) / width));
+	};
+	const update = (event: PointerEvent) => {
+		const ratio = readPointer(event);
+		if (ratio === undefined) return;
+		if (!preview) {
+			write(ratio);
+			return;
 		}
+		previewRatio = ratio;
+		previewFrame ??= requestAnimationFrame(() => {
+			previewFrame = undefined;
+			preview.update(previewRatio);
+		});
+	};
+	const stopScrubbing = () => {
+		pointerId = null;
+		setScrubbing(false);
+		if (previewFrame !== undefined) cancelAnimationFrame(previewFrame);
+		previewFrame = undefined;
 	};
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -111,18 +133,23 @@ function bindSlider(
 		pointerId = event.pointerId;
 		slider.setPointerCapture(pointerId);
 		setScrubbing(true);
+		preview?.start();
 		update(event);
 	};
 	const onPointerMove = (event: PointerEvent) => {
 		if (event.pointerId === pointerId) update(event);
 	};
 	const onPointerUp = (event: PointerEvent) => {
-		if (event.pointerId === pointerId) update(event);
+		if (event.pointerId !== pointerId) return;
+		stopScrubbing();
+		const ratio = readPointer(event);
+		if (ratio !== undefined) write(ratio);
+		else preview?.cancel();
 	};
-	const onLostCapture = () => {
-		pointerId = null;
-		setScrubbing(false);
-		preview?.(read());
+	const onPointerCancel = (event: PointerEvent) => {
+		if (event.pointerId !== pointerId) return;
+		stopScrubbing();
+		preview?.cancel();
 	};
 	const onKeyDown = (event: KeyboardEvent) => {
 		const stepMap: Record<string, number> = {
@@ -144,15 +171,18 @@ function bindSlider(
 	slider.addEventListener("pointerdown", onPointerDown);
 	slider.addEventListener("pointermove", onPointerMove);
 	slider.addEventListener("pointerup", onPointerUp);
-	slider.addEventListener("lostpointercapture", onLostCapture);
+	slider.addEventListener("pointercancel", onPointerCancel);
+	slider.addEventListener("lostpointercapture", onPointerCancel);
 	slider.addEventListener("keydown", onKeyDown);
 
 	cleanups.push(() => {
 		slider.removeEventListener("pointerdown", onPointerDown);
 		slider.removeEventListener("pointermove", onPointerMove);
 		slider.removeEventListener("pointerup", onPointerUp);
-		slider.removeEventListener("lostpointercapture", onLostCapture);
+		slider.removeEventListener("pointercancel", onPointerCancel);
+		slider.removeEventListener("lostpointercapture", onPointerCancel);
 		slider.removeEventListener("keydown", onKeyDown);
+		stopScrubbing();
 	});
 }
 
@@ -1642,6 +1672,7 @@ function attachVinylController(
 
 				constructor() {
 					super();
+					this.setEnableAutoSeekDetection(false);
 					const calc = this.layoutCalculator;
 					const setLineHeight = calc.setLineHeight.bind(calc);
 					// Hiding the lyrics panel (display: none) emits 0px ResizeObserver
@@ -1668,14 +1699,6 @@ function attachVinylController(
 
 				override resetScroll() {
 					if (!this.preserveScroll) super.resetScroll();
-				}
-
-				syncHighlightedAnimations(timeMs: number) {
-					const playing = this.getIsPlaying();
-					for (const index of this.timelineController.getSnapshot()
-						.highlightedGroups) {
-						this.currentLyricGroups[index]?.enable(timeMs, playing);
-					}
 				}
 
 				override calcLayout(reason: LayoutReason) {
@@ -1716,51 +1739,9 @@ function attachVinylController(
 	let progressFrame: number | undefined;
 	let frameTimestamp: number | undefined;
 
-	let clockRaw = Number.NaN;
-	let clockAnchor = 0;
-	let clockPerf = 0;
-	let clockLast = Number.NaN;
-	let animSyncPerf = Number.NaN;
-	let animSyncAudioMs = 0;
-
-	function resetLyricClock() {
-		clockRaw = Number.NaN;
-		clockAnchor = 0;
-		clockPerf = 0;
-		clockLast = Number.NaN;
-		animSyncPerf = Number.NaN;
-		animSyncAudioMs = 0;
-	}
-
-	function sampleLyricClock(raw: number, now = performance.now()) {
-		if (
-			Number.isNaN(clockRaw) ||
-			raw < clockRaw - 0.15 ||
-			raw > clockRaw + 0.35
-		) {
-			clockRaw = raw;
-			clockAnchor = raw;
-			clockPerf = now;
-			clockLast = raw;
-			return raw;
-		}
-		if (raw !== clockRaw) {
-			const predicted = clockAnchor + (now - clockPerf) / 1000;
-			const drift = raw - predicted;
-			clockRaw = raw;
-			clockAnchor = Math.abs(drift) > 0.15 ? raw : predicted + drift * 0.35;
-			clockPerf = now;
-		}
-		const estimated = Math.min(
-			clockAnchor + (now - clockPerf) / 1000,
-			clockRaw + 0.15,
-		);
-		const monotonic = Number.isNaN(clockLast)
-			? estimated
-			: Math.max(clockLast, estimated);
-		clockLast = monotonic;
-		return monotonic;
-	}
+	let lastRaw: number | undefined;
+	let lastRawChange = 0;
+	let stalled = false;
 
 	const lyricsVisible = () =>
 		deck.dataset.activeTab === "lyrics" && !document.hidden;
@@ -1769,7 +1750,7 @@ function attachVinylController(
 		lyricsReady() &&
 		isPlaying &&
 		!isBuffering &&
-		lyricPreviewTime === undefined;
+		el.progressTrack.dataset.dragging !== "true";
 
 	function syncLyricReturn() {
 		if (!lyricReturn) return;
@@ -1786,16 +1767,13 @@ function attachVinylController(
 		if (progressFrame !== undefined) cancelAnimationFrame(progressFrame);
 		progressFrame = undefined;
 		frameTimestamp = undefined;
-		resetLyricClock();
+		lastRaw = undefined;
+		stalled = false;
 	}
 
 	function syncLyricPlayback() {
 		if (!player) return;
-		const playing = lyricsPlaying();
-		const motion =
-			prefs.motion && !reducedMotion.matches && !forcedColors.matches;
-		const spring = motion && playing;
-		if (player.getEnableSpring() !== spring) player.setEnableSpring(spring);
+		const playing = lyricsPlaying() && !stalled;
 		if (player.getIsPlaying() !== playing) {
 			if (playing) player.resume();
 			else player.pause();
@@ -1806,57 +1784,46 @@ function attachVinylController(
 		progressFrame = undefined;
 		if (!player || !lyricsPlaying()) return;
 		const raw = mgr.getPlaybackTime();
-		const sampledAt = performance.now();
-		const time = sampleLyricClock(raw, sampledAt);
-		const timeMs = Math.round(time * 1000);
-		player.setCurrentTime(timeMs);
-		const hasAnimSync = !Number.isNaN(animSyncPerf);
-		const drift = timeMs - (animSyncAudioMs + (sampledAt - animSyncPerf));
-		const shouldSyncAnimations = hasAnimSync && Math.abs(drift) >= 80;
-		if (shouldSyncAnimations) {
-			player.syncHighlightedAnimations(timeMs);
+		const timeMs = Math.round(raw * 1000);
+		const advanced = lastRaw !== undefined && raw > lastRaw;
+		if (raw !== lastRaw) lastRawChange = now;
+		lastRaw = raw;
+
+		if (!stalled && now - lastRawChange > 180) {
+			stalled = true;
+			player.pause();
 		}
-		if (shouldSyncAnimations || !hasAnimSync) {
-			animSyncPerf = sampledAt;
-			animSyncAudioMs = timeMs;
+		if (!stalled) {
+			player.setCurrentTime(timeMs);
+			player.update(Math.min(now - (frameTimestamp ?? now), 100));
+			syncLyricReturn();
+		} else if (advanced) {
+			player.withScrollPreserved(() => player.setCurrentTime(timeMs, true));
+			stalled = false;
+			player.resume();
+			player.update(0);
+			syncLyricReturn();
 		}
-		player.update(now - (frameTimestamp ?? now));
 		frameTimestamp = now;
-		syncLyricReturn();
 		progressFrame = requestAnimationFrame(stepLyricProgress);
 	}
 
-	function refreshLyricTime(
-		raw = lyricPreviewTime ?? mgr.getPlaybackTime(),
-		seek = false,
-		resetScroll = seek,
-	) {
-		const wasPlaying = player?.getIsPlaying() ?? false;
-		syncLyricPlayback();
+	function refreshLyricTime() {
 		const shouldTick = lyricsPlaying();
-		if (!shouldTick || seek) stopLyricProgress();
+		if (!shouldTick) stopLyricProgress();
+		syncLyricPlayback();
+		if (!player || !lyricsReady()) return;
+		if (shouldTick) progressFrame ??= requestAnimationFrame(stepLyricProgress);
+		syncLyricReturn();
+	}
+
+	function positionLyrics(raw: number, resetScroll: boolean, force = true) {
 		if (!player || !lyricsReady()) return;
 		const time = Math.round(raw * 1000);
 		if (resetScroll) player.resetScroll();
-		if (seek || progressFrame === undefined) {
-			if (seek) {
-				// AMLL can reset scrolling internally even after our explicit reset.
-				player.withScrollPreserved(() => {
-					player.setCurrentTime(time, true);
-					player.syncHighlightedAnimations(time);
-				});
-			} else {
-				player.setCurrentTime(time);
-				if (!wasPlaying || !shouldTick) player.syncHighlightedAnimations(time);
-			}
-			if (shouldTick) {
-				animSyncPerf = performance.now();
-				animSyncAudioMs = time;
-			}
-			player.update(0);
-		}
+		player.withScrollPreserved(() => player.setCurrentTime(time, force));
+		player.update(0);
 		syncLyricReturn();
-		if (shouldTick) progressFrame ??= requestAnimationFrame(stepLyricProgress);
 	}
 
 	function renderLyricLines(
@@ -1880,16 +1847,15 @@ function attachVinylController(
 			row.tabIndex = 0;
 			row.setAttribute("role", "button");
 		}
-		refreshLyricTime(time, true, resetScroll);
+		refreshLyricTime();
 		return true;
 	}
 
 	function syncLyricPanel() {
-		lyricPreviewTime = undefined;
 		stopLyricProgress();
-		renderLyricLines();
-		refreshLyricTime(undefined, true);
-		syncLyricReturn();
+		const time = lyricPreviewTime ?? mgr.getPlaybackTime();
+		if (!renderLyricLines(time)) positionLyrics(time, true);
+		refreshLyricTime();
 	}
 
 	function syncLyricMotion() {
@@ -1898,6 +1864,7 @@ function attachVinylController(
 		if (lyricsBox) lyricsBox.dataset.lyricMotion = String(enabled);
 		player?.setEnableBlur(enabled);
 		player?.setEnableScale(enabled);
+		player?.setEnableSpring(enabled);
 		syncLyricPlayback();
 		if (lyricsReady()) {
 			player?.calcLayout(LayoutReason.Resize);
@@ -1924,8 +1891,9 @@ function attachVinylController(
 			const { startTime } = (event as LyricLineMouseEvent).line.getLine();
 			const time = startTime / 1000;
 			lyricPreviewTime = undefined;
-			refreshLyricTime(time, true);
 			mgr.seekToTime(time);
+			if (player.getIsPlaying()) player.pause();
+			positionLyrics(time, true, false);
 		},
 		lyricSignal,
 	);
@@ -2045,7 +2013,10 @@ function attachVinylController(
 		if (flacBadge) {
 			flacBadge.classList.toggle(
 				"hidden",
-				!/\.flac(?:\?|#|$)/i.test(track.url),
+				!(
+					/\.flac(?:\?|#|$)/i.test(track.url) ||
+					/\.m4a(?:\?|#|$)/i.test(track.alacUrl ?? "")
+				),
 			);
 		}
 
@@ -2154,10 +2125,10 @@ function attachVinylController(
 		lyricPreviewTime = undefined;
 		stopLyricProgress();
 		syncTrack(detail.index, detail.track, total, true);
-		renderLyricLines(0);
+		if (!renderLyricLines(0)) positionLyrics(0, true);
 		if (el.deck.dataset.activeTab === "lyrics") void mgr.requestLyrics();
 		syncProgress(0, 0, 0);
-		refreshLyricTime(0, true);
+		refreshLyricTime();
 		syncLyricReturn();
 	});
 	onWindowEvent("fm:play-state", (e: Event) => {
@@ -2175,16 +2146,19 @@ function attachVinylController(
 		refreshLyricTime();
 	});
 	onWindowEvent("fm:playing", () => {
-		refreshLyricTime(mgr.getPlaybackTime(), true, false);
+		refreshLyricTime();
 	});
 	onWindowEvent("fm:seeked", (e: Event) => {
 		const d = (e as CustomEvent<{ currentTime: number; duration: number }>)
 			.detail;
 		if (d.duration > 0 && lyricDuration !== d.duration) {
 			lyricDuration = d.duration;
-			if (renderLyricLines(d.currentTime, false)) return;
+			if (renderLyricLines(lyricPreviewTime ?? d.currentTime, false)) return;
 		}
-		refreshLyricTime(d.currentTime, true, false);
+		if (el.progressTrack.dataset.dragging === "true") return;
+		stopLyricProgress();
+		positionLyrics(d.currentTime, false);
+		refreshLyricTime();
 	});
 	onWindowEvent("fm:time", (e: Event) => {
 		const d = (
@@ -2196,8 +2170,6 @@ function attachVinylController(
 			lyricDuration = d.duration;
 			renderLyricLines(lyricPreviewTime ?? d.currentTime, false);
 		}
-		if (progressFrame === undefined)
-			refreshLyricTime(lyricPreviewTime ?? d.currentTime);
 		if (el.progressTrack.dataset.dragging === "true") return;
 		syncProgress(d.progress, d.currentTime, d.duration);
 	});
@@ -2514,19 +2486,35 @@ function attachVinylController(
 		() => mgr.getState().progress / 100,
 		(ratio) => {
 			lyricPreviewTime = undefined;
-			const { duration } = mgr.getState();
-			refreshLyricTime(ratio * duration, true);
 			mgr.seek(ratio);
+			const { duration } = mgr.getState();
+			if (duration <= 0) {
+				refreshLyricTime();
+				return;
+			}
+			const time = ratio * duration;
+			syncProgress(ratio * 100, time, duration);
+			if (player?.getIsPlaying()) player.pause();
+			positionLyrics(time, true, false);
 		},
 		cleanups,
-		(ratio) => {
-			const { duration } = mgr.getState();
-			if (duration <= 0) return;
-			const time = ratio * duration;
-			const dragging = el.progressTrack.dataset.dragging === "true";
-			lyricPreviewTime = dragging && lyricsVisible() ? time : undefined;
-			syncProgress(ratio * 100, time, duration);
-			refreshLyricTime(lyricPreviewTime, true);
+		{
+			start: refreshLyricTime,
+			update: (ratio) => {
+				const { duration } = mgr.getState();
+				if (duration <= 0) return;
+				const time = ratio * duration;
+				lyricPreviewTime = time;
+				syncProgress(ratio * 100, time, duration);
+				positionLyrics(time, true);
+			},
+			cancel: () => {
+				lyricPreviewTime = undefined;
+				const { progress, currentTime, duration } = mgr.getState();
+				syncProgress(progress, currentTime, duration);
+				positionLyrics(currentTime, false);
+				refreshLyricTime();
+			},
 		},
 	);
 	bindSlider(

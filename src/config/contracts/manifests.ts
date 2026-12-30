@@ -10,6 +10,7 @@ type TrackFields = {
 	name: string;
 	artist: string;
 	url: string;
+	alacUrl?: string;
 	cover?: string;
 	lrc?: string;
 	removed?: boolean;
@@ -124,6 +125,7 @@ const track = z.looseObject({
 	name: text(300),
 	artist: text(300),
 	url: asset("音频 URL 无效"),
+	alacUrl: optionalAsset("ALAC 音频 URL 无效"),
 	cover: optionalAsset("封面 URL 无效"),
 	lrc: text(262144)
 		.refine(

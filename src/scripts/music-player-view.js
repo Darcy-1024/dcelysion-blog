@@ -2,6 +2,7 @@
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import { assignMedia } from "../utils/media-client";
+import { formatTime } from "../utils/media-text";
 import { ensureMusicManager } from "./music-manager.js";
 
 (() => {
@@ -594,16 +595,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			updateVolumeUI(s.volume, s.isMuted);
 
 			// Progress
-			if (s.duration > 0) {
-				ui.progressBar.style.width = `${s.progress}%`;
-				ui.progressThumb.style.left = `${s.progress}%`;
-				ui.progressContainer.setAttribute(
-					"aria-valuenow",
-					Math.round(s.progress).toString(),
-				);
-				ui.currentTime.textContent = s.currentTimeStr;
-				ui.totalTime.textContent = s.durationStr;
-			}
+			if (s.duration > 0) drawProgress(s);
 
 			// Lyrics
 			renderLyricsUI(s.lyrics, s.lyricsStatus);
@@ -665,8 +657,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			updateBufferingUI(e.detail.isBuffering);
 		});
 
-		on("fm:time", (e) => {
-			var d = e.detail;
+		function drawProgress(d) {
 			ui.progressBar.style.width = `${d.progress}%`;
 			ui.progressThumb.style.left = `${d.progress}%`;
 			ui.progressContainer.setAttribute(
@@ -675,6 +666,12 @@ import { ensureMusicManager } from "./music-manager.js";
 			);
 			ui.currentTime.textContent = d.currentTimeStr;
 			ui.totalTime.textContent = d.durationStr;
+		}
+
+		on("fm:time", (e) => {
+			if (ui.progressContainer.dataset.dragging !== "true") {
+				drawProgress(e.detail);
+			}
 		});
 
 		on("fm:volume", (e) => {
@@ -714,28 +711,39 @@ import { ensureMusicManager } from "./music-manager.js";
 			mgr.toggleMute();
 		});
 
-		function bindSlider(slider, read, write) {
+		function bindSlider(slider, read, write, preview) {
 			let pointerId = null;
-			const update = (event) => {
+			const update = (event, apply) => {
 				const { left, width } = slider.getBoundingClientRect();
 				if (width)
-					write(Math.max(0, Math.min(1, (event.clientX - left) / width)));
+					apply(Math.max(0, Math.min(1, (event.clientX - left) / width)));
+			};
+			const release = () => {
+				pointerId = null;
+				delete slider.dataset.dragging;
+			};
+			const cancel = (event) => {
+				if (event.pointerId !== pointerId) return;
+				release();
+				if (preview) drawProgress(mgr.getState());
 			};
 			slider.addEventListener("pointerdown", (event) => {
 				if (event.button !== 0 || pointerId !== null) return;
 				pointerId = event.pointerId;
 				slider.setPointerCapture(pointerId);
-				update(event);
+				if (preview) slider.dataset.dragging = "true";
+				update(event, preview ?? write);
 			});
 			slider.addEventListener("pointermove", (event) => {
-				if (event.pointerId === pointerId) update(event);
+				if (event.pointerId === pointerId) update(event, preview ?? write);
 			});
 			slider.addEventListener("pointerup", (event) => {
-				if (event.pointerId === pointerId) update(event);
+				if (event.pointerId !== pointerId) return;
+				release();
+				update(event, write);
 			});
-			slider.addEventListener("lostpointercapture", () => {
-				pointerId = null;
-			});
+			slider.addEventListener("pointercancel", cancel);
+			slider.addEventListener("lostpointercapture", cancel);
 			slider.addEventListener("keydown", (event) => {
 				const step = {
 					ArrowUp: 0.05,
@@ -763,8 +771,22 @@ import { ensureMusicManager } from "./music-manager.js";
 		bindSlider(
 			ui.progressContainer,
 			() => mgr.getState().progress / 100,
-			mgr.seek,
+			(ratio) => {
+				previewProgress(ratio);
+				mgr.seek(ratio);
+			},
+			previewProgress,
 		);
+
+		function previewProgress(ratio) {
+			const { duration, durationStr } = mgr.getState();
+			if (duration <= 0) return;
+			drawProgress({
+				progress: ratio * 100,
+				currentTimeStr: formatTime(ratio * duration),
+				durationStr,
+			});
+		}
 
 		// ── Drawer logic (local state) ───────────────────────────
 		ui.btnLrc.addEventListener("click", () => {

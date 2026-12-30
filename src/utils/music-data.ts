@@ -25,6 +25,7 @@ export function createMusicDataAsset(
 			name: song.name,
 			artist: song.artist,
 			url: resolveUrl(song.url),
+			alacUrl: song.alacUrl ? resolveUrl(song.alacUrl) : undefined,
 			pic: song.cover ? resolveUrl(song.cover) : undefined,
 			preview: preview ? resolveUrl(preview) : undefined,
 			lrc: song.lrc
