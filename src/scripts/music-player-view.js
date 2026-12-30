@@ -269,7 +269,7 @@ import { ensureMusicManager } from "./music-manager.js";
 
 			if (track.pic) {
 				ui.cover.classList.add("opacity-0");
-				assignMedia(ui.cover, track.pic);
+				assignMedia(ui.cover, track.preview || track.pic);
 				ui.cover.alt = `${track.name} - ${track.artist}`;
 			} else {
 				ui.cover.src = "";
@@ -337,7 +337,7 @@ import { ensureMusicManager } from "./music-manager.js";
 			var title = clone.querySelector(".item-title");
 			var artist = clone.querySelector(".item-artist");
 
-			assignMedia(img, track.pic || "");
+			assignMedia(img, track.preview || track.pic || "");
 			img.alt = `${track.name} - ${track.artist}`;
 			title.textContent = track.name;
 			artist.textContent = track.artist;

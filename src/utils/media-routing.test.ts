@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { defaultMediaPolicy, type PublicMedia } from "./media-contract";
 import { MediaRouter } from "./media-routing";
@@ -94,6 +95,57 @@ test("auto sends lossless and large audio to R2 despite a Tencent preference", (
 	assert.deepEqual(requests, []);
 });
 
+test("a verified healthy backup bypasses a failed probe host, not other buckets or manual choices", async () => {
+	const bytes = new Uint8Array([1, 2, 3]);
+	const probe = {
+		...flac,
+		id: "probe",
+		mime: "image/webp",
+		size: bytes.length,
+		sha256: createHash("sha256").update(bytes).digest("hex"),
+		defaultUrl: "https://r2.example/probe.webp",
+		sources: {
+			r2: "https://r2.example/probe.webp",
+			tencent: "https://tencent.example/probe.webp",
+		},
+	};
+	const other = {
+		...largeMp3,
+		defaultUrl: "https://other.example/song.mp3",
+		sources: { ...largeMp3.sources, r2: "https://other.example/song.mp3" },
+	};
+	let brokenBackup = false;
+	const router = new MediaRouter(
+		{
+			version: 1,
+			snapshot: "test",
+			capacityUrl,
+			entries: [probe, flac, other],
+			probe: { id: probe.id, variant: probe.variant },
+		},
+		{ ...defaultMediaPolicy, enabled: true },
+		undefined,
+		async (url) => {
+			if (url === capacityUrl) return allowed();
+			if (url === probe.sources.r2) throw new Error("offline");
+			return new Response(brokenBackup ? new Uint8Array(3) : bytes, {
+				headers: {
+					"content-type": probe.mime,
+					"content-length": String(bytes.length),
+				},
+			});
+		},
+	);
+	await router.start();
+	assert.equal(router.attempt(flac.defaultUrl).activeSource, "tencent");
+	assert.equal(router.attempt(other.defaultUrl).activeSource, "r2");
+	await router.selectSource("r2");
+	assert.equal(router.attempt(flac.defaultUrl).activeSource, "r2");
+	brokenBackup = true;
+	await router.start(true);
+	assert.equal(router.attempt(flac.defaultUrl).activeSource, "r2");
+});
+
 test("manual Tencent preference uses the valid permit for FLAC and persists separately", async () => {
 	const { router, requests, storage } = fixture({});
 	assert.equal(await router.selectSource("tencent"), "tencent");
@@ -184,4 +236,36 @@ test("forceSource overrides routing without changing preference or bypassing cap
 		"r2",
 	);
 	assert.equal(await denied.router.refreshCapacity(), false);
+});
+
+test("capacityUnavailable only flags active denial cooldowns and manual Tencent selection bypasses cooldown", async (t) => {
+	let now = Date.now();
+	t.mock.method(Date, "now", () => now);
+	let allow = false;
+	const { router, requests } = fixture(
+		{ manual: true, tencentExpiresAt: now + 10_000 },
+		() =>
+			allow
+				? Response.json({ allowed: true, expiresAt: now + 10_000 })
+				: Response.json({ allowed: false }),
+	);
+	assert.equal(router.capacityUnavailable, false);
+	assert.equal(router.wantsTencent(flac.defaultUrl), true);
+
+	// Natural permit expiry is not a capacity outage.
+	now += 10_001;
+	assert.equal(router.hasTencentCapacity, false);
+	assert.equal(router.capacityUnavailable, false);
+
+	// Explicit denial enters cooldown and marks capacity unavailable.
+	assert.equal(await router.refreshCapacity(), false);
+	assert.equal(router.capacityUnavailable, true);
+	assert.deepEqual(requests, [capacityUrl]);
+
+	// Explicit manual Tencent selection forces a fresh check even during cooldown.
+	allow = true;
+	assert.equal(await router.selectSource("tencent"), "tencent");
+	assert.equal(router.hasTencentCapacity, true);
+	assert.equal(router.capacityUnavailable, false);
+	assert.deepEqual(requests, [capacityUrl, capacityUrl]);
 });

@@ -6,6 +6,7 @@ import {
 	backupMedia,
 	canSwitchMediaSource,
 	fetchMedia,
+	getMediaRetrySource,
 	getMediaSource,
 	managedMedia,
 	markMediaPlayed,
@@ -159,7 +160,7 @@ export function ensureMusicManager() {
 			navigator.mediaSession.metadata = new MediaMetadata({
 				title: track.name,
 				artist: track.artist,
-				artwork: track.pic ? [{ src: track.pic }] : [],
+				artwork: track.pic ? [{ src: track.preview || track.pic }] : [],
 			});
 			navigator.mediaSession.setPositionState?.();
 		} catch {
@@ -188,6 +189,7 @@ export function ensureMusicManager() {
 				if (!playbackRequested || !state.isBuffering) return;
 				state.slowBuffering = true;
 				emit("fm:buffering", { isBuffering: true, slowBuffering: true });
+				void retryStalledStart();
 			}, 10_000);
 		}
 		if (state.isBuffering === isBuffering) return;
@@ -338,7 +340,6 @@ export function ensureMusicManager() {
 
 	var currentTrackUrls = [];
 	var currentTrackUrlIndex = 0;
-	var errorSkipTimeout = null;
 	var playbackRequested = false;
 	let resumeAfterError = false;
 
@@ -353,8 +354,6 @@ export function ensureMusicManager() {
 		playVersion++;
 		playbackRequested = false;
 		resumeAfterError = false;
-		clearTimeout(errorSkipTimeout);
-		errorSkipTimeout = null;
 		audio.pause();
 		setBuffering(false);
 		setPlaying(false);
@@ -389,8 +388,7 @@ export function ensureMusicManager() {
 			playbackRequested ||
 			state.isPlaying ||
 			state.isBuffering ||
-			(!audio.paused && !audio.ended) ||
-			errorSkipTimeout !== null
+			(!audio.paused && !audio.ended)
 		) {
 			pause();
 		}
@@ -465,21 +463,82 @@ export function ensureMusicManager() {
 		void requestLyrics();
 	}
 
-	function selectSource() {
-		const router = mediaRouter();
-		if (router.preferred === "tencent" && !router.hasTencentCapacity)
-			void router.refreshCapacity();
+	function selectSourceNow() {
+		const url = currentTrackUrls[currentTrackUrlIndex];
+		if (!url) return;
 		audio.preload = "metadata";
-		assignMedia(audio, currentTrackUrls[currentTrackUrlIndex]);
+		assignMedia(audio, url);
 		emit("fm:source");
 	}
 
-	async function switchSourceAndResume() {
+	function selectSource(options) {
 		const url = currentTrackUrls[currentTrackUrlIndex];
-		if (!url || !audio.hasAttribute("src") || !canSwitchMediaSource(audio))
+		if (!url) return false;
+		const playAfter = Boolean(options?.play);
+		const allowAsync = options?.allowAsync !== false;
+		const router = mediaRouter();
+		if (
+			allowAsync &&
+			router.wantsTencent(url) &&
+			!router.hasTencentCapacity &&
+			!router.capacityUnavailable
+		) {
+			const ver = loadVersion;
+			const reqVer = playAfter ? ++playVersion : playVersion;
+			if (playAfter) {
+				playbackRequested = true;
+				setBuffering(true);
+			}
+			void router.refreshCapacity().then(() => {
+				if (ver !== loadVersion) return;
+				if (playAfter && (reqVer !== playVersion || !playbackRequested)) return;
+				if (!playAfter && audio.hasAttribute("src")) return;
+				selectSourceNow();
+				if (
+					playAfter &&
+					ver === loadVersion &&
+					reqVer === playVersion &&
+					playbackRequested
+				) {
+					requestPlayback();
+				}
+			});
+			return true;
+		}
+		selectSourceNow();
+		return false;
+	}
+
+	// Some WebViews leave a failed connection pending without an error event.
+	// Only recover a first load with no metadata, never an in-progress stream.
+	async function retryStalledStart() {
+		const version = playVersion;
+		const retry = getMediaRetrySource(audio);
+		if (!retry || audio.readyState !== 0 || audio.error) return;
+		if (retry === "tencent" && !(await mediaRouter().refreshCapacity())) return;
+		if (
+			version !== playVersion ||
+			!playbackRequested ||
+			!state.slowBuffering ||
+			audio.readyState !== 0 ||
+			audio.error ||
+			!backupMedia(audio)
+		)
+			return;
+		setBuffering(false);
+		emit("fm:source");
+		requestPlayback();
+	}
+
+	async function switchSourceAndResume(requestedSource) {
+		const url = currentTrackUrls[currentTrackUrlIndex];
+		if (!url || !audio.hasAttribute("src")) return false;
+		// An explicit retry can use a manifest that arrived after the failure.
+		// Never restart a healthy track just because the preference changed.
+		if (requestedSource ? !state.error : !canSwitchMediaSource(audio))
 			return false;
 		const source = getMediaSource(audio);
-		const nextSource = source === "r2" ? "tencent" : "r2";
+		const nextSource = requestedSource ?? (source === "r2" ? "tencent" : "r2");
 		const intent = playbackRequested || resumeAfterError;
 		const trackVersion = loadVersion;
 		const requestVersion = playVersion;
@@ -500,8 +559,6 @@ export function ensureMusicManager() {
 			return false;
 
 		playVersion++;
-		clearTimeout(errorSkipTimeout);
-		errorSkipTimeout = null;
 		resumeAfterError = false;
 		warming = false;
 		state.error = null;
@@ -538,8 +595,11 @@ export function ensureMusicManager() {
 			network?.rtt >= 500
 		)
 			return;
+		const url = currentTrackUrls[currentTrackUrlIndex];
+		const router = mediaRouter();
+		if (router.wantsTencent(url) && !router.hasTencentCapacity) return;
 		warming = true;
-		selectSource();
+		selectSource({ allowAsync: false });
 	}
 
 	// ── Track loading ────────────────────────────────────────
@@ -573,11 +633,6 @@ export function ensureMusicManager() {
 		playbackRequested = !!autoPlay;
 		setBuffering(Boolean(autoPlay));
 
-		if (errorSkipTimeout) {
-			clearTimeout(errorSkipTimeout);
-			errorSkipTimeout = null;
-		}
-
 		currentTrackUrls = [track.url];
 		currentTrackUrlIndex = 0;
 
@@ -601,8 +656,13 @@ export function ensureMusicManager() {
 		emit("fm:track", { index: index, track: track, autoPlay: !!autoPlay });
 
 		if (autoPlay && playbackRequested && ver === loadVersion) {
-			selectSource();
-			if (playbackRequested && ver === loadVersion) requestPlayback();
+			if (
+				!selectSource({ play: true }) &&
+				playbackRequested &&
+				ver === loadVersion
+			) {
+				requestPlayback();
+			}
 		}
 	}
 
@@ -622,7 +682,9 @@ export function ensureMusicManager() {
 			loadTrack(state.currentIndex, true);
 			return;
 		}
-		if (!audio.hasAttribute("src")) selectSource();
+		if (!audio.hasAttribute("src")) {
+			if (selectSource({ play: true })) return;
+		}
 		requestPlayback();
 	}
 
@@ -708,7 +770,9 @@ export function ensureMusicManager() {
 		if (!Number.isFinite(value) || !currentTrackUrls.length) return;
 		warming = false;
 		pendingSeek = { value, relative };
-		if (!audio.hasAttribute("src")) selectSource();
+		if (!audio.hasAttribute("src")) {
+			if (selectSource({ play: false })) return;
+		}
 		applySeek();
 	}
 
@@ -750,6 +814,30 @@ export function ensureMusicManager() {
 	}
 
 	audio.addEventListener("loadedmetadata", applySeek);
+	mediaRouter().addEventListener("change", () => {
+		const url = currentTrackUrls[currentTrackUrlIndex];
+		if (
+			!warming ||
+			!url ||
+			!audio.hasAttribute("src") ||
+			!audio.paused ||
+			playbackRequested ||
+			audio.error ||
+			audio.currentTime !== 0
+		)
+			return;
+		const currentSource = getMediaSource(audio);
+		const wantsTencent = mediaRouter().wantsTencent(url);
+		if (
+			(wantsTencent && currentSource !== "tencent") ||
+			(!wantsTencent && currentSource === "tencent")
+		) {
+			warming = false;
+			audio.removeAttribute("src");
+			audio.load();
+			emit("fm:source");
+		}
+	});
 	audio.addEventListener("loadedmetadata", emitAudioTime);
 	audio.addEventListener("loadedmetadata", syncMediaPosition);
 	audio.addEventListener("play", () => {
@@ -829,11 +917,22 @@ export function ensureMusicManager() {
 			trackDeskEvent("dc-music", { song: song.slice(0, 128) });
 		}
 	});
-	audio.addEventListener("error", () => {
+	audio.addEventListener("error", async () => {
 		if (!audio.error || !audio.hasAttribute("src")) return;
-		playVersion++;
-		setBuffering(false);
+		const version = ++playVersion;
 		const managed = managedMedia(audio);
+		// The short-lived permit often expires while browsing the queue.
+		// Only wait for it on a real, not-yet-started playback attempt.
+		if (
+			playbackRequested &&
+			getMediaRetrySource(audio) === "tencent" &&
+			!mediaRouter().hasTencentCapacity
+		) {
+			setBuffering(true);
+			await mediaRouter().refreshCapacity();
+			if (version !== playVersion) return;
+		}
+		setBuffering(false);
 		if (managed && backupMedia(audio)) {
 			emit("fm:source");
 			if (playbackRequested) requestPlayback();
@@ -848,15 +947,9 @@ export function ensureMusicManager() {
 		// A speculative failure must not report a playback failure or skip.
 		// Keep audio.error so the next gesture starts a fresh routed attempt.
 		if (warming) return;
-		const skip = !managed && playbackRequested;
+		// A network or decoder failure can affect the entire playlist. Leave
+		// the failed song selected for retry; only a natural end advances it.
 		reportError(config.i18n.error);
-		if (skip) {
-			const ver = loadVersion;
-			clearTimeout(errorSkipTimeout);
-			errorSkipTimeout = setTimeout(() => {
-				if (ver === loadVersion) playNext(true);
-			}, 2000);
-		}
 	});
 
 	// ── Init (idempotent) ────────────────────────────────────

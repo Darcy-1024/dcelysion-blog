@@ -23,7 +23,7 @@ declare global {
 		__fireflyMusic?: {
 			warmUp: () => void;
 			requestLyrics: () => Promise<void>;
-			switchSourceAndResume: () => Promise<boolean>;
+			switchSourceAndResume: (source?: MediaSource) => Promise<boolean>;
 			init: () => Promise<void>;
 			getPlaybackTime: () => number;
 			getState: () => {
@@ -32,6 +32,7 @@ declare global {
 					artist: string;
 					url: string;
 					pic: string;
+					preview?: string;
 					lrc?: string;
 				}>;
 				currentIndex: number;
@@ -40,6 +41,7 @@ declare global {
 					artist: string;
 					url: string;
 					pic: string;
+					preview?: string;
 					lrc?: string;
 				} | null;
 				isPlaying: boolean;

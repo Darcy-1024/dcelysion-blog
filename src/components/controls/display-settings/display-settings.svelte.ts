@@ -348,8 +348,7 @@ export class DisplaySettings {
 			this.mounted = true;
 			const router = mediaRouter();
 			const syncRoute = () => {
-				this.routeUnavailable =
-					router.preferred === "tencent" && !router.hasTencentCapacity;
+				this.routeUnavailable = router.capacityUnavailable;
 				this.routeSource = this.routeUnavailable ? "r2" : router.preferred;
 				this.routeStorage = router.storageAvailable;
 			};

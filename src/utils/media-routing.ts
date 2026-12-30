@@ -31,6 +31,7 @@ export class MediaRouter extends EventTarget {
 	private pending?: Promise<MediaSource>;
 	private capacityPending?: Promise<boolean>;
 	private capacityRetryAt = 0;
+	private failedProbeOrigin?: string;
 	private urls = new Map<string, PublicMedia>();
 
 	storageAvailable = true;
@@ -87,10 +88,7 @@ export class MediaRouter extends EventTarget {
 		return (this.state.tencentExpiresAt ?? 0) > Date.now();
 	}
 	get capacityUnavailable(): boolean {
-		return (
-			!this.hasTencentCapacity &&
-			(this.preferred === "tencent" || this.capacityRetryAt > Date.now())
-		);
+		return !this.hasTencentCapacity && this.capacityRetryAt > Date.now();
 	}
 	private persist() {
 		try {
@@ -114,7 +112,7 @@ export class MediaRouter extends EventTarget {
 		if (!manual && this.state.phase === "ready")
 			return Promise.resolve(this.preferred);
 		this.state.phase = "pending";
-		this.pending = this.choose(source, manual && !source)
+		this.pending = this.choose(source, manual)
 			.catch(() => this.safeDefault())
 			.then((chosen) => {
 				this.state.phase = "ready";
@@ -203,6 +201,7 @@ export class MediaRouter extends EventTarget {
 		source: MediaSource | undefined,
 		retest: boolean,
 	): Promise<MediaSource> {
+		this.failedProbeOrigin = undefined;
 		if (source === "r2" || (!source && this.policy.mode === "r2")) return "r2";
 		if (!(await this.refreshCapacity(retest))) return "r2";
 		if (source === "tencent" || this.policy.mode === "tencent")
@@ -260,6 +259,14 @@ export class MediaRouter extends EventTarget {
 				return performance.now() - before;
 			}),
 		);
+		// A failed R2 probe is different from merely losing the speed test.
+		// Limit the exception to the tested host, not all media buckets.
+		if (
+			results[0].status === "rejected" &&
+			results[1].status === "fulfilled" &&
+			entry.sources.r2
+		)
+			this.failedProbeOrigin = new URL(entry.sources.r2).origin;
 		if (results[0].status !== "fulfilled" || results[1].status !== "fulfilled")
 			return this.safeDefault();
 		return results[1].value <
@@ -289,18 +296,30 @@ export class MediaRouter extends EventTarget {
 		this.manifest.entries = entries;
 		this.urls = urls;
 	}
+	wantsTencent(url: string, options?: { forceSource?: MediaSource }): boolean {
+		const entry = this.policy.enabled ? this.entry(url) : undefined;
+		if (!entry) return false;
+		const avoidFailedHost =
+			!this.manual &&
+			!!this.failedProbeOrigin &&
+			entry.sources.r2?.startsWith(`${this.failedProbeOrigin}/`);
+		const preferred =
+			options?.forceSource ?? (avoidFailedHost ? "tencent" : this.preferred);
+		return (
+			preferred === "tencent" &&
+			(options?.forceSource === "tencent" ||
+				this.manual ||
+				avoidFailedHost ||
+				!largeAudio(entry))
+		);
+	}
 	attempt(url: string, options?: { forceSource?: MediaSource }): MediaAttempt {
 		const entry = this.policy.enabled ? this.entry(url) : undefined;
 		if (!entry)
 			return new MediaAttempt(url, undefined, url ? "local" : undefined);
-		const preferred = options?.forceSource ?? this.preferred;
-		if (preferred === "tencent" && !this.hasTencentCapacity)
-			void this.refreshCapacity();
-		const useTencent =
-			preferred === "tencent" &&
-			this.hasTencentCapacity &&
-			(options?.forceSource === "tencent" || this.manual || !largeAudio(entry));
-		const source = useTencent ? "tencent" : "r2";
+		const wantsTencent = this.wantsTencent(url, options);
+		if (wantsTencent && !this.hasTencentCapacity) void this.refreshCapacity();
+		const source = wantsTencent && this.hasTencentCapacity ? "tencent" : "r2";
 		return new MediaAttempt(
 			entry.sources[source] || url,
 			entry,
@@ -336,9 +355,11 @@ export class MediaAttempt {
 		const url = this.entry?.sources[source];
 		return url && url !== this.url ? source : undefined;
 	}
+	get retrySource(): MediaSource | undefined {
+		return this.retried || this.played ? undefined : this.alternateSource;
+	}
 	backup(): string | undefined {
-		if (this.retried || this.played) return undefined;
-		const source = this.alternateSource;
+		const source = this.retrySource;
 		if (!source || (source === "tencent" && !this.hasTencentCapacity()))
 			return undefined;
 		const url = this.entry?.sources[source];

@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"snapshot": "public-a600ca1969f3684ad09d14ceeebed3db254b282e8498f312d9f1db937cabbdee",
+	"snapshot": "build-802525e378b11c714980833fc706eae7ec47d04e1c8cbed291625debf48a0ff3",
 	"entries": [
 		{
 			"id": "public-4e541d20e7c635f44c03d606",
@@ -7155,6 +7155,3984 @@
 			"sources": {
 				"r2": "https://music.dcelysion.cn/tracks/touhou-suimusou-e4b51d8c.flac",
 				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/e4b51d8ca5feca01fec891da290e39c1a5cc85c7f3313cf5eb9b8bcc34b819a9/touhou-suimusou-e4b51d8c.flac"
+			}
+		},
+		{
+			"id": "public-41727aea82db16339b31186c",
+			"variant": "original",
+			"key": "tracks/12-etudes-op-25-no-11-in-a-minor-lento-all-fd36d69a36.flac",
+			"sha256": "fd36d69a361546ecca85a1637a58be03ddb71c7539e235beca28fbe5d3df13d9",
+			"size": 17442356,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/12-etudes-op-25-no-11-in-a-minor-lento-all-fd36d69a36.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/12-etudes-op-25-no-11-in-a-minor-lento-all-fd36d69a36.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/fd36d69a361546ecca85a1637a58be03ddb71c7539e235beca28fbe5d3df13d9/12-etudes-op-25-no-11-in-a-minor-lento-all-fd36d69a36.flac"
+			}
+		},
+		{
+			"id": "public-7507e01ff6b62efd099d52be",
+			"variant": "original",
+			"key": "tracks/2021-remastered-459f904f8a.flac",
+			"sha256": "459f904f8ac755013ad420000ee0d1baaf7f1e16e5383f5020713e42b319b349",
+			"size": 26581312,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/2021-remastered-459f904f8a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/2021-remastered-459f904f8a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/459f904f8ac755013ad420000ee0d1baaf7f1e16e5383f5020713e42b319b349/2021-remastered-459f904f8a.flac"
+			}
+		},
+		{
+			"id": "public-55f081682640f3d61e14f8a1",
+			"variant": "original",
+			"key": "tracks/3-gymnopedies-no-1-lent-et-douloureux-abfaa3293e.mp3",
+			"sha256": "abfaa3293ebfdcbb32b2b752d624dfd59448b3647adc8b26fb70486201fdae98",
+			"size": 8503673,
+			"mime": "audio/mpeg",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/3-gymnopedies-no-1-lent-et-douloureux-abfaa3293e.mp3",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/3-gymnopedies-no-1-lent-et-douloureux-abfaa3293e.mp3",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/abfaa3293ebfdcbb32b2b752d624dfd59448b3647adc8b26fb70486201fdae98/3-gymnopedies-no-1-lent-et-douloureux-abfaa3293e.mp3"
+			}
+		},
+		{
+			"id": "public-65523f550050ff0ec3649995",
+			"variant": "original",
+			"key": "tracks/a-dance-in-fire-3b1d9d58d0.flac",
+			"sha256": "3b1d9d58d02f5009260dfc69bd81a1186d709e8379b89b67d3f5b9574c331183",
+			"size": 24593894,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/a-dance-in-fire-3b1d9d58d0.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/a-dance-in-fire-3b1d9d58d0.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3b1d9d58d02f5009260dfc69bd81a1186d709e8379b89b67d3f5b9574c331183/a-dance-in-fire-3b1d9d58d0.flac"
+			}
+		},
+		{
+			"id": "public-d8be36687278b7ffc7da6838",
+			"variant": "original",
+			"key": "tracks/a-harmonious-rest-9cad08eab6.flac",
+			"sha256": "9cad08eab633ac51cf4fbc421f23d754f28ec281848e8c20bd752cb0c3ff1f76",
+			"size": 15205316,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/a-harmonious-rest-9cad08eab6.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/a-harmonious-rest-9cad08eab6.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/9cad08eab633ac51cf4fbc421f23d754f28ec281848e8c20bd752cb0c3ff1f76/a-harmonious-rest-9cad08eab6.flac"
+			}
+		},
+		{
+			"id": "public-318ce283e9d45117bf12a9a0",
+			"variant": "original",
+			"key": "tracks/a-narcissus-lullaby-f59644ee9b.flac",
+			"sha256": "f59644ee9b4173de170a5a0062c2cc4ee623fa308f6a61b7e01b146394f09ca0",
+			"size": 12336698,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/a-narcissus-lullaby-f59644ee9b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/a-narcissus-lullaby-f59644ee9b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/f59644ee9b4173de170a5a0062c2cc4ee623fa308f6a61b7e01b146394f09ca0/a-narcissus-lullaby-f59644ee9b.flac"
+			}
+		},
+		{
+			"id": "public-424e6bb972173613d335f756",
+			"variant": "original",
+			"key": "tracks/alka-tale-from-summer-pockets-piano-versio-d3a0d2bfc1.flac",
+			"sha256": "d3a0d2bfc18466b68268d873a50d3ab63740bba573953b1ce73df6ac6688df2d",
+			"size": 19377895,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/alka-tale-from-summer-pockets-piano-versio-d3a0d2bfc1.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/alka-tale-from-summer-pockets-piano-versio-d3a0d2bfc1.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d3a0d2bfc18466b68268d873a50d3ab63740bba573953b1ce73df6ac6688df2d/alka-tale-from-summer-pockets-piano-versio-d3a0d2bfc1.flac"
+			}
+		},
+		{
+			"id": "public-13b99b0535515f7c0eb3c413",
+			"variant": "original",
+			"key": "tracks/anthem-of-eras-a1a2dd8eec.flac",
+			"sha256": "a1a2dd8eec63cd188a97e79c8cdc27923ca2e3ea91f09a1ccafb19fa6c26c7b9",
+			"size": 17249348,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/anthem-of-eras-a1a2dd8eec.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/anthem-of-eras-a1a2dd8eec.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/a1a2dd8eec63cd188a97e79c8cdc27923ca2e3ea91f09a1ccafb19fa6c26c7b9/anthem-of-eras-a1a2dd8eec.flac"
+			}
+		},
+		{
+			"id": "public-a8602e1842138d4f034e6615",
+			"variant": "original",
+			"key": "tracks/anthem-of-the-savannah-063fb6b7d1.flac",
+			"sha256": "063fb6b7d15c9741ae18ca77609c76b4760710384271367976961fd6a751ecf0",
+			"size": 27101307,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/anthem-of-the-savannah-063fb6b7d1.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/anthem-of-the-savannah-063fb6b7d1.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/063fb6b7d15c9741ae18ca77609c76b4760710384271367976961fd6a751ecf0/anthem-of-the-savannah-063fb6b7d1.flac"
+			}
+		},
+		{
+			"id": "public-849694e6975d5b83617246bc",
+			"variant": "original",
+			"key": "tracks/anytime-anywhere-9dbefce737.flac",
+			"sha256": "9dbefce737cde3e3f73e80680b8e967e7524482905328c1017d41ee42ed1160d",
+			"size": 24947861,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/anytime-anywhere-9dbefce737.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/anytime-anywhere-9dbefce737.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/9dbefce737cde3e3f73e80680b8e967e7524482905328c1017d41ee42ed1160d/anytime-anywhere-9dbefce737.flac"
+			}
+		},
+		{
+			"id": "public-11f9d63f76590ec2aa155f3f",
+			"variant": "original",
+			"key": "tracks/avid-b9363041df.flac",
+			"sha256": "b9363041df2cd2c9e1e80333fcde5b6ef569c62b9372e22246e37c1cf0022bf8",
+			"size": 27796803,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/avid-b9363041df.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/avid-b9363041df.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b9363041df2cd2c9e1e80333fcde5b6ef569c62b9372e22246e37c1cf0022bf8/avid-b9363041df.flac"
+			}
+		},
+		{
+			"id": "public-96eec76226651c0658a592c8",
+			"variant": "original",
+			"key": "tracks/ballad-of-many-waters-3fe34f8bbb.flac",
+			"sha256": "3fe34f8bbbf63bd1d9c0d5986e163f0a4f3e0372d6df64c33be78d713d08691e",
+			"size": 11762374,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/ballad-of-many-waters-3fe34f8bbb.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/ballad-of-many-waters-3fe34f8bbb.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3fe34f8bbbf63bd1d9c0d5986e163f0a4f3e0372d6df64c33be78d713d08691e/ballad-of-many-waters-3fe34f8bbb.flac"
+			}
+		},
+		{
+			"id": "public-1bf4e84eab97c6611e5ae4ef",
+			"variant": "original",
+			"key": "tracks/blossoms-of-summer-night-2d82475f70.flac",
+			"sha256": "2d82475f708fe4ac62e1c9c7e1f139c16c78432b6eed3502637244e98a9e26e5",
+			"size": 10522072,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/blossoms-of-summer-night-2d82475f70.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/blossoms-of-summer-night-2d82475f70.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2d82475f708fe4ac62e1c9c7e1f139c16c78432b6eed3502637244e98a9e26e5/blossoms-of-summer-night-2d82475f70.flac"
+			}
+		},
+		{
+			"id": "public-f8e5937cc65742f750861dc6",
+			"variant": "original",
+			"key": "tracks/bolero-m-81-cf5d1fcf82.mp3",
+			"sha256": "cf5d1fcf828118d07d49cd5c630a295bf6078d1513f9d0fafbdac107eb54f09b",
+			"size": 37574295,
+			"mime": "audio/mpeg",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/bolero-m-81-cf5d1fcf82.mp3",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/bolero-m-81-cf5d1fcf82.mp3",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/cf5d1fcf828118d07d49cd5c630a295bf6078d1513f9d0fafbdac107eb54f09b/bolero-m-81-cf5d1fcf82.mp3"
+			}
+		},
+		{
+			"id": "public-2a61a4f1ed630ce9142af6ce",
+			"variant": "original",
+			"key": "tracks/caelestinum-finale-termini-24cf3d0589.flac",
+			"sha256": "24cf3d05899a19a07864e531af85ce5869b9de3b4c36730648ea32b66b7be379",
+			"size": 22351396,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/caelestinum-finale-termini-24cf3d0589.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/caelestinum-finale-termini-24cf3d0589.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/24cf3d05899a19a07864e531af85ce5869b9de3b4c36730648ea32b66b7be379/caelestinum-finale-termini-24cf3d0589.flac"
+			}
+		},
+		{
+			"id": "public-d4c8f0f05d864aa900c7e532",
+			"variant": "original",
+			"key": "tracks/camellia-night-57b970ef4b.flac",
+			"sha256": "57b970ef4b9a327053e2f1302c2c74660339e99cc1a6132d7652bc61bbe75f79",
+			"size": 8278554,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/camellia-night-57b970ef4b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/camellia-night-57b970ef4b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/57b970ef4b9a327053e2f1302c2c74660339e99cc1a6132d7652bc61bbe75f79/camellia-night-57b970ef4b.flac"
+			}
+		},
+		{
+			"id": "public-649e75e0e712b0cabf7d1931",
+			"variant": "original",
+			"key": "tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-1bbc9a067d.flac",
+			"sha256": "1bbc9a067deaf81c9b383de20e58130e39c81e7a0b1f0a2b2a8c573134545af3",
+			"size": 12588222,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-1bbc9a067d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-1bbc9a067d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1bbc9a067deaf81c9b383de20e58130e39c81e7a0b1f0a2b2a8c573134545af3/cello-suite-no-1-in-g-major-bwv-1007-i-pre-1bbc9a067d.flac"
+			}
+		},
+		{
+			"id": "public-1d7e6b74c8d1dfe342661e7a",
+			"variant": "original",
+			"key": "tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-703e07a6fa.flac",
+			"sha256": "703e07a6fa58815e40276ec8fcd463b42244ed609ce187e1ebe072a54d0c6776",
+			"size": 14255592,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-703e07a6fa.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-703e07a6fa.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/703e07a6fa58815e40276ec8fcd463b42244ed609ce187e1ebe072a54d0c6776/cello-suite-no-1-in-g-major-bwv-1007-i-pre-703e07a6fa.flac"
+			}
+		},
+		{
+			"id": "public-f93add08bfe1d6606ccc01e1",
+			"variant": "original",
+			"key": "tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-c38de4074e.flac",
+			"sha256": "c38de4074ee36aae18f706b9834b626c21438f312f707defb8e1264a40bc508a",
+			"size": 12580542,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-c38de4074e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/cello-suite-no-1-in-g-major-bwv-1007-i-pre-c38de4074e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c38de4074ee36aae18f706b9834b626c21438f312f707defb8e1264a40bc508a/cello-suite-no-1-in-g-major-bwv-1007-i-pre-c38de4074e.flac"
+			}
+		},
+		{
+			"id": "public-65a9f7f6a8d75dd5f6be892a",
+			"variant": "original",
+			"key": "tracks/combat-beneath-the-waves-c1beb86015.flac",
+			"sha256": "c1beb8601585b52592d2988c72622daea7c13608c29ab94db7e2d120b9e712b5",
+			"size": 27115814,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/combat-beneath-the-waves-c1beb86015.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/combat-beneath-the-waves-c1beb86015.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c1beb8601585b52592d2988c72622daea7c13608c29ab94db7e2d120b9e712b5/combat-beneath-the-waves-c1beb86015.flac"
+			}
+		},
+		{
+			"id": "public-fcd8601445f10915afa455fc",
+			"variant": "original",
+			"key": "tracks/come-alive-276fa6092a.flac",
+			"sha256": "276fa6092a6bc171e2cabc703e5d9b3e7c4163563ac043de038a89bb7d25a818",
+			"size": 29032182,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/come-alive-276fa6092a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/come-alive-276fa6092a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/276fa6092a6bc171e2cabc703e5d9b3e7c4163563ac043de038a89bb7d25a818/come-alive-276fa6092a.flac"
+			}
+		},
+		{
+			"id": "public-ed16190e2f41cd65f445d704",
+			"variant": "original",
+			"key": "tracks/come-alive-stripped-bf60dec844.flac",
+			"sha256": "bf60dec844ace3fce4520a5f0bd6a45d64212b15d55ff42b3dec74e34b2e522e",
+			"size": 25902816,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/come-alive-stripped-bf60dec844.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/come-alive-stripped-bf60dec844.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/bf60dec844ace3fce4520a5f0bd6a45d64212b15d55ff42b3dec74e34b2e522e/come-alive-stripped-bf60dec844.flac"
+			}
+		},
+		{
+			"id": "public-0e86990aa0e247319e8668cc",
+			"variant": "original",
+			"key": "tracks/damidami-2f999fb657.flac",
+			"sha256": "2f999fb65795173bc7cc5a66c6a587f772ba047db0dcc36ac91430eafd767767",
+			"size": 20455384,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/damidami-2f999fb657.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/damidami-2f999fb657.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2f999fb65795173bc7cc5a66c6a587f772ba047db0dcc36ac91430eafd767767/damidami-2f999fb657.flac"
+			}
+		},
+		{
+			"id": "public-20afdd5be26a122739db9577",
+			"variant": "original",
+			"key": "tracks/dawn-winery-theme-b2921976b6.flac",
+			"sha256": "b2921976b698148852bd09c19510bed2c5b92750e2d091a7a1495007a105c273",
+			"size": 6514143,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/dawn-winery-theme-b2921976b6.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/dawn-winery-theme-b2921976b6.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b2921976b698148852bd09c19510bed2c5b92750e2d091a7a1495007a105c273/dawn-winery-theme-b2921976b6.flac"
+			}
+		},
+		{
+			"id": "public-f4ab2cfd86651e52ef82a538",
+			"variant": "original",
+			"key": "tracks/decretum-5017ebef87.flac",
+			"sha256": "5017ebef87e3f6985e2568bdd2cfa67923e4b85a8edb118a03e2c60c8406aadd",
+			"size": 11518706,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/decretum-5017ebef87.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/decretum-5017ebef87.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5017ebef87e3f6985e2568bdd2cfa67923e4b85a8edb118a03e2c60c8406aadd/decretum-5017ebef87.flac"
+			}
+		},
+		{
+			"id": "public-78f455349cfe1c2ea05d79bb",
+			"variant": "original",
+			"key": "tracks/desire-s-intent-325fa7416d.flac",
+			"sha256": "325fa7416d2d546800db7534602b5b3f4f09514d887d2eb6569d87e8f9f03b97",
+			"size": 14472926,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/desire-s-intent-325fa7416d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/desire-s-intent-325fa7416d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/325fa7416d2d546800db7534602b5b3f4f09514d887d2eb6569d87e8f9f03b97/desire-s-intent-325fa7416d.flac"
+			}
+		},
+		{
+			"id": "public-7aa7fea59b4e5a3f19bd73c0",
+			"variant": "original",
+			"key": "tracks/die-mittsommernacht-fantasie-3998c18eb0.flac",
+			"sha256": "3998c18eb0c63cc97ffa4b793b4d1b7643b6b7fc0beee39fa365dd719874c25c",
+			"size": 25865744,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/die-mittsommernacht-fantasie-3998c18eb0.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/die-mittsommernacht-fantasie-3998c18eb0.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3998c18eb0c63cc97ffa4b793b4d1b7643b6b7fc0beee39fa365dd719874c25c/die-mittsommernacht-fantasie-3998c18eb0.flac"
+			}
+		},
+		{
+			"id": "public-3ea2be9e8e90ce99e41f9223",
+			"variant": "original",
+			"key": "tracks/ding-dong-34f67abedd.flac",
+			"sha256": "34f67abedd354a0fc35a6f681364044ce9f1fc68849974c0cdbcd3b10aa34ad6",
+			"size": 16777061,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/ding-dong-34f67abedd.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/ding-dong-34f67abedd.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/34f67abedd354a0fc35a6f681364044ce9f1fc68849974c0cdbcd3b10aa34ad6/ding-dong-34f67abedd.flac"
+			}
+		},
+		{
+			"id": "public-557209651fbbb68535fba373",
+			"variant": "original",
+			"key": "tracks/distance-voice-piano-cad454dedf.flac",
+			"sha256": "cad454dedfa54274685a2970e998267d66d1fd517baa7c6cfcebb91e2b2385c0",
+			"size": 29363671,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/distance-voice-piano-cad454dedf.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/distance-voice-piano-cad454dedf.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/cad454dedfa54274685a2970e998267d66d1fd517baa7c6cfcebb91e2b2385c0/distance-voice-piano-cad454dedf.flac"
+			}
+		},
+		{
+			"id": "public-abe4163f378e47e312aed94e",
+			"variant": "original",
+			"key": "tracks/distortion-8ebb376bfb.flac",
+			"sha256": "8ebb376bfb6dd79c6130e6ad9596c27562557aa6be2e4dedcb7c365777415fa1",
+			"size": 23819936,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/distortion-8ebb376bfb.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/distortion-8ebb376bfb.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8ebb376bfb6dd79c6130e6ad9596c27562557aa6be2e4dedcb7c365777415fa1/distortion-8ebb376bfb.flac"
+			}
+		},
+		{
+			"id": "public-79ece9bc8dafdb0301033848",
+			"variant": "original",
+			"key": "tracks/drown-048f00f76f.flac",
+			"sha256": "048f00f76fb0bc568c01a8a3364d41947272ff2a3cda1e092fe4e3d80ad14aae",
+			"size": 22185687,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/drown-048f00f76f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/drown-048f00f76f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/048f00f76fb0bc568c01a8a3364d41947272ff2a3cda1e092fe4e3d80ad14aae/drown-048f00f76f.flac"
+			}
+		},
+		{
+			"id": "public-1230f19d2ec4b36ad34a2fbc",
+			"variant": "original",
+			"key": "tracks/duel-in-the-mist-a3eb26214f.flac",
+			"sha256": "a3eb26214f43e6c2b093b06000a0f39a7a8a43c6aa60fd5e91e2f3a70bb4bae9",
+			"size": 26160590,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/duel-in-the-mist-a3eb26214f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/duel-in-the-mist-a3eb26214f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/a3eb26214f43e6c2b093b06000a0f39a7a8a43c6aa60fd5e91e2f3a70bb4bae9/duel-in-the-mist-a3eb26214f.flac"
+			}
+		},
+		{
+			"id": "public-32e955d3bcdf2cc5bb5fc0de",
+			"variant": "original",
+			"key": "tracks/duvet-8dc887f75f.flac",
+			"sha256": "8dc887f75ff70e3a740e84090ef59988119e7746f823b8cbcea989b7d6f69f2d",
+			"size": 22159950,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/duvet-8dc887f75f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/duvet-8dc887f75f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8dc887f75ff70e3a740e84090ef59988119e7746f823b8cbcea989b7d6f69f2d/duvet-8dc887f75f.flac"
+			}
+		},
+		{
+			"id": "public-553e3e0ac82518b8ade11363",
+			"variant": "original",
+			"key": "tracks/dzwony-na-nieszpory-118df560f1.flac",
+			"sha256": "118df560f144f6fb0f742e3ece326f8a5853d9ab4d5b9bfb5bd8512679d3a5f1",
+			"size": 10517427,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/dzwony-na-nieszpory-118df560f1.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/dzwony-na-nieszpory-118df560f1.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/118df560f144f6fb0f742e3ece326f8a5853d9ab4d5b9bfb5bd8512679d3a5f1/dzwony-na-nieszpory-118df560f1.flac"
+			}
+		},
+		{
+			"id": "public-7f30a8f83803ee1baf90b198",
+			"variant": "original",
+			"key": "tracks/elogia-cinerosa-a4cf86555d.flac",
+			"sha256": "a4cf86555d3f8358c0553752f02db0b0e1bca585295bc6ec85b164f0de345594",
+			"size": 24291424,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/elogia-cinerosa-a4cf86555d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/elogia-cinerosa-a4cf86555d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/a4cf86555d3f8358c0553752f02db0b0e1bca585295bc6ec85b164f0de345594/elogia-cinerosa-a4cf86555d.flac"
+			}
+		},
+		{
+			"id": "public-d0405f23aa97f18674dfd105",
+			"variant": "original",
+			"key": "tracks/emberfire-c4ff12e299.flac",
+			"sha256": "c4ff12e299050a588dd359429db7a1b718cd8c2d3b099802d050f11a9f0d835e",
+			"size": 17918455,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/emberfire-c4ff12e299.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/emberfire-c4ff12e299.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c4ff12e299050a588dd359429db7a1b718cd8c2d3b099802d050f11a9f0d835e/emberfire-c4ff12e299.flac"
+			}
+		},
+		{
+			"id": "public-8313942f05a98fecafdaa2ab",
+			"variant": "original",
+			"key": "tracks/embers-18186434f5.flac",
+			"sha256": "18186434f54bc0eed9d73c1112111b05f5807eb57a8802c30f0fbbd3b1781efb",
+			"size": 8133061,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/embers-18186434f5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/embers-18186434f5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/18186434f54bc0eed9d73c1112111b05f5807eb57a8802c30f0fbbd3b1781efb/embers-18186434f5.flac"
+			}
+		},
+		{
+			"id": "public-3ecdcce2a8539b5a670e9683",
+			"variant": "original",
+			"key": "tracks/era-nova-2dc692687d.flac",
+			"sha256": "2dc692687dd4e876302d9aed25f02b6984409311463dcf21dcbfc329d5367ee4",
+			"size": 7493976,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/era-nova-2dc692687d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/era-nova-2dc692687d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2dc692687dd4e876302d9aed25f02b6984409311463dcf21dcbfc329d5367ee4/era-nova-2dc692687d.flac"
+			}
+		},
+		{
+			"id": "public-03a1a5724eeda467927862dd",
+			"variant": "original",
+			"key": "tracks/etude-op-10-no-5-4b135ff878.flac",
+			"sha256": "4b135ff878499acbb278d5395c454c36d18f57294091b569ec8e1c4e561ab2e5",
+			"size": 7903758,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/etude-op-10-no-5-4b135ff878.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/etude-op-10-no-5-4b135ff878.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4b135ff878499acbb278d5395c454c36d18f57294091b569ec8e1c4e561ab2e5/etude-op-10-no-5-4b135ff878.flac"
+			}
+		},
+		{
+			"id": "public-738ebe9f3b75b1e8ec1f3eaa",
+			"variant": "original",
+			"key": "tracks/everything-s-alright-13ff60335f.flac",
+			"sha256": "13ff60335feda128970b464498557088ccc43b10f6c48d768d296247ea4cc684",
+			"size": 16636567,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/everything-s-alright-13ff60335f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/everything-s-alright-13ff60335f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/13ff60335feda128970b464498557088ccc43b10f6c48d768d296247ea4cc684/everything-s-alright-13ff60335f.flac"
+			}
+		},
+		{
+			"id": "public-6338021a16c86917bcd131af",
+			"variant": "original",
+			"key": "tracks/fathomless-swirls-in-the-forest-acaa0565a8.flac",
+			"sha256": "acaa0565a8c022515fc042a56df20c811b64e8a1598a2c13d1ded8a57070e3a7",
+			"size": 16013721,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/fathomless-swirls-in-the-forest-acaa0565a8.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/fathomless-swirls-in-the-forest-acaa0565a8.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/acaa0565a8c022515fc042a56df20c811b64e8a1598a2c13d1ded8a57070e3a7/fathomless-swirls-in-the-forest-acaa0565a8.flac"
+			}
+		},
+		{
+			"id": "public-40be715478942c93f2e5adfc",
+			"variant": "original",
+			"key": "tracks/feat-d08c4ca30f.flac",
+			"sha256": "d08c4ca30f990b9b3b7dc0918b4020eea735840221d614366562feed5dd08113",
+			"size": 24126931,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/feat-d08c4ca30f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/feat-d08c4ca30f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d08c4ca30f990b9b3b7dc0918b4020eea735840221d614366562feed5dd08113/feat-d08c4ca30f.flac"
+			}
+		},
+		{
+			"id": "public-b655fe790f84e2e1e6937297",
+			"variant": "original",
+			"key": "tracks/fiery-pursuit-b0459626b6.flac",
+			"sha256": "b0459626b652e70d755d492809ca7c63a6f7bbda4804ae98acfad88fe59582ec",
+			"size": 28644474,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/fiery-pursuit-b0459626b6.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/fiery-pursuit-b0459626b6.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b0459626b652e70d755d492809ca7c63a6f7bbda4804ae98acfad88fe59582ec/fiery-pursuit-b0459626b6.flac"
+			}
+		},
+		{
+			"id": "public-da5c153a3402dde495fe4981",
+			"variant": "original",
+			"key": "tracks/first-love-f406286237.flac",
+			"sha256": "f406286237e5a6c3959fa09983d3b3d84435efabdbbdf630a53ec28689e05e78",
+			"size": 27007857,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/first-love-f406286237.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/first-love-f406286237.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/f406286237e5a6c3959fa09983d3b3d84435efabdbbdf630a53ec28689e05e78/first-love-f406286237.flac"
+			}
+		},
+		{
+			"id": "public-416e49ccd0874bc98662e14e",
+			"variant": "original",
+			"key": "tracks/fontaine-9c9526b7c2.flac",
+			"sha256": "9c9526b7c2edff155dd67f8aeb033e362681f56269da40466868b4e70d643ccb",
+			"size": 25314615,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/fontaine-9c9526b7c2.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/fontaine-9c9526b7c2.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/9c9526b7c2edff155dd67f8aeb033e362681f56269da40466868b4e70d643ccb/fontaine-9c9526b7c2.flac"
+			}
+		},
+		{
+			"id": "public-5339dac69bfbe0fe70871c4f",
+			"variant": "original",
+			"key": "tracks/for-e10bdfb256.flac",
+			"sha256": "e10bdfb2562fad8ecc32a793820ba1deb798630db718b0abfd3f29efd5a96bc8",
+			"size": 22619553,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/for-e10bdfb256.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/for-e10bdfb256.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/e10bdfb2562fad8ecc32a793820ba1deb798630db718b0abfd3f29efd5a96bc8/for-e10bdfb256.flac"
+			}
+		},
+		{
+			"id": "public-ce764ada6558add4cab9da9d",
+			"variant": "original",
+			"key": "tracks/for-riddles-for-wonders-f97e0655d1.flac",
+			"sha256": "f97e0655d1a6179e28591ceea12c7c4cb8cdb9b4bc9cd0833f787a3d82764ac9",
+			"size": 12611514,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/for-riddles-for-wonders-f97e0655d1.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/for-riddles-for-wonders-f97e0655d1.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/f97e0655d1a6179e28591ceea12c7c4cb8cdb9b4bc9cd0833f787a3d82764ac9/for-riddles-for-wonders-f97e0655d1.flac"
+			}
+		},
+		{
+			"id": "public-f5a908dcc615338279d3249e",
+			"variant": "original",
+			"key": "tracks/forest-in-the-mist-5648c35bfc.flac",
+			"sha256": "5648c35bfc37b1b27bcbbb8258372d94535cd2679651dd7a2d20ae9435cbe6a3",
+			"size": 38411914,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/forest-in-the-mist-5648c35bfc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/forest-in-the-mist-5648c35bfc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5648c35bfc37b1b27bcbbb8258372d94535cd2679651dd7a2d20ae9435cbe6a3/forest-in-the-mist-5648c35bfc.flac"
+			}
+		},
+		{
+			"id": "public-cd68cee4917a7d74358d4bc0",
+			"variant": "original",
+			"key": "tracks/frozen-tides-a2f9c2e8d3.flac",
+			"sha256": "a2f9c2e8d39c1df34a9ecc54dd423f688048ad405b0be89e8ad1226db847dc37",
+			"size": 10966249,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/frozen-tides-a2f9c2e8d3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/frozen-tides-a2f9c2e8d3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/a2f9c2e8d39c1df34a9ecc54dd423f688048ad405b0be89e8ad1226db847dc37/frozen-tides-a2f9c2e8d3.flac"
+			}
+		},
+		{
+			"id": "public-596a5a835bdf04daf56970cd",
+			"variant": "original",
+			"key": "tracks/furyon-765a5ea22a.flac",
+			"sha256": "765a5ea22a8ebc5eb128c5b2480abd22be229a2e534c9e87b89a79fa3bc9df4b",
+			"size": 23771646,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/furyon-765a5ea22a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/furyon-765a5ea22a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/765a5ea22a8ebc5eb128c5b2480abd22be229a2e534c9e87b89a79fa3bc9df4b/furyon-765a5ea22a.flac"
+			}
+		},
+		{
+			"id": "public-a5016f6582f149dd4c202fb1",
+			"variant": "original",
+			"key": "tracks/goldberg-variations-bwv-988-aria-8b808f0830.flac",
+			"sha256": "8b808f0830bb431523bd28d2556ac9b68d29f18758248de785910fb719aa8480",
+			"size": 13180705,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/goldberg-variations-bwv-988-aria-8b808f0830.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/goldberg-variations-bwv-988-aria-8b808f0830.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8b808f0830bb431523bd28d2556ac9b68d29f18758248de785910fb719aa8480/goldberg-variations-bwv-988-aria-8b808f0830.flac"
+			}
+		},
+		{
+			"id": "public-cab71bf50a7e18cc5db85cb0",
+			"variant": "original",
+			"key": "tracks/guitar-loneliness-and-blue-planet-from-boc-7a6340bb3c.flac",
+			"sha256": "7a6340bb3c06c237dc9205efeb818684a49668d142150dccaa0e28cb810ccc0e",
+			"size": 19011844,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/guitar-loneliness-and-blue-planet-from-boc-7a6340bb3c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/guitar-loneliness-and-blue-planet-from-boc-7a6340bb3c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7a6340bb3c06c237dc9205efeb818684a49668d142150dccaa0e28cb810ccc0e/guitar-loneliness-and-blue-planet-from-boc-7a6340bb3c.flac"
+			}
+		},
+		{
+			"id": "public-2be582cf81471ece7adf717d",
+			"variant": "original",
+			"key": "tracks/gymnopedie-no-1-8e0a2ee60b.flac",
+			"sha256": "8e0a2ee60bfef714a068ad55b6d7598c352ad55d420e3de791555a9235176be5",
+			"size": 11687161,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/gymnopedie-no-1-8e0a2ee60b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/gymnopedie-no-1-8e0a2ee60b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8e0a2ee60bfef714a068ad55b6d7598c352ad55d420e3de791555a9235176be5/gymnopedie-no-1-8e0a2ee60b.flac"
+			}
+		},
+		{
+			"id": "public-dc88fc893aa6d416fc797d04",
+			"variant": "original",
+			"key": "tracks/hearthfire-3dab9dcf8e.flac",
+			"sha256": "3dab9dcf8ec3bac02242bbe33d36178d81f37eed16f596ae9fc54a47616696e4",
+			"size": 15992096,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/hearthfire-3dab9dcf8e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/hearthfire-3dab9dcf8e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3dab9dcf8ec3bac02242bbe33d36178d81f37eed16f596ae9fc54a47616696e4/hearthfire-3dab9dcf8e.flac"
+			}
+		},
+		{
+			"id": "public-5c299ad4433ab5685745ed31",
+			"variant": "original",
+			"key": "tracks/herz-und-mund-und-tat-und-leben-bwv-147-ch-bec801a3e8.flac",
+			"sha256": "bec801a3e8640bff2092034932d73dc7c63b7d59b8ca746fd080f41a1d5b923a",
+			"size": 23231890,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/herz-und-mund-und-tat-und-leben-bwv-147-ch-bec801a3e8.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/herz-und-mund-und-tat-und-leben-bwv-147-ch-bec801a3e8.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/bec801a3e8640bff2092034932d73dc7c63b7d59b8ca746fd080f41a1d5b923a/herz-und-mund-und-tat-und-leben-bwv-147-ch-bec801a3e8.flac"
+			}
+		},
+		{
+			"id": "public-9258af8ea1d1510f748de646",
+			"variant": "original",
+			"key": "tracks/hikaru-nara-from-your-lie-in-april-classic-94db2d9cec.flac",
+			"sha256": "94db2d9cecc87508344a9addf827e9da139ccc16521a32e80edb4e850eaff09d",
+			"size": 22786239,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/hikaru-nara-from-your-lie-in-april-classic-94db2d9cec.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/hikaru-nara-from-your-lie-in-april-classic-94db2d9cec.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/94db2d9cecc87508344a9addf827e9da139ccc16521a32e80edb4e850eaff09d/hikaru-nara-from-your-lie-in-april-classic-94db2d9cec.flac"
+			}
+		},
+		{
+			"id": "public-1128686a29bd4e9305b9f77e",
+			"variant": "original",
+			"key": "tracks/hustle-and-bustle-of-ormos-4961cc5b77.flac",
+			"sha256": "4961cc5b77ad654be3003488fd91b18d4bd23c64a79b77d76d8f255b1cf48d5c",
+			"size": 11557959,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/hustle-and-bustle-of-ormos-4961cc5b77.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/hustle-and-bustle-of-ormos-4961cc5b77.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4961cc5b77ad654be3003488fd91b18d4bd23c64a79b77d76d8f255b1cf48d5c/hustle-and-bustle-of-ormos-4961cc5b77.flac"
+			}
+		},
+		{
+			"id": "public-aeecfbc7ed8563455cb05994",
+			"variant": "original",
+			"key": "tracks/i-beg-you-6a8d604bd7.flac",
+			"sha256": "6a8d604bd7df49dfc5c99a69169c5eebb9230ed7d8d6a1b30327a06234d8d15a",
+			"size": 28863631,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/i-beg-you-6a8d604bd7.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/i-beg-you-6a8d604bd7.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/6a8d604bd7df49dfc5c99a69169c5eebb9230ed7d8d6a1b30327a06234d8d15a/i-beg-you-6a8d604bd7.flac"
+			}
+		},
+		{
+			"id": "public-9a36db94235daa87a2b72fd6",
+			"variant": "original",
+			"key": "tracks/if-i-could-be-a-constellation-from-bocchi-eef5ae0c2f.flac",
+			"sha256": "eef5ae0c2f6fc31d42c30ccb0eb8af163f690869e54f7b0277de5025096d2653",
+			"size": 22672653,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/if-i-could-be-a-constellation-from-bocchi-eef5ae0c2f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/if-i-could-be-a-constellation-from-bocchi-eef5ae0c2f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/eef5ae0c2f6fc31d42c30ccb0eb8af163f690869e54f7b0277de5025096d2653/if-i-could-be-a-constellation-from-bocchi-eef5ae0c2f.flac"
+			}
+		},
+		{
+			"id": "public-e93d730a5566c96fac2180c9",
+			"variant": "original",
+			"key": "tracks/inazuma-ae5397b60b.flac",
+			"sha256": "ae5397b60b9c03c2be205d39269f7cb3ab7660a2b3d0a0d37c584a85ec239484",
+			"size": 33044928,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/inazuma-ae5397b60b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/inazuma-ae5397b60b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ae5397b60b9c03c2be205d39269f7cb3ab7660a2b3d0a0d37c584a85ec239484/inazuma-ae5397b60b.flac"
+			}
+		},
+		{
+			"id": "public-8f99ef99ec06430a36cf7cc8",
+			"variant": "original",
+			"key": "tracks/inevitable-conflict-909903564f.flac",
+			"sha256": "909903564f536dbc170817b3191143c9b737ee477e46a57be762a15c95633baf",
+			"size": 26203656,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/inevitable-conflict-909903564f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/inevitable-conflict-909903564f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/909903564f536dbc170817b3191143c9b737ee477e46a57be762a15c95633baf/inevitable-conflict-909903564f.flac"
+			}
+		},
+		{
+			"id": "public-53e5bd3ecfa611ca925cd8fa",
+			"variant": "original",
+			"key": "tracks/instrument-version-a247fc466e.flac",
+			"sha256": "a247fc466e2330878329ca45dfc64ab76e48e6df5241fb6c16ee4fa275b6fa5e",
+			"size": 15244412,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/instrument-version-a247fc466e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/instrument-version-a247fc466e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/a247fc466e2330878329ca45dfc64ab76e48e6df5241fb6c16ee4fa275b6fa5e/instrument-version-a247fc466e.flac"
+			}
+		},
+		{
+			"id": "public-b9e6249aff233b51ec1052ab",
+			"variant": "original",
+			"key": "tracks/kanon-und-gigue-4ca00ee3bc.flac",
+			"sha256": "4ca00ee3bc4744b5f9cb2addbfaeb042383047be03907f4193ff3d1116cec20c",
+			"size": 24643004,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/kanon-und-gigue-4ca00ee3bc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/kanon-und-gigue-4ca00ee3bc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4ca00ee3bc4744b5f9cb2addbfaeb042383047be03907f4193ff3d1116cec20c/kanon-und-gigue-4ca00ee3bc.flac"
+			}
+		},
+		{
+			"id": "public-670c94300e54c87372bbda93",
+			"variant": "original",
+			"key": "tracks/kawakiwoameku-45c69b7c07.flac",
+			"sha256": "45c69b7c07d87645e3aaaf0a7341bdde60498e5c36898fed5da9da2d0f58f4e4",
+			"size": 29588412,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/kawakiwoameku-45c69b7c07.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/kawakiwoameku-45c69b7c07.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/45c69b7c07d87645e3aaaf0a7341bdde60498e5c36898fed5da9da2d0f58f4e4/kawakiwoameku-45c69b7c07.flac"
+			}
+		},
+		{
+			"id": "public-37fb456d66b06d7792d67507",
+			"variant": "original",
+			"key": "tracks/kitsune-s-mask-80a505b333.flac",
+			"sha256": "80a505b333716c9328dcbc49f49edce61902938bc05d29ac0abdb2de185e5bca",
+			"size": 9342248,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/kitsune-s-mask-80a505b333.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/kitsune-s-mask-80a505b333.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/80a505b333716c9328dcbc49f49edce61902938bc05d29ac0abdb2de185e5bca/kitsune-s-mask-80a505b333.flac"
+			}
+		},
+		{
+			"id": "public-505cae4f36ad5e1130cadce1",
+			"variant": "original",
+			"key": "tracks/komm-susser-tod-m-10-director-s-edit-versi-ad989961d8.flac",
+			"sha256": "ad989961d8a604ae5cbf4e705e7cb2abd520379ce724b1f09820311975997005",
+			"size": 53790437,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/komm-susser-tod-m-10-director-s-edit-versi-ad989961d8.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/komm-susser-tod-m-10-director-s-edit-versi-ad989961d8.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ad989961d8a604ae5cbf4e705e7cb2abd520379ce724b1f09820311975997005/komm-susser-tod-m-10-director-s-edit-versi-ad989961d8.flac"
+			}
+		},
+		{
+			"id": "public-5f770824c19cd9f7d6937509",
+			"variant": "original",
+			"key": "tracks/la-vaguelette-8a7423015a.flac",
+			"sha256": "8a7423015a5ed2ed1fa5bd9ff3f7e7df6cc68bc3d249ae3f22f880a06c2b32f7",
+			"size": 14761754,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/la-vaguelette-8a7423015a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/la-vaguelette-8a7423015a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8a7423015a5ed2ed1fa5bd9ff3f7e7df6cc68bc3d249ae3f22f880a06c2b32f7/la-vaguelette-8a7423015a.flac"
+			}
+		},
+		{
+			"id": "public-9abbd1e44f8ac7d938021044",
+			"variant": "original",
+			"key": "tracks/late-in-autumn-83278e67d3.flac",
+			"sha256": "83278e67d3159a2696145c1c6d802a0172c1990b3b26ef831334ce27b3b54152",
+			"size": 47198138,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/late-in-autumn-83278e67d3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/late-in-autumn-83278e67d3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/83278e67d3159a2696145c1c6d802a0172c1990b3b26ef831334ce27b3b54152/late-in-autumn-83278e67d3.flac"
+			}
+		},
+		{
+			"id": "public-b5dd314c15b23fbe02880cf2",
+			"variant": "original",
+			"key": "tracks/le-souvenir-avec-le-crepuscule-c461257b10.flac",
+			"sha256": "c461257b10444862bf720be12392847c9962dd55ff56f02cd9e431ac4dccddb2",
+			"size": 8470775,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/le-souvenir-avec-le-crepuscule-c461257b10.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/le-souvenir-avec-le-crepuscule-c461257b10.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c461257b10444862bf720be12392847c9962dd55ff56f02cd9e431ac4dccddb2/le-souvenir-avec-le-crepuscule-c461257b10.flac"
+			}
+		},
+		{
+			"id": "public-47ab7180faaac85a96992adc",
+			"variant": "original",
+			"key": "tracks/level5-judgelight-c8951ab539.flac",
+			"sha256": "c8951ab539b8e5bebdda31e49273d5f11c34cd9c9b4c5ce145025398e9218b49",
+			"size": 34120081,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/level5-judgelight-c8951ab539.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/level5-judgelight-c8951ab539.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c8951ab539b8e5bebdda31e49273d5f11c34cd9c9b4c5ce145025398e9218b49/level5-judgelight-c8951ab539.flac"
+			}
+		},
+		{
+			"id": "public-bba5f98fe69610096005e2d3",
+			"variant": "original",
+			"key": "tracks/literature-from-majo-no-tabitabi-piano-arr-0ef869b12e.flac",
+			"sha256": "0ef869b12e75e28e610ac6fadbb5358f12bf8c4f9f9efcfbfea667b8f4a64e37",
+			"size": 17302183,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/literature-from-majo-no-tabitabi-piano-arr-0ef869b12e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/literature-from-majo-no-tabitabi-piano-arr-0ef869b12e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/0ef869b12e75e28e610ac6fadbb5358f12bf8c4f9f9efcfbfea667b8f4a64e37/literature-from-majo-no-tabitabi-piano-arr-0ef869b12e.flac"
+			}
+		},
+		{
+			"id": "public-1f795c871924d5575c47a92e",
+			"variant": "original",
+			"key": "tracks/live-at-campus-fes-47015399dd.flac",
+			"sha256": "47015399dd5faa1bb6fdfa6490cb525f3e81f1338b96bf0db0145955292833f6",
+			"size": 35790180,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/live-at-campus-fes-47015399dd.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/live-at-campus-fes-47015399dd.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/47015399dd5faa1bb6fdfa6490cb525f3e81f1338b96bf0db0145955292833f6/live-at-campus-fes-47015399dd.flac"
+			}
+		},
+		{
+			"id": "public-6038e8b1721f9cca36af4ff7",
+			"variant": "original",
+			"key": "tracks/liyue-4b3436d31a.flac",
+			"sha256": "4b3436d31ac84a500e2a4f62dc05d063d4db0b542e9de4c276355bcd5132c114",
+			"size": 29290057,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/liyue-4b3436d31a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/liyue-4b3436d31a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4b3436d31ac84a500e2a4f62dc05d063d4db0b542e9de4c276355bcd5132c114/liyue-4b3436d31a.flac"
+			}
+		},
+		{
+			"id": "public-d5c932b6f1e79e799f752fb1",
+			"variant": "original",
+			"key": "tracks/lullaby-of-the-new-moon-i-somnias-a-luna-0c139eab00.flac",
+			"sha256": "0c139eab005d2b96c8086241eb617a0291f0e08372acc86e989a34deb657e016",
+			"size": 13287914,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/lullaby-of-the-new-moon-i-somnias-a-luna-0c139eab00.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/lullaby-of-the-new-moon-i-somnias-a-luna-0c139eab00.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/0c139eab005d2b96c8086241eb617a0291f0e08372acc86e989a34deb657e016/lullaby-of-the-new-moon-i-somnias-a-luna-0c139eab00.flac"
+			}
+		},
+		{
+			"id": "public-7672d77c69b887e6be901bf0",
+			"variant": "original",
+			"key": "tracks/ma-vlast-jb1-112-2-vltava-8ab2709a4b.flac",
+			"sha256": "8ab2709a4bc6994d3f451983557126c3cbf17f39632a532010d00502f67375d3",
+			"size": 62341635,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/ma-vlast-jb1-112-2-vltava-8ab2709a4b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/ma-vlast-jb1-112-2-vltava-8ab2709a4b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8ab2709a4bc6994d3f451983557126c3cbf17f39632a532010d00502f67375d3/ma-vlast-jb1-112-2-vltava-8ab2709a4b.flac"
+			}
+		},
+		{
+			"id": "public-183e0eec5d7829d5554800a4",
+			"variant": "original",
+			"key": "tracks/magia-7afd532484.flac",
+			"sha256": "7afd5324847e60355cc84c0f63e29655a92f638fa089aab66fd335e5fc1d0107",
+			"size": 34708081,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/magia-7afd532484.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/magia-7afd532484.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7afd5324847e60355cc84c0f63e29655a92f638fa089aab66fd335e5fc1d0107/magia-7afd532484.flac"
+			}
+		},
+		{
+			"id": "public-e88d8304f8c015acfa34ed45",
+			"variant": "original",
+			"key": "tracks/meditation-meditation-from-thais-29de3e287b.flac",
+			"sha256": "29de3e287bcda7b8459ae87ed867bf83b3a4a8ed6ecbf67187f53efcd49951a7",
+			"size": 29212948,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/meditation-meditation-from-thais-29de3e287b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/meditation-meditation-from-thais-29de3e287b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/29de3e287bcda7b8459ae87ed867bf83b3a4a8ed6ecbf67187f53efcd49951a7/meditation-meditation-from-thais-29de3e287b.flac"
+			}
+		},
+		{
+			"id": "public-c5c084cd817efa13857068f3",
+			"variant": "original",
+			"key": "tracks/merry-go-round-of-life-10af3c0b83.flac",
+			"sha256": "10af3c0b8377baaa55123249e5fa62471446dc013962abd3b8255812e421aa69",
+			"size": 28291596,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/merry-go-round-of-life-10af3c0b83.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/merry-go-round-of-life-10af3c0b83.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/10af3c0b8377baaa55123249e5fa62471446dc013962abd3b8255812e421aa69/merry-go-round-of-life-10af3c0b83.flac"
+			}
+		},
+		{
+			"id": "public-108a91c30b59e5a63871e4a0",
+			"variant": "original",
+			"key": "tracks/moon-in-one-s-cup-062d81016f.flac",
+			"sha256": "062d81016fb627f24f03d960609a1acabc9c37885736567c35d9edd1206702ae",
+			"size": 11907109,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/moon-in-one-s-cup-062d81016f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/moon-in-one-s-cup-062d81016f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/062d81016fb627f24f03d960609a1acabc9c37885736567c35d9edd1206702ae/moon-in-one-s-cup-062d81016f.flac"
+			}
+		},
+		{
+			"id": "public-117c65c01868acc8b9a624f9",
+			"variant": "original",
+			"key": "tracks/moonlike-smile-ac3062b619.flac",
+			"sha256": "ac3062b61940c9eed64d21eda79a644fae355dcdbaed171dbe1d48b426eab804",
+			"size": 5833387,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/moonlike-smile-ac3062b619.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/moonlike-smile-ac3062b619.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ac3062b61940c9eed64d21eda79a644fae355dcdbaed171dbe1d48b426eab804/moonlike-smile-ac3062b619.flac"
+			}
+		},
+		{
+			"id": "public-6b954ebd6ee3dd1c2613566b",
+			"variant": "original",
+			"key": "tracks/movie-edit-babc132ac9.flac",
+			"sha256": "babc132ac9c2be4c284d10be3ac473caebe7c4f921490a6dea96627844f77e91",
+			"size": 12553553,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/movie-edit-babc132ac9.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/movie-edit-babc132ac9.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/babc132ac9c2be4c284d10be3ac473caebe7c4f921490a6dea96627844f77e91/movie-edit-babc132ac9.flac"
+			}
+		},
+		{
+			"id": "public-adb66e3945cac4ae15a611bf",
+			"variant": "original",
+			"key": "tracks/movie-ver-309b76a33a.flac",
+			"sha256": "309b76a33afb82e4491702c54f4a251af4847b6770d4891cb35946213ef700de",
+			"size": 34214321,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/movie-ver-309b76a33a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/movie-ver-309b76a33a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/309b76a33afb82e4491702c54f4a251af4847b6770d4891cb35946213ef700de/movie-ver-309b76a33a.flac"
+			}
+		},
+		{
+			"id": "public-c9c971f4a2f8b0ee9053a3be",
+			"variant": "original",
+			"key": "tracks/movie-ver-732b649146.flac",
+			"sha256": "732b649146ce93ee0d44201a4a2fe23e88798ddf77348533a05b1879806ed647",
+			"size": 36214485,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/movie-ver-732b649146.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/movie-ver-732b649146.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/732b649146ce93ee0d44201a4a2fe23e88798ddf77348533a05b1879806ed647/movie-ver-732b649146.flac"
+			}
+		},
+		{
+			"id": "public-877ee956b28d976cf383dae6",
+			"variant": "original",
+			"key": "tracks/movie-ver-85e3a487be.flac",
+			"sha256": "85e3a487bee4e91bc3fcb652fc828d4ef67d73332bcc585c0fd877bcd1ef38fa",
+			"size": 55156663,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/movie-ver-85e3a487be.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/movie-ver-85e3a487be.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/85e3a487bee4e91bc3fcb652fc828d4ef67d73332bcc585c0fd877bcd1ef38fa/movie-ver-85e3a487be.flac"
+			}
+		},
+		{
+			"id": "public-2da91d297ccd3acfa57adee7",
+			"variant": "original",
+			"key": "tracks/my-dearest-06f815fc56.flac",
+			"sha256": "06f815fc5642bad329f18aaa864a4d19a9696b2b25fc7fa7fadfb70dfd450cf2",
+			"size": 36547465,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/my-dearest-06f815fc56.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/my-dearest-06f815fc56.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/06f815fc5642bad329f18aaa864a4d19a9696b2b25fc7fa7fadfb70dfd450cf2/my-dearest-06f815fc56.flac"
+			}
+		},
+		{
+			"id": "public-4f4682ff8e8e71cb51ec5374",
+			"variant": "original",
+			"key": "tracks/nagareyuku-kumo-b17519fe4e.flac",
+			"sha256": "b17519fe4efa2c3dfdfcbab12b57e0d67538846a80441f124039fce50c404484",
+			"size": 24121786,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/nagareyuku-kumo-b17519fe4e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/nagareyuku-kumo-b17519fe4e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b17519fe4efa2c3dfdfcbab12b57e0d67538846a80441f124039fce50c404484/nagareyuku-kumo-b17519fe4e.flac"
+			}
+		},
+		{
+			"id": "public-e41abd5f180cde051e955599",
+			"variant": "original",
+			"key": "tracks/nameless-faces-theme-song-from-honkai-star-e5dd3847ed.flac",
+			"sha256": "e5dd3847ede0f9a48b5c1e3d123757868e0b930c3716e12ce24fb12feb71232d",
+			"size": 9612097,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/nameless-faces-theme-song-from-honkai-star-e5dd3847ed.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/nameless-faces-theme-song-from-honkai-star-e5dd3847ed.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/e5dd3847ede0f9a48b5c1e3d123757868e0b930c3716e12ce24fb12feb71232d/nameless-faces-theme-song-from-honkai-star-e5dd3847ed.flac"
+			}
+		},
+		{
+			"id": "public-faea889c237130600daebf62",
+			"variant": "original",
+			"key": "tracks/natlan-4c696e1b00.flac",
+			"sha256": "4c696e1b00d4b1f48ff37f0eecdabfd2c54ed33b1893662185dc2026d6320c0d",
+			"size": 30132300,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/natlan-4c696e1b00.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/natlan-4c696e1b00.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4c696e1b00d4b1f48ff37f0eecdabfd2c54ed33b1893662185dc2026d6320c0d/natlan-4c696e1b00.flac"
+			}
+		},
+		{
+			"id": "public-1d1c57604293668ad58e68e8",
+			"variant": "original",
+			"key": "tracks/ninelie-2ccaad3c71.flac",
+			"sha256": "2ccaad3c71e5bd7dd1ffb52d5fa4a218df434c7cae5ca317640e12d081043858",
+			"size": 30188900,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/ninelie-2ccaad3c71.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/ninelie-2ccaad3c71.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2ccaad3c71e5bd7dd1ffb52d5fa4a218df434c7cae5ca317640e12d081043858/ninelie-2ccaad3c71.flac"
+			}
+		},
+		{
+			"id": "public-1cec716317802862b320e1dc",
+			"variant": "original",
+			"key": "tracks/no-turning-back-143f555674.flac",
+			"sha256": "143f555674f2621b7a58d49bf67ffdacbb71e4432d361979809d6ef7d8b2b86e",
+			"size": 26306445,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/no-turning-back-143f555674.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/no-turning-back-143f555674.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/143f555674f2621b7a58d49bf67ffdacbb71e4432d361979809d6ef7d8b2b86e/no-turning-back-143f555674.flac"
+			}
+		},
+		{
+			"id": "public-721f73d24fb92aa8ecf53ee5",
+			"variant": "original",
+			"key": "tracks/nocturne-no-2-in-e-flat-major-op-9-no-2-a3c5813b36.flac",
+			"sha256": "a3c5813b3620215a66f7040aca976939a548ec42e9ba89780bc91e2b4d6273a2",
+			"size": 16423486,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/nocturne-no-2-in-e-flat-major-op-9-no-2-a3c5813b36.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/nocturne-no-2-in-e-flat-major-op-9-no-2-a3c5813b36.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/a3c5813b3620215a66f7040aca976939a548ec42e9ba89780bc91e2b4d6273a2/nocturne-no-2-in-e-flat-major-op-9-no-2-a3c5813b36.flac"
+			}
+		},
+		{
+			"id": "public-727b0fbf217623b1382bf9a0",
+			"variant": "original",
+			"key": "tracks/nod-krai-38a11219f8.flac",
+			"sha256": "38a11219f8367209a500e4a713adb90b93d38e698b2542b1f0033413be9f1c76",
+			"size": 27709040,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/nod-krai-38a11219f8.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/nod-krai-38a11219f8.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/38a11219f8367209a500e4a713adb90b93d38e698b2542b1f0033413be9f1c76/nod-krai-38a11219f8.flac"
+			}
+		},
+		{
+			"id": "public-b3bfad3e5fe433cd1095bfa3",
+			"variant": "original",
+			"key": "tracks/oblivious-076ae434be.flac",
+			"sha256": "076ae434be3cfa80dad3d4471eb71cf90328e3c4e308745bbbbd6cdac9c10a9b",
+			"size": 29886254,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/oblivious-076ae434be.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/oblivious-076ae434be.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/076ae434be3cfa80dad3d4471eb71cf90328e3c4e308745bbbbd6cdac9c10a9b/oblivious-076ae434be.flac"
+			}
+		},
+		{
+			"id": "public-4625f7c0c5301569c9986817",
+			"variant": "original",
+			"key": "tracks/one-last-kiss-dbcd390b0b.flac",
+			"sha256": "dbcd390b0b72c07f04ebcc42158f57daacb6c2faf0cedac9c5e5b9cc76e0ce97",
+			"size": 26716329,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/one-last-kiss-dbcd390b0b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/one-last-kiss-dbcd390b0b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/dbcd390b0b72c07f04ebcc42158f57daacb6c2faf0cedac9c5e5b9cc76e0ce97/one-last-kiss-dbcd390b0b.flac"
+			}
+		},
+		{
+			"id": "public-e0141cbe7db436777933d2fe",
+			"variant": "original",
+			"key": "tracks/only-my-railgun-81a59b7b89.flac",
+			"sha256": "81a59b7b89122dd9ec86ae207c82da048858a1a0c76b1d978b7f138c1117435b",
+			"size": 33108072,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/only-my-railgun-81a59b7b89.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/only-my-railgun-81a59b7b89.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/81a59b7b89122dd9ec86ae207c82da048858a1a0c76b1d978b7f138c1117435b/only-my-railgun-81a59b7b89.flac"
+			}
+		},
+		{
+			"id": "public-e527110993dbf2618855dd97",
+			"variant": "original",
+			"key": "tracks/only-my-railgun-8f30301b54.flac",
+			"sha256": "8f30301b5483dda4169c2728aee6c66e73e7bbfbb78d6ae8019fe9b265e7d028",
+			"size": 30294236,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/only-my-railgun-8f30301b54.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/only-my-railgun-8f30301b54.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8f30301b5483dda4169c2728aee6c66e73e7bbfbb78d6ae8019fe9b265e7d028/only-my-railgun-8f30301b54.flac"
+			}
+		},
+		{
+			"id": "public-10e03554ce210fd026ef708d",
+			"variant": "original",
+			"key": "tracks/original-version-59f3b00900.flac",
+			"sha256": "59f3b009006e9249fd1b1d1a56058371820861860936d64b423e98bcb8bee42b",
+			"size": 34616145,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/original-version-59f3b00900.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/original-version-59f3b00900.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/59f3b009006e9249fd1b1d1a56058371820861860936d64b423e98bcb8bee42b/original-version-59f3b00900.flac"
+			}
+		},
+		{
+			"id": "public-ea873464275f22de9beb8b45",
+			"variant": "original",
+			"key": "tracks/partita-no-2-in-d-minor-bwv-1004-v-ciaconn-e35928394e.flac",
+			"sha256": "e35928394eed16a3ffbcd7681136ffde1b5cfd4f23739758eacf400223486b6e",
+			"size": 69489163,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/partita-no-2-in-d-minor-bwv-1004-v-ciaconn-e35928394e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/partita-no-2-in-d-minor-bwv-1004-v-ciaconn-e35928394e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/e35928394eed16a3ffbcd7681136ffde1b5cfd4f23739758eacf400223486b6e/partita-no-2-in-d-minor-bwv-1004-v-ciaconn-e35928394e.flac"
+			}
+		},
+		{
+			"id": "public-2b7ae965f9dcba27dfed1cc7",
+			"variant": "original",
+			"key": "tracks/pavane-op-50-2279ced38c.flac",
+			"sha256": "2279ced38cf4473fb4645501750e440791b76ae6870bf4d87d7081f6d5568d62",
+			"size": 31201421,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/pavane-op-50-2279ced38c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/pavane-op-50-2279ced38c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2279ced38cf4473fb4645501750e440791b76ae6870bf4d87d7081f6d5568d62/pavane-op-50-2279ced38c.flac"
+			}
+		},
+		{
+			"id": "public-91a1bcb1e6fbc15a60f2e948",
+			"variant": "original",
+			"key": "tracks/peaceful-hike-qingce-daytime-672406509b.flac",
+			"sha256": "672406509b174f66daf54dd6e78e4a41e490374c64fc885b6ea2167a6fadba95",
+			"size": 12711067,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/peaceful-hike-qingce-daytime-672406509b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/peaceful-hike-qingce-daytime-672406509b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/672406509b174f66daf54dd6e78e4a41e490374c64fc885b6ea2167a6fadba95/peaceful-hike-qingce-daytime-672406509b.flac"
+			}
+		},
+		{
+			"id": "public-1ab0929b71a09d07b0db252e",
+			"variant": "original",
+			"key": "tracks/peaceful-times-the-london-tokyo-meeting-00882293a9.flac",
+			"sha256": "00882293a945482f66311f1a2bcdc89c3e3d5aad12675bb9bb59514868003436",
+			"size": 44757706,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/peaceful-times-the-london-tokyo-meeting-00882293a9.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/peaceful-times-the-london-tokyo-meeting-00882293a9.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/00882293a945482f66311f1a2bcdc89c3e3d5aad12675bb9bb59514868003436/peaceful-times-the-london-tokyo-meeting-00882293a9.flac"
+			}
+		},
+		{
+			"id": "public-be5c19e9c58d4f47059098be",
+			"variant": "original",
+			"key": "tracks/personal-ed-theme-to-hell-s-paradise-jigok-b588924237.flac",
+			"sha256": "b588924237660f6fd2ffbea31efcdd32c415c6a5967f5c99106d1476d3219193",
+			"size": 29066298,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/personal-ed-theme-to-hell-s-paradise-jigok-b588924237.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/personal-ed-theme-to-hell-s-paradise-jigok-b588924237.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b588924237660f6fd2ffbea31efcdd32c415c6a5967f5c99106d1476d3219193/personal-ed-theme-to-hell-s-paradise-jigok-b588924237.flac"
+			}
+		},
+		{
+			"id": "public-1e422c8d378c4e0d55b2bf04",
+			"variant": "original",
+			"key": "tracks/piano-concerto-no-2-in-c-minor-op-18-i-mod-604a50fa4c.flac",
+			"sha256": "604a50fa4c3b83bad2b5e25b00b38d5cea04f359c6bf992ad378c8c173d8052f",
+			"size": 51491693,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/piano-concerto-no-2-in-c-minor-op-18-i-mod-604a50fa4c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/piano-concerto-no-2-in-c-minor-op-18-i-mod-604a50fa4c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/604a50fa4c3b83bad2b5e25b00b38d5cea04f359c6bf992ad378c8c173d8052f/piano-concerto-no-2-in-c-minor-op-18-i-mod-604a50fa4c.flac"
+			}
+		},
+		{
+			"id": "public-a245c74318635b9877c348ee",
+			"variant": "original",
+			"key": "tracks/piano-concerto-no-23-in-a-major-k-488-i-al-84a7838208.flac",
+			"sha256": "84a7838208bd85e5824abe6744d007ae35af9e813bf104137089a7d3b498ae1e",
+			"size": 54509041,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/piano-concerto-no-23-in-a-major-k-488-i-al-84a7838208.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/piano-concerto-no-23-in-a-major-k-488-i-al-84a7838208.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/84a7838208bd85e5824abe6744d007ae35af9e813bf104137089a7d3b498ae1e/piano-concerto-no-23-in-a-major-k-488-i-al-84a7838208.flac"
+			}
+		},
+		{
+			"id": "public-d28023d674b45971a0479f1c",
+			"variant": "original",
+			"key": "tracks/piano-sonata-no-11-in-a-major-k-331-iii-al-01c8024e80.flac",
+			"sha256": "01c8024e80550b448d62cecd140af2b97bcf1eda3cba7fceae3421d29bf0247b",
+			"size": 15081357,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/piano-sonata-no-11-in-a-major-k-331-iii-al-01c8024e80.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/piano-sonata-no-11-in-a-major-k-331-iii-al-01c8024e80.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/01c8024e80550b448d62cecd140af2b97bcf1eda3cba7fceae3421d29bf0247b/piano-sonata-no-11-in-a-major-k-331-iii-al-01c8024e80.flac"
+			}
+		},
+		{
+			"id": "public-61843da1043c887c4f943d4b",
+			"variant": "original",
+			"key": "tracks/piano-sonata-no-14-in-c-sharp-minor-op-27-80c1db210f.flac",
+			"sha256": "80c1db210fe9e5adbe58dc5048c0aaa4d52e70c4f84445305efdb54a3a93d972",
+			"size": 26100379,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/piano-sonata-no-14-in-c-sharp-minor-op-27-80c1db210f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/piano-sonata-no-14-in-c-sharp-minor-op-27-80c1db210f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/80c1db210fe9e5adbe58dc5048c0aaa4d52e70c4f84445305efdb54a3a93d972/piano-sonata-no-14-in-c-sharp-minor-op-27-80c1db210f.flac"
+			}
+		},
+		{
+			"id": "public-35b6b00421c46db03ea6add7",
+			"variant": "original",
+			"key": "tracks/piano-sonata-no-8-in-c-minor-op-13-patheti-85bc3993fd.flac",
+			"sha256": "85bc3993fd18ebfbb31f4bd7f1effaf8f552759baa8e4e82a55388a3498534d9",
+			"size": 17412887,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/piano-sonata-no-8-in-c-minor-op-13-patheti-85bc3993fd.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/piano-sonata-no-8-in-c-minor-op-13-patheti-85bc3993fd.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/85bc3993fd18ebfbb31f4bd7f1effaf8f552759baa8e4e82a55388a3498534d9/piano-sonata-no-8-in-c-minor-op-13-patheti-85bc3993fd.flac"
+			}
+		},
+		{
+			"id": "public-b8ea006209c37ea30ce46b4c",
+			"variant": "original",
+			"key": "tracks/pluie-sur-la-ville-7241ced034.flac",
+			"sha256": "7241ced034070407527c5a7f21b985d5648d716c61509df5216354f3067d06bc",
+			"size": 13300701,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/pluie-sur-la-ville-7241ced034.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/pluie-sur-la-ville-7241ced034.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7241ced034070407527c5a7f21b985d5648d716c61509df5216354f3067d06bc/pluie-sur-la-ville-7241ced034.flac"
+			}
+		},
+		{
+			"id": "public-b89cbe15635e8c3bbb2e248f",
+			"variant": "original",
+			"key": "tracks/rage-beneath-the-mountains-1630d75fb0.flac",
+			"sha256": "1630d75fb090c78e2ac378340ffdfa6d1787827ae693146b9bb0e58a1e4f0b45",
+			"size": 24772712,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/rage-beneath-the-mountains-1630d75fb0.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/rage-beneath-the-mountains-1630d75fb0.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1630d75fb090c78e2ac378340ffdfa6d1787827ae693146b9bb0e58a1e4f0b45/rage-beneath-the-mountains-1630d75fb0.flac"
+			}
+		},
+		{
+			"id": "public-323a49814adcfe88cbaa2707",
+			"variant": "original",
+			"key": "tracks/raven-beneath-the-tender-moon-4989686851.flac",
+			"sha256": "49896868510f63e390e3bd45c281939231d64c0f7382fb2da9316a75feff46fc",
+			"size": 10784441,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/raven-beneath-the-tender-moon-4989686851.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/raven-beneath-the-tender-moon-4989686851.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/49896868510f63e390e3bd45c281939231d64c0f7382fb2da9316a75feff46fc/raven-beneath-the-tender-moon-4989686851.flac"
+			}
+		},
+		{
+			"id": "public-84f321da3fd9787bc022a90e",
+			"variant": "original",
+			"key": "tracks/ray-version-20e9a5ecb9.flac",
+			"sha256": "20e9a5ecb9d4a868486e79b825b102cd72925c15b60fcc7542207cbcb49051d4",
+			"size": 36849708,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/ray-version-20e9a5ecb9.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/ray-version-20e9a5ecb9.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/20e9a5ecb9d4a868486e79b825b102cd72925c15b60fcc7542207cbcb49051d4/ray-version-20e9a5ecb9.flac"
+			}
+		},
+		{
+			"id": "public-c0a8cb79808297b8a644c3a2",
+			"variant": "original",
+			"key": "tracks/ref-rain-7689d4dc45.flac",
+			"sha256": "7689d4dc45cdd927faeca32ce734ee31eae78374598caba1956fccab746c5284",
+			"size": 32068678,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/ref-rain-7689d4dc45.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/ref-rain-7689d4dc45.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7689d4dc45cdd927faeca32ce734ee31eae78374598caba1956fccab746c5284/ref-rain-7689d4dc45.flac"
+			}
+		},
+		{
+			"id": "public-67c05a30d6a12f58e8813e0c",
+			"variant": "original",
+			"key": "tracks/remix-3e83a8de92.flac",
+			"sha256": "3e83a8de924f558a600c51fec19dc21144197c5b260f272ce76e4173a1c322cc",
+			"size": 31863735,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/remix-3e83a8de92.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/remix-3e83a8de92.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3e83a8de924f558a600c51fec19dc21144197c5b260f272ce76e4173a1c322cc/remix-3e83a8de92.flac"
+			}
+		},
+		{
+			"id": "public-00517be8c480f98bb9a44db5",
+			"variant": "original",
+			"key": "tracks/requiem-in-d-minor-k-626-viii-lacrimosa-c61241c013.flac",
+			"sha256": "c61241c013a28f4c4c3cf00a08d09285e80bf02d26bc2642cee0af689e9cf65d",
+			"size": 16773517,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/requiem-in-d-minor-k-626-viii-lacrimosa-c61241c013.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/requiem-in-d-minor-k-626-viii-lacrimosa-c61241c013.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c61241c013a28f4c4c3cf00a08d09285e80bf02d26bc2642cee0af689e9cf65d/requiem-in-d-minor-k-626-viii-lacrimosa-c61241c013.flac"
+			}
+		},
+		{
+			"id": "public-cfd0551839c1709e16d7cf13",
+			"variant": "original",
+			"key": "tracks/ru-remaster-25f1b8f85b.flac",
+			"sha256": "25f1b8f85bb042760d10e62a826567f8845e358b50dc3d42ba5a51b57d674760",
+			"size": 21473706,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/ru-remaster-25f1b8f85b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/ru-remaster-25f1b8f85b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/25f1b8f85bb042760d10e62a826567f8845e358b50dc3d42ba5a51b57d674760/ru-remaster-25f1b8f85b.flac"
+			}
+		},
+		{
+			"id": "public-96a5385824daa55b9daa60f9",
+			"variant": "original",
+			"key": "tracks/sakura-921641cebf.flac",
+			"sha256": "921641cebfbf1d5ecb7fcc53f923337410d07423d1fca513fb03c7a62557a24c",
+			"size": 39079691,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/sakura-921641cebf.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/sakura-921641cebf.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/921641cebfbf1d5ecb7fcc53f923337410d07423d1fca513fb03c7a62557a24c/sakura-921641cebf.flac"
+			}
+		},
+		{
+			"id": "public-735e1131858a784a0029214b",
+			"variant": "original",
+			"key": "tracks/se-mettre-sur-son-trente-et-un-d3abad59f1.flac",
+			"sha256": "d3abad59f10c26e3b69d4162331dbe8ee4c8f28e40aaae1def81ad129c59351c",
+			"size": 18850394,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/se-mettre-sur-son-trente-et-un-d3abad59f1.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/se-mettre-sur-son-trente-et-un-d3abad59f1.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d3abad59f10c26e3b69d4162331dbe8ee4c8f28e40aaae1def81ad129c59351c/se-mettre-sur-son-trente-et-un-d3abad59f1.flac"
+			}
+		},
+		{
+			"id": "public-0146dfe49ab6f603d6353db6",
+			"variant": "original",
+			"key": "tracks/sea-shanties-resounding-1620f17ad3.flac",
+			"sha256": "1620f17ad35db0261c36ff2b63b468c7a955173978e56032a47607cc62f62e23",
+			"size": 14428891,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/sea-shanties-resounding-1620f17ad3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/sea-shanties-resounding-1620f17ad3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1620f17ad35db0261c36ff2b63b468c7a955173978e56032a47607cc62f62e23/sea-shanties-resounding-1620f17ad3.flac"
+			}
+		},
+		{
+			"id": "public-c0947ae1045a124888c41add",
+			"variant": "original",
+			"key": "tracks/seaside-town-251492d7fc.flac",
+			"sha256": "251492d7fc666336e4978f304cd91934f181e344d6df0fc95b8b705f7103e76b",
+			"size": 10557479,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/seaside-town-251492d7fc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/seaside-town-251492d7fc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/251492d7fc666336e4978f304cd91934f181e344d6df0fc95b8b705f7103e76b/seaside-town-251492d7fc.flac"
+			}
+		},
+		{
+			"id": "public-070fab76f059d333a45e9ca0",
+			"variant": "original",
+			"key": "tracks/serenade-in-g-k-525-eine-kleine-nachtmusik-14c66777ac.flac",
+			"sha256": "14c66777acf9c835e2ed978f51697d6c2b3334bd37986352a3252cecb5a69ac5",
+			"size": 30363867,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/serenade-in-g-k-525-eine-kleine-nachtmusik-14c66777ac.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/serenade-in-g-k-525-eine-kleine-nachtmusik-14c66777ac.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/14c66777acf9c835e2ed978f51697d6c2b3334bd37986352a3252cecb5a69ac5/serenade-in-g-k-525-eine-kleine-nachtmusik-14c66777ac.flac"
+			}
+		},
+		{
+			"id": "public-633722712cde4226f320b237",
+			"variant": "original",
+			"key": "tracks/shall-we-talk-tre-lune-mmxix-c4e7d19a29.flac",
+			"sha256": "c4e7d19a2937d0e9b52a07a1d82d7bf01a5bcadd3012f26dd379333035dba579",
+			"size": 25813439,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/shall-we-talk-tre-lune-mmxix-c4e7d19a29.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/shall-we-talk-tre-lune-mmxix-c4e7d19a29.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c4e7d19a2937d0e9b52a07a1d82d7bf01a5bcadd3012f26dd379333035dba579/shall-we-talk-tre-lune-mmxix-c4e7d19a29.flac"
+			}
+		},
+		{
+			"id": "public-e8fbc7a9731d6f91b2cde545",
+			"variant": "original",
+			"key": "tracks/shatter-the-god-s-crown-ecf7cf9ca9.flac",
+			"sha256": "ecf7cf9ca9951547e2ed965c0808eee7b443e37fb8c59f9be0a32b9c6c39ef18",
+			"size": 12914313,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/shatter-the-god-s-crown-ecf7cf9ca9.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/shatter-the-god-s-crown-ecf7cf9ca9.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ecf7cf9ca9951547e2ed965c0808eee7b443e37fb8c59f9be0a32b9c6c39ef18/shatter-the-god-s-crown-ecf7cf9ca9.flac"
+			}
+		},
+		{
+			"id": "public-9fcad4ad7b80a8000655c34c",
+			"variant": "original",
+			"key": "tracks/shine-as-usual-from-bocchi-the-rock-re-pia-991b43d11b.flac",
+			"sha256": "991b43d11b27c356289c95b7cdbc3d9a15c2c960ace1184673626a6247453456",
+			"size": 17534922,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/shine-as-usual-from-bocchi-the-rock-re-pia-991b43d11b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/shine-as-usual-from-bocchi-the-rock-re-pia-991b43d11b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/991b43d11b27c356289c95b7cdbc3d9a15c2c960ace1184673626a6247453456/shine-as-usual-from-bocchi-the-rock-re-pia-991b43d11b.flac"
+			}
+		},
+		{
+			"id": "public-e39f6dc15a1c431419013faa",
+			"variant": "original",
+			"key": "tracks/side-e-af953df75e.flac",
+			"sha256": "af953df75e258bb8033902c7583603e9976846a56d8bbc6108453149a2048821",
+			"size": 36095888,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/side-e-af953df75e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/side-e-af953df75e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/af953df75e258bb8033902c7583603e9976846a56d8bbc6108453149a2048821/side-e-af953df75e.flac"
+			}
+		},
+		{
+			"id": "public-843001170badaea6b925c938",
+			"variant": "original",
+			"key": "tracks/sincerely-6c21591854.flac",
+			"sha256": "6c21591854c46e57fc3617b78526f471efbc4fc72c308b31a62496cb1802db28",
+			"size": 31641906,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/sincerely-6c21591854.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/sincerely-6c21591854.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/6c21591854c46e57fc3617b78526f471efbc4fc72c308b31a62496cb1802db28/sincerely-6c21591854.flac"
+			}
+		},
+		{
+			"id": "public-19a478077579bd94725d6d9d",
+			"variant": "original",
+			"key": "tracks/sis-puella-magica-1a59fe1d0a.flac",
+			"sha256": "1a59fe1d0ab283c69975e3e64510c009375d790b86ca3316a38b6dda680335f0",
+			"size": 18507039,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/sis-puella-magica-1a59fe1d0a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/sis-puella-magica-1a59fe1d0a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1a59fe1d0ab283c69975e3e64510c009375d790b86ca3316a38b6dda680335f0/sis-puella-magica-1a59fe1d0a.flac"
+			}
+		},
+		{
+			"id": "public-2000442ed3b28cc5db57b540",
+			"variant": "original",
+			"key": "tracks/sister-s-noise-cee4a0998e.flac",
+			"sha256": "cee4a0998e9c53e63e2ab5f12883674b3ba5d124e33bea52e4ecd3945f161cde",
+			"size": 34929051,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/sister-s-noise-cee4a0998e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/sister-s-noise-cee4a0998e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/cee4a0998e9c53e63e2ab5f12883674b3ba5d124e33bea52e4ecd3945f161cde/sister-s-noise-cee4a0998e.flac"
+			}
+		},
+		{
+			"id": "public-524f6df4612e83680dbc9337",
+			"variant": "original",
+			"key": "tracks/soar-in-the-wind-72eb64f4b7.flac",
+			"sha256": "72eb64f4b786fe88baa2765f177cd48de92cda2415d20b9aa50706bc357cc443",
+			"size": 18070324,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/soar-in-the-wind-72eb64f4b7.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/soar-in-the-wind-72eb64f4b7.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/72eb64f4b786fe88baa2765f177cd48de92cda2415d20b9aa50706bc357cc443/soar-in-the-wind-72eb64f4b7.flac"
+			}
+		},
+		{
+			"id": "public-e82af26f75d82e9a0604d96b",
+			"variant": "original",
+			"key": "tracks/sound-of-destiny-live-at-campus-fes-tv-ani-5787ce36f5.flac",
+			"sha256": "5787ce36f5895f689b3edeb4fb17d77247fc1c85f8b11f98a9c67d0d22cfdcf6",
+			"size": 30431030,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/sound-of-destiny-live-at-campus-fes-tv-ani-5787ce36f5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/sound-of-destiny-live-at-campus-fes-tv-ani-5787ce36f5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5787ce36f5895f689b3edeb4fb17d77247fc1c85f8b11f98a9c67d0d22cfdcf6/sound-of-destiny-live-at-campus-fes-tv-ani-5787ce36f5.flac"
+			}
+		},
+		{
+			"id": "public-50564ff146657266b7268de0",
+			"variant": "original",
+			"key": "tracks/springtide-of-qiaoying-81c2c58402.flac",
+			"sha256": "81c2c58402d87c2ec62334c5f899a67a592bd70119e3e6389987e43bb21299ce",
+			"size": 10943942,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/springtide-of-qiaoying-81c2c58402.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/springtide-of-qiaoying-81c2c58402.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/81c2c58402d87c2ec62334c5f899a67a592bd70119e3e6389987e43bb21299ce/springtide-of-qiaoying-81c2c58402.flac"
+			}
+		},
+		{
+			"id": "public-09e18d9d3363c50443580f8b",
+			"variant": "original",
+			"key": "tracks/storia-d80833ff7c.flac",
+			"sha256": "d80833ff7cef4f06a29c292d0495ac061b7e0d4a36abc5e09304cfbad1344501",
+			"size": 24890486,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/storia-d80833ff7c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/storia-d80833ff7c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d80833ff7cef4f06a29c292d0495ac061b7e0d4a36abc5e09304cfbad1344501/storia-d80833ff7c.flac"
+			}
+		},
+		{
+			"id": "public-86b526a2c3e3de65a1bfe479",
+			"variant": "original",
+			"key": "tracks/stories-of-remote-antiquity-ffed259387.flac",
+			"sha256": "ffed259387f871ba9055e9874345a37b6c5ba4bf7cd9f4532b6a718aa0020092",
+			"size": 24620720,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/stories-of-remote-antiquity-ffed259387.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/stories-of-remote-antiquity-ffed259387.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ffed259387f871ba9055e9874345a37b6c5ba4bf7cd9f4532b6a718aa0020092/stories-of-remote-antiquity-ffed259387.flac"
+			}
+		},
+		{
+			"id": "public-3683c2514067f943ae208066",
+			"variant": "original",
+			"key": "tracks/straight-through-the-snowtide-acd438ef38.flac",
+			"sha256": "acd438ef388ce79125d2793c0630f2d439b49d3268126d5ad019d1728ae00055",
+			"size": 27513628,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/straight-through-the-snowtide-acd438ef38.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/straight-through-the-snowtide-acd438ef38.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/acd438ef388ce79125d2793c0630f2d439b49d3268126d5ad019d1728ae00055/straight-through-the-snowtide-acd438ef38.flac"
+			}
+		},
+		{
+			"id": "public-7903060504a9caebc586d82d",
+			"variant": "original",
+			"key": "tracks/streets-abuzz-c294552162.flac",
+			"sha256": "c2945521629c9de1598c8d8c4168272a78bfb381c4a4f9889bc71feb9a2be5a2",
+			"size": 8292288,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/streets-abuzz-c294552162.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/streets-abuzz-c294552162.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c2945521629c9de1598c8d8c4168272a78bfb381c4a4f9889bc71feb9a2be5a2/streets-abuzz-c294552162.flac"
+			}
+		},
+		{
+			"id": "public-4cdc53b972bcecb21cb28068",
+			"variant": "original",
+			"key": "tracks/streets-of-elegance-64ab926efc.flac",
+			"sha256": "64ab926efc66d45a5c064261bd79b313677bbd9533d4f104719948fac69f1d67",
+			"size": 11256679,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/streets-of-elegance-64ab926efc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/streets-of-elegance-64ab926efc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/64ab926efc66d45a5c064261bd79b313677bbd9533d4f104719948fac69f1d67/streets-of-elegance-64ab926efc.flac"
+			}
+		},
+		{
+			"id": "public-b75d1ff776c9603044997df8",
+			"variant": "original",
+			"key": "tracks/string-quartet-in-f-major-op-3-no-5-hob-ii-bf0fba5c63.flac",
+			"sha256": "bf0fba5c63e4283cde6b9357d667132383c1e7d4cbec25bf49b69d3b79346700",
+			"size": 20560258,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/string-quartet-in-f-major-op-3-no-5-hob-ii-bf0fba5c63.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/string-quartet-in-f-major-op-3-no-5-hob-ii-bf0fba5c63.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/bf0fba5c63e4283cde6b9357d667132383c1e7d4cbec25bf49b69d3b79346700/string-quartet-in-f-major-op-3-no-5-hob-ii-bf0fba5c63.flac"
+			}
+		},
+		{
+			"id": "public-578ee92466959e1f6d5384a7",
+			"variant": "original",
+			"key": "tracks/study-with-miku-ver-7cd2e4221a.flac",
+			"sha256": "7cd2e4221aa7697ae635b159f4dc3ab5e6916f027f814bc13ce153e0b72f2d79",
+			"size": 31390369,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/study-with-miku-ver-7cd2e4221a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/study-with-miku-ver-7cd2e4221a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7cd2e4221aa7697ae635b159f4dc3ab5e6916f027f814bc13ce153e0b72f2d79/study-with-miku-ver-7cd2e4221a.flac"
+			}
+		},
+		{
+			"id": "public-992bf4a8a4cb9751ce687367",
+			"variant": "original",
+			"key": "tracks/styx-helix-d938712987.flac",
+			"sha256": "d938712987aad3b64bb8bf6d4c0a760e223610f61ff686b45bb5256baf174405",
+			"size": 34573058,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/styx-helix-d938712987.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/styx-helix-d938712987.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d938712987aad3b64bb8bf6d4c0a760e223610f61ff686b45bb5256baf174405/styx-helix-d938712987.flac"
+			}
+		},
+		{
+			"id": "public-4ef363b00338ba79b5b58441",
+			"variant": "original",
+			"key": "tracks/suite-bergamasque-l-75-3-clair-de-lune-7c15939a2e.flac",
+			"sha256": "7c15939a2e8a5d365d2c14d0fb13278988790e7df55cff857f0a5da4b3cfed76",
+			"size": 16071212,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/suite-bergamasque-l-75-3-clair-de-lune-7c15939a2e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/suite-bergamasque-l-75-3-clair-de-lune-7c15939a2e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7c15939a2e8a5d365d2c14d0fb13278988790e7df55cff857f0a5da4b3cfed76/suite-bergamasque-l-75-3-clair-de-lune-7c15939a2e.flac"
+			}
+		},
+		{
+			"id": "public-2a4de0721b0a61226bfa68ad",
+			"variant": "original",
+			"key": "tracks/suite-no-3-in-d-major-bwv-1068-ii-air-f562fbc0e4.flac",
+			"sha256": "f562fbc0e49faa77c06e9103882282a2206a34f2aceb636d42bc85d33efb93ef",
+			"size": 26351693,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/suite-no-3-in-d-major-bwv-1068-ii-air-f562fbc0e4.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/suite-no-3-in-d-major-bwv-1068-ii-air-f562fbc0e4.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/f562fbc0e49faa77c06e9103882282a2206a34f2aceb636d42bc85d33efb93ef/suite-no-3-in-d-major-bwv-1068-ii-air-f562fbc0e4.flac"
+			}
+		},
+		{
+			"id": "public-3cda6d2ccfc14687e457c6be",
+			"variant": "original",
+			"key": "tracks/sumeru-e0b2563389.flac",
+			"sha256": "e0b25633894745f34b467cee815714634dc8f933287963f2a1ab4e10f5e36d7a",
+			"size": 28032278,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/sumeru-e0b2563389.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/sumeru-e0b2563389.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/e0b25633894745f34b467cee815714634dc8f933287963f2a1ab4e10f5e36d7a/sumeru-e0b2563389.flac"
+			}
+		},
+		{
+			"id": "public-0f87e8aa911c413330818c13",
+			"variant": "original",
+			"key": "tracks/swirls-of-the-stream-c9616a5192.flac",
+			"sha256": "c9616a51926ce91d44d884de448206486983d37416446a81c7d6cf1bea87e4ee",
+			"size": 28170159,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/swirls-of-the-stream-c9616a5192.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/swirls-of-the-stream-c9616a5192.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c9616a51926ce91d44d884de448206486983d37416446a81c7d6cf1bea87e4ee/swirls-of-the-stream-c9616a5192.flac"
+			}
+		},
+		{
+			"id": "public-3d3e7f425073443d34ce956a",
+			"variant": "original",
+			"key": "tracks/symphony-no-4-in-f-minor-op-36-i-andante-s-f006617c64.flac",
+			"sha256": "f006617c649cd865db7cf6c5df4e46516edc056ca0555caca6efcc093c218912",
+			"size": 101101327,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/symphony-no-4-in-f-minor-op-36-i-andante-s-f006617c64.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/symphony-no-4-in-f-minor-op-36-i-andante-s-f006617c64.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/f006617c649cd865db7cf6c5df4e46516edc056ca0555caca6efcc093c218912/symphony-no-4-in-f-minor-op-36-i-andante-s-f006617c64.flac"
+			}
+		},
+		{
+			"id": "public-99ce20db5883503356cc93ad",
+			"variant": "original",
+			"key": "tracks/symphony-no-40-in-g-minor-k-550-i-molto-al-77a15dea43.flac",
+			"sha256": "77a15dea4329f91ba7dff01bcf20cf1315d4591b1ccfd242d9a71818b9857ae6",
+			"size": 39109814,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/symphony-no-40-in-g-minor-k-550-i-molto-al-77a15dea43.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/symphony-no-40-in-g-minor-k-550-i-molto-al-77a15dea43.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/77a15dea4329f91ba7dff01bcf20cf1315d4591b1ccfd242d9a71818b9857ae6/symphony-no-40-in-g-minor-k-550-i-molto-al-77a15dea43.flac"
+			}
+		},
+		{
+			"id": "public-385e9a15c0ef57777cece75b",
+			"variant": "original",
+			"key": "tracks/symphony-no-5-in-c-minor-op-67-i-allegro-c-c48476151d.flac",
+			"sha256": "c48476151db263513a978e3095219bf545e69de0e3b9b3233217842c6ab7cda6",
+			"size": 41131971,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/symphony-no-5-in-c-minor-op-67-i-allegro-c-c48476151d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/symphony-no-5-in-c-minor-op-67-i-allegro-c-c48476151d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c48476151db263513a978e3095219bf545e69de0e3b9b3233217842c6ab7cda6/symphony-no-5-in-c-minor-op-67-i-allegro-c-c48476151d.flac"
+			}
+		},
+		{
+			"id": "public-0154cc95b38f0b1e76b9030c",
+			"variant": "original",
+			"key": "tracks/symphony-no-9-in-d-minor-op-125-ivb-presto-982846c46b.flac",
+			"sha256": "982846c46bbe9ef1cb4061882c92dc091f4b61d7bbf8dc59a4e4a6ea124337fa",
+			"size": 91908066,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/symphony-no-9-in-d-minor-op-125-ivb-presto-982846c46b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/symphony-no-9-in-d-minor-op-125-ivb-presto-982846c46b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/982846c46bbe9ef1cb4061882c92dc091f4b61d7bbf8dc59a4e4a6ea124337fa/symphony-no-9-in-d-minor-op-125-ivb-presto-982846c46b.flac"
+			}
+		},
+		{
+			"id": "public-f285a342569b9015840c53d2",
+			"variant": "original",
+			"key": "tracks/symphony-of-boreal-wind-87bdc9a578.flac",
+			"sha256": "87bdc9a5787edb7be74bbda92713345094dce2af26b5b4fb1d1677544f56d064",
+			"size": 30205433,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/symphony-of-boreal-wind-87bdc9a578.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/symphony-of-boreal-wind-87bdc9a578.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/87bdc9a5787edb7be74bbda92713345094dce2af26b5b4fb1d1677544f56d064/symphony-of-boreal-wind-87bdc9a578.flac"
+			}
+		},
+		{
+			"id": "public-f30dc1a3ae03d867d6ae7203",
+			"variant": "original",
+			"key": "tracks/syntyloitsut-of-koitar-ed0d51c863.flac",
+			"sha256": "ed0d51c863a1a5bacba07d6ab30439748dc70008d3d16c98bdaf975c4a342eb1",
+			"size": 26831954,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/syntyloitsut-of-koitar-ed0d51c863.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/syntyloitsut-of-koitar-ed0d51c863.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ed0d51c863a1a5bacba07d6ab30439748dc70008d3d16c98bdaf975c4a342eb1/syntyloitsut-of-koitar-ed0d51c863.flac"
+			}
+		},
+		{
+			"id": "public-1890b7d448f5d7b9e8541c25",
+			"variant": "original",
+			"key": "tracks/take-the-journey-cb5886f518.flac",
+			"sha256": "cb5886f5185b3c838737d0ae0c39782a1abc5236eeb1422474c4e420a7aed0ea",
+			"size": 6348717,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/take-the-journey-cb5886f518.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/take-the-journey-cb5886f518.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/cb5886f5185b3c838737d0ae0c39782a1abc5236eeb1422474c4e420a7aed0ea/take-the-journey-cb5886f518.flac"
+			}
+		},
+		{
+			"id": "public-085a4841e5f51b9b322d1db0",
+			"variant": "original",
+			"key": "tracks/tales-from-the-snow-mountain-28fd1b0b0b.flac",
+			"sha256": "28fd1b0b0baf5ef1a1d1a3c6adf25edd2bdecae3d1b264560ace09ed06804baf",
+			"size": 29311668,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/tales-from-the-snow-mountain-28fd1b0b0b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/tales-from-the-snow-mountain-28fd1b0b0b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/28fd1b0b0baf5ef1a1d1a3c6adf25edd2bdecae3d1b264560ace09ed06804baf/tales-from-the-snow-mountain-28fd1b0b0b.flac"
+			}
+		},
+		{
+			"id": "public-1d370ad73e8499fae1936b93",
+			"variant": "original",
+			"key": "tracks/termination-of-desires-06f1ed763d.flac",
+			"sha256": "06f1ed763dd58dfaada2dafa13a82fc45d7cdb27afca404e0bd60a5b87de52fa",
+			"size": 16410143,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/termination-of-desires-06f1ed763d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/termination-of-desires-06f1ed763d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/06f1ed763dd58dfaada2dafa13a82fc45d7cdb27afca404e0bd60a5b87de52fa/termination-of-desires-06f1ed763d.flac"
+			}
+		},
+		{
+			"id": "public-1357ae8a150ff20dcc8f409d",
+			"variant": "original",
+			"key": "tracks/thanatos-if-i-can-t-be-yours-935cf07859.flac",
+			"sha256": "935cf078593df5b40a9dffddcf44d5caafe1dc9c7f18767b0dd405a2dfbfe1c1",
+			"size": 31822936,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/thanatos-if-i-can-t-be-yours-935cf07859.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/thanatos-if-i-can-t-be-yours-935cf07859.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/935cf078593df5b40a9dffddcf44d5caafe1dc9c7f18767b0dd405a2dfbfe1c1/thanatos-if-i-can-t-be-yours-935cf07859.flac"
+			}
+		},
+		{
+			"id": "public-0945edc7cf56a6432f99fe39",
+			"variant": "original",
+			"key": "tracks/the-blaze-lilies-0f4233269c.flac",
+			"sha256": "0f4233269c77cd54fa5be951d0649daf750de61781fae9907154e830ca4bc9a7",
+			"size": 21948078,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/the-blaze-lilies-0f4233269c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/the-blaze-lilies-0f4233269c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/0f4233269c77cd54fa5be951d0649daf750de61781fae9907154e830ca4bc9a7/the-blaze-lilies-0f4233269c.flac"
+			}
+		},
+		{
+			"id": "public-6439b5023b6637bff30b0928",
+			"variant": "original",
+			"key": "tracks/the-four-seasons-violin-concerto-in-f-mino-8cfc6973df.flac",
+			"sha256": "8cfc6973df2dec669c5b89b9c4f247f71e7108f5caea362d6428a45df0666f67",
+			"size": 19189438,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/the-four-seasons-violin-concerto-in-f-mino-8cfc6973df.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/the-four-seasons-violin-concerto-in-f-mino-8cfc6973df.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8cfc6973df2dec669c5b89b9c4f247f71e7108f5caea362d6428a45df0666f67/the-four-seasons-violin-concerto-in-f-mino-8cfc6973df.flac"
+			}
+		},
+		{
+			"id": "public-b20b89f3574638ae9cb0b0f4",
+			"variant": "original",
+			"key": "tracks/the-jadeite-reflection-f089558b87.flac",
+			"sha256": "f089558b876ac8edc328df6ed1e490545764a5f0b9273d129cea35a6b0554b23",
+			"size": 8673969,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/the-jadeite-reflection-f089558b87.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/the-jadeite-reflection-f089558b87.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/f089558b876ac8edc328df6ed1e490545764a5f0b9273d129cea35a6b0554b23/the-jadeite-reflection-f089558b87.flac"
+			}
+		},
+		{
+			"id": "public-0ffcda7ddf7f52ed60921093",
+			"variant": "original",
+			"key": "tracks/the-parade-of-flying-squirrels-bde3e0dc5b.flac",
+			"sha256": "bde3e0dc5b4ea4c113e645d2b31286baf81f6d95cb9e88eeda9ce99d98717e49",
+			"size": 10026798,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/the-parade-of-flying-squirrels-bde3e0dc5b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/the-parade-of-flying-squirrels-bde3e0dc5b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/bde3e0dc5b4ea4c113e645d2b31286baf81f6d95cb9e88eeda9ce99d98717e49/the-parade-of-flying-squirrels-bde3e0dc5b.flac"
+			}
+		},
+		{
+			"id": "public-590416302e6eec14e27662f4",
+			"variant": "original",
+			"key": "tracks/the-planets-suite-op-32-i-mars-dc14d67454.flac",
+			"sha256": "dc14d674547e5b67d07483445f7613c3e61690b166003d25b07f6ca1d788ef66",
+			"size": 36450617,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/the-planets-suite-op-32-i-mars-dc14d67454.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/the-planets-suite-op-32-i-mars-dc14d67454.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/dc14d674547e5b67d07483445f7613c3e61690b166003d25b07f6ca1d788ef66/the-planets-suite-op-32-i-mars-dc14d67454.flac"
+			}
+		},
+		{
+			"id": "public-f8491e52b462fed9b78fd890",
+			"variant": "original",
+			"key": "tracks/the-planets-suite-op-32-iv-jupiter-fd374091c6.flac",
+			"sha256": "fd374091c6206ee3c99c81412c9590135a062ebaa8a43ccd9ac090a915d9e1ae",
+			"size": 40733633,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/the-planets-suite-op-32-iv-jupiter-fd374091c6.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/the-planets-suite-op-32-iv-jupiter-fd374091c6.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/fd374091c6206ee3c99c81412c9590135a062ebaa8a43ccd9ac090a915d9e1ae/the-planets-suite-op-32-iv-jupiter-fd374091c6.flac"
+			}
+		},
+		{
+			"id": "public-ec78ec4e6ece563a81fb4300",
+			"variant": "original",
+			"key": "tracks/the-swinging-motion-of-the-hulls-00e9b7ad00.flac",
+			"sha256": "00e9b7ad0088ab73ec58c83c205c4a29f4932ce8a47b9d1cc1de90dd6423b3de",
+			"size": 13930325,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/the-swinging-motion-of-the-hulls-00e9b7ad00.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/the-swinging-motion-of-the-hulls-00e9b7ad00.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/00e9b7ad0088ab73ec58c83c205c4a29f4932ce8a47b9d1cc1de90dd6423b3de/the-swinging-motion-of-the-hulls-00e9b7ad00.flac"
+			}
+		},
+		{
+			"id": "public-02d52f02a7cf3d6cee94d795",
+			"variant": "original",
+			"key": "tracks/through-clouds-and-rivers-48b749cd9f.flac",
+			"sha256": "48b749cd9fa61aa21e503b286883b6f996b3a18419d6a72ad130b025c5943b20",
+			"size": 14459051,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/through-clouds-and-rivers-48b749cd9f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/through-clouds-and-rivers-48b749cd9f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/48b749cd9fa61aa21e503b286883b6f996b3a18419d6a72ad130b025c5943b20/through-clouds-and-rivers-48b749cd9f.flac"
+			}
+		},
+		{
+			"id": "public-5c5513773595b9e14e7e5bb2",
+			"variant": "original",
+			"key": "tracks/time-flows-ever-onward-4448d33bc7.flac",
+			"sha256": "4448d33bc75a34da8fed3ba1ae0a5bc617956dd452654761d707136f2895ab43",
+			"size": 12748017,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/time-flows-ever-onward-4448d33bc7.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/time-flows-ever-onward-4448d33bc7.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4448d33bc75a34da8fed3ba1ae0a5bc617956dd452654761d707136f2895ab43/time-flows-ever-onward-4448d33bc7.flac"
+			}
+		},
+		{
+			"id": "public-aab9a90dec1d29549578f12d",
+			"variant": "original",
+			"key": "tracks/tiny-giant-d5f0bc4602.flac",
+			"sha256": "d5f0bc46029de1007003c332c40de5ee8e55b96941f7d21e7181cad849a44200",
+			"size": 22155599,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/tiny-giant-d5f0bc4602.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/tiny-giant-d5f0bc4602.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d5f0bc46029de1007003c332c40de5ee8e55b96941f7d21e7181cad849a44200/tiny-giant-d5f0bc4602.flac"
+			}
+		},
+		{
+			"id": "public-4e11eca2b139f6cf6ad9cffb",
+			"variant": "original",
+			"key": "tracks/track-018a9175c5.flac",
+			"sha256": "018a9175c51247f4727fc909ea2f97b9af52dd96ce46720fa5ccf0dd9d18fca4",
+			"size": 22987839,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-018a9175c5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-018a9175c5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/018a9175c51247f4727fc909ea2f97b9af52dd96ce46720fa5ccf0dd9d18fca4/track-018a9175c5.flac"
+			}
+		},
+		{
+			"id": "public-6ea3f782c61eb02236a3b2dc",
+			"variant": "original",
+			"key": "tracks/track-0237d6bc4a.flac",
+			"sha256": "0237d6bc4a4bbe292dad31edfdcf0c703a96a1ae395febc9d2637e17b6675bfa",
+			"size": 26054362,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-0237d6bc4a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-0237d6bc4a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/0237d6bc4a4bbe292dad31edfdcf0c703a96a1ae395febc9d2637e17b6675bfa/track-0237d6bc4a.flac"
+			}
+		},
+		{
+			"id": "public-9c61fc011ec0dec31ec3993c",
+			"variant": "original",
+			"key": "tracks/track-026f7a0794.flac",
+			"sha256": "026f7a07946fc75efe82aa7d64901ac33fdcab8d4f677aaafb8b52c83836d0fd",
+			"size": 42150077,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-026f7a0794.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-026f7a0794.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/026f7a07946fc75efe82aa7d64901ac33fdcab8d4f677aaafb8b52c83836d0fd/track-026f7a0794.flac"
+			}
+		},
+		{
+			"id": "public-106f7854509eb69f9bab299b",
+			"variant": "original",
+			"key": "tracks/track-047c98445a.flac",
+			"sha256": "047c98445aefc0dad4e8f334933dcefd031ab373a37837631884def82e593502",
+			"size": 21298013,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-047c98445a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-047c98445a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/047c98445aefc0dad4e8f334933dcefd031ab373a37837631884def82e593502/track-047c98445a.flac"
+			}
+		},
+		{
+			"id": "public-43e3d4859684ab47011fb0ea",
+			"variant": "original",
+			"key": "tracks/track-06c44b3c99.flac",
+			"sha256": "06c44b3c998d84975c2c56983c9ce12041cbaefcbce6fbfab3839255c4fddc5a",
+			"size": 11834290,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-06c44b3c99.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-06c44b3c99.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/06c44b3c998d84975c2c56983c9ce12041cbaefcbce6fbfab3839255c4fddc5a/track-06c44b3c99.flac"
+			}
+		},
+		{
+			"id": "public-01215d03da1b84c07bfc25c2",
+			"variant": "original",
+			"key": "tracks/track-08c50edcaa.flac",
+			"sha256": "08c50edcaa678cb6f1395fafb036181fa49ad08322fe1c79dadf72c8ce9dea3b",
+			"size": 25229911,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-08c50edcaa.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-08c50edcaa.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/08c50edcaa678cb6f1395fafb036181fa49ad08322fe1c79dadf72c8ce9dea3b/track-08c50edcaa.flac"
+			}
+		},
+		{
+			"id": "public-c6b8d79acda4ef6e8647fdae",
+			"variant": "original",
+			"key": "tracks/track-0be238bfdf.flac",
+			"sha256": "0be238bfdfb1b9bd3382e48144e68184bca9969e54349d76a51c3cfb213b3e5a",
+			"size": 17517657,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-0be238bfdf.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-0be238bfdf.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/0be238bfdfb1b9bd3382e48144e68184bca9969e54349d76a51c3cfb213b3e5a/track-0be238bfdf.flac"
+			}
+		},
+		{
+			"id": "public-c67238d661469f3d58f83368",
+			"variant": "original",
+			"key": "tracks/track-0f19f79cc2.flac",
+			"sha256": "0f19f79cc257946c7fd0854b0c4cbdda21287820a055b42d8253d9c7985530a3",
+			"size": 29015686,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-0f19f79cc2.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-0f19f79cc2.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/0f19f79cc257946c7fd0854b0c4cbdda21287820a055b42d8253d9c7985530a3/track-0f19f79cc2.flac"
+			}
+		},
+		{
+			"id": "public-e7defd48ff5eaee912962d5f",
+			"variant": "original",
+			"key": "tracks/track-0f84af07c1.flac",
+			"sha256": "0f84af07c13779f7462bae71bab6c3c4dcce7becdffb631f40d901a7a670c1d5",
+			"size": 26027336,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-0f84af07c1.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-0f84af07c1.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/0f84af07c13779f7462bae71bab6c3c4dcce7becdffb631f40d901a7a670c1d5/track-0f84af07c1.flac"
+			}
+		},
+		{
+			"id": "public-b9e940eccbeee331a5bcd976",
+			"variant": "original",
+			"key": "tracks/track-1123b1a521.flac",
+			"sha256": "1123b1a521935ac8e5815488b9ea4f69f7db30ba990038bcbe9ca9e072f735d0",
+			"size": 25738284,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-1123b1a521.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-1123b1a521.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1123b1a521935ac8e5815488b9ea4f69f7db30ba990038bcbe9ca9e072f735d0/track-1123b1a521.flac"
+			}
+		},
+		{
+			"id": "public-705f9642e36a8c32ad3cdd52",
+			"variant": "original",
+			"key": "tracks/track-116618e23e.flac",
+			"sha256": "116618e23e0f7237c701b20dff86b1b4877449e3984ce033752826972504a95a",
+			"size": 12243695,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-116618e23e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-116618e23e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/116618e23e0f7237c701b20dff86b1b4877449e3984ce033752826972504a95a/track-116618e23e.flac"
+			}
+		},
+		{
+			"id": "public-f8cafa0af2f98f097eac18fe",
+			"variant": "original",
+			"key": "tracks/track-13f042d61e.flac",
+			"sha256": "13f042d61ededfcb95df13b6d76073c140c0ce3bf2f119b0b1eb5a4277125f8e",
+			"size": 24283315,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-13f042d61e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-13f042d61e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/13f042d61ededfcb95df13b6d76073c140c0ce3bf2f119b0b1eb5a4277125f8e/track-13f042d61e.flac"
+			}
+		},
+		{
+			"id": "public-109112d24cba1f8da5982413",
+			"variant": "original",
+			"key": "tracks/track-1b543e3568.flac",
+			"sha256": "1b543e35685e347a2e5030737c81d6e49e12f3f11b142d41ddc58312d032bc16",
+			"size": 22394385,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-1b543e3568.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-1b543e3568.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1b543e35685e347a2e5030737c81d6e49e12f3f11b142d41ddc58312d032bc16/track-1b543e3568.flac"
+			}
+		},
+		{
+			"id": "public-b05bcc7594d4ccb80a6141bf",
+			"variant": "original",
+			"key": "tracks/track-1cba7438cc.flac",
+			"sha256": "1cba7438ccb3815eca389b86670b2e6ba32a0add01d56f7a86904282f168a749",
+			"size": 40114452,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-1cba7438cc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-1cba7438cc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1cba7438ccb3815eca389b86670b2e6ba32a0add01d56f7a86904282f168a749/track-1cba7438cc.flac"
+			}
+		},
+		{
+			"id": "public-0fb3c1b2eb4f600c97bc1b88",
+			"variant": "original",
+			"key": "tracks/track-1d4dddd36d.flac",
+			"sha256": "1d4dddd36dad128dbe1d9b4a43ccfe1ce7cf5e39d05fb69d2050fa4df55cff4a",
+			"size": 25354581,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-1d4dddd36d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-1d4dddd36d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1d4dddd36dad128dbe1d9b4a43ccfe1ce7cf5e39d05fb69d2050fa4df55cff4a/track-1d4dddd36d.flac"
+			}
+		},
+		{
+			"id": "public-dc757000835aa1d1625bb15a",
+			"variant": "original",
+			"key": "tracks/track-1e276ba0ef.flac",
+			"sha256": "1e276ba0ef5820fba359c405b837379d9152cca87d6fc5f28c44d33dc8e051b4",
+			"size": 26387666,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-1e276ba0ef.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-1e276ba0ef.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1e276ba0ef5820fba359c405b837379d9152cca87d6fc5f28c44d33dc8e051b4/track-1e276ba0ef.flac"
+			}
+		},
+		{
+			"id": "public-3290d92b273dc143e272010a",
+			"variant": "original",
+			"key": "tracks/track-1e7c138032.flac",
+			"sha256": "1e7c1380323299c0fa178d95ea9467bfd40f24fb1320cc6a5c480174688b641c",
+			"size": 15632257,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-1e7c138032.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-1e7c138032.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/1e7c1380323299c0fa178d95ea9467bfd40f24fb1320cc6a5c480174688b641c/track-1e7c138032.flac"
+			}
+		},
+		{
+			"id": "public-f8efce9acd65c7dcc7bdd453",
+			"variant": "original",
+			"key": "tracks/track-203c025fde.flac",
+			"sha256": "203c025fdec24ee0a656ab26537aa78056b6c9165074a535854660ff478e4ea2",
+			"size": 26613867,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-203c025fde.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-203c025fde.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/203c025fdec24ee0a656ab26537aa78056b6c9165074a535854660ff478e4ea2/track-203c025fde.flac"
+			}
+		},
+		{
+			"id": "public-7e688cfa40893a45021ff869",
+			"variant": "original",
+			"key": "tracks/track-259998be72.flac",
+			"sha256": "259998be7256431665314d0f844dcf959fa27e2a041bcbf6bf4b32314b0e1e25",
+			"size": 29792633,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-259998be72.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-259998be72.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/259998be7256431665314d0f844dcf959fa27e2a041bcbf6bf4b32314b0e1e25/track-259998be72.flac"
+			}
+		},
+		{
+			"id": "public-09ecff065d9a21628ef76a50",
+			"variant": "original",
+			"key": "tracks/track-25b35b6f08.flac",
+			"sha256": "25b35b6f0802eda5955843868c0500c0e7fa8b00d1d59e673d22b4ba2acf6e7c",
+			"size": 20816428,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-25b35b6f08.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-25b35b6f08.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/25b35b6f0802eda5955843868c0500c0e7fa8b00d1d59e673d22b4ba2acf6e7c/track-25b35b6f08.flac"
+			}
+		},
+		{
+			"id": "public-2af6e1468f07a65399b5d5a7",
+			"variant": "original",
+			"key": "tracks/track-2923906891.flac",
+			"sha256": "2923906891b4210a3e3fdfb9eafe93204401c753f2fa7f2977354bdefb239bf9",
+			"size": 22943131,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-2923906891.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-2923906891.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2923906891b4210a3e3fdfb9eafe93204401c753f2fa7f2977354bdefb239bf9/track-2923906891.flac"
+			}
+		},
+		{
+			"id": "public-e0ac56cc9e502c6d5d2df9c8",
+			"variant": "original",
+			"key": "tracks/track-2be5ce2977.flac",
+			"sha256": "2be5ce29771ddb47b37a3c7eeeb24cf54751e1ea91ebd2035c40770746ee7e8f",
+			"size": 40098826,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-2be5ce2977.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-2be5ce2977.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2be5ce29771ddb47b37a3c7eeeb24cf54751e1ea91ebd2035c40770746ee7e8f/track-2be5ce2977.flac"
+			}
+		},
+		{
+			"id": "public-8b39361714192d2e7b3eb384",
+			"variant": "original",
+			"key": "tracks/track-2d2717b135.flac",
+			"sha256": "2d2717b1352967ba36d4423b05583d1b5ad568afd5058146e0849bce3cff2078",
+			"size": 33314295,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-2d2717b135.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-2d2717b135.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2d2717b1352967ba36d4423b05583d1b5ad568afd5058146e0849bce3cff2078/track-2d2717b135.flac"
+			}
+		},
+		{
+			"id": "public-81dc0af9a9d9611378ee2dfc",
+			"variant": "original",
+			"key": "tracks/track-2e63526b85.flac",
+			"sha256": "2e63526b85c13d9ada538baa0466039e5a513a9411a47cfdb5110d5a7fb05931",
+			"size": 37534625,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-2e63526b85.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-2e63526b85.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2e63526b85c13d9ada538baa0466039e5a513a9411a47cfdb5110d5a7fb05931/track-2e63526b85.flac"
+			}
+		},
+		{
+			"id": "public-5eed6d0a7e1e3bfe5ac46c73",
+			"variant": "original",
+			"key": "tracks/track-31d58be5b2.flac",
+			"sha256": "31d58be5b260c0a670d666a65e4ea2028e4e4531ebc3c057be5980066fa20c5d",
+			"size": 44618561,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-31d58be5b2.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-31d58be5b2.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/31d58be5b260c0a670d666a65e4ea2028e4e4531ebc3c057be5980066fa20c5d/track-31d58be5b2.flac"
+			}
+		},
+		{
+			"id": "public-58d86c6ec2c6145af6ebf7bf",
+			"variant": "original",
+			"key": "tracks/track-351433fa87.flac",
+			"sha256": "351433fa87b7aabc200d26b5eb65bba74765142eb776d538d55835cfbed75807",
+			"size": 25499686,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-351433fa87.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-351433fa87.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/351433fa87b7aabc200d26b5eb65bba74765142eb776d538d55835cfbed75807/track-351433fa87.flac"
+			}
+		},
+		{
+			"id": "public-1eff7e7e5d18a09c458f7e71",
+			"variant": "original",
+			"key": "tracks/track-35ffeed7cc.flac",
+			"sha256": "35ffeed7cc449b4d276a476992a9c542e687ebd62afe584eafbcf2525edff8ad",
+			"size": 22959306,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-35ffeed7cc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-35ffeed7cc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/35ffeed7cc449b4d276a476992a9c542e687ebd62afe584eafbcf2525edff8ad/track-35ffeed7cc.flac"
+			}
+		},
+		{
+			"id": "public-828bd5181c3fbc0f622ec2f3",
+			"variant": "original",
+			"key": "tracks/track-3658ea6175.flac",
+			"sha256": "3658ea61758bec6618d2c1c40098800adc2d6a398fc3f632723cf9123c79c694",
+			"size": 21264470,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-3658ea6175.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-3658ea6175.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3658ea61758bec6618d2c1c40098800adc2d6a398fc3f632723cf9123c79c694/track-3658ea6175.flac"
+			}
+		},
+		{
+			"id": "public-46d2991715441a55d6e14d78",
+			"variant": "original",
+			"key": "tracks/track-37eba5fc02.flac",
+			"sha256": "37eba5fc02226ee3057512a45e288cff3379a789942de267af186a9881618530",
+			"size": 24340225,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-37eba5fc02.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-37eba5fc02.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/37eba5fc02226ee3057512a45e288cff3379a789942de267af186a9881618530/track-37eba5fc02.flac"
+			}
+		},
+		{
+			"id": "public-e8d12f9e7841acb391fed467",
+			"variant": "original",
+			"key": "tracks/track-37f0a1d7a3.flac",
+			"sha256": "37f0a1d7a3ba0fc4aea562b7f56088b745da5601015bc12ca654096246147013",
+			"size": 24153935,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-37f0a1d7a3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-37f0a1d7a3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/37f0a1d7a3ba0fc4aea562b7f56088b745da5601015bc12ca654096246147013/track-37f0a1d7a3.flac"
+			}
+		},
+		{
+			"id": "public-05c51a55625b84f46d4ce169",
+			"variant": "original",
+			"key": "tracks/track-39aac60b4a.flac",
+			"sha256": "39aac60b4a7081405665f10366a99732a03321947c9995268d7658b9b422febe",
+			"size": 29180466,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-39aac60b4a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-39aac60b4a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/39aac60b4a7081405665f10366a99732a03321947c9995268d7658b9b422febe/track-39aac60b4a.flac"
+			}
+		},
+		{
+			"id": "public-15f0cd4de6aae17ad4f5b32c",
+			"variant": "original",
+			"key": "tracks/track-39ce7d14f3.flac",
+			"sha256": "39ce7d14f3103268f710ba600c67867251bede42654ba26a20467b19c5c632f8",
+			"size": 13699956,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-39ce7d14f3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-39ce7d14f3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/39ce7d14f3103268f710ba600c67867251bede42654ba26a20467b19c5c632f8/track-39ce7d14f3.flac"
+			}
+		},
+		{
+			"id": "public-c9229d0bb85add9624ca5e1a",
+			"variant": "original",
+			"key": "tracks/track-3b1e8466d2.flac",
+			"sha256": "3b1e8466d254b620e085582187a613eea7328ee3037d13f48d424925ee372cd3",
+			"size": 21552534,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-3b1e8466d2.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-3b1e8466d2.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3b1e8466d254b620e085582187a613eea7328ee3037d13f48d424925ee372cd3/track-3b1e8466d2.flac"
+			}
+		},
+		{
+			"id": "public-bce7355489eba59240696cb6",
+			"variant": "original",
+			"key": "tracks/track-3b744604d9.flac",
+			"sha256": "3b744604d96da88f8860ce3bae879bd1ed62f925ae895028f1af27c5160b05b2",
+			"size": 21994371,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-3b744604d9.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-3b744604d9.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3b744604d96da88f8860ce3bae879bd1ed62f925ae895028f1af27c5160b05b2/track-3b744604d9.flac"
+			}
+		},
+		{
+			"id": "public-7074a7eeecf2b5764a7a1904",
+			"variant": "original",
+			"key": "tracks/track-3d4d4a4e8a.flac",
+			"sha256": "3d4d4a4e8ad33c593bd66faf2453a484cb42d9fcae1079da0a98693b6f8c07cd",
+			"size": 20535104,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-3d4d4a4e8a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-3d4d4a4e8a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/3d4d4a4e8ad33c593bd66faf2453a484cb42d9fcae1079da0a98693b6f8c07cd/track-3d4d4a4e8a.flac"
+			}
+		},
+		{
+			"id": "public-0ad95f4563324aa7d1e639b8",
+			"variant": "original",
+			"key": "tracks/track-41b6fd9db8.flac",
+			"sha256": "41b6fd9db89081c5b9cf8b6cfec8a178d33d0187fb402b06db0c134b3dba7bdb",
+			"size": 35775140,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-41b6fd9db8.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-41b6fd9db8.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/41b6fd9db89081c5b9cf8b6cfec8a178d33d0187fb402b06db0c134b3dba7bdb/track-41b6fd9db8.flac"
+			}
+		},
+		{
+			"id": "public-cafb544743cfdcd7330a662e",
+			"variant": "original",
+			"key": "tracks/track-447a2bbfa5.flac",
+			"sha256": "447a2bbfa5961df4c7daf805fdb695d36c11367783a36eb4c197d2eee1d77e53",
+			"size": 20774202,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-447a2bbfa5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-447a2bbfa5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/447a2bbfa5961df4c7daf805fdb695d36c11367783a36eb4c197d2eee1d77e53/track-447a2bbfa5.flac"
+			}
+		},
+		{
+			"id": "public-84be5e702baa38d9f53af7bf",
+			"variant": "original",
+			"key": "tracks/track-4638fa34eb.flac",
+			"sha256": "4638fa34ebfe9f79ab3aef336c1ad407fef0abf774de537f9724be16e5e72897",
+			"size": 31985205,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-4638fa34eb.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-4638fa34eb.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4638fa34ebfe9f79ab3aef336c1ad407fef0abf774de537f9724be16e5e72897/track-4638fa34eb.flac"
+			}
+		},
+		{
+			"id": "public-a0017d188bd89112ac86921f",
+			"variant": "original",
+			"key": "tracks/track-46bd27e59d.flac",
+			"sha256": "46bd27e59d70320956d76bf0fcc1b2ae4cf516d748907d66b9d1d6744ed6dd16",
+			"size": 34234559,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-46bd27e59d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-46bd27e59d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/46bd27e59d70320956d76bf0fcc1b2ae4cf516d748907d66b9d1d6744ed6dd16/track-46bd27e59d.flac"
+			}
+		},
+		{
+			"id": "public-42c321b5f489ac15621824b5",
+			"variant": "original",
+			"key": "tracks/track-474c6a82fc.flac",
+			"sha256": "474c6a82fcaa8447947f72108e600bd1a986ab1af6195a83a06d1d6a7c570289",
+			"size": 19505504,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-474c6a82fc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-474c6a82fc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/474c6a82fcaa8447947f72108e600bd1a986ab1af6195a83a06d1d6a7c570289/track-474c6a82fc.flac"
+			}
+		},
+		{
+			"id": "public-60f40d36f8f6556a6c049e2b",
+			"variant": "original",
+			"key": "tracks/track-49d809a6df.flac",
+			"sha256": "49d809a6dfe7aaf1b1b33e6aee44c2801d64064c6099eabbcfe51fb878e21d74",
+			"size": 31339793,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-49d809a6df.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-49d809a6df.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/49d809a6dfe7aaf1b1b33e6aee44c2801d64064c6099eabbcfe51fb878e21d74/track-49d809a6df.flac"
+			}
+		},
+		{
+			"id": "public-284dcceea34205d78bece906",
+			"variant": "original",
+			"key": "tracks/track-4a5b5d07b3.flac",
+			"sha256": "4a5b5d07b36bd1e2350e654a9de1a606b3ed20cc241d65669cfc9fb20feb9614",
+			"size": 30529843,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-4a5b5d07b3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-4a5b5d07b3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4a5b5d07b36bd1e2350e654a9de1a606b3ed20cc241d65669cfc9fb20feb9614/track-4a5b5d07b3.flac"
+			}
+		},
+		{
+			"id": "public-e6dc2b083e48eff682eeb4f2",
+			"variant": "original",
+			"key": "tracks/track-4c296e1429.flac",
+			"sha256": "4c296e14293bd9fd3a71fde9c7946700389c7122d4bba5d608c831a922c70a98",
+			"size": 28910814,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-4c296e1429.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-4c296e1429.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4c296e14293bd9fd3a71fde9c7946700389c7122d4bba5d608c831a922c70a98/track-4c296e1429.flac"
+			}
+		},
+		{
+			"id": "public-d1dcac94db807e511426669f",
+			"variant": "original",
+			"key": "tracks/track-5024d40f7f.flac",
+			"sha256": "5024d40f7f57be2a2eef78797e2ec3ee79aec379593bcfcc80de41733f24632a",
+			"size": 32923081,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-5024d40f7f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-5024d40f7f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5024d40f7f57be2a2eef78797e2ec3ee79aec379593bcfcc80de41733f24632a/track-5024d40f7f.flac"
+			}
+		},
+		{
+			"id": "public-76d00a135f3d1e9fd2c43b0d",
+			"variant": "original",
+			"key": "tracks/track-509500d898.flac",
+			"sha256": "509500d8982ae2d4b4b60733686193e55adc938f1f08ffd225ceaca3eea006d5",
+			"size": 19566310,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-509500d898.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-509500d898.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/509500d8982ae2d4b4b60733686193e55adc938f1f08ffd225ceaca3eea006d5/track-509500d898.flac"
+			}
+		},
+		{
+			"id": "public-47b8b0ad67c94f3098d31625",
+			"variant": "original",
+			"key": "tracks/track-52e2e31da9.flac",
+			"sha256": "52e2e31da90e2f3c9d417c85907788e6ed827a108924315df2046b3b9b9f0135",
+			"size": 15201644,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-52e2e31da9.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-52e2e31da9.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/52e2e31da90e2f3c9d417c85907788e6ed827a108924315df2046b3b9b9f0135/track-52e2e31da9.flac"
+			}
+		},
+		{
+			"id": "public-221621194b996299772cc35d",
+			"variant": "original",
+			"key": "tracks/track-552323aad1.flac",
+			"sha256": "552323aad19395995040a18e0fae3b1dce21de1c8a8225a76b588da84ccac51b",
+			"size": 23041969,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-552323aad1.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-552323aad1.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/552323aad19395995040a18e0fae3b1dce21de1c8a8225a76b588da84ccac51b/track-552323aad1.flac"
+			}
+		},
+		{
+			"id": "public-ceaa1314ef3081b34e838774",
+			"variant": "original",
+			"key": "tracks/track-5ec95c42b9.flac",
+			"sha256": "5ec95c42b97c7fbb58ce4fbd9b3e2f4373d06ef779381b971eef02e2d7125a6a",
+			"size": 37621682,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-5ec95c42b9.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-5ec95c42b9.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5ec95c42b97c7fbb58ce4fbd9b3e2f4373d06ef779381b971eef02e2d7125a6a/track-5ec95c42b9.flac"
+			}
+		},
+		{
+			"id": "public-b684083fbac10e0c3e4cb29a",
+			"variant": "original",
+			"key": "tracks/track-5fa4099ea4.flac",
+			"sha256": "5fa4099ea43fd1df16058be7242c9d49dae56ca16cc158121fbbc6d0fb6b4cc3",
+			"size": 24667932,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-5fa4099ea4.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-5fa4099ea4.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5fa4099ea43fd1df16058be7242c9d49dae56ca16cc158121fbbc6d0fb6b4cc3/track-5fa4099ea4.flac"
+			}
+		},
+		{
+			"id": "public-2090b052a0b69e5780b1b78a",
+			"variant": "original",
+			"key": "tracks/track-62d1ed566e.flac",
+			"sha256": "62d1ed566e8cf9a43ea48a81a4a95c442c57b83f9e4e5f44cfeb738c9f5b0614",
+			"size": 28286013,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-62d1ed566e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-62d1ed566e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/62d1ed566e8cf9a43ea48a81a4a95c442c57b83f9e4e5f44cfeb738c9f5b0614/track-62d1ed566e.flac"
+			}
+		},
+		{
+			"id": "public-2d9ff3da466f547b3306887a",
+			"variant": "original",
+			"key": "tracks/track-640583f3fc.flac",
+			"sha256": "640583f3fc8f4dd4cd57f43e9d751ee7e58249aba9e4a8a8c2faf5138f97d8a7",
+			"size": 27552665,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-640583f3fc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-640583f3fc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/640583f3fc8f4dd4cd57f43e9d751ee7e58249aba9e4a8a8c2faf5138f97d8a7/track-640583f3fc.flac"
+			}
+		},
+		{
+			"id": "public-fc08b6300487ddfa66cff908",
+			"variant": "original",
+			"key": "tracks/track-6755fdcdeb.flac",
+			"sha256": "6755fdcdebc8cb52ccb46b422fee2c63ee7ad9b3de9fe55860be0348149d38a3",
+			"size": 35590558,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-6755fdcdeb.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-6755fdcdeb.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/6755fdcdebc8cb52ccb46b422fee2c63ee7ad9b3de9fe55860be0348149d38a3/track-6755fdcdeb.flac"
+			}
+		},
+		{
+			"id": "public-553ff5823906e875b5159281",
+			"variant": "original",
+			"key": "tracks/track-68fc7d4361.flac",
+			"sha256": "68fc7d43611f61e1de6dd9ea7279bd84d95d96df275d2b8e74dfb04ab11a442a",
+			"size": 33074195,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-68fc7d4361.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-68fc7d4361.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/68fc7d43611f61e1de6dd9ea7279bd84d95d96df275d2b8e74dfb04ab11a442a/track-68fc7d4361.flac"
+			}
+		},
+		{
+			"id": "public-b496d25b48a9c264447d0a65",
+			"variant": "original",
+			"key": "tracks/track-6a372525d5.flac",
+			"sha256": "6a372525d50aaae7f2ec026ab173115e733fca70bb6d2f711835cb4f26d2e520",
+			"size": 31254043,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-6a372525d5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-6a372525d5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/6a372525d50aaae7f2ec026ab173115e733fca70bb6d2f711835cb4f26d2e520/track-6a372525d5.flac"
+			}
+		},
+		{
+			"id": "public-22281e12e2f24fcc35b0095d",
+			"variant": "original",
+			"key": "tracks/track-6b1be85b83.flac",
+			"sha256": "6b1be85b8341c59ba42cf48985fbd9c38fa6987a0bf87fca48cfbc8e94554b76",
+			"size": 22709351,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-6b1be85b83.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-6b1be85b83.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/6b1be85b8341c59ba42cf48985fbd9c38fa6987a0bf87fca48cfbc8e94554b76/track-6b1be85b83.flac"
+			}
+		},
+		{
+			"id": "public-404d3d2e9e0da17b4c41717e",
+			"variant": "original",
+			"key": "tracks/track-6ffb8376f0.flac",
+			"sha256": "6ffb8376f04714f4780a0898a144525b9834caa664ecbfa851a1c684b432073e",
+			"size": 27192445,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-6ffb8376f0.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-6ffb8376f0.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/6ffb8376f04714f4780a0898a144525b9834caa664ecbfa851a1c684b432073e/track-6ffb8376f0.flac"
+			}
+		},
+		{
+			"id": "public-1d32a2fa7ca00b98df8ab790",
+			"variant": "original",
+			"key": "tracks/track-73e7c4af3f.flac",
+			"sha256": "73e7c4af3fa191d1f2585c48c3d7101c3e5cd01f1fb8d2724e764b5f494ded5c",
+			"size": 23153411,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-73e7c4af3f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-73e7c4af3f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/73e7c4af3fa191d1f2585c48c3d7101c3e5cd01f1fb8d2724e764b5f494ded5c/track-73e7c4af3f.flac"
+			}
+		},
+		{
+			"id": "public-2c10f5ee5a622035ed38301b",
+			"variant": "original",
+			"key": "tracks/track-78245ebc84.flac",
+			"sha256": "78245ebc84145d0294c9f86d4f87097a7ddc83578eb1b29581a23241d8e55714",
+			"size": 24040558,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-78245ebc84.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-78245ebc84.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/78245ebc84145d0294c9f86d4f87097a7ddc83578eb1b29581a23241d8e55714/track-78245ebc84.flac"
+			}
+		},
+		{
+			"id": "public-9b2ee0626812aa843da64cbd",
+			"variant": "original",
+			"key": "tracks/track-7921394c36.flac",
+			"sha256": "7921394c3671a8eadc7111fdfca2b8e97fff29731813515c000e8cc349736a7e",
+			"size": 29686742,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-7921394c36.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-7921394c36.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7921394c3671a8eadc7111fdfca2b8e97fff29731813515c000e8cc349736a7e/track-7921394c36.flac"
+			}
+		},
+		{
+			"id": "public-b10dbacce63f657da911013b",
+			"variant": "original",
+			"key": "tracks/track-7d7669c0ec.flac",
+			"sha256": "7d7669c0ec3e20ca49cab8a2fa73876f94aa191951b111896d2152c86ada9ec0",
+			"size": 30621990,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-7d7669c0ec.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-7d7669c0ec.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7d7669c0ec3e20ca49cab8a2fa73876f94aa191951b111896d2152c86ada9ec0/track-7d7669c0ec.flac"
+			}
+		},
+		{
+			"id": "public-fe511fa127df8183ffbfb914",
+			"variant": "original",
+			"key": "tracks/track-7e70033371.flac",
+			"sha256": "7e700333716ae0e015ec13a2d6a17dfe3be88a40d3929039667d20c067f006d4",
+			"size": 21528008,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-7e70033371.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-7e70033371.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7e700333716ae0e015ec13a2d6a17dfe3be88a40d3929039667d20c067f006d4/track-7e70033371.flac"
+			}
+		},
+		{
+			"id": "public-95a94ff5ebb39be144cfb55b",
+			"variant": "original",
+			"key": "tracks/track-7e75256ea7.flac",
+			"sha256": "7e75256ea70d3ada9d801576cfbc093568211541ca6146b73a5c44514d5e1382",
+			"size": 30765033,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-7e75256ea7.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-7e75256ea7.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/7e75256ea70d3ada9d801576cfbc093568211541ca6146b73a5c44514d5e1382/track-7e75256ea7.flac"
+			}
+		},
+		{
+			"id": "public-570fc1760c7befbdcb58a1f6",
+			"variant": "original",
+			"key": "tracks/track-831ade3e25.flac",
+			"sha256": "831ade3e25b0e91916fa26793d22cab02f7910daab1503e6633f5b51ce3a49e5",
+			"size": 21941579,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-831ade3e25.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-831ade3e25.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/831ade3e25b0e91916fa26793d22cab02f7910daab1503e6633f5b51ce3a49e5/track-831ade3e25.flac"
+			}
+		},
+		{
+			"id": "public-33b88dd321cf1ef459aeb1d2",
+			"variant": "original",
+			"key": "tracks/track-845af8ce1f.flac",
+			"sha256": "845af8ce1f47ee2aa492f899f12b797c042635f04fc96459f38be5b936676dbe",
+			"size": 20182803,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-845af8ce1f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-845af8ce1f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/845af8ce1f47ee2aa492f899f12b797c042635f04fc96459f38be5b936676dbe/track-845af8ce1f.flac"
+			}
+		},
+		{
+			"id": "public-70e47820635e229e340b0fe7",
+			"variant": "original",
+			"key": "tracks/track-87f00c26bb.flac",
+			"sha256": "87f00c26bb5619cb89ab919dec211a00920133da19c9abd56836883529dc8523",
+			"size": 24576721,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-87f00c26bb.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-87f00c26bb.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/87f00c26bb5619cb89ab919dec211a00920133da19c9abd56836883529dc8523/track-87f00c26bb.flac"
+			}
+		},
+		{
+			"id": "public-4123a3587804928c5e24257b",
+			"variant": "original",
+			"key": "tracks/track-88875378d7.flac",
+			"sha256": "88875378d78e5387db6ae66cb6f74830b1ed123d59cc18f09d31efa1f53c52ab",
+			"size": 29571855,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-88875378d7.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-88875378d7.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/88875378d78e5387db6ae66cb6f74830b1ed123d59cc18f09d31efa1f53c52ab/track-88875378d7.flac"
+			}
+		},
+		{
+			"id": "public-c993d201b4fc01de9224a142",
+			"variant": "original",
+			"key": "tracks/track-88b0981dad.flac",
+			"sha256": "88b0981dadbfffd2aa55ebe57ab3977d0edb949208e196e6c0591dacbb4c645b",
+			"size": 33985681,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-88b0981dad.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-88b0981dad.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/88b0981dadbfffd2aa55ebe57ab3977d0edb949208e196e6c0591dacbb4c645b/track-88b0981dad.flac"
+			}
+		},
+		{
+			"id": "public-a8624fc83652d23367e3fb99",
+			"variant": "original",
+			"key": "tracks/track-88e734e9fd.flac",
+			"sha256": "88e734e9fd26da094b7bdf542038d4c7d2c382f3d6db1e688a163a4225f29fce",
+			"size": 6751439,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-88e734e9fd.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-88e734e9fd.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/88e734e9fd26da094b7bdf542038d4c7d2c382f3d6db1e688a163a4225f29fce/track-88e734e9fd.flac"
+			}
+		},
+		{
+			"id": "public-5e5c40500bfd8f11cf714c54",
+			"variant": "original",
+			"key": "tracks/track-8b45917ac5.flac",
+			"sha256": "8b45917ac59d3214dd435f05bf2f8c3f0a29642f9a614bea1cc783aa546fc2fb",
+			"size": 25753132,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-8b45917ac5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-8b45917ac5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8b45917ac59d3214dd435f05bf2f8c3f0a29642f9a614bea1cc783aa546fc2fb/track-8b45917ac5.flac"
+			}
+		},
+		{
+			"id": "public-7d9bbfdd2ed6eefd3020f524",
+			"variant": "original",
+			"key": "tracks/track-8fea123974.flac",
+			"sha256": "8fea1239740c9917b2643384c19343b9bbf64be41e220f65aa601c8fe845c7cb",
+			"size": 32317093,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-8fea123974.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-8fea123974.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8fea1239740c9917b2643384c19343b9bbf64be41e220f65aa601c8fe845c7cb/track-8fea123974.flac"
+			}
+		},
+		{
+			"id": "public-5b2379368b184c6cfd8e99af",
+			"variant": "original",
+			"key": "tracks/track-8feee81ad5.flac",
+			"sha256": "8feee81ad5c2ca92c55dcfb35b641bbc7cb6a6b6e0d9c17bf2f5c77740b8fc76",
+			"size": 33466326,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-8feee81ad5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-8feee81ad5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8feee81ad5c2ca92c55dcfb35b641bbc7cb6a6b6e0d9c17bf2f5c77740b8fc76/track-8feee81ad5.flac"
+			}
+		},
+		{
+			"id": "public-32eab51df5382749a102132b",
+			"variant": "original",
+			"key": "tracks/track-944e07d353.flac",
+			"sha256": "944e07d3532a2e5686755cc833a44965b6fa1dc146305d3d657956407cfde91f",
+			"size": 25791789,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-944e07d353.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-944e07d353.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/944e07d3532a2e5686755cc833a44965b6fa1dc146305d3d657956407cfde91f/track-944e07d353.flac"
+			}
+		},
+		{
+			"id": "public-78bccef7d2c99f6cc4e1ea8d",
+			"variant": "original",
+			"key": "tracks/track-9489d899bd.flac",
+			"sha256": "9489d899bd808f6a8f5ea4bac9715b902d25d6c363329793c8287fb3983303b7",
+			"size": 30316432,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-9489d899bd.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-9489d899bd.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/9489d899bd808f6a8f5ea4bac9715b902d25d6c363329793c8287fb3983303b7/track-9489d899bd.flac"
+			}
+		},
+		{
+			"id": "public-8d971156296c40f7661b6c9e",
+			"variant": "original",
+			"key": "tracks/track-974e8db5b2.flac",
+			"sha256": "974e8db5b20a9ef75dd74c02f1fea8669cc2271e034a207aa94c51acb7d3bc95",
+			"size": 29468200,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-974e8db5b2.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-974e8db5b2.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/974e8db5b20a9ef75dd74c02f1fea8669cc2271e034a207aa94c51acb7d3bc95/track-974e8db5b2.flac"
+			}
+		},
+		{
+			"id": "public-cdd6c6da06bd7baed9a4b227",
+			"variant": "original",
+			"key": "tracks/track-997a3acee5.flac",
+			"sha256": "997a3acee57d45e2a73dec1dc2ebb55fa224493da12e900150b5d6057a7fd4d4",
+			"size": 27221602,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-997a3acee5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-997a3acee5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/997a3acee57d45e2a73dec1dc2ebb55fa224493da12e900150b5d6057a7fd4d4/track-997a3acee5.flac"
+			}
+		},
+		{
+			"id": "public-4593037c41b84c6ac74276fa",
+			"variant": "original",
+			"key": "tracks/track-9aeb3cfead.flac",
+			"sha256": "9aeb3cfeadd937a431223afc118403d9fd3ca7923e795a45f5f5909fe4eb9136",
+			"size": 31098541,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-9aeb3cfead.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-9aeb3cfead.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/9aeb3cfeadd937a431223afc118403d9fd3ca7923e795a45f5f5909fe4eb9136/track-9aeb3cfead.flac"
+			}
+		},
+		{
+			"id": "public-0a0bc7eb15783257ab025d9f",
+			"variant": "original",
+			"key": "tracks/track-a1e43fa8cd.flac",
+			"sha256": "a1e43fa8cdcb1096e686073bb8eb476d77d0aaaf1e1b1ab68c460eefac9ccc12",
+			"size": 25525272,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-a1e43fa8cd.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-a1e43fa8cd.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/a1e43fa8cdcb1096e686073bb8eb476d77d0aaaf1e1b1ab68c460eefac9ccc12/track-a1e43fa8cd.flac"
+			}
+		},
+		{
+			"id": "public-6f2d96d0a7422bc1eaff7874",
+			"variant": "original",
+			"key": "tracks/track-ad94e0260a.flac",
+			"sha256": "ad94e0260ac4ec96d63793d3e4f82cbab682674d24942eb948383cb4fbc5f4bd",
+			"size": 20123730,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-ad94e0260a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-ad94e0260a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ad94e0260ac4ec96d63793d3e4f82cbab682674d24942eb948383cb4fbc5f4bd/track-ad94e0260a.flac"
+			}
+		},
+		{
+			"id": "public-6f54557083c93b3fdae83eae",
+			"variant": "original",
+			"key": "tracks/track-b0b73bb747.flac",
+			"sha256": "b0b73bb7470280cd62a44b91bbb63dcce3f57b71712e92be49bd092572c8d70d",
+			"size": 27794863,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-b0b73bb747.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-b0b73bb747.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b0b73bb7470280cd62a44b91bbb63dcce3f57b71712e92be49bd092572c8d70d/track-b0b73bb747.flac"
+			}
+		},
+		{
+			"id": "public-3dfbde36fb711fdeef5fa4d4",
+			"variant": "original",
+			"key": "tracks/track-b29e27b450.flac",
+			"sha256": "b29e27b4509cfa71dca0ca2a5b795d8cc3873f79828ce1214d07505a8cd077ca",
+			"size": 22518909,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-b29e27b450.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-b29e27b450.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b29e27b4509cfa71dca0ca2a5b795d8cc3873f79828ce1214d07505a8cd077ca/track-b29e27b450.flac"
+			}
+		},
+		{
+			"id": "public-0e837b672597a77f70be5c95",
+			"variant": "original",
+			"key": "tracks/track-b384d5646c.flac",
+			"sha256": "b384d5646cf0361ebe51ff55e9980f6e0834327a561b80a5bc22d13a681ee0a3",
+			"size": 33672123,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-b384d5646c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-b384d5646c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b384d5646cf0361ebe51ff55e9980f6e0834327a561b80a5bc22d13a681ee0a3/track-b384d5646c.flac"
+			}
+		},
+		{
+			"id": "public-2c12e6e45fb7fb50d6eb341e",
+			"variant": "original",
+			"key": "tracks/track-b3de941ee3.flac",
+			"sha256": "b3de941ee3b41dac270579655307d1e91f081c929538dcb3b3e967d06414f425",
+			"size": 25523263,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-b3de941ee3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-b3de941ee3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b3de941ee3b41dac270579655307d1e91f081c929538dcb3b3e967d06414f425/track-b3de941ee3.flac"
+			}
+		},
+		{
+			"id": "public-50f588e3c62e8216e1169ad2",
+			"variant": "original",
+			"key": "tracks/track-b4731d9d47.flac",
+			"sha256": "b4731d9d4754a40abfc4e40f4fd95ef4b352a11a5a093c5a8f28299f0265c592",
+			"size": 29425421,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-b4731d9d47.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-b4731d9d47.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b4731d9d4754a40abfc4e40f4fd95ef4b352a11a5a093c5a8f28299f0265c592/track-b4731d9d47.flac"
+			}
+		},
+		{
+			"id": "public-0de101cba4b9abf0cbad72cb",
+			"variant": "original",
+			"key": "tracks/track-b4862c4f7c.flac",
+			"sha256": "b4862c4f7ca8facb396f70e8475e702b86686c804fd16cf64270169967f6e889",
+			"size": 30316101,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-b4862c4f7c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-b4862c4f7c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b4862c4f7ca8facb396f70e8475e702b86686c804fd16cf64270169967f6e889/track-b4862c4f7c.flac"
+			}
+		},
+		{
+			"id": "public-9d751e9cf01ae2aa73078834",
+			"variant": "original",
+			"key": "tracks/track-b9d1a509f2.flac",
+			"sha256": "b9d1a509f2d3215c287493b60e94589a79e88e783e406fff96681772fd7c1fd5",
+			"size": 25025859,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-b9d1a509f2.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-b9d1a509f2.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b9d1a509f2d3215c287493b60e94589a79e88e783e406fff96681772fd7c1fd5/track-b9d1a509f2.flac"
+			}
+		},
+		{
+			"id": "public-44433df72fa9019f713d32f2",
+			"variant": "original",
+			"key": "tracks/track-ba226afbdb.flac",
+			"sha256": "ba226afbdbe68e0b9ea615dda7ab2b13b791daab56f6a29ae29e3c684baec047",
+			"size": 22868262,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-ba226afbdb.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-ba226afbdb.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ba226afbdbe68e0b9ea615dda7ab2b13b791daab56f6a29ae29e3c684baec047/track-ba226afbdb.flac"
+			}
+		},
+		{
+			"id": "public-6e787487775efba225a5e80f",
+			"variant": "original",
+			"key": "tracks/track-ba9932bcc3.flac",
+			"sha256": "ba9932bcc36cb4ebac73e48cc0746a0ade9aa2c37fd818d213c87ba965218139",
+			"size": 28525949,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-ba9932bcc3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-ba9932bcc3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ba9932bcc36cb4ebac73e48cc0746a0ade9aa2c37fd818d213c87ba965218139/track-ba9932bcc3.flac"
+			}
+		},
+		{
+			"id": "public-fca73b0cc4ea84d439c1b01f",
+			"variant": "original",
+			"key": "tracks/track-bb78b78854.flac",
+			"sha256": "bb78b78854ca7ff5d725520dd988b555624ecb541d089cb9bc516933acf3d098",
+			"size": 28203263,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-bb78b78854.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-bb78b78854.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/bb78b78854ca7ff5d725520dd988b555624ecb541d089cb9bc516933acf3d098/track-bb78b78854.flac"
+			}
+		},
+		{
+			"id": "public-fea74e91374eb86bf0cb3483",
+			"variant": "original",
+			"key": "tracks/track-c0a56253ab.flac",
+			"sha256": "c0a56253ab6014fabd03effd0cd0ca7aa21a6ab7be1b739ad1c652b1202584bb",
+			"size": 26861767,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-c0a56253ab.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-c0a56253ab.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c0a56253ab6014fabd03effd0cd0ca7aa21a6ab7be1b739ad1c652b1202584bb/track-c0a56253ab.flac"
+			}
+		},
+		{
+			"id": "public-eeab7f33fab8015f3c11d19a",
+			"variant": "original",
+			"key": "tracks/track-c0de37bf26.flac",
+			"sha256": "c0de37bf26b3a08b65587c91c4da36fa2c272209ab681630470d659629387ec1",
+			"size": 34467980,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-c0de37bf26.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-c0de37bf26.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c0de37bf26b3a08b65587c91c4da36fa2c272209ab681630470d659629387ec1/track-c0de37bf26.flac"
+			}
+		},
+		{
+			"id": "public-d7899402753d410200927316",
+			"variant": "original",
+			"key": "tracks/track-c34dd74e13.flac",
+			"sha256": "c34dd74e13167aac12b14429784a1eb3b463c12c15c801a707ae4e703cea6374",
+			"size": 22809444,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-c34dd74e13.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-c34dd74e13.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c34dd74e13167aac12b14429784a1eb3b463c12c15c801a707ae4e703cea6374/track-c34dd74e13.flac"
+			}
+		},
+		{
+			"id": "public-3d0ed68d8f8290064076a1f7",
+			"variant": "original",
+			"key": "tracks/track-c3b40cb7a5.flac",
+			"sha256": "c3b40cb7a5b4414310fe89757081ff045026e36ee4d765d3ebdf21439399f946",
+			"size": 23181671,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-c3b40cb7a5.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-c3b40cb7a5.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c3b40cb7a5b4414310fe89757081ff045026e36ee4d765d3ebdf21439399f946/track-c3b40cb7a5.flac"
+			}
+		},
+		{
+			"id": "public-27d57053079cb39edf328aca",
+			"variant": "original",
+			"key": "tracks/track-c4c359b71c.flac",
+			"sha256": "c4c359b71cc0cc746c476338649bf9f5b609af5571f176fd4eabae5051ae237a",
+			"size": 23939055,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-c4c359b71c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-c4c359b71c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c4c359b71cc0cc746c476338649bf9f5b609af5571f176fd4eabae5051ae237a/track-c4c359b71c.flac"
+			}
+		},
+		{
+			"id": "public-381c0b3f8998bdb20490b3bf",
+			"variant": "original",
+			"key": "tracks/track-c7a0675cbd.flac",
+			"sha256": "c7a0675cbdb2578a3abc48e9db892270ebafd05f0f2be3733066f0d8eb9c3634",
+			"size": 24716901,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-c7a0675cbd.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-c7a0675cbd.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c7a0675cbdb2578a3abc48e9db892270ebafd05f0f2be3733066f0d8eb9c3634/track-c7a0675cbd.flac"
+			}
+		},
+		{
+			"id": "public-c9e69b4375125cc460a7bc5d",
+			"variant": "original",
+			"key": "tracks/track-c8c89d5d4f.flac",
+			"sha256": "c8c89d5d4fc9a890e7472201326f89e922d0aaf47a67d4ebec9b367716121fac",
+			"size": 29588453,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-c8c89d5d4f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-c8c89d5d4f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c8c89d5d4fc9a890e7472201326f89e922d0aaf47a67d4ebec9b367716121fac/track-c8c89d5d4f.flac"
+			}
+		},
+		{
+			"id": "public-9f53b1e597e79a528c3333d9",
+			"variant": "original",
+			"key": "tracks/track-cb13843f60.flac",
+			"sha256": "cb13843f602272873826e422a50a9b8ce9b1e111908d2fa2c94f1e29320eaf95",
+			"size": 27328620,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-cb13843f60.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-cb13843f60.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/cb13843f602272873826e422a50a9b8ce9b1e111908d2fa2c94f1e29320eaf95/track-cb13843f60.flac"
+			}
+		},
+		{
+			"id": "public-1f49deed95c10676c84d7cae",
+			"variant": "original",
+			"key": "tracks/track-d20f8a7a61.flac",
+			"sha256": "d20f8a7a613b9cf0f657a9d127059b4964c02bae1631f34c5cb9970a2f1422f0",
+			"size": 32479773,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-d20f8a7a61.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-d20f8a7a61.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d20f8a7a613b9cf0f657a9d127059b4964c02bae1631f34c5cb9970a2f1422f0/track-d20f8a7a61.flac"
+			}
+		},
+		{
+			"id": "public-6fa271163b2524485ce898d0",
+			"variant": "original",
+			"key": "tracks/track-d77079de1a.flac",
+			"sha256": "d77079de1ab99da830b54d001abad57e87558644caf3e23361c4586cb7ddd8e6",
+			"size": 27714084,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-d77079de1a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-d77079de1a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d77079de1ab99da830b54d001abad57e87558644caf3e23361c4586cb7ddd8e6/track-d77079de1a.flac"
+			}
+		},
+		{
+			"id": "public-f3c2813a7622ab4b4fc986bf",
+			"variant": "original",
+			"key": "tracks/track-d936bda1fc.flac",
+			"sha256": "d936bda1fc80f931e2662014eabbe37fd0f62e0886b291867d4bea5beaacb211",
+			"size": 29418546,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-d936bda1fc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-d936bda1fc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d936bda1fc80f931e2662014eabbe37fd0f62e0886b291867d4bea5beaacb211/track-d936bda1fc.flac"
+			}
+		},
+		{
+			"id": "public-064ff6a6a2dfb4f35538abbf",
+			"variant": "original",
+			"key": "tracks/track-dbc170ce89.flac",
+			"sha256": "dbc170ce89f70d342c619cd045326371d075640a1f28d0fc77142ae438ab2229",
+			"size": 18525793,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-dbc170ce89.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-dbc170ce89.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/dbc170ce89f70d342c619cd045326371d075640a1f28d0fc77142ae438ab2229/track-dbc170ce89.flac"
+			}
+		},
+		{
+			"id": "public-b2c35530d0cfbe4807dbd8d9",
+			"variant": "original",
+			"key": "tracks/track-dbc88df018.flac",
+			"sha256": "dbc88df018ca69037683ab8a4fe5d0c864e06b99a4542ea613f460d8763ff43d",
+			"size": 41142523,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-dbc88df018.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-dbc88df018.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/dbc88df018ca69037683ab8a4fe5d0c864e06b99a4542ea613f460d8763ff43d/track-dbc88df018.flac"
+			}
+		},
+		{
+			"id": "public-d8654d53ca906e1ede3f19a4",
+			"variant": "original",
+			"key": "tracks/track-dc5c87214f.flac",
+			"sha256": "dc5c87214f27dd3cb085206f9e7c34258f5c0492f92a5eced5290df6552a31df",
+			"size": 25970418,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-dc5c87214f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-dc5c87214f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/dc5c87214f27dd3cb085206f9e7c34258f5c0492f92a5eced5290df6552a31df/track-dc5c87214f.flac"
+			}
+		},
+		{
+			"id": "public-5bf207efe92639abfad31746",
+			"variant": "original",
+			"key": "tracks/track-dc6a53947a.flac",
+			"sha256": "dc6a53947a598f67b50cd9d75a71bcbb6f2e5c9401978a6d7404ede2798f7b9e",
+			"size": 28516057,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-dc6a53947a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-dc6a53947a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/dc6a53947a598f67b50cd9d75a71bcbb6f2e5c9401978a6d7404ede2798f7b9e/track-dc6a53947a.flac"
+			}
+		},
+		{
+			"id": "public-5ac7cbbfc04f39ae540b42ac",
+			"variant": "original",
+			"key": "tracks/track-dd05147f2d.flac",
+			"sha256": "dd05147f2dec3f4ec2f214f1db925871d67aac8afd7cda0030a96675893a1e0e",
+			"size": 20081602,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-dd05147f2d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-dd05147f2d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/dd05147f2dec3f4ec2f214f1db925871d67aac8afd7cda0030a96675893a1e0e/track-dd05147f2d.flac"
+			}
+		},
+		{
+			"id": "public-5ec313f36f80c1e47c89b44c",
+			"variant": "original",
+			"key": "tracks/track-de8a04a285.flac",
+			"sha256": "de8a04a285577f1168d1da2a2ccea4fe556942d35deeea8e0ecef1f0408a1911",
+			"size": 26213685,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-de8a04a285.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-de8a04a285.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/de8a04a285577f1168d1da2a2ccea4fe556942d35deeea8e0ecef1f0408a1911/track-de8a04a285.flac"
+			}
+		},
+		{
+			"id": "public-29f2d180cacc4b0f46115974",
+			"variant": "original",
+			"key": "tracks/track-def611a724.flac",
+			"sha256": "def611a72427a7f64bba6f6c80fdcec7c01555bd85f2d9dc61a3c493ae2c5794",
+			"size": 23336916,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-def611a724.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-def611a724.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/def611a72427a7f64bba6f6c80fdcec7c01555bd85f2d9dc61a3c493ae2c5794/track-def611a724.flac"
+			}
+		},
+		{
+			"id": "public-9c5b16c1d9a0d6b4d8ef9ca0",
+			"variant": "original",
+			"key": "tracks/track-e3d585412c.flac",
+			"sha256": "e3d585412c4991711109eb569cafb0c6c839d924045690d01acc596d5f260b3b",
+			"size": 24359642,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-e3d585412c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-e3d585412c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/e3d585412c4991711109eb569cafb0c6c839d924045690d01acc596d5f260b3b/track-e3d585412c.flac"
+			}
+		},
+		{
+			"id": "public-f13ef908c24fd285b1679b8c",
+			"variant": "original",
+			"key": "tracks/track-e8fa3ded6c.flac",
+			"sha256": "e8fa3ded6c711181f2de662160873d3a1afed9db6ceced35da7bf8f74bfd1601",
+			"size": 30312404,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-e8fa3ded6c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-e8fa3ded6c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/e8fa3ded6c711181f2de662160873d3a1afed9db6ceced35da7bf8f74bfd1601/track-e8fa3ded6c.flac"
+			}
+		},
+		{
+			"id": "public-1bfa5830878a4f3327795f0d",
+			"variant": "original",
+			"key": "tracks/track-ea397ec1ee.flac",
+			"sha256": "ea397ec1ee93d724a052b62364809718c86766905aac93393e3d13261e7327ef",
+			"size": 23758235,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-ea397ec1ee.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-ea397ec1ee.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ea397ec1ee93d724a052b62364809718c86766905aac93393e3d13261e7327ef/track-ea397ec1ee.flac"
+			}
+		},
+		{
+			"id": "public-71a0564e98ac2456fd8a3211",
+			"variant": "original",
+			"key": "tracks/track-eb5e759ab0.flac",
+			"sha256": "eb5e759ab0315cf446cb5689d6265772a8f256fecc07bd85897050d7a9f4a972",
+			"size": 30510764,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-eb5e759ab0.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-eb5e759ab0.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/eb5e759ab0315cf446cb5689d6265772a8f256fecc07bd85897050d7a9f4a972/track-eb5e759ab0.flac"
+			}
+		},
+		{
+			"id": "public-f6ad8ec93c32949061217382",
+			"variant": "original",
+			"key": "tracks/track-ec8627a44a.mp3",
+			"sha256": "ec8627a44a848f2078a0bd0474a2f717066b771a2c3bde158073d34936f42f92",
+			"size": 5939194,
+			"mime": "audio/mpeg",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-ec8627a44a.mp3",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-ec8627a44a.mp3",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ec8627a44a848f2078a0bd0474a2f717066b771a2c3bde158073d34936f42f92/track-ec8627a44a.mp3"
+			}
+		},
+		{
+			"id": "public-f07c38d917aacefb66430f87",
+			"variant": "original",
+			"key": "tracks/track-ecc16acfa6.flac",
+			"sha256": "ecc16acfa6f546a9e1aa591e666a0b21808403bfa848afcd85cd1a07c623621a",
+			"size": 39189604,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-ecc16acfa6.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-ecc16acfa6.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ecc16acfa6f546a9e1aa591e666a0b21808403bfa848afcd85cd1a07c623621a/track-ecc16acfa6.flac"
+			}
+		},
+		{
+			"id": "public-fdfe82554d739b996b324b4d",
+			"variant": "original",
+			"key": "tracks/track-ed0be869b3.flac",
+			"sha256": "ed0be869b3dbac8a710445dfdfa4da6d766dc33e8ff1457f4107f5b5413e0b9d",
+			"size": 26162483,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-ed0be869b3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-ed0be869b3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ed0be869b3dbac8a710445dfdfa4da6d766dc33e8ff1457f4107f5b5413e0b9d/track-ed0be869b3.flac"
+			}
+		},
+		{
+			"id": "public-a8bf8d9ac3b40358d2f54549",
+			"variant": "original",
+			"key": "tracks/track-ed81e881cc.flac",
+			"sha256": "ed81e881ccf78f5fbe004907c16ccece509e8ea7b549ddb78ac3987304250ea9",
+			"size": 18344637,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-ed81e881cc.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-ed81e881cc.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ed81e881ccf78f5fbe004907c16ccece509e8ea7b549ddb78ac3987304250ea9/track-ed81e881cc.flac"
+			}
+		},
+		{
+			"id": "public-3f0bb35d1ec02a713e891146",
+			"variant": "original",
+			"key": "tracks/track-efa4400aaf.flac",
+			"sha256": "efa4400aafa9c8854146cef5e327db586bb3b7128fcc14a9798c3922f1f2a726",
+			"size": 26730546,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-efa4400aaf.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-efa4400aaf.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/efa4400aafa9c8854146cef5e327db586bb3b7128fcc14a9798c3922f1f2a726/track-efa4400aaf.flac"
+			}
+		},
+		{
+			"id": "public-a3222183a10ad858bc7135b8",
+			"variant": "original",
+			"key": "tracks/track-f0b542030a.flac",
+			"sha256": "f0b542030a710d3b0b129c78b59af286c629c01a9abcddb6bc8eaf2f68914811",
+			"size": 28705062,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-f0b542030a.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-f0b542030a.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/f0b542030a710d3b0b129c78b59af286c629c01a9abcddb6bc8eaf2f68914811/track-f0b542030a.flac"
+			}
+		},
+		{
+			"id": "public-76a21029485f39529c5f817d",
+			"variant": "original",
+			"key": "tracks/track-f463316e2d.flac",
+			"sha256": "f463316e2d4a2c1ee2175434c427eb027c34472c4528d9d7f2ec89fe992f24e4",
+			"size": 27037409,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-f463316e2d.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-f463316e2d.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/f463316e2d4a2c1ee2175434c427eb027c34472c4528d9d7f2ec89fe992f24e4/track-f463316e2d.flac"
+			}
+		},
+		{
+			"id": "public-c512acc328d33770b281f82b",
+			"variant": "original",
+			"key": "tracks/track-fa6b31cf7f.flac",
+			"sha256": "fa6b31cf7fa36acdc5e5b33463499935fa3d21a8db35874b096542841896bc27",
+			"size": 13717420,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-fa6b31cf7f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-fa6b31cf7f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/fa6b31cf7fa36acdc5e5b33463499935fa3d21a8db35874b096542841896bc27/track-fa6b31cf7f.flac"
+			}
+		},
+		{
+			"id": "public-82628530ac2a6ec84d01cdeb",
+			"variant": "original",
+			"key": "tracks/track-fd3ecec030.flac",
+			"sha256": "fd3ecec03056ae3f23da7832e9b050c03b9b8b6ecff1ca9616acc57d26a6615d",
+			"size": 22392178,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-fd3ecec030.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-fd3ecec030.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/fd3ecec03056ae3f23da7832e9b050c03b9b8b6ecff1ca9616acc57d26a6615d/track-fd3ecec030.flac"
+			}
+		},
+		{
+			"id": "public-6943080749797fa6c624f063",
+			"variant": "original",
+			"key": "tracks/track-fd436894f8.flac",
+			"sha256": "fd436894f89af4a10738db50a18435d89a3a38d7a13823b2381a5254cd4a4d7c",
+			"size": 28027220,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-fd436894f8.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-fd436894f8.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/fd436894f89af4a10738db50a18435d89a3a38d7a13823b2381a5254cd4a4d7c/track-fd436894f8.flac"
+			}
+		},
+		{
+			"id": "public-db8c0964346f6d8edd53206d",
+			"variant": "original",
+			"key": "tracks/track-fe10a684d3.flac",
+			"sha256": "fe10a684d353feed5537f86dd65803d3234520ee08108249de0f9614fd922dcb",
+			"size": 26522966,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-fe10a684d3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-fe10a684d3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/fe10a684d353feed5537f86dd65803d3234520ee08108249de0f9614fd922dcb/track-fe10a684d3.flac"
+			}
+		},
+		{
+			"id": "public-bbb9b2349a605b8655667307",
+			"variant": "original",
+			"key": "tracks/track-fe473909c3.flac",
+			"sha256": "fe473909c31c23764cff94c084c759080ddc59096424f9698157ff7b2c3fce4e",
+			"size": 23615777,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/track-fe473909c3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/track-fe473909c3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/fe473909c31c23764cff94c084c759080ddc59096424f9698157ff7b2c3fce4e/track-fe473909c3.flac"
+			}
+		},
+		{
+			"id": "public-835d20013028c1d1c7084172",
+			"variant": "original",
+			"key": "tracks/tremor-of-menace-5be03f2344.flac",
+			"sha256": "5be03f23441b0a7327d1addbe855a0a461b9379cd762e8aac9fbdcbde00ebef6",
+			"size": 26283575,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/tremor-of-menace-5be03f2344.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/tremor-of-menace-5be03f2344.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5be03f23441b0a7327d1addbe855a0a461b9379cd762e8aac9fbdcbde00ebef6/tremor-of-menace-5be03f2344.flac"
+			}
+		},
+		{
+			"id": "public-c44ffc0f4078589da001f9be",
+			"variant": "original",
+			"key": "tracks/twinkle-snow-5f6771ebb3.flac",
+			"sha256": "5f6771ebb32705017119155fe857c1084f7e4438b857962fd032d8dfa300a4c6",
+			"size": 45884147,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/twinkle-snow-5f6771ebb3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/twinkle-snow-5f6771ebb3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5f6771ebb32705017119155fe857c1084f7e4438b857962fd032d8dfa300a4c6/twinkle-snow-5f6771ebb3.flac"
+			}
+		},
+		{
+			"id": "public-fd78e4b84925c6ca57114071",
+			"variant": "original",
+			"key": "tracks/undersea-encounters-27bc1684b2.flac",
+			"sha256": "27bc1684b296eb78bae408a95e514012488a50bc70920d751db6ad3ad925eee9",
+			"size": 21620531,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/undersea-encounters-27bc1684b2.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/undersea-encounters-27bc1684b2.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/27bc1684b296eb78bae408a95e514012488a50bc70920d751db6ad3ad925eee9/undersea-encounters-27bc1684b2.flac"
+			}
+		},
+		{
+			"id": "public-d603b3d4c4d6633c98606174",
+			"variant": "original",
+			"key": "tracks/unfurling-night-6dc5adf194.flac",
+			"sha256": "6dc5adf1943a0c27c7037a4670838c80f9ea1ba50fddfac021a902d91ff6cd8a",
+			"size": 9484699,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/unfurling-night-6dc5adf194.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/unfurling-night-6dc5adf194.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/6dc5adf1943a0c27c7037a4670838c80f9ea1ba50fddfac021a902d91ff6cd8a/unfurling-night-6dc5adf194.flac"
+			}
+		},
+		{
+			"id": "public-9afee08de54f9727eeec1af2",
+			"variant": "original",
+			"key": "tracks/venture-of-tonalamatl-c8d560ced9.flac",
+			"sha256": "c8d560ced934609f43f003caa1799aa405ace5f2929abf5c894d2bf4d3ef34de",
+			"size": 29745949,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/venture-of-tonalamatl-c8d560ced9.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/venture-of-tonalamatl-c8d560ced9.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c8d560ced934609f43f003caa1799aa405ace5f2929abf5c894d2bf4d3ef34de/venture-of-tonalamatl-c8d560ced9.flac"
+			}
+		},
+		{
+			"id": "public-123f795e59123faa1b2f723d",
+			"variant": "original",
+			"key": "tracks/violin-concerto-in-e-major-op-8-no-1-rv-26-5b60c94963.flac",
+			"sha256": "5b60c949631f040227c787288ccf2698e26f70c903a38ccafff3b8340ece6ea2",
+			"size": 21262686,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/violin-concerto-in-e-major-op-8-no-1-rv-26-5b60c94963.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/violin-concerto-in-e-major-op-8-no-1-rv-26-5b60c94963.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/5b60c949631f040227c787288ccf2698e26f70c903a38ccafff3b8340ece6ea2/violin-concerto-in-e-major-op-8-no-1-rv-26-5b60c94963.flac"
+			}
+		},
+		{
+			"id": "public-9bc4399a6f38f3192836b912",
+			"variant": "original",
+			"key": "tracks/vogel-im-kafig-230a85aef3.flac",
+			"sha256": "230a85aef32f44059d4afb754f3f1b72c1130cd6efd5a797cf3e744b6f55dc27",
+			"size": 36092736,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/vogel-im-kafig-230a85aef3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/vogel-im-kafig-230a85aef3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/230a85aef32f44059d4afb754f3f1b72c1130cd6efd5a797cf3e744b6f55dc27/vogel-im-kafig-230a85aef3.flac"
+			}
+		},
+		{
+			"id": "public-3853b1f3c1dc07e20d6dd907",
+			"variant": "original",
+			"key": "tracks/voyager-4d79d0d4a7.flac",
+			"sha256": "4d79d0d4a7bceea9e19ff65061a07a53194de4c9c43107c5bb793a187b13e4a5",
+			"size": 32996035,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/voyager-4d79d0d4a7.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/voyager-4d79d0d4a7.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/4d79d0d4a7bceea9e19ff65061a07a53194de4c9c43107c5bb793a187b13e4a5/voyager-4d79d0d4a7.flac"
+			}
+		},
+		{
+			"id": "public-c53cfb2142629c5e0c50b540",
+			"variant": "original",
+			"key": "tracks/wandering-rhymes-c0e498d3ff.flac",
+			"sha256": "c0e498d3fffbf21429f766ce381224a7f995266285dc4104614010debed19da1",
+			"size": 11332771,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/wandering-rhymes-c0e498d3ff.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/wandering-rhymes-c0e498d3ff.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/c0e498d3fffbf21429f766ce381224a7f995266285dc4104614010debed19da1/wandering-rhymes-c0e498d3ff.flac"
+			}
+		},
+		{
+			"id": "public-7d8a009174e80a6b90f8a16a",
+			"variant": "original",
+			"key": "tracks/what-a-delightful-scenery-6fdbd36c53.flac",
+			"sha256": "6fdbd36c53cb567f0cb4dc423e121bdeba09c7307e00e810664ad1fd132b2ea4",
+			"size": 11712235,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/what-a-delightful-scenery-6fdbd36c53.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/what-a-delightful-scenery-6fdbd36c53.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/6fdbd36c53cb567f0cb4dc423e121bdeba09c7307e00e810664ad1fd132b2ea4/what-a-delightful-scenery-6fdbd36c53.flac"
+			}
+		},
+		{
+			"id": "public-91b49af4869ae5f000b20ea9",
+			"variant": "original",
+			"key": "tracks/what-if-prototype-d659496711.flac",
+			"sha256": "d659496711b4df1526f88422945846a2aa22c77899302c5a90cc8ec78cae604a",
+			"size": 38487572,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/what-if-prototype-d659496711.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/what-if-prototype-d659496711.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/d659496711b4df1526f88422945846a2aa22c77899302c5a90cc8ec78cae604a/what-if-prototype-d659496711.flac"
+			}
+		},
+		{
+			"id": "public-9d90a4236744f0415ec8c42a",
+			"variant": "original",
+			"key": "tracks/when-winter-arrives-when-light-rises-719ff94a86.flac",
+			"sha256": "719ff94a86e7dd1e2c887b8fb36765c212f94649b175e7a3483acaab03277d46",
+			"size": 13171073,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/when-winter-arrives-when-light-rises-719ff94a86.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/when-winter-arrives-when-light-rises-719ff94a86.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/719ff94a86e7dd1e2c887b8fb36765c212f94649b175e7a3483acaab03277d46/when-winter-arrives-when-light-rises-719ff94a86.flac"
+			}
+		},
+		{
+			"id": "public-a96d934e86df9bf4ad931292",
+			"variant": "original",
+			"key": "tracks/whirling-of-leaves-and-petals-0c1db2ba0e.flac",
+			"sha256": "0c1db2ba0e70e4dab40d68fdc9b4c22deb8ecce0afe4b65a294e0117b9eef308",
+			"size": 10787077,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/whirling-of-leaves-and-petals-0c1db2ba0e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/whirling-of-leaves-and-petals-0c1db2ba0e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/0c1db2ba0e70e4dab40d68fdc9b4c22deb8ecce0afe4b65a294e0117b9eef308/whirling-of-leaves-and-petals-0c1db2ba0e.flac"
+			}
+		},
+		{
+			"id": "public-966b08fd0af84736682255e2",
+			"variant": "original",
+			"key": "tracks/white-album-2e1f32efe3.flac",
+			"sha256": "2e1f32efe3bfff3401d3351197ce4669da2f0ed0d238bb2a591f308cdc67dd70",
+			"size": 30666049,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/white-album-2e1f32efe3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/white-album-2e1f32efe3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/2e1f32efe3bfff3401d3351197ce4669da2f0ed0d238bb2a591f308cdc67dd70/white-album-2e1f32efe3.flac"
+			}
+		},
+		{
+			"id": "public-73067361abe4c9d291cbcf5f",
+			"variant": "original",
+			"key": "tracks/white-album-live-at-campus-fes-8b6f4e3ba0.flac",
+			"sha256": "8b6f4e3ba06383fdd9055d3f9a4685ace9e66c0fd01d99adda393db38db80609",
+			"size": 31865727,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/white-album-live-at-campus-fes-8b6f4e3ba0.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/white-album-live-at-campus-fes-8b6f4e3ba0.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8b6f4e3ba06383fdd9055d3f9a4685ace9e66c0fd01d99adda393db38db80609/white-album-live-at-campus-fes-8b6f4e3ba0.flac"
+			}
+		},
+		{
+			"id": "public-c3ec142ffaa3eae0be99413a",
+			"variant": "original",
+			"key": "tracks/white-album-live-at-campus-fes-tv-anime-ve-71d7c7ff2c.flac",
+			"sha256": "71d7c7ff2c9d31997ece92608e5a3033d84c01f94b33f2b91f1868d6181a1612",
+			"size": 31838186,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/white-album-live-at-campus-fes-tv-anime-ve-71d7c7ff2c.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/white-album-live-at-campus-fes-tv-anime-ve-71d7c7ff2c.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/71d7c7ff2c9d31997ece92608e5a3033d84c01f94b33f2b91f1868d6181a1612/white-album-live-at-campus-fes-tv-anime-ve-71d7c7ff2c.flac"
+			}
+		},
+		{
+			"id": "public-2b53c09279f667c875575ea1",
+			"variant": "original",
+			"key": "tracks/withered-waltz-b454544f67.flac",
+			"sha256": "b454544f67422918d2eb3176f84bb3db96980c3277b2109b13ac1b8b63ae281c",
+			"size": 13082816,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/withered-waltz-b454544f67.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/withered-waltz-b454544f67.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/b454544f67422918d2eb3176f84bb3db96980c3277b2109b13ac1b8b63ae281c/withered-waltz-b454544f67.flac"
+			}
+		},
+		{
+			"id": "public-cc0d515628b93dcbffc8fcf8",
+			"variant": "original",
+			"key": "tracks/wordless-cliffs-128e0dba3e.flac",
+			"sha256": "128e0dba3ea52a94e353bdbd66b395cb06eebaa4c6167bff935ff10acdd412e7",
+			"size": 10211406,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/wordless-cliffs-128e0dba3e.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/wordless-cliffs-128e0dba3e.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/128e0dba3ea52a94e353bdbd66b395cb06eebaa4c6167bff935ff10acdd412e7/wordless-cliffs-128e0dba3e.flac"
+			}
+		},
+		{
+			"id": "public-5576dd72a63a04f7ff4a260f",
+			"variant": "original",
+			"key": "tracks/you-2014-thanks-you-ver-feat-69b97a473f.flac",
+			"sha256": "69b97a473fe0f20f684e342927506231192e882dc132c839e7e4cf1479a735c3",
+			"size": 20039778,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/you-2014-thanks-you-ver-feat-69b97a473f.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/you-2014-thanks-you-ver-feat-69b97a473f.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/69b97a473fe0f20f684e342927506231192e882dc132c839e7e4cf1479a735c3/you-2014-thanks-you-ver-feat-69b97a473f.flac"
+			}
+		},
+		{
+			"id": "public-02b09223e34e549a07eee69a",
+			"variant": "original",
+			"key": "tracks/you-8c157be1e3.flac",
+			"sha256": "8c157be1e3e743c7348d5306a62adf8ee7a78cc2b04091cab90209af39a2f8dc",
+			"size": 23525197,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/you-8c157be1e3.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/you-8c157be1e3.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/8c157be1e3e743c7348d5306a62adf8ee7a78cc2b04091cab90209af39a2f8dc/you-8c157be1e3.flac"
+			}
+		},
+		{
+			"id": "public-9971adfa8bd9d95b2c558fa1",
+			"variant": "original",
+			"key": "tracks/you-ca4209683b.flac",
+			"sha256": "ca4209683bd55f7b7a543dcd2be93fd20a16cced06fa95bd6e01cbd51b64ac8c",
+			"size": 18097618,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/you-ca4209683b.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/you-ca4209683b.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/ca4209683bd55f7b7a543dcd2be93fd20a16cced06fa95bd6e01cbd51b64ac8c/you-ca4209683b.flac"
+			}
+		},
+		{
+			"id": "public-4ff739fe0a422663206da8f2",
+			"variant": "original",
+			"key": "tracks/youseebiggirl-t-t-82726706f1.flac",
+			"sha256": "82726706f1e600ee61ad609ba89d831ab72f68bb13e8968c48f609bd438388b7",
+			"size": 38060486,
+			"mime": "audio/flac",
+			"defaultUrl": "https://music.dcelysion.cn/tracks/youseebiggirl-t-t-82726706f1.flac",
+			"sources": {
+				"r2": "https://music.dcelysion.cn/tracks/youseebiggirl-t-t-82726706f1.flac",
+				"tencent": "https://media-tx.dcelysion.cn/media/objects/verified/82726706f1e600ee61ad609ba89d831ab72f68bb13e8968c48f609bd438388b7/youseebiggirl-t-t-82726706f1.flac"
 			}
 		},
 		{

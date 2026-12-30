@@ -22,7 +22,8 @@ export function initializeMedia(): Promise<void> {
 
 async function refreshDistribution(router: MediaRouter): Promise<void> {
 	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), 2500);
+	// The full catalog is much larger than a capacity probe. It never blocks play.
+	const timer = setTimeout(() => controller.abort(), 10_000);
 	try {
 		const response = await fetch(publicMediaManifestUrl, {
 			signal: controller.signal,
@@ -113,6 +114,12 @@ export function canSwitchMediaSource(
 	element: HTMLMediaElement | HTMLImageElement,
 ): boolean {
 	return Boolean(attempts.get(element)?.alternateSource);
+}
+
+export function getMediaRetrySource(
+	element: HTMLMediaElement,
+): MediaSource | undefined {
+	return attempts.get(element)?.retrySource;
 }
 
 export function assignMedia(

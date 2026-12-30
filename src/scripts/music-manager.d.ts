@@ -5,6 +5,7 @@ export interface LoadedMusicData {
 		artist: string;
 		url: string;
 		pic?: string;
+		preview?: string;
 		lrc?: string;
 	}>;
 	coverPalettes: Record<string, unknown>;

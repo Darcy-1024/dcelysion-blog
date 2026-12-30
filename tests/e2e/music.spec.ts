@@ -183,6 +183,220 @@ test("首选线路失败只切一次，双源失败保留错误并允许点击�
 	expect(seen).toHaveLength(4);
 });
 
+test("原始来源失败后停在当前歌曲，点击播放可原地重试", async ({ page }) => {
+	await mockMusicRouting(page, false);
+	await loadRoutingTrack(page);
+	const original = "https://music.dcelysion.cn/unlisted.wav";
+	await page.evaluate((url) => {
+		const mgr = window.__fireflyMusic;
+		if (!mgr) throw new Error("missing manager");
+		mgr.getState().playlist[0].url = url;
+		mgr.loadTrack(0, false);
+	}, original);
+	await page.route(original, (route) => route.fulfill({ status: 503 }), {
+		times: 1,
+	});
+	const play = page.locator("[data-vinyl-play]");
+	await play.click();
+	const error = page.locator("[data-vinyl-error]");
+	await expect(error).toBeVisible();
+	// Advance past the former two-second skip timer.
+	await page.waitForTimeout(2300);
+	await expect(error).toBeVisible();
+	await expect(page.locator("body > audio")).toHaveAttribute("src", original);
+	await play.click();
+	await expect(error).toBeHidden();
+	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
+		"data-playing",
+		"true",
+	);
+	await expect(page.locator("body > audio")).toHaveAttribute("src", original);
+});
+
+test("移动端清单不可用时，已登记的曲目仍可刷新许可、同曲容灾和手选国内线路", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await mockMusicRouting(page, false);
+	await page.route(distributionPattern, (route) => route.abort());
+	await page.route("https://music.dcelysion.cn/covers/**", (route) =>
+		route.abort(),
+	);
+	await page.route("https://media-tx.dcelysion.cn/**/cover-*.avif", (route) =>
+		route.abort(),
+	);
+	let permits = 0;
+	await page.route(routingCapacity, (route) => {
+		permits++;
+		return route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			json: { allowed: true, expiresAt: Date.now() + 20_000 },
+		});
+	});
+	const requests: string[] = [];
+	await page.route(/\.flac$/, (route) => {
+		const url = new URL(route.request().url());
+		requests.push(url.hostname);
+		return url.hostname === "music.dcelysion.cn"
+			? route.fulfill({ status: 503 })
+			: route.fulfill({ contentType: "audio/wav", body: SILENT_WAV });
+	});
+	await page.goto("/music/");
+	await page.locator('[data-am-tab="queue"]').click();
+	await page.locator('[data-track-id="track-113"]').click();
+	for (const cover of [
+		page.locator('[data-track-id="track-113"] img'),
+		page.locator("[data-vinyl-cover]"),
+	]) {
+		await expect(cover).toHaveAttribute(
+			"src",
+			/^\/images\/external\/music\/fdc85110.*\.webp$/,
+		);
+		await expect
+			.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+			.toBeGreaterThan(100);
+	}
+	const audio = page.locator("body > audio");
+	await expect(audio).toHaveAttribute(
+		"src",
+		/media-tx\..*track-2be5ce2977\.flac$/,
+	);
+	await expect
+		.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+		.toBeGreaterThan(0);
+	expect(permits).toBe(1);
+	const settings = page.locator("[data-vinyl-visuals-btn]");
+	await settings.click();
+	await page.locator('[data-vinyl-route-choice="tencent"]').click();
+	await expect(page.locator("[data-vinyl-route-active]")).toHaveText(
+		"国内线路",
+	);
+	await settings.click();
+	await page.locator('[data-track-id="track-116"]').click();
+	await expect(audio).toHaveAttribute(
+		"src",
+		/media-tx\..*track-37f0a1d7a3\.flac$/,
+	);
+	await expect
+		.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+		.toBeGreaterThan(0);
+	await expect(page.locator("[data-vinyl-error]")).toBeHidden();
+	expect(requests).toEqual([
+		"music.dcelysion.cn",
+		"media-tx.dcelysion.cn",
+		"media-tx.dcelysion.cn",
+	]);
+});
+
+test("第 120 首 MP3 首次请求无响应，改用已登记的同曲备用源", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await mockMusicRouting(page, true);
+	await page.route(distributionPattern, (route) => route.abort());
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(
+		"https://music.dcelysion.cn/tracks/track-ec8627a44a.mp3",
+		async (route) => {
+			await gate;
+			await route.abort();
+		},
+	);
+	await page.goto("/music/");
+	await page.locator('[data-am-tab="queue"]').click();
+	try {
+		await page.locator('[data-track-id="track-120"]').click();
+		const audio = page.locator("body > audio");
+		await expect(audio).toHaveAttribute(
+			"src",
+			/music\.dcelysion\.cn\/tracks\/track-ec8627a44a\.mp3$/,
+		);
+		await expect(audio).toHaveAttribute(
+			"src",
+			/media-tx\..*track-ec8627a44a\.mp3$/,
+			{ timeout: 15_000 },
+		);
+		await expect
+			.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+			.toBeGreaterThan(0);
+		await expect(page.locator("[data-vinyl-error]")).toBeHidden();
+	} finally {
+		release();
+	}
+});
+
+test("两线都失败后手选线路立即重试当前歌曲，播放中改偏好不中断", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await mockMusicRouting(page, true);
+	const seen: string[] = [];
+	for (const url of [routingPrimary, routingBackup]) {
+		await page.route(url, (route) => {
+			seen.push(url);
+			return seen.length <= 2
+				? route.fulfill({ status: 503 })
+				: route.fulfill({ contentType: "audio/wav", body: SILENT_WAV });
+		});
+	}
+	await loadRoutingTrack(page);
+	await page.locator("[data-vinyl-play]").click();
+	const error = page.locator("[data-vinyl-error]");
+	await expect(error).toBeVisible();
+	expect(seen).toEqual([routingPrimary, routingBackup]);
+	await page.locator("[data-vinyl-visuals-btn]").click();
+	await page.locator('[data-vinyl-route-choice="r2"]').click();
+	await expect(error).toBeHidden();
+	const audio = page.locator("body > audio");
+	await expect
+		.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+		.toBeGreaterThan(0);
+	await page.locator('[data-vinyl-route-choice="tencent"]').click();
+	await expect(
+		page.locator('[data-vinyl-route-choice="tencent"]'),
+	).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator("[data-vinyl-route-active]")).toHaveText(
+		"海外线路",
+	);
+	await expect(audio).toHaveAttribute("src", routingPrimary);
+	expect(seen).toEqual([routingPrimary, routingBackup, routingPrimary]);
+});
+
+test("换歌后忽略上首歌迟到的备用线路许可", async ({ page }) => {
+	await mockMusicRouting(page, false);
+	await page.route(routingPrimary, (route) => route.fulfill({ status: 503 }));
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(routingCapacity, async (route) => {
+		await gate;
+		await route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			json: { allowed: true, expiresAt: Date.now() + 20_000 },
+		});
+	});
+	await loadRoutingTrack(page);
+	const requested = page.waitForRequest(routingCapacity);
+	await page.locator("[data-vinyl-play]").click();
+	await requested;
+	const permitted = page.waitForResponse(routingCapacity);
+	await page.locator("[data-vinyl-next]").click();
+	release();
+	await permitted;
+	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
+		"data-playing",
+		"true",
+	);
+	await expect(page.locator("[data-vinyl-error]")).toBeHidden();
+	expect(
+		await page.evaluate(() => window.__fireflyMusic?.getState().currentIndex),
+	).toBe(1);
+});
+
 test("a seek while switching media sources survives the capacity wait", async ({
 	page,
 }) => {
@@ -531,4 +745,63 @@ test("预热失败不跳歌，首次播放重新选路", async ({ page }) => {
 		"true",
 	);
 	expect(await page.locator("body > audio").getAttribute("src")).toEqual(src);
+});
+
+test("手选国内线路在许可自然过期后切歌自动续期且不误报不可用，预热未播时切换后首播直走国内线路", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "connection", {
+			value: { effectiveType: "4g" },
+		});
+		sessionStorage.setItem(
+			"dcelysion.media.route.v1",
+			JSON.stringify({
+				version: 1,
+				phase: "ready",
+				preferred: "r2",
+			}),
+		);
+	});
+	await page.route(distributionPattern, (route) => route.abort());
+	let permitCount = 0;
+	let permitTtlMs = 200;
+	await page.route(routingCapacity, (route) => {
+		permitCount++;
+		return route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			json: { allowed: true, expiresAt: Date.now() + permitTtlMs },
+		});
+	});
+	await page.goto("/music/");
+	const audio = page.locator("body > audio");
+	// Wait for idle warm-up to pre-populate the first track on R2.
+	await expect(audio).toHaveAttribute(
+		"src",
+		/^https:\/\/music\.dcelysion\.cn\//,
+	);
+	await expect(audio).toHaveJSProperty("paused", true);
+
+	// Select domestic route before playing: warm-up src is cleared and first play uses domestic route.
+	await page.locator("[data-vinyl-visuals-btn]").click();
+	await page.locator('[data-vinyl-route-choice="tencent"]').click();
+	await expect(
+		page.locator('[data-vinyl-route-choice="tencent"]'),
+	).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator("[data-vinyl-route-status]")).toBeHidden();
+	expect(permitCount).toBe(1);
+
+	// Let the short permit expire naturally, then verify no false "unavailable" warning and playback refreshes permit.
+	permitTtlMs = 20_000;
+	await page.waitForTimeout(260);
+	await page.locator("[data-vinyl-play]").click();
+	await expect(audio).toHaveAttribute(
+		"src",
+		/^https:\/\/media-tx\.dcelysion\.cn\//,
+	);
+	await expect(page.locator("[data-vinyl-route-active]")).toHaveText(
+		"国内线路",
+	);
+	await expect(page.locator("[data-vinyl-route-status]")).toBeHidden();
+	expect(permitCount).toBe(2);
 });

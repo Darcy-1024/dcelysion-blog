@@ -12,6 +12,7 @@ import {
 	normalizeCoverKey,
 	resolveMusicThemeTokens,
 } from "@/utils/color/palette";
+import { existingMusicCoverPreview } from "@/utils/music-cover-preview";
 import { url } from "@/utils/url-utils";
 
 if (!isRouteEnabled(Astro.url.pathname, siteConfig.pages)) {
@@ -22,17 +23,18 @@ const title = i18n(I18nKey.musicVinyl);
 const description = i18n(I18nKey.musicVinylDescription);
 
 const tracks = (musicPlayerConfig.local?.playlist ?? []).map((song, index) => {
-	const isFullUrl = (path: string) => /^https?:\/\//.test(path);
+	const preview =
+		song.cover &&
+		existingMusicCoverPreview(
+			musicPlayerConfig.local?.coverPalettes?.[normalizeCoverKey(song.cover)]
+				?.fingerprint,
+		);
 	return {
 		index,
 		id: song.id ?? "",
 		name: song.name,
 		artist: song.artist.trim(),
-		cover: song.cover
-			? isFullUrl(song.cover)
-				? song.cover
-				: url(song.cover)
-			: "",
+		cover: song.cover ? url(preview || song.cover) : "",
 		isFlac: /\.flac(?:\?|#|$)/i.test(song.url),
 	};
 });

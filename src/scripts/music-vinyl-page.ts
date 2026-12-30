@@ -914,12 +914,21 @@ function bindPlaybackRoutes(
 	};
 
 	const select = async (choice: string | undefined) => {
+		const failed = mgr.getState().error;
+		const version = trackVersion;
 		selecting = true;
 		sync();
 		try {
-			if (choice === "r2" || choice === "tencent")
-				await router.selectSource(choice);
-			else await router.start(true);
+			if (choice === "r2" || choice === "tencent") {
+				const selected = await router.selectSource(choice);
+				if (
+					failed &&
+					!signal.aborted &&
+					version === trackVersion &&
+					selected === choice
+				)
+					await mgr.switchSourceAndResume(choice);
+			} else await router.start(true);
 		} finally {
 			selecting = false;
 			if (!signal.aborted) sync();
@@ -1782,7 +1791,11 @@ function attachVinylController(
 			);
 		}
 
-		const nextCover = normalizeCoverKey(track.pic ?? "");
+		const nextCover = normalizeCoverKey(
+			(matchMedia("(max-width: 760px)").matches && track.preview) ||
+				track.pic ||
+				"",
+		);
 		el.coverImg.alt = nextCover
 			? `${track.name} - ${track.artist.trim()}`
 			: labels.noCover;
@@ -1969,7 +1982,13 @@ function attachVinylController(
 		syncError(d.message || labels.error);
 	});
 
-	const onCoverSettled = () => artworkFrame?.classList.remove("is-switching");
+	const onCoverSettled = (event: Event) => {
+		artworkFrame?.classList.remove("is-switching");
+		if (event.type !== "error") return;
+		const preview = mgr.getState().track?.preview;
+		if (preview && el.coverImg.getAttribute("src") !== preview)
+			assignMedia(el.coverImg, preview);
+	};
 	el.coverImg.addEventListener("error", onCoverSettled);
 	el.coverImg.addEventListener("load", onCoverSettled);
 	cleanups.push(() => {

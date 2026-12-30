@@ -157,7 +157,7 @@ import { ensureMusicManager } from "./music-manager.js";
 
 			if (track.pic) {
 				cover.classList.add("opacity-0");
-				assignMedia(cover, track.pic);
+				assignMedia(cover, track.preview || track.pic);
 				cover.alt = `${track.name} - ${track.artist}`;
 			} else {
 				cover.src = "";
