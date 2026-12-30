@@ -4,6 +4,7 @@ import {
 	MUSIC_MOTION_HEADER_BYTES,
 	MUSIC_MOTION_LEGACY_VERSION,
 	MUSIC_MOTION_MAGIC,
+	MUSIC_MOTION_SAMPLE_RATE,
 	MUSIC_MOTION_VERSION,
 	resolveMotionUrls,
 } from "@/utils/music-motion-url";
@@ -41,7 +42,10 @@ function isAudible(state: ReturnType<MusicManager["getState"]>) {
 	);
 }
 
-function readMotion(buffer: ArrayBuffer): MotionData | undefined {
+function readMotion(
+	buffer: ArrayBuffer,
+	expectedVersion: number,
+): MotionData | undefined {
 	if (buffer.byteLength < MUSIC_MOTION_HEADER_BYTES) return;
 	const header = new DataView(buffer);
 	const version = header.getUint8(4);
@@ -51,11 +55,10 @@ function readMotion(buffer: ArrayBuffer): MotionData | undefined {
 	if (
 		String.fromCharCode(...new Uint8Array(buffer, 0, 4)) !==
 			MUSIC_MOTION_MAGIC ||
-		(version !== MUSIC_MOTION_VERSION &&
-			version !== MUSIC_MOTION_LEGACY_VERSION) ||
+		version !== expectedVersion ||
 		header.getUint8(5) !== MUSIC_MOTION_CHANNELS ||
-		sampleRate <= 0 ||
-		sampleRate > 480 ||
+		sampleRate !==
+			(version === MUSIC_MOTION_VERSION ? MUSIC_MOTION_SAMPLE_RATE : 20) ||
 		!frameCount ||
 		!durationMs ||
 		Math.abs(frameCount - (durationMs * sampleRate) / 1000) >
@@ -134,7 +137,12 @@ async function loadMotion(url: string, signal: AbortSignal) {
 		if (signal.aborted) return;
 		try {
 			const response = await fetchMedia(candidate, signal);
-			const data = readMotion(await response.arrayBuffer());
+			const expectedVersion = candidate.endsWith(
+				`.v${MUSIC_MOTION_VERSION}.bin`,
+			)
+				? MUSIC_MOTION_VERSION
+				: MUSIC_MOTION_LEGACY_VERSION;
+			const data = readMotion(await response.arrayBuffer(), expectedVersion);
 			if (data) return data;
 		} catch {
 			// A missing or unreadable sidecar leaves the player on its CSS fallback.
@@ -225,11 +233,17 @@ function createMelodyCanvas(
 		gain: number,
 		hidden: boolean,
 		defer: boolean,
+		forceColor: boolean,
 	) => {
 		if (hidden) {
 			wasVisible = false;
 			return false;
 		}
+		const isBaseline = !data || time === undefined || gain < 0.01;
+		const needImmediateRedraw =
+			!wasVisible || forceColor || isBaseline !== lastWasBaseline;
+		if (defer && !needImmediateRedraw) return true;
+
 		const style = getComputedStyle(wrap);
 		if (style.display === "none" || style.visibility !== "visible") {
 			wasVisible = false;
@@ -242,11 +256,9 @@ function createMelodyCanvas(
 		}
 		const resized = resize(rect.width, rect.height);
 		if (!fadeMask) return false;
-		const force = !wasVisible || resized;
+		const force = !wasVisible || resized || forceColor;
 		wasVisible = true;
 
-		const isBaseline = !data || time === undefined || gain < 0.01;
-		if (defer && !force && isBaseline === lastWasBaseline) return true;
 		const now = performance.now();
 		if (force || !strokeColor || now - lastColorCheck >= COLOR_REFRESH_MS) {
 			refreshColor(style.color, now);
@@ -424,7 +436,7 @@ export function bindMusicMotion({
 		writtenActive.set(element, active);
 	}
 
-	function refreshDecorations(deferWave = false) {
+	function refreshDecorations(deferWave = false, forceColor = false) {
 		const tab = deck.dataset.activeTab;
 		const panelCoversArtwork =
 			compactPanel.matches && (tab === "queue" || tab === "lyrics");
@@ -435,6 +447,7 @@ export function bindMusicMotion({
 			outputGain,
 			document.hidden || panelCoversArtwork || !isEnabled,
 			deferWave,
+			forceColor,
 		);
 		if (document.hidden) return;
 		if (melodyVisible) {
@@ -573,9 +586,10 @@ export function bindMusicMotion({
 			(!scrubbing || time === undefined)
 		) {
 			const jumped =
-				time !== undefined &&
-				(currentTime < time - 0.05 ||
-					currentTime - time > Math.max(0.25, elapsed / 1000 + 0.18));
+				Number.isFinite(clockRaw) &&
+				(currentTime < clockRaw - 0.05 ||
+					currentTime - clockRaw >
+						Math.max(0.25, (now - clockPerf) / 1000 + 0.18));
 			if (jumped) {
 				values.fill(0);
 				gain = 0;
@@ -661,7 +675,10 @@ export function bindMusicMotion({
 					data = loaded;
 					schedule(isAudible(manager.getState()));
 				})
-				.catch(() => {});
+				.catch(() => {})
+				.finally(() => {
+					if (request === pending) request = undefined;
+				});
 		}
 		schedule(isAudible(state));
 	}
@@ -695,6 +712,20 @@ export function bindMusicMotion({
 	if (melodyWrap) resizeObserver?.observe(melodyWrap);
 
 	const { signal } = listeners;
+	if (drawMelody) {
+		const themeObserver = new MutationObserver(() =>
+			refreshDecorations(false, true),
+		);
+		themeObserver.observe(deck, {
+			attributeFilter: ["style", "data-theme-enabled"],
+		});
+		themeObserver.observe(document.documentElement, {
+			attributeFilter: ["class"],
+		});
+		signal.addEventListener("abort", () => themeObserver.disconnect(), {
+			once: true,
+		});
+	}
 	compactPanel.addEventListener("change", () => refreshDecorations(), {
 		signal,
 	});
