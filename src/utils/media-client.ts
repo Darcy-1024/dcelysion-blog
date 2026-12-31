@@ -59,9 +59,10 @@ async function refreshDistribution(router: MediaRouter): Promise<void> {
 			bytes.set(chunk, offset);
 			offset += chunk.length;
 		}
+		const payload = JSON.parse(new TextDecoder().decode(bytes));
 		router.updateEntries(
-			parsePublicMediaManifest(JSON.parse(new TextDecoder().decode(bytes)))
-				.entries,
+			parsePublicMediaManifest(payload).entries,
+			payload.r2Indexed,
 		);
 	} catch {
 		/* Build snapshot remains valid. Unknown media retains its URL. */

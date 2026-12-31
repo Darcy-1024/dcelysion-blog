@@ -289,3 +289,50 @@ test("capacityUnavailable only flags active denial cooldowns and manual Tencent 
 	assert.equal(router.capacityUnavailable, false);
 	assert.deepEqual(requests, [capacityUrl, capacityUrl]);
 });
+
+test("indexed FLAC keeps old lookups, active requests and COS fallback intact", () => {
+	const digest = "b".repeat(64);
+	const key = "tracks/fixture.flac";
+	const stable = `https://music.dcelysion.cn/${key}`;
+	const suffix = `${digest}/fixture.flac`;
+	const cos = `https://media-tx.dcelysion.cn/media/objects/verified/${suffix}`;
+	const replacement = {
+		key: `tracks/seektable-v1/${suffix}`,
+		sha256: digest,
+		size: 1234,
+	};
+	const indexed = `https://music.dcelysion.cn/${replacement.key}`;
+	const entry: PublicMedia = {
+		...flac,
+		key,
+		defaultUrl: stable,
+		sources: { r2: stable, tencent: cos },
+	};
+	const router = new MediaRouter(
+		{ version: 1, snapshot: "fixture", entries: [entry] },
+		{ ...defaultMediaPolicy, enabled: true },
+	);
+	const active = router.attempt(stable);
+	router.updateEntries([entry], { track: replacement });
+	assert.equal(active.url, stable);
+	assert.equal(router.attempt(stable).url, indexed);
+	assert.equal(router.startedAttempt(stable).activeSource, "r2");
+	assert.equal(router.startedAttempt(indexed).activeSource, "r2");
+	assert.equal(router.attempt(stable).backup(), cos);
+	assert.equal(
+		router.attempt(cos, { forceSource: "tencent" }).backup(),
+		indexed,
+	);
+	assert.equal(entry.sources.r2, stable);
+	for (const invalid of [
+		{ size: 0 },
+		{ key: "tracks/../bad.flac" },
+		{ sha256: "a".repeat(64) },
+	]) {
+		router.updateEntries([entry], { track: { ...replacement, ...invalid } });
+		assert.equal(router.attempt(stable).url, stable);
+	}
+	router.updateEntries([entry]);
+	assert.equal(router.attempt(stable).url, stable);
+	assert.equal(router.entry(indexed), undefined);
+});

@@ -16,6 +16,48 @@ type RouteState = {
 const storageKey = "dcelysion.media.route.v1";
 const capacityCooldownMs = 30_000;
 
+/** Keep the playlist URL as a lookup key. Only new requests use the indexed object. */
+function indexedFlac(entry: PublicMedia, versions: unknown): PublicMedia {
+	if (
+		!versions ||
+		typeof versions !== "object" ||
+		!Object.hasOwn(versions, entry.id)
+	)
+		return entry;
+	const value = (versions as Record<string, unknown>)[entry.id];
+	if (!value || typeof value !== "object") return entry;
+	const { key, sha256, size } = value as Partial<PublicMedia>;
+	if (
+		entry.mime !== "audio/flac" ||
+		entry.variant !== "original" ||
+		entry.defaultUrl !== entry.sources.r2 ||
+		!/^tracks\/[a-zA-Z0-9._~-]+\.flac$/.test(entry.key) ||
+		entry.sources.r2 !== `https://music.dcelysion.cn/${entry.key}` ||
+		typeof sha256 !== "string" ||
+		!/^[0-9a-f]{64}$/.test(sha256) ||
+		typeof size !== "number" ||
+		!Number.isSafeInteger(size) ||
+		size <= 0
+	)
+		return entry;
+	const suffix = `${sha256}/${entry.key.slice("tracks/".length)}`;
+	if (
+		key !== `tracks/seektable-v1/${suffix}` ||
+		entry.sources.tencent !==
+			`https://media-tx.dcelysion.cn/media/objects/verified/${suffix}`
+	)
+		return entry;
+	const url = `https://music.dcelysion.cn/${key}`;
+	return {
+		...entry,
+		key,
+		size,
+		sha256,
+		defaultUrl: url,
+		sources: { ...entry.sources, r2: url },
+	};
+}
+
 export class MediaRouter extends EventTarget {
 	private state: RouteState;
 	private pending?: Promise<MediaSource>;
@@ -268,10 +310,12 @@ export class MediaRouter extends EventTarget {
 	entry(url: string): PublicMedia | undefined {
 		return this.urls.get(url);
 	}
-	updateEntries(entries: PublicMedia[]): void {
+	updateEntries(entries: PublicMedia[], versions?: unknown): void {
 		const urls = new Map<string, PublicMedia>();
-		for (const entry of entries) {
-			if (!dualReady(entry)) continue;
+		for (const original of entries) {
+			if (!dualReady(original)) continue;
+			const entry = indexedFlac(original, versions);
+			if (original !== entry) urls.set(original.defaultUrl, entry);
 			for (const url of Object.values(entry.sources))
 				if (url) urls.set(url, entry);
 			for (const alias of entry.aliases || []) {
@@ -319,7 +363,8 @@ export class MediaRouter extends EventTarget {
 			entry,
 			entry?.sources.tencent === url
 				? "tencent"
-				: entry?.sources.r2 === url
+				: entry?.sources.r2 === url ||
+						(entry && url.startsWith("https://music.dcelysion.cn/tracks/"))
 					? "r2"
 					: "local",
 			() => this.hasTencentCapacity,
