@@ -1,5 +1,8 @@
 # 第三阶段隔离回归
 
+> [!NOTE]
+> **已归档（Archived）**：本文件记录 2026-12-14 第三阶段合并前的隔离回归结果。当前请运行 `corepack pnpm admin:test`、`corepack pnpm admin:check` 与 `corepack pnpm admin:build` 验证。
+
 2026-12-14，Sol 在现有 wip/admin-phase2 工作树执行。回归复用第二阶段有效证据，临时服务、裸 Git 仓库、浏览器统计替身及样例数据均与正式服务隔离。
 
 | 验证 | 结果 |

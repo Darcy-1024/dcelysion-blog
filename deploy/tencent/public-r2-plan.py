@@ -86,7 +86,7 @@ def public_plan():
                 )
                 if (
                     not mime.startswith(('image/', 'audio/', 'video/'))
-                    and not key.endswith('.lrc')
+                    and not (purpose == 'music' and key.startswith('lyrics/') and key.endswith('.lrc') and mime == 'text/plain')
                     and not is_music_motion
                     and not is_music_ttml
                 ):
@@ -109,6 +109,6 @@ if __name__ == '__main__':
     import sys
     output = pathlib.Path(sys.argv[1])
     value = public_plan()
-    output.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+    output.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     output.chmod(0o600)
     print(json.dumps({'objects': len(value['objects']), 'bytes': sum(o['size'] for o in value['objects']), 'excluded': len(value['excluded'])}))

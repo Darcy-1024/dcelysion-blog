@@ -56,6 +56,7 @@ interface VinylI18n {
 	shareCopied: string;
 	shareFailed: string;
 	trackNotFound: string;
+	playlistFailed: string;
 	buffering: string;
 	modeList: string;
 	modeOne: string;
@@ -1535,7 +1536,8 @@ function attachVinylController(
 	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const pad2 = (n: number) => String(n).padStart(2, "0");
 	let metadataAnimation: Animation | undefined;
-	let coverKey = normalizeCoverKey(el.coverImg.getAttribute("src") ?? "");
+	let coverSources: string[] = [];
+	let coverSourceIndex = 0;
 
 	const canvas = deck.querySelector<HTMLCanvasElement>(
 		"[data-music-background]",
@@ -1703,6 +1705,12 @@ function attachVinylController(
 
 				get browsing() {
 					return this.scrollState.isAutoAlignSuspended;
+				}
+
+				override getEnableSpring() {
+					// New rows start outside the viewport. Without a playback frame
+					// loop, apply their target positions immediately instead of animating.
+					return this.getIsPlaying() && super.getEnableSpring();
 				}
 
 				withScrollPreserved(update: () => void) {
@@ -2001,6 +2009,18 @@ function attachVinylController(
 		syncLyricReturn();
 	}
 
+	function applyCoverSource() {
+		const source = coverSources[coverSourceIndex];
+		if (source) {
+			assignMedia(el.coverImg, source);
+		} else {
+			el.coverImg.removeAttribute("src");
+			el.coverImg.alt = labels.noCover;
+			el.coverImg.classList.add("opacity-0");
+			artworkFrame?.classList.remove("is-switching");
+		}
+	}
+
 	function syncTrack(
 		index: number,
 		track: MusicTrack | null,
@@ -2037,15 +2057,21 @@ function attachVinylController(
 			);
 		}
 
-		const nextCover = normalizeCoverKey(
-			(matchMedia("(max-width: 760px)").matches && track.preview) ||
-				track.pic ||
-				"",
-		);
-		el.coverImg.alt = nextCover
-			? `${track.name} - ${track.artist.trim()}`
-			: labels.noCover;
-		if (coverKey !== nextCover) {
+		const narrow = matchMedia("(max-width: 760px)").matches;
+		const orderedCovers = narrow
+			? [track.preview, track.pic]
+			: [track.pic, track.preview];
+		const nextSources = [
+			...new Set(
+				orderedCovers
+					.map((url) => normalizeCoverKey(url ?? ""))
+					.filter(Boolean),
+			),
+		];
+		if (
+			coverSources[0] !== nextSources[0] ||
+			coverSources[1] !== nextSources[1]
+		) {
 			if (
 				animate &&
 				changed &&
@@ -2060,15 +2086,26 @@ function attachVinylController(
 				);
 				artworkFrame.classList.add("is-switching");
 			}
-			coverKey = nextCover;
-			if (nextCover) {
-				assignMedia(el.coverImg, nextCover);
-			} else {
-				el.coverImg.removeAttribute("src");
-				artworkFrame?.classList.remove("is-switching");
+			const initialCover =
+				!coverSources.length &&
+				currentIndex === 0 &&
+				normalizeCoverKey(el.coverImg.getAttribute("src") ?? "") ===
+					nextSources[0];
+			coverSources = nextSources;
+			coverSourceIndex = 0;
+			if (!initialCover) {
+				applyCoverSource();
+			} else if (el.coverImg.complete && !el.coverImg.naturalWidth) {
+				// The server-rendered image may have failed before initialization.
+				coverSourceIndex++;
+				applyCoverSource();
 			}
 		}
-		el.coverImg.classList.toggle("opacity-0", !nextCover);
+		const hasCover = Boolean(coverSources[coverSourceIndex]);
+		el.coverImg.alt = hasCover
+			? `${track.name} - ${track.artist.trim()}`
+			: labels.noCover;
+		el.coverImg.classList.toggle("opacity-0", !hasCover);
 		el.deck.setAttribute("data-music-track-ready", "");
 
 		syncQueueActive();
@@ -2117,6 +2154,7 @@ function attachVinylController(
 				: null
 			: targetIndex;
 	onWindowEvent("fm:init", () => syncAll());
+	onWindowEvent("fm:playlist-error", () => syncError(labels.playlistFailed));
 	onWindowEvent("fm:track", (e: Event) => {
 		const detail = (e as CustomEvent<{ index: number; track: MusicTrack }>)
 			.detail;
@@ -2221,10 +2259,9 @@ function attachVinylController(
 
 	const onCoverSettled = (event: Event) => {
 		artworkFrame?.classList.remove("is-switching");
-		if (event.type !== "error") return;
-		const preview = mgr.getState().track?.preview;
-		if (preview && el.coverImg.getAttribute("src") !== preview)
-			assignMedia(el.coverImg, preview);
+		if (event.type !== "error" || !coverSources[coverSourceIndex]) return;
+		coverSourceIndex++;
+		applyCoverSource();
 	};
 	el.coverImg.addEventListener("error", onCoverSettled);
 	el.coverImg.addEventListener("load", onCoverSettled);

@@ -135,6 +135,8 @@ export const ru: Translation = {
 	[Key.musicLyricsRetry]: "Повторить",
 	[Key.musicNoSongs]: "Нет песен",
 	[Key.musicError]: "Ошибка плеера",
+	[Key.musicPlaylistFailed]:
+		"Не удалось загрузить весь плейлист. Выберите трек ещё раз.",
 	[Key.musicPlay]: "Воспроизвести",
 	[Key.musicPause]: "Пауза",
 	[Key.musicProgress]: "Прогресс воспроизведения",

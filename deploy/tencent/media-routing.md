@@ -1,14 +1,33 @@
 # 腾讯受控媒体接入
 
+## 现行架构与过渡期须知（2026-12-31 COS + CDN 迁移）
+
+- `https://media-tx.dcelysion.cn` 已从轻量服务器 `dcelysion-tencent` 的 `media-edge` 容器切换至 **腾讯云传统 CDN（仅中国境内加速，`CNAME media-tx.dcelysion.cn.cdn.dnsv1.com`）+ 上海私有 COS 桶 `dcelysion-media-1451808296`（`ap-shanghai`）**。COS 对象沿用 `/media/objects/...` 路径并设置一年不可变缓存，CDN 配置分片回源、关闭压缩、CORS/TAO、Referer 白名单及 **250 GiB 月流量封顶（超限返回 `404`，前端自动回退 R2）**。详见 [媒体与 R2 约定](../../docs/agent-reference/media.md#国内媒体分路迁至腾讯云-cos--cdn2026-12-31现行)。
+- 前端快照 `src/config/manifests/media-distribution.json` 已移除 `capacityUrl`，公网流量不再请求轻量服务器的 `/media/capacity` 或经过 512 KiB/s / 并发 4 的应用限流器。
+- **过渡期运维注意**：轻量服务器旧副本（`/opt/dcelysion-media-stage3/public`）与下方 `dc-public-media-sync.timer` 暂留作过渡备份，其同步目标尚未改写为 COS。**在增量同步迁至 COS 之前，新增公开媒体仅同步到轻量服务器磁盘不会出现在 COS 中，公网走 `media-tx.dcelysion.cn` 会返回 `404`**；登记新对象前须同步上传对应路径至 COS 桶并通过 CDN 交付验证。下文第四/三/八阶段的 `media-edge`、限速与本地预算账本为迁移前的服务器托管架构记录。
+
+## 同步与快照更新
+
+- 定时入口 `refresh-public-media.py` 在同步和登记两步传入 `--registered-music`。音乐桶按当前私有索引中的完整 R2 地址限定范围，包括歌词和律动文件。新增音乐地址需单独审核登记。已有副本先核验 MIME、大小、版本标识和本地 SHA-256。跨地址复用还需公开 HEAD，并核对指定 SHA-256 或单段 ETag 与本地 MD5。每次只为新增文件检查可用空间，写完仍须保留至少 1 GiB。失败后保存进度，下一轮继续核验。
+- 先更新边缘读取端，再安装配套的公开同步脚本。登记脚本使用正式参数追加 `--check-only` 可只读核验候选并输出条目数与字节数，不安装索引、不发 HTTP 请求。检查现有地址、当前 revision 的站内图别名和既有别名，避免重放整个历史爬取记录。公开或私有清单超限时在换索引前退出。
+- 同 URL 的 FLAC 仅在原始 STREAMINFO 音频参数、音频帧 SHA-256 一致，且有效跳转点从无到有时允许更换。登记前检查 R2 公开 HEAD，私有索引的 `retained` 保留旧腾讯内容寻址路径。切换后旧路径 HEAD 和新路径交付验证通过才能发布清单。公开清单只导出当前版本。验证失败恢复旧索引，已成功发布后本地报告写入失败则保留新索引，核对已发布版本再重试。
+- 确认公开登记报告和脱敏清单一致后，使用 `corepack pnpm exec tsx scripts/media-snapshot.ts <已核对的公开JSON文件> <服务器发布文件SHA256>` 更新构建兜底。命令仅使用本地元数据，检查在用原轨和 ALAC 地址，保留构建端点与探针。无参数执行可单独验证构建快照，`pnpm build` 在 prepare 阶段执行同一检查。后台固定候选使用独立的版本标识。离线兜底仅指清单可用，音频仍需可访问的来源。
+- 本地运行 `python3 -B deploy/tencent/test-public-sync.py` 可用合成数据验证同步、登记和失败回滚。Windows 使用 `py -3`。
+
+---
+
+> [!IMPORTANT]
+> **以下为 2026-10 轻量服务器 `media-edge` 托管阶段的历史设计与回执归档（已由上方 2026-12-31 腾讯云 COS + CDN 取代）**。请勿再按旧步骤部署 `media-edge` 限速容器或 `/media/capacity` 端点。
+
 ## 2026-10-12 全部自有公开媒体流程
 
 新增阶段在现有隔离公开目录内准备完整副本，不读取后台媒体目录/数据库。公开同步器显式枚举四个公开用途桶，原件流式校验后放入 `verified/<SHA256>/<文件名>`；原 R2 URL 不改，既有两图腾讯路径也保留。已公开站内图追加内容寻址的 article R2 副本及 revision 绑定别名，不将草稿或私有上传作为触发点。
 
 部署脚本为 `public-r2-plan.py`、`sync-public-media.py`、`sync-published-site-media.py`、`register-public-media.py` 和协调器 `refresh-public-media.py`。安装到受保护 `operator/public-sync` 时，将前两份分别命名为 `public_r2_plan.py`、`sync_public_media.py`，供其余脚本导入。一次性已有文件导入工具为 `prepare-public-build-media.py` 和 `import-cached-public-media.py`，不是私有发布入口。
 
-`dc-public-media-sync.service/.timer` 用单个排他锁串行推进：每小时读取公开对象清单，复用未变化且本地SHA仍正确的副本；公开站 revision 变化才读取可信 `__route/public-media.json` 和公开引用。完整校验后原子替换 `.distribution.json`，通过 HEAD、首尾 Range 和有界代表 GET 后再 PUT 脱敏 R2 JSON。清单不含 localKey、运维状态或凭据；失败恢复旧索引、不恢复预算账本。快照未变不重复下载代表大文件。
+`dc-public-media-sync.service/.timer` 用单个排他锁串行推进：每小时读取公开对象清单，复用未变化且本地SHA仍正确的副本；公开站 revision 变化才读取可信 `__route/public-media.json` 和公开引用。完整校验后原子替换 `.distribution.json`，通过 HEAD、首尾 Range 和有界代表 GET 后再 PUT 脱敏 R2 JSON。清单不含 localKey、运维状态或凭据。交付验证失败恢复旧索引，预算账本保持原样。快照未变不重复下载代表大文件。
 
-前台首次部署一次后，使用固定 `https://admin-media.dcelysion.cn/media-routing/distribution-v1.json` 更新资格，不需要为每个新增公开对象再提交Git。客户端限1MiB/5000对象，失败回构建快照/R2，不接受远端策略或探针端点；每次页面启动读取一次，Swup复用，已有加载/播放不换源。本地 aliases 必须匹配当前可信公开 revision，srcset 全组齐备才切换。
+前台首次部署一次后，使用固定 `https://admin-media.dcelysion.cn/media-routing/distribution-v1.json` 更新资格，不需要为每个新增公开对象再提交Git。公开清单上限 2 MiB，含 localKey 的服务器索引上限 3 MiB，均不超过 5000 个对象。先更新读取端，再登记新格式或扩大清单。客户端校验失败回构建快照/R2，不接受远端策略或探针端点；每次页面启动读取一次，Swup复用，已有加载/播放不换源。本地 aliases 必须匹配当前可信公开 revision，srcset 全组齐备才切换。
 
 初始只读盘点为152个真实公开R2对象（743848570字节）及276个已公开本地媒体（49589672字节），另有12个测试对象和47个本地第三方例外。复制和登记、前台发布分别验收；后文第四阶段两图状态仅为历史基线。R2缺副本或校验失败的对象不获得双源资格，不能把索引或CORS核对称为浏览器播放完成。保留全进程512KiB/s、并发4、250GB预算，以及原全机5Mbps和原主机账本。
 

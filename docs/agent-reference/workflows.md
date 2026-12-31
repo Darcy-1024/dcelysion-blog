@@ -9,8 +9,9 @@
 1. 用 `pnpm new-post` 创建文章，或按 `content.config.ts` schema 手工添加。
 2. 新字段先更新 schema 和数据类型，再更新消费组件。
 3. 检查列表卡片、文章详情、RSS、OG、搜索/API 是否也需要该字段。
-4. 参与内容处理的本地图片变更后运行完整构建并检查 LQIP 差异。LQIP 按图片路径缓存，同路径替换不会自动刷新：应使用新文件名并更新引用，或定向刷新对应缓存条目后重新生成；不能仅凭构建成功判断占位图已更新。
-5. 文章文末落款由 `siteConfig.post.colophon` 统一控制：普通文章默认单印，`category` 命中 `pairCategories`（默认 `["公告"]`）的文章自动启用白文 + 朱文双印并置；单篇文章可用 frontmatter `colophon.stampPair: true / false` 显式覆写，或用 `secondaryStampImage` / `secondaryStampImageDark` 自定义第二印。
+4. 参与内容处理的本地图片变更后运行完整构建并检查 `src/constants/lqips.json` 差异。LQIP 按图片内容 SHA-256 与算法版本（`LQIP_CACHE_VERSION`）缓存，同路径替换图片会自动重算；仅在修改 `processImage` 算法时需要递增 `LQIP_CACHE_VERSION`（详见 [build.md](build.md#7-构建生成文件与外部依赖)）。
+5. 文章文末落款由 `siteConfig.post.colophon` 统一控制：普通文章默认单印，`category` 命中 `pairCategories`（默认 `["公告"]`）的文章自动启用白文 + 朱文双印并置；单篇文章可用 frontmatter `colophon.stampPair: true / false` 显式覆写，或用 `colophon.secondaryStampImage` / `colophon.secondaryStampImageDark` 自定义第二印。
+6. 维护作品集（`/projects/`）请编辑 `src/content/projects/`（按 `src/content.config.ts` 中 `projectsCollection` schema）；维护「此刻」（`/now/`）请修改 `src/data/now.ts` 或在独立后台「站点设置 → 此刻」中保存并发布。
 
 ### 新增或修改 Markdown 正文
 
@@ -70,7 +71,7 @@
 - `AGENTS.md` 与 `docs/agent-reference/`：协作边界或参考入口改变时更新根文件；架构、命令和工作流细节改变时更新对应参考。
 - `CLAUDE.md`：保持共享 AGENTS.md 的入口有效，无需重复架构或命令说明。
 - `README.md` 与 `README.en.md`：面向使用者的功能、安装、配置、命令、部署方式或内容写法发生变化时同步更新；两种语言的事实信息应保持一致。
-- `docs/README.ja.md` 与 `docs/README.zh-TW.md`：对应的公共说明发生变化且这些译文包含该部分时同步维护。
+- `docs/README.*.md`（`zh-TW` / `ja` / `ko`）：当前保留为上游 Firefly 历史参考，DcElysion 文档维护以 `README.md` 与 `README.en.md` 为准。
 - `src/config/README.md`：新增、删除或重命名配置文件、配置项、开关和示例时更新。
 - `src/components/README.md`：新增、删除、移动组件或改变组件分组与职责时更新。
 - 功能示例、文章示例和代码注释：公开语法、frontmatter、Markdown 扩展或 API 契约变化时更新。

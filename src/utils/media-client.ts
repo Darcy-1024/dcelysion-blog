@@ -11,6 +11,8 @@ import { type MediaAttempt, MediaRouter } from "./media-routing";
 
 let singleton: MediaRouter | undefined;
 let initialized: Promise<void> | undefined;
+// Same decoded byte ceiling as register-public-media.py; includes lyrics and motion.
+const manifestByteLimit = 2 * 1024 * 1024;
 export function initializeMedia(): Promise<void> {
 	if (!initialized) {
 		const router = mediaRouter();
@@ -20,7 +22,7 @@ export function initializeMedia(): Promise<void> {
 	return initialized;
 }
 
-async function refreshDistribution(router: MediaRouter): Promise<void> {
+export async function refreshDistribution(router: MediaRouter): Promise<void> {
 	const controller = new AbortController();
 	// The full catalog is much larger than a capacity probe. It never blocks play.
 	const timer = setTimeout(() => controller.abort(), 10_000);
@@ -32,11 +34,11 @@ async function refreshDistribution(router: MediaRouter): Promise<void> {
 			cache: "default",
 		});
 		if (
-			!response.ok ||
+			response.status !== 200 ||
 			!response.body ||
 			response.headers.get("content-type")?.split(";")[0] !==
 				"application/json" ||
-			Number(response.headers.get("content-length")) > 1048576
+			Number(response.headers.get("content-length")) > manifestByteLimit
 		)
 			throw new Error("media manifest response");
 		const reader = response.body.getReader();
@@ -47,7 +49,7 @@ async function refreshDistribution(router: MediaRouter): Promise<void> {
 				const part = await reader.read();
 				if (part.done) break;
 				size += part.value.byteLength;
-				if (size > 1048576) throw new Error("media manifest limit");
+				if (size > manifestByteLimit) throw new Error("media manifest limit");
 				chunks.push(part.value);
 			}
 		} finally {
@@ -59,11 +61,25 @@ async function refreshDistribution(router: MediaRouter): Promise<void> {
 			bytes.set(chunk, offset);
 			offset += chunk.length;
 		}
-		const payload = JSON.parse(new TextDecoder().decode(bytes));
-		router.updateEntries(
-			parsePublicMediaManifest(payload).entries,
-			payload.r2Indexed,
+		const payload = JSON.parse(
+			new TextDecoder("utf-8", { fatal: true }).decode(bytes),
 		);
+		const next = parsePublicMediaManifest(payload);
+		if (!/^public-[a-f0-9]{64}$/.test(next.snapshot) || !next.entries.length)
+			throw new Error("Invalid public registration");
+		const urls = new Map(
+			next.entries.map((entry) => [entry.sources.r2, entry]),
+		);
+		for (const entry of router.manifest.entries) {
+			if (
+				entry.mime.startsWith("audio/") &&
+				entry.sources.r2?.startsWith("https://music.dcelysion.cn/") &&
+				urls.get(entry.sources.r2)?.mime !== entry.mime
+			)
+				throw new Error("Incomplete audio registration");
+		}
+		router.updateEntries(next.entries, payload.r2Indexed);
+		router.manifest.snapshot = next.snapshot;
 	} catch {
 		/* Build snapshot remains valid. Unknown media retains its URL. */
 	} finally {

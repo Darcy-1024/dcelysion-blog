@@ -528,10 +528,12 @@ export class MediaService {
 				if (cause instanceof DraftError) throw cause;
 				throw new DraftError(422, "MEDIA_TYPE");
 			}
+			const seektable =
+				metadata.kind === "audio" && metadata.ext === "flac"
+					? await ensureFlacSeektable(temporary)
+					: undefined;
 			const identity =
-				metadata.kind === "audio" &&
-				metadata.ext === "flac" &&
-				(await ensureFlacSeektable(temporary))
+				seektable === "added"
 					? await digest(createReadStream(temporary), mediaLimits.audio)
 					: { sha256: uploadHash, size };
 			if (existing?.local === "ready") {
@@ -584,6 +586,9 @@ export class MediaService {
 				name,
 				kind: metadata.kind,
 				original,
+				...(seektable === "unavailable"
+					? { flacSeektableUnavailable: true }
+					: {}),
 				...(preview ? { preview } : {}),
 				...(dynamic
 					? {

@@ -1,4 +1,7 @@
-# Waline 后台手机页头样式 v5（本地未部署）
+# Waline 后台手机页头样式 v5（当前模板指向版本）
+
+> [!NOTE]
+> 仓库中的 `install-waline-brand.sh` 与三份 Nginx 模板（`nginx-comments-public.conf`、`nginx-comments-private.conf`、`nginx-admin-access.conf`）均已指向 `/admin-assets/brand-v5/`；服务器线上实际生效版本请以生产 Nginx 配置核验为准。`waline-brand-v1..v4` 保留作历史回滚参考。
 
 适用于固定 `@waline/admin@0.34.2`。本目录从生产使用的 `waline-brand-v4` 完整复制图片与 CSS，再追加共享页头的换行修复及两条后台公告的隐藏规则。v4 的登录页布局、提示明暗配色、自动填充与强制颜色模式修复均保留。
 

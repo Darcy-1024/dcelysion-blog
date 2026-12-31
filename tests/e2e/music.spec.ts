@@ -1,4 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import distribution from "../../src/config/manifests/media-distribution.json" with {
+	type: "json",
+};
 import {
 	mockMusicMedia,
 	SILENT_WAV,
@@ -31,8 +34,9 @@ async function mockMusicRouting(page: Page, permit: boolean): Promise<void> {
 			headers: { "access-control-allow-origin": "*" },
 			json: {
 				version: 1,
-				snapshot: "fixture",
+				snapshot: `public-${"a".repeat(64)}`,
 				entries: [
+					...distribution.entries,
 					{
 						id: "test",
 						key: "fixture.wav",
@@ -66,6 +70,76 @@ async function loadRoutingTrack(page: Page): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
 	await mockMusicMedia(page);
+});
+
+test("@core 轻量歌单在 Swup 进入分享页时只扩展一次，离开后保留选曲", async ({
+	page,
+}) => {
+	const assets: string[] = [];
+	page.on("request", (request) => {
+		if (/\/assets\/data\/music-data\.[a-f0-9]+\.json$/.test(request.url()))
+			assets.push(request.url());
+	});
+	await page.goto("/");
+	await waitForSwup(page);
+	await page.waitForFunction(
+		() => window.__fireflyMusic?.getState().initialized,
+	);
+	const count = () =>
+		page.evaluate(() => window.__fireflyMusic?.getState().playlist.length);
+	expect(await count()).toBe(9);
+	expect(assets).toHaveLength(1);
+	const audio = await page.locator("body > audio").elementHandle();
+	await swupNavigate(page, "/music/?track=track-120");
+	await expect.poll(count).toBeGreaterThan(119);
+	const index = () =>
+		page.evaluate(() => window.__fireflyMusic?.getState().currentIndex);
+	const expected = await page
+		.locator('[data-vinyl-track-row][data-track-id="track-120"]')
+		.getAttribute("data-index");
+	expect(Number(expected)).toBeGreaterThan(8);
+	await expect.poll(index).toBe(Number(expected));
+	await swupNavigate(page, "/about/");
+	expect(await index()).toBe(Number(expected));
+	expect(
+		await audio?.evaluate(
+			(el) => el === document.querySelector("body > audio"),
+		),
+	).toBe(true);
+	expect(assets).toHaveLength(2);
+	expect(new Set(assets).size).toBe(2);
+});
+
+test("@core 完整歌单请求失败保留当前歌曲，重选时只响应最后一次选曲", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await waitForSwup(page);
+	await page.waitForFunction(
+		() => window.__fireflyMusic?.getState().initialized,
+	);
+	const full = await page.evaluate(() =>
+		String(window.__fireflyMusic?.getState().config.dataUrl),
+	);
+	await page.route(full, (route) => route.fulfill({ status: 503 }), {
+		times: 1,
+	});
+	await swupNavigate(page, "/music/");
+	await expect(page.locator("[data-vinyl-error]")).toBeVisible();
+	expect(
+		await page.evaluate(
+			() => window.__fireflyMusic?.getState().playlist.length,
+		),
+	).toBe(9);
+	await page.evaluate(() => {
+		const mgr = window.__fireflyMusic;
+		mgr?.loadTrack(12, false);
+		mgr?.loadTrack(15, false);
+	});
+	await page.waitForFunction(
+		() => window.__fireflyMusic?.getState().currentIndex === 15,
+	);
+	await expect(page.locator("[data-vinyl-error]")).toBeHidden();
 });
 
 for (const path of ["/", "/posts/when-knowledge-stops-compressing-for-us/"]) {
@@ -146,7 +220,7 @@ test("旧的 play 拒绝不会中断下一首，暂停后不再响应过期回�
 	await expect(deck).toHaveAttribute("data-buffering", "false");
 });
 
-test("首选线路失败只切一次，双源失败保留错误并允许点击重试", async ({
+test("@core 首选线路失败只切一次，双源失败保留错误并允许点击重试", async ({
 	page,
 }) => {
 	await mockMusicRouting(page, true);
@@ -213,7 +287,7 @@ test("原始来源失败后停在当前歌曲，点击播放可原地重试", as
 	await expect(page.locator("body > audio")).toHaveAttribute("src", original);
 });
 
-test("移动端清单不可用时，已登记的曲目仍可刷新许可、同曲容灾和手选国内线路", async ({
+test("@core 移动端清单不可用时，已登记的曲目仍可刷新许可、同曲容灾和手选国内线路", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -288,7 +362,7 @@ test("移动端清单不可用时，已登记的曲目仍可刷新许可、同�
 	]);
 });
 
-test("第 120 首 MP3 首次请求无响应，改用已登记的同曲备用源", async ({
+test("@core 第 120 首 MP3 首次请求无响应，改用已登记的同曲备用源", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -328,7 +402,76 @@ test("第 120 首 MP3 首次请求无响应，改用已登记的同曲备用源"
 	}
 });
 
-test("两线都失败后手选线路立即重试当前歌曲，播放中改偏好不中断", async ({
+for (const originalStalls of [false, true]) {
+	test(`@core ALAC 首播无响应后${originalStalls ? "原轨耗尽时允许重试" : "用同曲原轨继续播放"}`, async ({
+		page,
+	}) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "connection", {
+				value: { saveData: true },
+			});
+			const canPlayType = HTMLMediaElement.prototype.canPlayType;
+			HTMLMediaElement.prototype.canPlayType = function (type) {
+				return type.includes("alac")
+					? "probably"
+					: canPlayType.call(this, type);
+			};
+		});
+		const alac = "https://music.dcelysion.cn/stalled-fixture.m4a";
+		const original = "https://music.dcelysion.cn/original-fixture.wav";
+		let release!: () => void;
+		const pending = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const urls = originalStalls ? [alac, original] : [alac];
+		for (const url of urls) {
+			await page.route(url, async (route) => {
+				await pending;
+				await route.abort();
+			});
+		}
+		try {
+			await page.goto("/music/");
+			await page.waitForFunction(
+				() => window.__fireflyMusic?.getState().initialized,
+			);
+			await page.evaluate(
+				([alac, original]) => {
+					const mgr = window.__fireflyMusic;
+					if (!mgr) throw new Error("missing manager");
+					Object.assign(mgr.getState().playlist[0], {
+						alacUrl: alac,
+						url: original,
+					});
+					mgr.loadTrack(0, false);
+				},
+				[alac, original],
+			);
+			await page.locator("[data-vinyl-play]").click();
+			const audio = page.locator("body > audio");
+			const error = page.locator("[data-vinyl-error]");
+			await expect(audio).toHaveAttribute("src", alac);
+			await expect(audio).toHaveAttribute("src", original, { timeout: 15_000 });
+			if (originalStalls) {
+				await expect(error).toBeVisible({ timeout: 15_000 });
+				await expect(audio).toHaveJSProperty("paused", true);
+				for (const url of urls) await page.unroute(url);
+				await page.locator("[data-vinyl-play]").click();
+			}
+			await expect
+				.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+				.toBeGreaterThan(0);
+			await expect(error).toBeHidden();
+			await expect(page.locator("[data-vinyl-track-index]")).toHaveText(
+				/^01 \/ /,
+			);
+		} finally {
+			release();
+		}
+	});
+}
+
+test("@core 两线都失败后手选线路立即重试当前歌曲，播放中改偏好不中断", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -632,6 +775,45 @@ test("移动端歌单展开后按滚动位置加载封面", async ({ page }) => 
 	await lastCover.scrollIntoViewIfNeeded();
 	await expect
 		.poll(() => lastCover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBeGreaterThan(0);
+});
+
+test("@core 移动端封面预览失败使用原图，原图也失败时隐藏坏图", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const preview = "/images/external/music/fixture-missing-preview.webp";
+	const original = "https://music.dcelysion.cn/fixture-cover.png";
+	const missing = "https://music.dcelysion.cn/fixture-missing-cover.png";
+	await page.route(`**${preview}`, (route) => route.fulfill({ status: 404 }));
+	await page.route(missing, (route) => route.fulfill({ status: 404 }));
+	await page.goto("/music/");
+	await page.waitForFunction(
+		() => window.__fireflyMusic?.getState().initialized,
+	);
+	await page.evaluate(
+		([preview, original, missing]) => {
+			const mgr = window.__fireflyMusic;
+			if (!mgr) throw new Error("missing manager");
+			const { playlist } = mgr.getState();
+			Object.assign(playlist[1], { preview, pic: original });
+			Object.assign(playlist[2], { preview, pic: missing });
+			mgr.loadTrack(1, false);
+		},
+		[preview, original, missing],
+	);
+	const cover = page.locator("[data-vinyl-cover]");
+	await expect(cover).toHaveAttribute("src", original);
+	await expect
+		.poll(() => cover.evaluate((el: HTMLImageElement) => el.naturalWidth))
+		.toBeGreaterThan(0);
+	await page.evaluate(() => window.__fireflyMusic?.loadTrack(2, false));
+	await expect(cover).not.toHaveAttribute("src", /.+/);
+	await expect(cover).toHaveClass(/opacity-0/);
+	await page.evaluate(() => window.__fireflyMusic?.loadTrack(1, false));
+	await expect(cover).toHaveAttribute("src", original);
+	await expect
+		.poll(() => cover.evaluate((el: HTMLImageElement) => el.naturalWidth))
 		.toBeGreaterThan(0);
 });
 

@@ -1,10 +1,13 @@
 # Memos 阶段二：同步器与隔离验证
 
+> [!NOTE]
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+
 日期：2026-10-18（Asia/Shanghai）。范围：同步器开发、本地/隔离验证。**Memos 实际安装、生产联调和正式发布仍未执行**；第一阶段只读与准备成果没有被改写为已部署。
 
 ## 已实现
 
-入口为 [scripts/memos-sync/index.mjs](../../scripts/memos-sync/index.mjs)，运维说明见 [deploy/memos/SYNC.md](../../deploy/memos/SYNC.md)，占位配置见 [sync.example.json](../../deploy/memos/sync.example.json)。使用现有 Node、Sharp、marked、yaml，不改依赖或 package.json，不重做编辑器。
+入口为 scripts/memos-sync/index.mjs（`scripts/memos-sync/index.mjs`，已移除），运维说明见 deploy/memos/SYNC.md（`deploy/memos/SYNC.md`，已移除），占位配置见 sync.example.json（`deploy/memos/sync.example.json`，已移除）。使用现有 Node、Sharp、marked、yaml，不改依赖或 package.json，不重做编辑器。
 
 | 文件 | 职责 |
 | --- | --- |

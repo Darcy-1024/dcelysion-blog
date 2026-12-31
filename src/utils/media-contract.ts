@@ -65,33 +65,57 @@ export function parsePublicMediaManifest(value: unknown): MediaDistribution {
 		snapshot: input?.snapshot,
 		entries: input?.entries,
 	});
+	if (!m.snapshot.trim()) throw new Error("Missing media snapshot");
 	const seen = new Map<string, string>();
+	const ids = new Set<string>();
+	const safePath = (path: string) => {
+		const decoded = decodeURIComponent(path);
+		return (
+			!/%(?:2f|5c)/i.test(path) &&
+			!/[\\?#\p{Cc}]/u.test(decoded) &&
+			decoded
+				.slice(1)
+				.split("/")
+				.every((part) => part && part !== "." && part !== "..")
+		);
+	};
 	for (const e of m.entries) {
+		const identity = JSON.stringify([e.id, e.variant]);
+		if (!e.id || ids.has(identity)) throw new Error("Duplicate media identity");
+		ids.add(identity);
+		const fingerprint = JSON.stringify([e.sha256, e.size, e.mime]);
 		for (const [source, url] of Object.entries(e.sources)) {
 			const u = new URL(url);
 			if (
 				u.protocol !== "https:" ||
+				url.includes("?") ||
+				url.includes("#") ||
+				u.port ||
+				u.href !== url ||
+				!safePath(u.pathname) ||
 				u.username ||
 				u.password ||
 				u.search ||
 				u.hash ||
 				(source === "r2"
-					? !publicHosts.has(u.hostname)
+					? !publicHosts.has(u.hostname) ||
+						decodeURIComponent(u.pathname) !== `/${e.key}`
 					: source !== "tencent" ||
 						u.hostname !== "media-tx.dcelysion.cn" ||
 						!u.pathname.startsWith("/media/objects/"))
 			)
 				throw new Error("Unapproved public media URL");
-			if (seen.has(url) && seen.get(url) !== e.sha256)
+			if (seen.has(url) && seen.get(url) !== fingerprint)
 				throw new Error("Ambiguous media URL");
-			seen.set(url, e.sha256);
+			seen.set(url, fingerprint);
 		}
 		if (e.aliases) {
 			for (const alias of e.aliases) {
+				if (!safePath(alias.url)) throw new Error("Invalid build alias");
 				const key = `${alias.revision}:${alias.url}`;
-				if (seen.has(key) && seen.get(key) !== e.sha256)
+				if (seen.has(key) && seen.get(key) !== fingerprint)
 					throw new Error("Ambiguous build alias");
-				seen.set(key, e.sha256);
+				seen.set(key, fingerprint);
 			}
 		}
 	}

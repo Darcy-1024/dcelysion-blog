@@ -1,5 +1,8 @@
 # Memos 生产部署与真实验收
 
+> [!NOTE]
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+
 后续已增加原生“＋ → 插入表情”菜单，部署和验证见[表情菜单上线记录](2026-10-21-memos-emoji.md)。
 
 日期：2026-10-20—21（Asia/Shanghai）。本记录接续[阶段三准备](2026-10-20-memos-stage3-publish.md)，以下区分部署、Git、构建、线上内容和浏览器结果。
@@ -44,7 +47,7 @@
 
 - 发布器 14 项 Git fixture 测试通过；增加 SSH origin 的限定域名校验，默认关闭/SSH 配置用例再次通过。普通编辑导致的提交前源变化可在下周期重新读取；已存在 publication journal 或已提交候选的风险仍停机，不重放旧撤回内容。
 - Linux sharp 0.35.4/libvips 8.18.6 实际生成并读取小图，marked/yaml 导入成功；shell/service 静态检查通过。
-- 发布通过 `sudo systemctl start --no-block dc-memos-publish.service`。停止后续自动执行使用 `sudo systemctl disable --now dc-memos-publish.timer`。失败会落私有 halt 并停止 timer；排查后按 [PUBLISH.md](../../deploy/memos/PUBLISH.md) 的 journal/远端祖先规则恢复，禁止强推和盲目删除状态。
+- 发布通过 `sudo systemctl start --no-block dc-memos-publish.service`。停止后续自动执行使用 `sudo systemctl disable --now dc-memos-publish.timer`。失败会落私有 halt 并停止 timer；排查后按 PUBLISH.md（`deploy/memos/PUBLISH.md`，已移除） 的 journal/远端祖先规则恢复，禁止强推和盲目删除状态。
 - 各周期等待当前 SHA 的两站版本/公开树匹配后才允许下一周期；构建发布仍有延迟，撤回不等于立刻清除历史 Git/CDN/已下载副本。
 - 本轮 Git 实现基线已推送 `698fbe3b`；后续运行时与真实协议修复独立具名提交，结果以 Git 回执为准。无 OpenAI Sites 发布。
 

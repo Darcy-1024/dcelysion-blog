@@ -71,6 +71,28 @@ test("music data uses base-aware paths and a hash of the emitted JSON", () => {
 		coverPalettes: { "/blog/cover.webp": palette },
 	});
 	assert.deepEqual(createMusicDataAsset(config, resolveUrl), asset);
+	assert.deepEqual(createMusicDataAsset(config, resolveUrl, true), asset);
+	const widget = createMusicDataAsset(
+		{
+			...config,
+			widgetTrackLimit: 1,
+			local: {
+				...config.local,
+				coverPalettes: {
+					...config.local?.coverPalettes,
+					"/extra.webp": palette,
+				},
+			},
+		},
+		resolveUrl,
+		true,
+	);
+	assert.ok(widget);
+	assert.notEqual(widget.hash, asset.hash);
+	assert.deepEqual(JSON.parse(widget.body), {
+		localPlaylist: JSON.parse(asset.body).localPlaylist.slice(0, 1),
+		coverPalettes: { "/blog/cover.webp": palette },
+	});
 	assert.notEqual(
 		createMusicDataAsset(config, (path) => path)?.hash,
 		asset.hash,

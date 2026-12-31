@@ -1,4 +1,7 @@
 
+> [!NOTE]
+> 本頁僅保留上游 Firefly 主題的歷史存檔說明；**DcElysion 個人部落格的現況介紹、功能與部署說明請見 [簡體中文 README](../README.md) 或 [English README](../README.en.md)**。
+
 <img src="./images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
 
 <div align="center">
@@ -56,7 +59,7 @@
     <td align="center"><img src="./images/4.webp" width="300"><br>純色模式</td>
   </tr>
 </table>
-<img alt="Lighthouse" src="./docs/images/Lighthouse.png" />
+<img alt="Lighthouse" src="./images/Lighthouse.png" />
 
 >[!TIP]
 >

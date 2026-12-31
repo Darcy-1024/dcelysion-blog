@@ -1,5 +1,8 @@
 # 第三阶段 · 站点设置与访问分析
 
+> [!NOTE]
+> **已归档（Archived / Superseded）**：本阶段成果已合入 `master`。当前站点设置已扩展为 **14 个分区**（新增 `now / 此刻`）、受管页面开关已含 `music` 与 `footprint`、数据库迁移已演进至 `011_post_lifecycle.sql`。现行说明请以 [admin/README.md](README.md) 为准。
+
 2026-12-14，接续[第二阶段](PHASE2.md)。唯一开发工作树为 `wip/admin-phase2`，起点是 `4826c1a0` 加工作树内全部第二阶段成果，不是干净 HEAD。未改主目录、提交、推送、部署或访问生产。无需新增数据库迁移。
 
 ## 操作与数据边界

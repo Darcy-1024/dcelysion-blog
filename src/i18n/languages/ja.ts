@@ -136,6 +136,8 @@ export const ja: Translation = {
 	[Key.musicLyricsRetry]: "再試行",
 	[Key.musicNoSongs]: "曲なし",
 	[Key.musicError]: "プレーヤーエラー",
+	[Key.musicPlaylistFailed]:
+		"プレイリストを読み込めませんでした。曲を選び直してください。",
 	[Key.musicPlay]: "再生",
 	[Key.musicPause]: "一時停止",
 	[Key.musicProgress]: "再生の進捗",

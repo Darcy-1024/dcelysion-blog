@@ -11,6 +11,7 @@ import type { FriendLink } from "../src/types/friendsConfig";
 import {
 	extractLinksFromMarkdown,
 	formatMarkdownReport,
+	inspectInternalLinks,
 	isSafePublicUrl,
 	type ProbeFetcher,
 	probeSingleUrl,
@@ -265,6 +266,140 @@ test("离线巡检与页面注册表、动态评论守卫一致", async (t) => {
 	assert.deepEqual(
 		report.internalIssues.map(({ target }) => target),
 		[...disabled, "/music/unknown/"],
+	);
+});
+
+test("巡检此刻配置和公开项目正文，并验证实际存在的详情页", async (t) => {
+	const rootDir = await mkdtemp(join(tmpdir(), "dc-links-details-"));
+	t.after(() => rm(rootDir, { recursive: true, force: true }));
+	const fixture = {
+		"src/content/posts/index.md": [
+			"---\nseries: 系列 Test\n---",
+			"[此刻](/now/) [项目](/projects/hello-world/) [自定项目](/projects/custom/) [草稿项目](/projects/private/)",
+			"[系列](/series/%E7%B3%BB%E5%88%97-test) [不存在](/series/missing/) [只有草稿的系列](/series/draft-only/)",
+			"[相册](/gallery/existing/) [自动相册](/gallery/automatic/) [不存在](/gallery/missing/)",
+		].join("\n"),
+		"src/content/posts/draft.md":
+			"---\ndraft: true\nseries: Draft Only\n---\n[草稿](/draft-body/)",
+		"src/content/projects/Hello World.mdx":
+			'[此刻](/now/) <a href="/missing-in-project/">链接</a>',
+		"src/content/projects/ignored-name.md":
+			"---\nslug: custom\n---\n[项目](/projects/hello-world/)",
+		"src/content/projects/private.md":
+			"---\ndraft: true\n---\n[草稿](/draft-project-body/)",
+		"src/content/dynamic/snapshot.md": "![此刻图片](./images/current.avif)",
+		"src/content/dynamic/images/current.avif": "fixture",
+		"src/config/manifests/gallery.json": JSON.stringify({
+			version: 1,
+			albums: [{ id: "existing", name: "已有相册" }],
+		}),
+	};
+	for (const [file, body] of Object.entries(fixture)) {
+		await mkdir(join(rootDir, file, ".."), { recursive: true });
+		await writeFile(join(rootDir, file), body);
+	}
+
+	const settingsPath = "src/config/manifests/settings.json";
+	const settings = {
+		desk: {
+			pages: {
+				projects: true,
+				dynamic: true,
+				series: true,
+				gallery: true,
+				music: false,
+			},
+			now: {
+				date: "2026-12-31",
+				intro: "近况",
+				photo: {
+					entry: "snapshot",
+					file: "current.avif",
+					alt: "快照",
+					caption: "",
+				},
+				notes: [
+					{
+						title: "站内",
+						text: "一",
+						link: { label: "项目", path: "/projects/missing/" },
+					},
+					{
+						title: "外部",
+						text: "二",
+						link: { label: "链接", path: "https://public.test/" },
+					},
+					{
+						title: "隐藏",
+						text: "三",
+						link: { label: "音乐", path: "/music/" },
+					},
+				],
+			},
+		},
+	};
+	const raw = JSON.stringify(settings, null, 2);
+	await writeFile(join(rootDir, settingsPath), raw);
+	const report = await runHealthCheck({ rootDir, offline: true });
+	assert.equal(report.scanned.publicProjects, 2);
+	assert.equal(report.scanned.nowConfigLinks, 3);
+	assert.deepEqual(
+		report.internalIssues.map(({ target }) => target),
+		[
+			"/projects/private/",
+			"/series/missing/",
+			"/series/draft-only/",
+			"/gallery/missing/",
+			"/missing-in-project/",
+			"/projects/missing/",
+		],
+	);
+	const configLine = (target: string) =>
+		raw.split("\n").findIndex((line) => line.includes(JSON.stringify(target))) +
+		1;
+	assert.deepEqual(report.internalIssues.at(-1), {
+		source: settingsPath,
+		line: configLine("/projects/missing/"),
+		kind: "html",
+		target: "/projects/missing/",
+		status: "broken",
+		reason: "INTERNAL_ROUTE_NOT_FOUND",
+	});
+	assert.deepEqual(
+		inspectInternalLinks(rootDir).externalRefs.get("https://public.test/"),
+		[{ source: settingsPath, line: configLine("https://public.test/") }],
+	);
+
+	await writeFile(
+		join(rootDir, "src/content/dynamic/snapshot.md"),
+		"照片已从动态移除",
+	);
+	const stale = await runHealthCheck({ rootDir, offline: true });
+	assert.ok(
+		stale.internalIssues.some(
+			({ reason, line }) =>
+				reason === "NOW_PHOTO_NOT_FOUND_IN_DYNAMIC" &&
+				line === configLine("current.avif"),
+		),
+	);
+
+	settings.desk.pages.projects = false;
+	settings.desk.pages.dynamic = false;
+	await writeFile(join(rootDir, settingsPath), JSON.stringify(settings));
+	const disabled = await runHealthCheck({ rootDir, offline: true });
+	assert.equal(disabled.scanned.publicProjects, 0);
+	assert.equal(disabled.scanned.nowConfigLinks, 1);
+	assert.ok(
+		disabled.internalIssues.some(
+			({ target, reason }) =>
+				target === "/projects/custom/" &&
+				reason === "ROUTE_DISABLED_IN_REGISTRY",
+		),
+	);
+	assert.ok(
+		disabled.internalIssues.every(
+			({ source }) => source !== settingsPath && !source.includes("/projects/"),
+		),
 	);
 });
 

@@ -2,10 +2,52 @@ import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
-import type { MediaDistribution } from "../../src/utils/media-contract.js";
+import {
+	type MediaDistribution,
+	type PublicMedia,
+	parsePublicMediaManifest,
+} from "../../src/utils/media-contract.js";
 import { safeFile } from "./executor.js";
 import type { MediaBudget } from "./media-budget.js";
 import { verifyFile } from "./media-storage.js";
+
+// Compatibility paths stay private to the edge. Never map a previous hash
+// to the same R2 URL in the client-facing distribution.
+export function readEdgeIndex(
+	value: MediaDistribution & { retained?: PublicMedia[] },
+): MediaDistribution {
+	const retained = value.retained ?? [];
+	if (!Array.isArray(retained) || value.entries.length + retained.length > 5000)
+		throw new Error("Invalid edge index size");
+	const validate = (entries: PublicMedia[]) =>
+		parsePublicMediaManifest({
+			...value,
+			entries: entries.map(({ localKey: _localKey, ...entry }) => entry),
+		});
+	validate(value.entries);
+	if (!retained.length) return value;
+	validate(retained);
+	const current = new Map(
+		value.entries.map((entry) => [entry.sources.r2, entry]),
+	);
+	for (const old of retained) {
+		const next = current.get(old.sources.r2);
+		if (
+			!next ||
+			next.key !== old.key ||
+			next.id !== old.id ||
+			next.sha256 === old.sha256 ||
+			next.mime !== "audio/flac" ||
+			old.mime !== next.mime ||
+			!old.sources.r2?.startsWith("https://music.dcelysion.cn/") ||
+			!old.localKey?.startsWith(`verified/${old.sha256}/`) ||
+			decodeURIComponent(new URL(old.sources.tencent as string).pathname) !==
+				`/media/objects/${old.localKey}`
+		)
+			throw new Error("Invalid retained audio path");
+	}
+	return { ...value, entries: [...value.entries, ...retained] };
+}
 
 export function createMediaEdge(config: {
 	root: string;

@@ -84,6 +84,11 @@ const zhCN: Record<string, string> = {
 	MEDIA_RANGE: "媒体读取范围无效",
 	MEDIA_DISTRIBUTION: "R2 公开分发入口的类型、长度或实际摘要校验失败",
 	NOT_CONFIGURED: "后台服务尚未配置",
+	EXTERNAL_SYNC_STATUS: "暂时无法读取收藏同步状态，请稍后重试。",
+	EXTERNAL_SYNC_UNAVAILABLE: "当前环境未启用收藏同步。",
+	EXTERNAL_SYNC_RUNNING: "此来源正在同步，请稍后重新读取状态。",
+	EXTERNAL_SYNC_FAILED: "同步失败，请稍后重试。",
+	EXTERNAL_SYNC_AUDIT: "暂时无法记录同步操作，请稍后重试。",
 	LOGIN_FAILED: "账号或验证信息不正确",
 	RATE_LIMIT: "尝试过多，请稍后重试",
 	AUTH_UPSTREAM: "身份服务暂时不可用",
@@ -193,6 +198,10 @@ export const publishWords = {
 	publish: "确认创建发布任务",
 	withdraw: "撤回公开文章",
 	schedules: "定时发布计划",
+	scheduleLoadFailed: "无法读取定时发布计划。",
+	schedulesLoading: "正在读取定时发布计划…",
+	schedulesEmpty: "暂无定时发布计划",
+	retrySchedules: "重新读取定时计划",
 	cancelSchedule: "取消定时",
 	retry: "重试未完成阶段",
 	versions: "整站 release",
@@ -246,6 +255,8 @@ export function connectionMessage(): string {
 	return "无法连接后台，请检查服务状态";
 }
 export const mediaWords = {
+	flacSeektableUnavailable:
+		"后台缺少 metaflac，已保留原文件。缺少 FLAC 跳转索引时，拖动进度可能较慢。",
 	purpose: "媒体用途",
 	article: "文章附件",
 	gallery: "相册图片",

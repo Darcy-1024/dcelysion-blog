@@ -27,7 +27,7 @@ import {
 } from "./CollectionMedia.js";
 import { musicPaletteControls, requestMusicPalette } from "./ConfigurationEditor.svelte";
 import { EditorSession, type SaveResult } from "./editor-session.js";
-import { apiMessage, configurationWords, editorWords } from "./i18n.js";
+import { apiMessage, configurationWords, editorWords, mediaWords } from "./i18n.js";
 import { pushSnackbar } from "./task-center.js";
 import type { PrimaryActionState } from "./Workspace.svelte";
 import Icon from "./Icon.svelte";
@@ -70,6 +70,7 @@ let loadFailed = $state(false);
 let busy = $state(false);
 let issue = $state("");
 let status = $state("");
+let unindexedUploads = $state<string[]>([]);
 let group = $state<Device | "all">("all");
 let query = $state("");
 let dragOver = $state(false);
@@ -383,6 +384,7 @@ async function upload(items: BatchItem[]) {
 	issue = "";
 	status = "";
 	batchProgress = { current: 1, total: items.length, fileName: items[0].file.name, completed: 0, failed: 0 };
+	unindexedUploads = [];
 	failures = failures.filter((item) => !items.some(({ id }) => id === item.id));
 	let nextIndex = 0;
 	let awaitingSave = false;
@@ -416,6 +418,7 @@ async function upload(items: BatchItem[]) {
 						...(avif ? { sha256: avif.object.sha256, width: media.width, height: media.height } : {}),
 					});
 				} else if (!walls && media.kind === "audio") {
+					if (media.flacSeektableUnavailable) unindexedUploads.push(item.file.name);
 					configuration.tracks ??= [];
 					configuration.tracks.push({
 						id: `track-${media.id}`,
@@ -815,6 +818,9 @@ async function download(row: Wallpaper) {
 					</div>
 				{/if}
 				{#if status}<span role="status">{status}</span>{/if}
+				{#if unindexedUploads.length}
+					<p class="muted" role="status">{mediaWords.flacSeektableUnavailable} {unindexedUploads.join("、")}</p>
+				{/if}
 				{#if issue}<span role="alert">{issue}</span>{/if}
 				{#if saveState === "conflict"}
 					<span role="alert">草稿或站点源文件已更新，当前草稿已保留。</span>

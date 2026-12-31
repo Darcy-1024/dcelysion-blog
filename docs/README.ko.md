@@ -1,4 +1,7 @@
 
+> [!NOTE]
+> 이 페이지는 업스트림 Firefly 테마의 기록 보관용 문서입니다. **DcElysion 블로그의 최신 기능과 배포 가이드는 [简体中文 README](../README.md) 또는 [English README](../README.en.md)를 참고하세요.**
+
 <img src="./images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
 
 <div align="center">

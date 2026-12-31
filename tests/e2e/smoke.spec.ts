@@ -34,7 +34,9 @@ test.beforeEach(async ({ page }) => {
 	);
 });
 
-test("Swup 跨页导航保持运行时上下文并更新标题与内容", async ({ page }) => {
+test("@core Swup 跨页导航保持运行时上下文并更新标题与内容", async ({
+	page,
+}) => {
 	const pageErrors: string[] = [];
 	page.on("pageerror", (error) => pageErrors.push(error.message));
 
@@ -71,7 +73,7 @@ test("Swup 跨页导航保持运行时上下文并更新标题与内容", async 
 	expect(pageErrors).toEqual([]);
 });
 
-test("音乐播放器在 Swup 跨页导航前后保活同一实例与播放状态", async ({
+test("@core 音乐播放器在 Swup 跨页导航前后保活同一实例与播放状态", async ({
 	page,
 }) => {
 	await page.goto("/");
@@ -163,7 +165,7 @@ test("音乐播放器在 Swup 跨页导航前后保活同一实例与播放状�
 	expect(after.isPlaying).toBe(true);
 });
 
-test("沉浸阅读支持进入、目录展开、跨页状态同步与 Esc 退出", async ({
+test("@core 沉浸阅读支持进入、目录展开、跨页状态同步与 Esc 退出", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
@@ -322,7 +324,9 @@ test("全局命令面板支持 Ctrl+K、/ 唤起、Pagefind 实时搜索与 Swup
 	).toHaveCount(1);
 });
 
-test("动态页支持关键词搜索、年份下拉、话题筛选与一键重置", async ({ page }) => {
+test("@core 动态页支持关键词搜索、年份下拉、话题筛选与一键重置", async ({
+	page,
+}) => {
 	await page.goto("/dynamic/");
 	await waitForSwup(page);
 
@@ -472,7 +476,9 @@ async function updateLyrics(
 	);
 }
 
-test("歌词入口常驻，纯音乐和无歌词时保留面板", async ({ page }) => {
+test("@core 暂停时显示新加载的歌词，纯音乐和无歌词时保留面板", async ({
+	page,
+}) => {
 	await page.goto("/music/");
 	await waitForSwup(page);
 	const lyrics = page.locator('[data-am-tab="lyrics"]');
@@ -561,7 +567,7 @@ test("我的歌单可以独立收起，Swup 返回后保留选择", async ({ pag
 	await expect(side).toBeHidden();
 });
 
-test("手机歌单展开和切换歌词不移动播放键", async ({ page }) => {
+test("@core 手机歌单展开和切换歌词不移动播放键", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/music/");
@@ -591,8 +597,13 @@ test("手机歌单展开和切换歌词不移动播放键", async ({ page }) => 
 	for (const center of centers) expect(center).toBeCloseTo(195, 0);
 	const position = await play.boundingBox();
 	await queue.click();
-	const list = page.locator('[data-am-panel="queue"]');
+	// The pane includes the search bar. The inner list owns the scrollbar
+	// and extends beyond the pane so cards stay aligned with the seek bar.
+	const list = page.locator('[data-am-panel="queue"] #am-queue');
 	await expect(list).toBeVisible();
+	expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
+		true,
+	);
 	// iOS 的浮动滚动条不占布局宽度，高亮和序号都要避开右侧边缘。
 	const edge = await list.evaluate((el) => el.getBoundingClientRect().right);
 	const current = list.locator('[aria-current="true"]');

@@ -5,17 +5,23 @@ import { BlockList, isIP } from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { slug as githubSlug } from "github-slugger";
 import matter from "gray-matter";
+import { isScalar, LineCounter, parseDocument } from "yaml";
 import { commentConfig } from "../src/config/commentConfig";
+import { deskSchema, resolveDesk } from "../src/config/contracts/desk";
 import { dynamicConfig } from "../src/config/dynamicConfig";
 import { friendsConfig } from "../src/config/friendsConfig";
-import { desk } from "../src/config/manifest-adapters";
+import { desk, galleryFromManifest } from "../src/config/manifest-adapters";
 import {
 	isRouteEnabled,
 	pageRegistry,
 	resolvePageFlags,
 } from "../src/config/pageRegistry";
 import type { FriendLink } from "../src/types/friendsConfig";
+import { dynamicDetailPath } from "../src/utils/dynamic-share";
+import { nowPhotos } from "../src/utils/now-photos";
+import { getSeriesSlug, removeFileExtension } from "../src/utils/url-utils";
 
 const MARKDOWN_EXT = /\.(?:md|mdx|markdown)$/i;
 const DEFAULT_TIMEOUT_MS = 8_000;
@@ -118,6 +124,8 @@ export type HealthReport = {
 		skippedPrivateOrDraftPosts: number;
 		publicDynamics: number;
 		skippedDraftDynamics: number;
+		publicProjects: number;
+		nowConfigLinks: number;
 		enabledFriends: number;
 	};
 	summary: {
@@ -154,25 +162,28 @@ export type ProbeFetcher = (
 	body?: { cancel?: () => Promise<unknown> } | null;
 }>;
 
-type PostEntry = {
+type MarkdownDocument = {
 	filePath: string;
 	relPath: string;
-	contentPath: string;
-	postId: string;
-	draft: boolean;
-	encrypted: boolean;
 	body: string;
 	bodyStartLine: number;
 };
 
-type DynamicEntry = {
-	filePath: string;
-	relPath: string;
+type PostEntry = MarkdownDocument & {
+	contentPath: string;
+	postId: string;
+	draft: boolean;
+	encrypted: boolean;
+	series: string;
+};
+
+type DynamicEntry = MarkdownDocument & {
+	id: string;
 	slug: string;
 	draft: boolean;
-	body: string;
-	bodyStartLine: number;
 };
+
+type ProjectEntry = MarkdownDocument & { slug: string };
 
 function isBlockedIp(address: string): boolean {
 	const cleaned = address.replace(/^::ffff:/i, "");
@@ -409,7 +420,7 @@ export function resolveWikiLinkTarget(
 	return { status: "broken", reason: "WIKI_TARGET_NOT_FOUND" };
 }
 
-function walkMarkdownFiles(dir: string): string[] {
+function walkMarkdownFiles(dir: string, excludeUnderscores = true): string[] {
 	if (!existsSync(dir)) return [];
 	const out: string[] = [];
 	const stack = [dir];
@@ -417,7 +428,11 @@ function walkMarkdownFiles(dir: string): string[] {
 		const current = stack.pop();
 		if (!current) continue;
 		for (const entry of readdirSync(current, { withFileTypes: true })) {
-			if (entry.name.startsWith("_")) continue;
+			if (
+				entry.name.startsWith(".") ||
+				(excludeUnderscores && entry.name.startsWith("_"))
+			)
+				continue;
 			const full = path.join(current, entry.name);
 			if (entry.isDirectory()) {
 				stack.push(full);
@@ -433,6 +448,43 @@ function countFrontmatterLines(raw: string): number {
 	const match = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.exec(raw);
 	if (!match) return 1;
 	return match[0].split(/\r?\n/).length;
+}
+
+function hasEncryptedBody(data: Record<string, unknown>): boolean {
+	return (
+		data.encrypted === true ||
+		(typeof data.password === "string" && data.password.trim().length > 0)
+	);
+}
+
+function contentCollectionId(file: string, slug: unknown): string {
+	return slug
+		? String(slug)
+		: removeFileExtension(file)
+				.split("/")
+				.map((segment) => githubSlug(segment))
+				.join("/")
+				.replace(/\/index$/, "");
+}
+
+function loadProjects(rootDir: string): ProjectEntry[] {
+	const directory = path.join(rootDir, "src/content/projects");
+	const projects: ProjectEntry[] = [];
+	for (const filePath of walkMarkdownFiles(directory, false)) {
+		if (!/\.mdx?$/.test(filePath)) continue;
+		const raw = readFileSync(filePath, "utf8");
+		const { data, content } = matter(raw);
+		if (data.draft === true || hasEncryptedBody(data)) continue;
+		const file = path.relative(directory, filePath).replaceAll("\\", "/");
+		projects.push({
+			filePath,
+			relPath: path.relative(rootDir, filePath).replaceAll("\\", "/"),
+			body: content,
+			bodyStartLine: countFrontmatterLines(raw),
+			slug: removeFileExtension(contentCollectionId(file, data.slug)),
+		});
+	}
+	return projects;
 }
 
 function loadContent(rootDir: string): {
@@ -458,9 +510,7 @@ function loadContent(rootDir: string): {
 		const declaredSlug = typeof data.slug === "string" ? data.slug.trim() : "";
 		const postId = declaredSlug || contentPath;
 		const draft = data.draft === true;
-		const encrypted =
-			data.encrypted === true ||
-			(typeof data.password === "string" && data.password.trim().length > 0);
+		const encrypted = hasEncryptedBody(data);
 		allPosts.push({
 			filePath,
 			relPath: path.relative(rootDir, filePath).replaceAll("\\", "/"),
@@ -468,6 +518,7 @@ function loadContent(rootDir: string): {
 			postId,
 			draft,
 			encrypted,
+			series: typeof data.series === "string" ? data.series.trim() : "",
 			// Fail-closed: never retain body of draft or encrypted posts in memory.
 			body: draft || encrypted ? "" : parsed.content,
 			bodyStartLine: countFrontmatterLines(raw),
@@ -484,17 +535,14 @@ function loadContent(rootDir: string): {
 		const data = (parsed.data ?? {}) as Record<string, unknown>;
 		const relFromDir = path
 			.relative(dynamicDir, filePath)
-			.replaceAll("\\", "/")
-			.replace(MARKDOWN_EXT, "");
-		const slug =
-			typeof data.slug === "string" && data.slug.trim()
-				? data.slug.trim()
-				: relFromDir;
+			.replaceAll("\\", "/");
+		const id = contentCollectionId(relFromDir, data.slug);
 		const draft = data.draft === true;
 		allDynamics.push({
 			filePath,
 			relPath: path.relative(rootDir, filePath).replaceAll("\\", "/"),
-			slug,
+			id,
+			slug: id.replace(/\.(md|mdx)$/i, ""),
 			draft,
 			body: draft ? "" : parsed.content,
 			bodyStartLine: countFrontmatterLines(raw),
@@ -518,12 +566,11 @@ function buildKnownRoutes(
 	rootDir: string,
 	publicPosts: PostEntry[],
 	publicDynamics: DynamicEntry[],
+	publicProjects: ProjectEntry[],
+	seriesNames: string[],
+	flags: ReturnType<typeof resolvePageFlags>,
+	comments: Parameters<typeof isRouteEnabled>[2],
 ) {
-	const flags = resolvePageFlags(process.env, desk.pages);
-	const comments = {
-		showComment: dynamicConfig.showComment,
-		type: commentConfig.type,
-	};
 	const postRoutes = new Set<string>();
 	for (const post of publicPosts) {
 		const cleaned = post.postId.replace(/\/index$/i, "");
@@ -535,15 +582,35 @@ function buildKnownRoutes(
 				.join("/")}/`,
 		);
 	}
-	const dynamicRoutes = new Set<string>();
-	for (const dyn of publicDynamics) {
-		dynamicRoutes.add(`/dynamic/${dyn.slug}/`);
-		dynamicRoutes.add(`/dynamic/${encodeURIComponent(dyn.slug)}/`);
-	}
+	const dynamicRoutes = new Set(
+		publicDynamics.map(({ slug }) => `/dynamic/${slug}/`),
+	);
+	const galleryManifest = path.join(
+		rootDir,
+		"src/config/manifests/gallery.json",
+	);
+	const albums =
+		flags.gallery && existsSync(galleryManifest)
+			? galleryFromManifest(JSON.parse(readFileSync(galleryManifest, "utf8")))
+					.albums
+			: [];
+	const sectionRoutes = new Set([
+		...publicProjects.map(
+			({ slug }) => `${pageRegistry.projects.path}${slug.normalize()}/`,
+		),
+		...seriesNames.map(
+			(name) =>
+				`${pageRegistry.series.path}${getSeriesSlug(name).normalize()}/`,
+		),
+		...albums.map(({ id }) => `${pageRegistry.gallery.path}${id}/`),
+		// publicGallery always emits the generated album, including when it has no photos.
+		`${pageRegistry.gallery.path}automatic/`,
+	]);
 
 	const staticRoutes = new Set([
 		"/",
 		"/about/",
+		"/now/",
 		"/archive/",
 		"/categories/",
 		"/tags/",
@@ -557,6 +624,7 @@ function buildKnownRoutes(
 		"/llms.txt",
 		"/llms-full.txt",
 		"/site.webmanifest",
+		`${pageRegistry.gallery.path}automatic.json`,
 		...Object.values(pageRegistry).map((route) => route.path),
 		`${pageRegistry.dynamic.path}comments/`,
 	]);
@@ -616,7 +684,7 @@ function buildKnownRoutes(
 				return { status: "ok", reason: "DYNAMIC_ROUTE" };
 			}
 			if (
-				/^\/(?:series|gallery|projects)\/[^/]+\/$/.test(decodedWithSlash) ||
+				sectionRoutes.has(decodedWithSlash) ||
 				/^\/\d+\/$/.test(decodedWithSlash)
 			) {
 				return { status: "ok", reason: "DYNAMIC_SECTION_ROUTE" };
@@ -627,12 +695,55 @@ function buildKnownRoutes(
 	};
 }
 
+function loadNowSettings(rootDir: string) {
+	const settingsPath = "src/config/manifests/settings.json";
+	const defaultPath = "src/data/now.ts";
+	const manifestPath = path.join(rootDir, settingsPath);
+	const raw = existsSync(manifestPath)
+		? readFileSync(manifestPath, "utf8")
+		: undefined;
+	const override =
+		raw === undefined
+			? undefined
+			: deskSchema.optional().parse(JSON.parse(raw).desk);
+	const settings = raw === undefined ? desk : resolveDesk(override);
+	if (override?.now && raw !== undefined) {
+		const lineCounter = new LineCounter();
+		const document = parseDocument(raw, { lineCounter });
+		return {
+			settings,
+			source: settingsPath,
+			lineOf: (_target: string, key: (string | number)[]) => {
+				const node = document.getIn(["desk", "now", ...key], true);
+				return isScalar(node) && node.range
+					? lineCounter.linePos(node.range[0]).line
+					: 1;
+			},
+		};
+	}
+	const defaultSource = path.join(rootDir, defaultPath);
+	const lines = existsSync(defaultSource)
+		? readFileSync(defaultSource, "utf8").split(/\r?\n/)
+		: [];
+	return {
+		settings,
+		source: lines.length ? defaultPath : undefined,
+		lineOf: (target: string) =>
+			Math.max(
+				1,
+				lines.findIndex((line) => line.includes(JSON.stringify(target))) + 1,
+			),
+	};
+}
+
 export function inspectInternalLinks(rootDir: string): {
 	scanned: {
 		publicPosts: number;
 		skippedPrivateOrDraftPosts: number;
 		publicDynamics: number;
 		skippedDraftDynamics: number;
+		publicProjects: number;
+		nowConfigLinks: number;
 	};
 	internalTotal: number;
 	internalIssues: InternalLinkFinding[];
@@ -645,7 +756,25 @@ export function inspectInternalLinks(rootDir: string): {
 		publicDynamics,
 		skippedDynamics,
 	} = loadContent(rootDir);
-	const routes = buildKnownRoutes(rootDir, publicPosts, publicDynamics);
+	const nowSettings = loadNowSettings(rootDir);
+	const flags = resolvePageFlags(process.env, nowSettings.settings.pages);
+	const comments = {
+		showComment: dynamicConfig.showComment,
+		type: nowSettings.settings.comments ? commentConfig.type : "none",
+	};
+	const projects = flags.projects ? loadProjects(rootDir) : [];
+	const seriesNames = allPosts
+		.filter((post) => !post.draft && post.series)
+		.map((post) => post.series);
+	const routes = buildKnownRoutes(
+		rootDir,
+		publicPosts,
+		publicDynamics,
+		projects,
+		seriesNames,
+		flags,
+		comments,
+	);
 	const contentRoot = path.resolve(rootDir, "src/content");
 	const internalIssues: InternalLinkFinding[] = [];
 	const externalRefs = new Map<string, { source: string; line: number }[]>();
@@ -657,13 +786,11 @@ export function inspectInternalLinks(rootDir: string): {
 		externalRefs.set(url, list);
 	};
 
-	const scanDoc = (
+	const scanLinks = (
 		filePath: string,
 		relPath: string,
-		body: string,
-		bodyStartLine: number,
+		links: ExtractedLink[],
 	) => {
-		const links = extractLinksFromMarkdown(body, bodyStartLine);
 		for (const link of links) {
 			const target = link.target;
 
@@ -751,11 +878,61 @@ export function inspectInternalLinks(rootDir: string): {
 		}
 	};
 
-	for (const post of publicPosts) {
-		scanDoc(post.filePath, post.relPath, post.body, post.bodyStartLine);
+	for (const doc of [...publicPosts, ...publicDynamics, ...projects]) {
+		scanLinks(
+			doc.filePath,
+			doc.relPath,
+			extractLinksFromMarkdown(doc.body, doc.bodyStartLine),
+		);
 	}
-	for (const dyn of publicDynamics) {
-		scanDoc(dyn.filePath, dyn.relPath, dyn.body, dyn.bodyStartLine);
+
+	let nowConfigLinks = 0;
+	const {
+		settings: { now },
+		source,
+		lineOf,
+	} = nowSettings;
+	if (source) {
+		const links: ExtractedLink[] = [];
+		for (const [index, { link }] of now.notes.entries()) {
+			if (
+				!link ||
+				(link.path.startsWith("/") &&
+					!isRouteEnabled(
+						new URL(link.path, "https://invalid.local").pathname,
+						flags,
+					))
+			)
+				continue;
+			const line = lineOf(link.path, ["notes", index, "link", "path"]);
+			links.push({ kind: "html", raw: link.path, target: link.path, line });
+		}
+		if (flags.dynamic && now.photo) {
+			const { entry, file } = now.photo;
+			const target = dynamicDetailPath(entry);
+			const line = lineOf(entry, ["photo", "entry"]);
+			links.push({ kind: "html", raw: target, target, line });
+			const dynamic = publicDynamics.find((item) => item.id === entry);
+			const photoPath = path.join(rootDir, "src/content/dynamic/images", file);
+			if (
+				dynamic &&
+				(!nowPhotos(dynamic.body).some((photo) => photo.file === file) ||
+					!existsSync(photoPath) ||
+					!statSync(photoPath).isFile())
+			) {
+				internalIssues.push({
+					source,
+					kind: "image",
+					line: lineOf(file, ["photo", "file"]),
+					target: file,
+					status: "broken",
+					reason: "NOW_PHOTO_NOT_FOUND_IN_DYNAMIC",
+				});
+				internalTotal++;
+			}
+		}
+		nowConfigLinks = links.length;
+		scanLinks(path.join(rootDir, source), source, links);
 	}
 
 	return {
@@ -764,6 +941,8 @@ export function inspectInternalLinks(rootDir: string): {
 			skippedPrivateOrDraftPosts: skippedPosts,
 			publicDynamics: publicDynamics.length,
 			skippedDraftDynamics: skippedDynamics,
+			publicProjects: projects.length,
+			nowConfigLinks,
 		},
 		internalTotal,
 		internalIssues,
@@ -1033,7 +1212,7 @@ export function formatMarkdownReport(report: HealthReport): string {
 		"",
 		`- 生成时间：${report.generatedAt}`,
 		`- 模式：${report.mode}`,
-		`- 扫描范围：公开文章 ${report.scanned.publicPosts} 篇（跳过草稿/加密 ${report.scanned.skippedPrivateOrDraftPosts} 篇）、公开动态 ${report.scanned.publicDynamics} 条（跳过草稿 ${report.scanned.skippedDraftDynamics} 条）、启用友链 ${report.scanned.enabledFriends} 个`,
+		`- 扫描范围：公开文章 ${report.scanned.publicPosts} 篇（跳过草稿/加密 ${report.scanned.skippedPrivateOrDraftPosts} 篇）、公开动态 ${report.scanned.publicDynamics} 条（跳过草稿 ${report.scanned.skippedDraftDynamics} 条）、公开项目 ${report.scanned.publicProjects} 个、此刻配置链接 ${report.scanned.nowConfigLinks} 条、启用友链 ${report.scanned.enabledFriends} 个`,
 		"",
 		"## 摘要",
 		"",
@@ -1102,7 +1281,7 @@ async function main() {
 			`${[
 				"用法：pnpm check:links [选项]",
 				"  --offline             仅检查站内链接与 Wiki Link，不发网络请求",
-				"  --skip-external       跳过文章/动态外链探测",
+				"  --skip-external       跳过正文与此刻配置中的外链探测",
 				"  --skip-friends        跳过友链存活探测",
 				"  --timeout <ms>        单请求超时（默认 8000）",
 				"  --concurrency <n>     并发上限（默认 6）",

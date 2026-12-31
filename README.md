@@ -31,6 +31,7 @@
 | 🚀 [项目](https://blog.dcelysion.cn/projects/) | 个人作品与工程实践清单，含「東方未晞」电子印章、博客与独立管理后台等。 |
 | 🎵 [我的歌单](https://blog.dcelysion.cn/music/) | 沉浸式大封面播放视图与随身歌单，复用跨页保活的全局音乐播放器。 |
 | 🐾 [年度足迹](https://blog.dcelysion.cn/footprint/) | 纯静态聚合每年的公开文章、日常动态、ACGN 离线收藏快照与站内馆藏。 |
+| 📝 [此刻](https://blog.dcelysion.cn/now/) | 随手更新的近况便笺，记录最近在听的歌、琢磨的事与当下照片。 |
 | 🎮 [Bangumi](https://blog.dcelysion.cn/bangumi/) · [VNDB](https://blog.dcelysion.cn/vndb/) | 我追过的动画番剧与推过的视觉小说，按观看与游玩状态归档。 |
 | 💬 [友链](https://blog.dcelysion.cn/friends/) · [留言板](https://blog.dcelysion.cn/guestbook/) | 去朋友的独立小站串门，或者在留言板打声招呼。 |
 
@@ -96,19 +97,22 @@
 
 我对站点的音乐和视觉呈现始终有些执念。导航栏和侧栏里的播放器塞满了我平时写字或发呆时常听的曲子，在保留高音质音频与动态视频壁纸的同时，也尽量兼顾了加载速度；得益于站内的无刷新局部跳转，翻看不同页面时音乐也不会中断，可以挑一首伴着慢慢逛。
 
-支持的浏览器可通过系统媒体控件切歌、暂停和继续播放。
+在普通页面，播放器先加载随身歌单的前 9 首。进入「我的歌单」再补齐完整列表，正在播放的歌不用从头开始。支持的浏览器还可通过系统媒体控件切歌、暂停和继续播放。
 
 ![音乐播放器与展开的歌单](docs/images/dcelysion/music.webp)
 
 想专心听歌，可以点进 **[我的歌单](https://blog.dcelysion.cn/music/)**。播放页采用随封面变化的 WebGL 流体背景与动态主题配色，旋律线与背景流速随节奏起伏；右上角的设置弹层可以开关封面主题色与音频律动，或按需切换播放线路与重新测速，遇到卡顿时也支持原地切线续播。播放失败时会停在当前歌曲，可以点播放重试，或为有备用来源的歌曲手动换线重试。歌单支持按曲名或歌手搜索，点击曲目序号可以回到当前播放位置。
 
-底栏可以打开歌词、切换播放模式或展开歌单。歌词按需加载，支持逐字同步与双语显示，点击某一句可以跳到对应位置。纯音乐会显示「纯音乐，请欣赏」。浏览器会记住上次的选择。电脑上收起面板后，封面会移到中央。手机上展开歌单时，封面缩到曲名旁，播放键和进度条留在原位。切到其他页面后，音乐会继续播放。
+底栏可以打开歌词、切换播放模式或展开歌单。歌词按需加载，暂停时也能浏览，支持逐字同步与双语显示，点击某一句可以跳到对应位置。纯音乐会显示「纯音乐，请欣赏」。浏览器会记住上次的选择。电脑上收起面板后，封面会移到中央。手机上展开歌单时，封面缩到曲名旁，播放键和进度条留在原位。切到其他页面后，音乐会继续播放。
 
 ![我的歌单双栏沉浸式播放视图](docs/images/dcelysion/music-vinyl.webp)
 
 手机上，播放页固定在一屏内，封面配色延伸到屏幕上下边缘。滑动歌单或歌词时，播放控件留在原位。
 
-<p align="center"><img src="docs/images/dcelysion/music-vinyl-mobile.webp" alt="手机端歌单播放页" width="320" /></p>
+<p align="center">
+  <img src="docs/images/dcelysion/music-vinyl-mobile.webp" alt="手机端歌单播放页" width="320" />
+  <img src="docs/images/dcelysion/music-queue-mobile.webp" alt="手机端展开完整歌单，播放控件留在原位" width="320" />
+</p>
 
 如果你对阅读界面有自己的偏好，可以在显示设置里把首页文章从单列切换为网格、调整阅读字号与深浅色主题，或是拉动卡片透明度，让底下的背景壁纸多透出来一点。到了小屏手机上，首页也会自动换用竖幅壁纸与单列卡片。
 
@@ -170,13 +174,17 @@
 
 ![站点设置的私有保存、预览与发布](docs/images/dcelysion/admin-settings.jpg)
 
+「站点设置 → 页面管理」里可以查看追番和游戏收藏上次同步的时间与条数。启用手动同步后，刷新会列出新增、变更和移除的数量。快照随下一次构建发布，不会直接改动线上页面。
+
+![页面管理中的外部收藏同步](docs/images/dcelysion/admin-external.jpg)
+
 ![访问分析总览，使用隔离样例事件](docs/images/dcelysion/admin-analytics.jpg)
 
 </details>
 
 ## 本地运行
 
-本地开发需要 **Node.js ≥ 22.23.0** 与 Corepack；包管理器固定为 **pnpm 11.22.0**，具体依赖版本以 [package.json](package.json) 为准。
+本地开发需要 **Node.js ≥ 22.23.4** 与 Corepack；包管理器固定为 **pnpm 11.22.0**，具体依赖版本以 [package.json](package.json) 为准。
 
 ```sh
 git clone https://github.com/Darcy-1024/dcelysion-blog.git

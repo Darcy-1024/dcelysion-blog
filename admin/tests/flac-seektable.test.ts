@@ -24,6 +24,7 @@ function flacHeader(...blocks: Buffer[]) {
 		Buffer.from("fLaC"),
 		metadataBlock(0, streamInfo, blocks.length === 0),
 		...blocks,
+		Buffer.from([0xff, 0xf8]),
 	]);
 }
 
@@ -51,7 +52,7 @@ test("detects a complete seektable after other FLAC metadata", async (t) => {
 		await ensureFlacSeektable(file, {
 			execFileImpl: () => assert.fail("metaflac should be skipped"),
 		}),
-		false,
+		"present",
 	);
 });
 
@@ -64,10 +65,13 @@ test("adds seekpoints to FLAC without a seektable", async (t) => {
 				assert.equal(command, "metaflac");
 				assert.deepEqual(args, ["--add-seekpoint=1s", file]);
 				assert.equal(options.timeout, 30_000);
-				callback(null);
+				void writeFile(
+					file,
+					flacHeader(metadataBlock(3, seekPoint, true)),
+				).then(() => callback(null), callback);
 			},
 		}),
-		true,
+		"added",
 	);
 });
 
@@ -81,7 +85,7 @@ test("skips missing metaflac and surfaces other tool errors", async (t) => {
 		await ensureFlacSeektable(file, {
 			execFileImpl: (_command, _args, _options, callback) => callback(missing),
 		}),
-		false,
+		"unavailable",
 	);
 	const failure = Object.assign(new Error("tool failed"), { cmd: "metaflac" });
 	await assert.rejects(
@@ -90,6 +94,12 @@ test("skips missing metaflac and surfaces other tool errors", async (t) => {
 		}),
 		{ message: "metaflac failed to add a FLAC SEEKTABLE", cause: failure },
 	);
+	await assert.rejects(
+		ensureFlacSeektable(file, {
+			execFileImpl: (_command, _args, _options, callback) => callback(null),
+		}),
+		{ message: "metaflac did not add a FLAC SEEKTABLE" },
+	);
 });
 
 test("rejects incomplete metadata and stops at the last block", async (t) => {
@@ -97,9 +107,29 @@ test("rejects incomplete metadata and stops at the last block", async (t) => {
 	assert.equal(await hasFlacSeektable(file), false);
 	await writeFile(file, flacHeader(metadataBlock(3, Buffer.alloc(0), true)));
 	assert.equal(await hasFlacSeektable(file), false);
+	await writeFile(file, flacHeader(metadataBlock(3, Buffer.alloc(19), true)));
+	assert.equal(await hasFlacSeektable(file), false);
 	const table = metadataBlock(3, seekPoint, true);
 	await writeFile(file, flacHeader(table.subarray(0, -1)));
 	assert.equal(await hasFlacSeektable(file), false);
 	await writeFile(file, Buffer.concat([flacHeader(), table]));
 	assert.equal(await hasFlacSeektable(file), false);
+});
+
+test("rejects placeholder-only, unordered, zero-length and out-of-range points", async (t) => {
+	const file = await fixture(t, flacHeader());
+	const outside = Buffer.from(seekPoint);
+	outside.writeBigUInt64BE(2n, 8);
+	const late = Buffer.from(seekPoint);
+	late.writeBigUInt64BE(1n);
+	for (const points of [
+		Buffer.alloc(18, 255),
+		Buffer.concat([seekPoint, seekPoint]),
+		Buffer.alloc(18),
+		outside,
+		late,
+	]) {
+		await writeFile(file, flacHeader(metadataBlock(3, points, true)));
+		assert.equal(await hasFlacSeektable(file), false);
+	}
 });

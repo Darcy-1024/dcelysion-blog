@@ -135,6 +135,8 @@ export const en: Translation = {
 	[Key.musicLyricsRetry]: "Retry",
 	[Key.musicNoSongs]: "No songs",
 	[Key.musicError]: "Player Error",
+	[Key.musicPlaylistFailed]:
+		"Couldn’t load the full playlist. Select the track again.",
 	[Key.musicPlay]: "Play",
 	[Key.musicPause]: "Pause",
 	[Key.musicProgress]: "Playback Progress",

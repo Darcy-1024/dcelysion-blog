@@ -25,7 +25,7 @@ const musicDataRequests = new Map();
 export function loadMusicData(dataUrl) {
 	let request = musicDataRequests.get(dataUrl);
 	if (!request) {
-		request = fetch(dataUrl)
+		request = fetch(dataUrl, { signal: AbortSignal.timeout(15000) })
 			.then(async (response) => {
 				if (!response.ok) {
 					throw new Error(`Music data request failed (${response.status})`);
@@ -62,10 +62,6 @@ export function ensureMusicManager() {
 		(config.localPlaylist == null || config.coverPalettes == null)
 			? config.dataUrl
 			: undefined;
-	if (dataUrl) {
-		// Start the request before the widget's deferred initialization.
-		void loadMusicData(dataUrl).catch(() => {});
-	}
 
 	// ── Audio element (persistent, attached to body) ────────
 	function initialVolume() {
@@ -115,9 +111,47 @@ export function ensureMusicManager() {
 		error: null,
 	};
 
+	const initialDataUrl =
+		dataUrl && state.scope === "widget" && widgetTrackLimit
+			? config.widgetDataUrl || dataUrl
+			: dataUrl;
+	let partial = initialDataUrl !== dataUrl;
+	let expanding;
+	let queuedTrack;
+	if (initialDataUrl) void loadMusicData(initialDataUrl).catch(() => {});
+
+	// Expand the existing manager in place. The first tracks have identical
+	// indices in both assets, so a Swup visit need not reload the audio.
+	function expandPlaylist() {
+		if (!partial || expanding) return;
+		expanding = loadMusicData(dataUrl)
+			.then((data) => {
+				partial = false;
+				config.localPlaylist = state.playlist = data.localPlaylist;
+				config.coverPalettes = data.coverPalettes;
+				emit("fm:init", {
+					playlist: state.playlist,
+					playMode: state.playMode,
+					volume: state.volume,
+					isMuted: state.isMuted,
+				});
+				const pending = queuedTrack;
+				if (pending) loadTrack(pending.index, pending.autoPlay);
+			})
+			.catch(() => {
+				if (state.scope === "full") emit("fm:playlist-error");
+			})
+			.finally(() => {
+				expanding = undefined;
+				queuedTrack = undefined;
+			});
+	}
+
 	function setScope(scope) {
 		if (scope === "widget" || scope === "full") {
 			state.scope = scope;
+			if (scope === "widget") queuedTrack = undefined;
+			else if (state.initialized) expandPlaylist();
 		}
 	}
 
@@ -125,7 +159,7 @@ export function ensureMusicManager() {
 		if (state.scope === "widget" && widgetTrackLimit > 0) {
 			return Math.min(widgetTrackLimit, state.playlist.length);
 		}
-		return state.playlist.length;
+		return partial ? config.trackCount : state.playlist.length;
 	}
 
 	// Map config playMode string to number
@@ -194,7 +228,7 @@ export function ensureMusicManager() {
 				if (!playbackRequested || !state.isBuffering) return;
 				state.slowBuffering = true;
 				emit("fm:buffering", { isBuffering: true, slowBuffering: true });
-				void retryStalledStart();
+				void recoverMedia(true);
 			}, 10_000);
 		}
 		if (state.isBuffering === isBuffering) return;
@@ -355,6 +389,7 @@ export function ensureMusicManager() {
 	let warming = false;
 
 	function pause() {
+		queuedTrack = undefined;
 		playAfterInit = false;
 		playVersion++;
 		playbackRequested = false;
@@ -514,27 +549,6 @@ export function ensureMusicManager() {
 		return false;
 	}
 
-	// Some WebViews leave a failed connection pending without an error event.
-	// Only recover a first load with no metadata, never an in-progress stream.
-	async function retryStalledStart() {
-		const version = playVersion;
-		const retry = getMediaRetrySource(audio);
-		if (!retry || audio.readyState !== 0 || audio.error) return;
-		if (retry === "tencent" && !(await mediaRouter().refreshCapacity())) return;
-		if (
-			version !== playVersion ||
-			!playbackRequested ||
-			!state.slowBuffering ||
-			audio.readyState !== 0 ||
-			audio.error ||
-			!backupMedia(audio)
-		)
-			return;
-		setBuffering(false);
-		emit("fm:source");
-		requestPlayback();
-	}
-
 	async function switchSourceAndResume(requestedSource) {
 		const url = currentTrackUrls[currentTrackUrlIndex];
 		if (!url || !audio.hasAttribute("src")) return false;
@@ -610,13 +624,20 @@ export function ensureMusicManager() {
 	// ── Track loading ────────────────────────────────────────
 	function loadTrack(index, autoPlay) {
 		if (!Number.isInteger(index) || index < 0) return;
+		queuedTrack = undefined;
 		if (!state.initialized) {
 			trackIndexAfterInit = index;
 			playAfterInit = Boolean(autoPlay);
 			void init();
 			return;
 		}
-		if (index >= state.playlist.length) return;
+		if (index >= state.playlist.length) {
+			if (partial && index < config.trackCount) {
+				queuedTrack = { index, autoPlay };
+				expandPlaylist();
+			}
+			return;
+		}
 		state.currentIndex = index;
 		var track = state.playlist[index];
 		const ver = ++loadVersion;
@@ -675,6 +696,7 @@ export function ensureMusicManager() {
 
 	// ── Playback controls ────────────────────────────────────
 	function togglePlay() {
+		queuedTrack = undefined;
 		if (!state.initialized) {
 			playAfterInit = !playAfterInit;
 			void init();
@@ -864,7 +886,8 @@ export function ensureMusicManager() {
 		setPlaying(true);
 	});
 	audio.addEventListener("pause", () => {
-		if (!audio.paused || audio.error || audio.ended) return;
+		if (!playbackRequested || !audio.paused || audio.error || audio.ended)
+			return;
 		playbackRequested = false;
 		playVersion++;
 		setBuffering(false);
@@ -933,9 +956,24 @@ export function ensureMusicManager() {
 			trackDeskEvent("dc-music", { song: song.slice(0, 128) });
 		}
 	});
-	audio.addEventListener("error", async () => {
-		if (!audio.error || !audio.hasAttribute("src")) return;
-		const version = ++playVersion;
+	let expiredPlayVersion;
+	async function recoverMedia(stalled = false) {
+		// WebViews can leave the first request pending without an error event.
+		// Limit this recovery to a first load with no metadata.
+		const stillFailed = () =>
+			stalled
+				? playbackRequested &&
+					state.slowBuffering &&
+					audio.readyState === 0 &&
+					!audio.error
+				: Boolean(audio.error);
+		if (
+			playVersion === expiredPlayVersion ||
+			!audio.hasAttribute("src") ||
+			!stillFailed()
+		)
+			return;
+		const version = stalled ? playVersion : ++playVersion;
 		const managed = managedMedia(audio);
 		const track = state.playlist[state.currentIndex];
 		const canFallBackToOriginal =
@@ -951,7 +989,7 @@ export function ensureMusicManager() {
 		) {
 			setBuffering(true);
 			await mediaRouter().refreshCapacity();
-			if (version !== playVersion) return;
+			if (version !== playVersion || !stillFailed()) return;
 		}
 		const resumeTime = audio.currentTime;
 		const backedUp = managed && backupMedia(audio);
@@ -959,6 +997,8 @@ export function ensureMusicManager() {
 			canFallBackToOriginal ||
 			(!managed && currentTrackUrlIndex < currentTrackUrls.length - 1);
 		if (backedUp || hasNextCandidate) {
+			playVersion++;
+			setBuffering(false);
 			if (resumeTime > 0) {
 				pendingSeek ??= { value: resumeTime, relative: false };
 			}
@@ -976,8 +1016,14 @@ export function ensureMusicManager() {
 		if (warming) return;
 		// A network or decoder failure can affect the entire playlist. Leave
 		// the failed song selected for retry; only a natural end advances it.
+		if (stalled) {
+			// Ignore a late error from the request we already marked as failed.
+			expiredPlayVersion = ++playVersion;
+			audio.pause();
+		}
 		reportError(config.i18n.error);
-	});
+	}
+	audio.addEventListener("error", () => void recoverMedia());
 
 	// ── Init (idempotent) ────────────────────────────────────
 	async function init() {
@@ -989,7 +1035,18 @@ export function ensureMusicManager() {
 				await fetchMetingData();
 			} else if (config.mode === "local") {
 				if (dataUrl) {
-					const data = await loadMusicData(dataUrl);
+					const requestedUrl =
+						state.scope === "full" ? dataUrl : initialDataUrl;
+					let data = await loadMusicData(requestedUrl);
+					partial = requestedUrl !== dataUrl;
+					// A link to a full-list track may have arrived during widget init.
+					if (
+						partial &&
+						(state.scope === "full" || trackIndexAfterInit >= widgetTrackLimit)
+					) {
+						data = await loadMusicData(dataUrl);
+						partial = false;
+					}
 					config.localPlaylist ??= data.localPlaylist;
 					config.coverPalettes ??= data.coverPalettes;
 				}

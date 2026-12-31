@@ -1,4 +1,7 @@
-# Waline 认证页提示与自动填充样式 v4（待发布）
+# Waline 认证页提示与自动填充样式 v4（历史归档）
+
+> [!NOTE]
+> **历史版本存档**：当前 `install-waline-brand.sh` 与 Nginx 模板已统一指向 [waline-brand-v5](../waline-brand-v5/README.md)。本目录仅保留作历史回滚参考。
 
 适用于固定 `@waline/admin@0.34.2`。本目录完整复制生产已引用的不可变 `waline-brand-v3` 资源，仅增加认证页错误提示和输入自动填充的样式修复。`waline-brand-v3` 保持原样作为回滚版本；不要覆盖生产 `/admin-assets/brand-v3/` 文件。
 

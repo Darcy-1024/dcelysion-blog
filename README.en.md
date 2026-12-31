@@ -31,6 +31,10 @@ My corner on the internet—where I write long-form essays and anime reviews, sh
 | 📖 [Articles](https://blog.dcelysion.cn/archive/) | Deep-dive anime & VN essays, site-building notes, and personal reflections—browsable by year, category, or tag. |
 | 🌸 [Timeline](https://blog.dcelysion.cn/dynamic/) | A cross between a diary and a social feed: everyday moments, unboxings, and quick thoughts. |
 | 🖼️ [Gallery](https://blog.dcelysion.cn/gallery/) | Photo albums organized by theme, displayed in their natural aspect ratios. |
+| 🚀 [Projects](https://blog.dcelysion.cn/projects/) | Personal works and engineering notes, including the digital seal, blog, and standalone admin dashboard. |
+| 🎵 [Playlist](https://blog.dcelysion.cn/music/) | Full-screen immersive player with WebGL fluid backdrop, synced lyrics, and dual-source routing. |
+| 🐾 [Footprint](https://blog.dcelysion.cn/footprint/) | Static yearly recap aggregating public posts, timeline updates, and offline ACGN snapshots. |
+| 📝 [Now](https://blog.dcelysion.cn/now/) | A periodically updated "now" note with current listens, focus, and a linked photo. |
 | 🎮 [Bangumi](https://blog.dcelysion.cn/bangumi/) · [VNDB](https://blog.dcelysion.cn/vndb/) | My anime and visual novel collections, organized by watch and play status. |
 | 💬 [Friends](https://blog.dcelysion.cn/friends/) · [Guestbook](https://blog.dcelysion.cn/guestbook/) | Indie blogs from friends around the web, plus a guestbook to say hello. |
 
@@ -66,6 +70,10 @@ My anime and visual novel logs live on the **[Bangumi](https://blog.dcelysion.cn
 
 I have a soft spot for audiovisual presentation. The navbar and sidebar players hold the tracks I usually listen to while writing or daydreaming, balancing high-quality audio and live video wallpapers with fast loading. Thanks to seamless in-site navigation, the music keeps playing uninterrupted as you move from page to page.
 
+For focused listening, **[Playlist](https://blog.dcelysion.cn/music/)** offers a full-screen immersive view with cover-reactive WebGL fluid backgrounds, dynamic OKLCH accent palettes, 60Hz audio motion, word-synced / TTML bilingual lyrics, and in-place route switching between domestic and overseas media origins.
+
+![Full-screen immersive playlist view](docs/images/dcelysion/music-vinyl.webp)
+
 In Display Settings, you can switch the homepage between list and grid layouts, adjust reading font size, toggle light or dark themes, or tune card transparency to let more of the background wallpaper shine through. On mobile screens, the homepage automatically adapts to a portrait wallpaper and a single-column feed.
 
 <table><tr>
@@ -73,9 +81,14 @@ In Display Settings, you can switch the homepage between list and grid layouts, 
 <td width="50%"><img src="docs/images/dcelysion/settings.webp" alt="Appearance, layout, and reading font-size options in display settings" /></td>
 </tr></table>
 
-## About & community
+## About, Now, Projects & community
 
-You can learn more about the person behind the screen on the **[About](https://blog.dcelysion.cn/about/)** page, or visit my standalone **[Homepage](https://dcelysion.cn/)** that shares the same visual identity and playlist. Drop by **[Friends](https://blog.dcelysion.cn/friends/)** to explore other indie blogs (with an interactive application generator and live card preview), leave a note in the **[Guestbook](https://blog.dcelysion.cn/guestbook/)** (supporting both logged-in accounts and zero-friction anonymous comments), or grab the RSS / Atom feed from the **[Subscribe](https://blog.dcelysion.cn/rss/)** page.
+You can learn more about the person behind the screen on the **[About](https://blog.dcelysion.cn/about/)** page (featuring custom digital seals), check what I'm currently up to on **[Now](https://blog.dcelysion.cn/now/)**, browse **[Projects](https://blog.dcelysion.cn/projects/)** and **[Footprint](https://blog.dcelysion.cn/footprint/)**, or visit my standalone **[Homepage](https://dcelysion.cn/)** that shares the same visual identity and playlist. Drop by **[Friends](https://blog.dcelysion.cn/friends/)** to explore other indie blogs (with an interactive application generator and live card preview), leave a note in the **[Guestbook](https://blog.dcelysion.cn/guestbook/)** (supporting both logged-in accounts and zero-friction anonymous comments), or grab the RSS / Atom feed from the **[Subscribe](https://blog.dcelysion.cn/rss/)** page.
+
+<table><tr>
+<td width="50%"><img src="docs/images/dcelysion/now.webp" alt="Now page with a recent photo and updates" /></td>
+<td width="50%"><img src="docs/images/dcelysion/projects.webp" alt="Projects portfolio cards" /></td>
+</tr></table>
 
 ---
 
@@ -87,7 +100,7 @@ You can learn more about the person behind the screen on the **[About](https://b
 
 ## Run locally
 
-Requires **Node.js ≥ 22.23.0** and Corepack. The package manager is pinned to **pnpm 11.22.0**; see [package.json](package.json) for exact versions.
+Requires **Node.js ≥ 22.23.4** and Corepack. The package manager is pinned to **pnpm 11.22.0**; see [package.json](package.json) for exact versions.
 
 ```sh
 git clone https://github.com/Darcy-1024/dcelysion-blog.git
@@ -106,6 +119,7 @@ Open the local address printed by the dev server ([localhost:4321](http://localh
 | `corepack pnpm preview` | Preview the production build locally |
 | `corepack pnpm new-post <name>` | Scaffold a new article from template |
 | `corepack pnpm admin:dev` | Start the companion admin dashboard (requires separate setup) |
+| `corepack pnpm admin:build` → `corepack pnpm admin:desk-fixture` | Build and launch an isolated local admin preview with fixture data |
 
 ## Make it your own
 

@@ -292,10 +292,7 @@ export const publicMediaEntrySchema: z.ZodType<MediaEntryFields> = z
 		purpose: z
 			.enum(["article", "gallery", "wallpaper", "music", "dynamic"])
 			.optional(),
-		mime: z
-			.string()
-			.max(128)
-			.regex(/^(?:(?:image|audio|video)\/|text\/plain$)/),
+		mime: z.string().max(128),
 		defaultUrl: z.string(),
 		sources: z.strictObject({
 			r2: z.string().min(1),
@@ -307,7 +304,7 @@ export const publicMediaEntrySchema: z.ZodType<MediaEntryFields> = z
 					url: z
 						.string()
 						.max(2048)
-						.regex(/^\/[A-Za-z0-9_./%-]+$/u)
+						.regex(/^\/[A-Za-z0-9_./%~-]+$/u)
 						.refine((url) => !url.startsWith("//") && !url.includes("..")),
 					revision: z.string().regex(/^[a-f0-9]{40}$/u),
 				}),
@@ -315,7 +312,22 @@ export const publicMediaEntrySchema: z.ZodType<MediaEntryFields> = z
 			.max(100)
 			.optional(),
 	})
-	.refine((entry) => Object.values(entry.sources).includes(entry.defaultUrl));
+	.refine((entry) => Object.values(entry.sources).includes(entry.defaultUrl))
+	.refine(({ mime, key, sources }) => {
+		if (/^(?:(?:image|audio|video)\/|text\/plain$)/.test(mime)) return true;
+		// Registration keeps the original music bucket key, not a guessed URL.
+		if (!sources.r2.startsWith("https://music.dcelysion.cn/")) return false;
+		try {
+			if (decodeURIComponent(new URL(sources.r2).pathname) !== `/${key}`)
+				return false;
+		} catch {
+			return false;
+		}
+		return (
+			(mime === "application/ttml+xml" && /^lyrics\/.+\.ttml$/.test(key)) ||
+			(mime === "application/octet-stream" && /^motion\/.+\.bin$/.test(key))
+		);
+	});
 
 export const mediaDistributionSchema: z.ZodType<DistributionFields> = z.object({
 	version,

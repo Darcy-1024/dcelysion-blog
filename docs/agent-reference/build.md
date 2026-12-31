@@ -7,30 +7,41 @@
 使用 `package.json` 的 `engines.node` 指定的 Node.js 版本范围和 `packageManager` 固定的 pnpm 版本；`pnpm-workspace.yaml` 固定本地 store 并显式许可依赖构建脚本，`preinstall` 会拒绝其他包管理器。
 
 ```bash
-pnpm dev             # Astro 开发服务器
-pnpm check           # Astro 诊断
-pnpm check-fonts     # 检查现有构建产物的 WOFF2 体积
-pnpm type-check      # TypeScript --noEmit --isolatedDeclarations
-pnpm format          # Biome 格式化并写入 src 与 scripts
-pnpm lint            # Biome 检查、格式化并写入 src 与 scripts
-pnpm lqips           # 重新生成 src/constants/lqips.json
-pnpm gallery-previews # 生成最大宽度 1200px 的 AVIF 相册预览和映射
-pnpm github-cards    # 重新生成 src/constants/github-card-data.json
-pnpm build           # GitHub 卡片 -> LQIP -> VNDB 封面 -> Astro -> Pio 裁剪 -> 字体 -> 内联脚本压缩 -> Pagefind -> Sites 入口
-pnpm preview         # 预览 dist
-pnpm new-post <name> # 新建文章
-pnpm new-dynamic ... # 新建动态
+pnpm dev                # Astro 开发服务器
+pnpm check              # Astro 诊断
+pnpm type-check         # TypeScript --noEmit --isolatedDeclarations
+pnpm check:privacy      # 检查 dist 加密与隐私脱敏边界
+pnpm check:links        # 离线/在线链接检查（CI 使用 --offline --strict）
+pnpm check-fonts        # 检查现有构建产物的 WOFF2 体积
+pnpm test:unit          # Node.js 单元测试（src/ 与 scripts/）
+pnpm test:code-groups   # Playwright 代码组回归测试（端口 4336）
+pnpm test:e2e           # Playwright 全站 E2E 测试
+pnpm test:e2e:core      # 核心交互与搜索 E2E 测试
+pnpm format             # Biome 格式化并写入 src 与 scripts
+pnpm lint               # Biome 检查、格式化并写入 src 与 scripts
+pnpm lqips              # 重新生成 src/constants/lqips.json
+pnpm gallery-previews   # 生成最大宽度 1200px 的 AVIF 相册预览和映射
+pnpm github-cards       # 重新生成 src/constants/github-card-data.json
+pnpm sync:external      # 离线同步 Bangumi/VNDB/Bilibili/MAL 快照
+pnpm sync:circle        # 刷新朋友圈离线快照 src/data/external/circle.json
+pnpm sync:friend-weights # 核算友链权重
+pnpm export:home-sync   # 导出个人主页同步数据
+pnpm build              # prepare(媒体快照/GitHub卡片/LQIP) -> compile(Astro) -> optimize(Pio/字体/内联压缩) -> pagefind -> validate(字体/隐私) -> prepare-sites -> finalize-release
+pnpm preview            # 预览 dist
+pnpm new-post <name>    # 新建文章
+pnpm new-dynamic ...    # 新建动态（别名 pnpm new-d）
+pnpm admin:dev          # 启动独立后台开发服务（其余 admin:check/test/build/migrate/desk-fixture 见 admin/README.md）
 ```
 
 构建注意事项：
 
 - `pnpm-workspace.yaml` 把 pnpm store 放在仓库内，因此 `astro.config.mjs` 必须继续从 Vite watcher 排除 `**/.pnpm-store/**`；否则 Windows 启动时会遍历数万个依赖缓存文件。依赖安装或升级后应重启开发服务器，而不是依赖 store 文件的热更新。Cloudflare adapter 也只在设置 `CF_WORKERS` 时动态加载，普通 `pnpm dev` 和静态构建不应提前初始化 Wrangler/Miniflare。
+- `pnpm build` 在 `prepare` 阶段先运行 `scripts/media-snapshot.ts` 校验 `src/config/manifests/media-distribution.json`（核对 `build-<sha>` 内容签名、探针条目存在性及 2 MiB 体积上限），签名不符或超限时阻断构建；更新快照的方法见 [同步与快照更新](../../deploy/tencent/media-routing.md#同步与快照更新)。
 - `pnpm build` 会更新受版本控制的 `src/constants/lqips.json`，也可用 `pnpm lqips` 单独生成；脚本用图片内容 SHA-256 和处理算法版本检查缓存，同路径替换图片会自动重算。指纹及对应渐变保存在已忽略的 `cache/build/lqip-meta.json`，命中时直接恢复生成结果，不要求仓库中的生成 JSON 已同步。首次运行、清除此缓存或算法版本变化后重算；修改 `processImage` 时须递增 `LQIP_CACHE_VERSION`。处理失败保留旧渐变，但不把新图片指纹标记为成功。前端 JSON 结构不变。提交前检查生成差异，并保留此前任务外改动。
 - `pnpm build` 会先更新 `src/constants/github-card-data.json`，只收集非草稿正文中的 GitHub 卡片，忽略代码示例与 HTML 注释。成功结果有效期为 24 小时，刷新元数据保存在已忽略的 `cache/build/github-card-meta.json`；`pnpm github-cards --refresh` 可强制刷新。瞬时 DNS/连接/超时、HTTP 429 和 5xx 会短暂等待后重试一次，仍失败时保留已有缓存。提交前检查差异是否合理。
 - `pnpm gallery-previews` 是独立的媒体维护命令，不属于普通 `pnpm build`。它为已配置相册的本地图片生成最大宽度 1200px、不会放大的 AVIF 预览，把待上传文件写入已忽略的 `.gallery-previews/`，并更新受版本控制的 `src/constants/gallery-previews.json`。部署引用新映射的 HTML 前必须先上传并验证映射中的全部 R2 对象。
 - `pnpm format` 与 `pnpm lint` 都带有 `--write`，且作用于整个 `src/` 和 `scripts/`。已有无关改动或只需验证少量文件时，优先使用 `pnpm exec biome check <相关文件>` 做限定范围的只读检查；不要为验证而改写任务外文件。Code quality 从 package.json 读取 Biome 固定版本并核对 biome.json 的 Schema，运行 `pnpm exec biome ci ./src --reporter=github --max-diagnostics=none` 可在本地复现完整诊断。
 - `pnpm sync:external` 同步已启用且已配置账号的外源；`pnpm sync:external bangumi vndb` 指定来源，`--out <dir>` 指定输出根目录。账号和展示规则在 `src/config/externalSources.ts`；可选 API 地址覆盖为 `BANGUMI_API_URL`、`VNDB_API_URL`、`BILIBILI_API_URL`、`MAL_API_URL`，凭证 `VNDB_API_TOKEN`、`MAL_CLIENT_ID` 只供同步端读取。检查 `src/data/external/<source>.json` 与 `public/images/external/<source>/` 后一起交付；封面随静态站点打包，不进入双源库存。后台仅在配置 `ADMIN_EXTERNAL_SYNC_DIR` 后提供 owner 手动同步接口。
-- 阶段 1 暂保留 `scripts/generate-vndb-covers.ts` 的构建步骤。VNDB 页面启用、配置用户 ID 且开启封面下载时，旧脚本仍请求 VNDB API，并写入已忽略的 `public/vndb-covers/`；页面不再读取这一旧目录。
 - `scripts/prune-pio-assets.ts` 在 Astro 构建后从 `dist/` 移除未启用的 Pio/Live2D 产物：Live2D 关闭时移除 `dist/pio/models/live2d` 及孤立的 `Live2DWidget` chunk；Spine 关闭时移除 `dist/pio/models/spine` 和 `dist/pio/static`；两者都关闭时移除整个 `dist/pio`，都启用时不裁剪。Live2D 关闭时 Vite 的 chunk 警告阈值为 700 KiB，用于容纳随后被删除的已知孤立 chunk，启用时仍使用默认 500 KiB。不要手工修改其输出。
 - 字体子集脚本在 Astro 构建后扫描 `dist/**/*.html` 与 `dist/**/*.json`，输出到 `dist/_astro/fonts`。音乐播放页主体和本地歌单的字符交给全局正文字体；仅用于文章标题的字体无需收录这些曲目字符。MiSans 保留静态内容的首屏子集，其余原字体字符生成互不重叠的 `unicode-range` 分片，仅在昵称、评论、远程歌单等文字实际使用时下载；新增动态文字无需重建字体。分享海报在 Canvas 测量和导出前按正文、标题及作者文字显式等待字体加载。其他本地字体仍按构建内容生成子集。
 - `scripts/check-fonts.ts` 在字体产物生成或从缓存恢复后执行，也可对现有产物运行 `pnpm check-fonts`。它定位 `dist/client` 或 `dist`，按输出 `@font-face` 关联哈希文件，每个 WOFF2 只计实际磁盘字节一次。MiSans、LXGW WenKai 各有预算，KaTeX、JetBrains Mono、Zen Maru Gothic 与 Inter 纳入总量。任一必需字体族缺失、没有非空产物、存在未归属文件或超限均失败。
@@ -41,7 +52,7 @@ pnpm new-dynamic ... # 新建动态
 - `scripts/prepare-sites-dist.ts` 在构建末尾生成 `dist/server/index.js`，供 OpenAI Sites 使用 `ASSETS` binding 托管静态产物；不要手工修改该生成文件。
 - `src/constants/icons-data.json` 受版本控制，由 `src/components/common/Icon.svelte` 使用且被 Biome 排除；当前构建没有对应的生成脚本。
 - 前台 Svelte 图标通过 `@iconify/svelte/offline`（配合类型声明）加载本地精简集合，独立后台 `admin/client/` 通过 `@iconify/svelte/dist/offline-functions` 与 `@iconify/svelte/dist/OfflineIcon.svelte` 注册和渲染本地图标；补图标时从已安装的集合提取，不加入运行时 Iconify API 请求。
-- GitHub 卡片、旧 VNDB 封面步骤、外源同步和 OG 字体流程可能访问外部服务。外源页面本身只消费本地快照：缺失走不可用状态，损坏直接报告文件路径和原因。
+- GitHub 卡片、外源同步和 OG 字体流程可能访问外部服务。普通构建不请求 VNDB API，外源页面只消费本地快照：缺失走不可用状态，损坏直接报告文件路径和原因。
 - `scripts/quarantine-bad-posts.mjs` 会移动文件且不是常规构建步骤，未经明确要求不要运行。
 
 ### 加密与公开文本
@@ -70,6 +81,7 @@ pnpm new-dynamic ... # 新建动态
 - `pnpm test:unit` 用 Node.js 测试运行器执行 `src/` 和 `scripts/` 下的现有单测，适用于已有用例覆盖的逻辑和构建脚本。
 - `pnpm admin:test` 用 Node.js 测试运行器执行 `admin/tests/*.test.ts`，用于独立后台逻辑和服务接口。
 - `pnpm test:e2e` 用 Playwright 针对本地 `dist/` 预览执行 `tests/e2e/`，用于 Swup、搜索和音乐等浏览器交互。使用包含本次改动的构建产物。
+- `pnpm check:links --offline --strict` 离线检查站内链接；`pnpm test:e2e:core` 运行全部搜索用例和标记为 `@core` 的关键交互。PR 在 Node 22 构建后运行这两项；主仓库推送到 master 时在 Node 24 检查链接，并下载同一提交的共享 Release 运行浏览器测试，不另建生产包。
 
 用局部脚本解析或转换 `.astro` 文件前，先查看 `node_modules/astro/package.json` 确认已安装的 Astro 声明了哪个编译器依赖，再从 Astro 的模块上下文解析该依赖。当前使用 `@astrojs/compiler-rs`，可在 ESM 脚本中从 `node:module` 导入 `createRequire`，并用 `createRequire(import.meta.resolve('astro')).resolve('@astrojs/compiler-rs')` 定位入口，避免误用 `@astrojs/compiler`。检查 AST 时，先查看 `parse()` 实际返回的节点类型及结构，再编写断言。
 
@@ -104,6 +116,10 @@ pnpm new-dynamic ... # 新建动态
 - GitHub Pages 的 `deploy.yml` 不再安装依赖或重建博客，使用 `node scripts/download-blog-release.mjs cloudflare` 下载并校验同一提交的公开包，添加 `.nojekyll` 后沿用 Pages 上传/部署步骤。最多等待 Release 10 分钟；构建失败、包缺失或校验失败时不部署。共享发布和 Pages 手动触发仅允许 master；Pages 重跑可复用已有同提交 Release。首次引入此流程时需要让该提交的共享构建成功发布 Release。
 - EdgeOne 根 `edgeone.json` 跳过依赖安装，仅运行 `scripts/download-blog-release.mjs edgeone` 下载同提交的云端包，校验压缩包、清单、版本再生成 dist；Cloudflare 默认分支的构建命令使用同一脚本的 cloudflare 模式，部署命令保留 Wrangler。Release 尚未生成时最多等待 10 分钟，失败不切换生产。两端不再分别执行 MDX 构建，以避免 EdgeOne 磁盘/内存不足及产物漂移。
 - 双源发布目标：EdgeOne（国内线路）使用唯一规范域 `https://blog.dcelysion.cn`，Cloudflare（海外线路）使用加速入口 `https://blog.elysion.moe`，旧 `blog-eo.dcelysion.cn` 不再作为发布目标。Cloudflare 仅对海外域加 `X-Robots-Tag: noindex, follow`；这条收录规则需单独验收，不属于严格版本/探针检查。
+- **临时切换记录（2027-01-01）**：因 EdgeOne GitHub 关联项目 `dcelysion-blog` 用完月度 300 分钟免费构建时长（将于 **2027-01-09** 重置）且不支持直接上传静态产物，规范域 `blog.dcelysion.cn` 目前已临时切至腾讯云服务器 `dcelysion-tencent`（`124.220.196.115`，Cloudflare DNS 为 `A` 记录 `DNS only`），由 `/etc/nginx/sites-available/dcelysion-blog-static` 托管 `/srv/dcelysion/blog-static/current` 静态包（使用 Let's Encrypt 证书，保留完整 `/__route/*` 与 `/_astro/*` 响应头，无 `noindex`）。
+  - **临时期间发版与验收**：推送 `master` 并等待 `public-blog.yml` 发布 `blog-<SHA>` Release 后，国内主站不会自动更新，需登录 `dcelysion-tencent` 下载校验对应 Release（`edgeone` 模式，不含 Cloudflare `_headers`）解压至新目录并原子切换 `/srv/dcelysion/blog-static/current` 软链，随后照常运行 `node scripts/verify-blog-route.mjs --expected-sha <完整40位提交SHA>` 核验双站。
+  - **联动影响**：`public-blog.yml` 末尾的自动 IndexNow 通知依赖 `blog.dcelysion.cn` 版本匹配，在手动更新服务器静态包之前会自动跳过；报告双站状态时请注明国内站当前由腾讯云临时静态托管承载。
+  - **切回步骤**：待 EdgeOne 额度重置（或改建 `Upload` 直传项目）切回时，将 `blog.dcelysion.cn` DNS 恢复为 `CNAME blog.dcelysion.cn.pages.dnsoe6.com`（DNS only），验收通过后按需停用 `dcelysion-blog-static` 站点与清理 `/srv/dcelysion/blog-static`。
 - 发布后必须核对 `/__route/version.json` 的完整提交和 `publicTreeSha256`，以及固定探针字节/头。未通过时继续禁用自动选路；旧演练包不得上传。自动发布包是公开站点内容，不得将源码、环境文件或后台包加入 Release。
 - Astro 构建会生成并核验现有 `sitemap-index.xml` 和子地图。文章的 `lastmod` 使用文章页已有的更新时间，未声明更新时用发布日期；草稿、加密及标记 `noindex` 的文章不进入地图。校验要求地图包含规范首页和每篇应公开文章，并拒绝镜像地址和不匹配的日期。Google Search Console 继续使用现有地图地址，无需每次发布重新提交。
 - 正式博客可在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Variables** 设置 `INDEXNOW_KEY`，填写 8–128 位字母、数字或连字符组成的随机站点验证值。它会作为公开验证文件 `/indexnow.txt` 随云端产物部署，不是后台令牌，不要复用任何凭据。未设置时跳过 IndexNow，不影响发布。发布后仅在 EdgeOne 规范域 `blog.dcelysion.cn` 的版本和验证文件匹配时，向 IndexNow 通知新增或渲染结果有变的公开文章；不发送 Cloudflare 海外入口的 URL，也不发送草稿、加密或撤下文章，不改变 Sitemap。首次运行或缓存缺失时以当前公开文章建立基线。通知错误只影响通知，不阻断部署；HTTP 200/202 表示 API 接受请求，不等于收录，后续可在 Bing Webmaster Tools 的 IndexNow 页面查看。

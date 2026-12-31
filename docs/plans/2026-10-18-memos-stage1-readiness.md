@@ -1,5 +1,8 @@
 # Memos 阶段一：当前核实与部署准备
 
+> [!NOTE]
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+
 日期：2026-10-18（Asia/Shanghai）。状态：只读核实和配置准备完成；部署与运行验收待授权。尚未进入第二阶段。
 
 ## 1. 已取得的当前证据
@@ -21,7 +24,7 @@ Docker Hub registry 只读 manifest 结果：
 
 - `neosmemo/memos:0.31.0` index：`sha256:24c2707ddd8fbd2ceaa7a61ecab86a53cdcde640b24ce572b73da14b00b5785f`。
 - linux/amd64 子镜像：`sha256:8596928c21551afc7d4e100051510bc134fd0caae51ad1d26cf899845d719321`。
-- 已固定 index + platform 于 [compose.yaml](../../deploy/memos/compose.yaml)。未拉取镜像，未比对运行二进制版本/commit；读取子镜像 config 时遇到 registry EOF，未把源码和二进制一致性写成已通过。安装时须读取实例 profile/version 再确认契约。
+- 已固定 index + platform 于 compose.yaml（`deploy/memos/compose.yaml`，已移除）。未拉取镜像，未比对运行二进制版本/commit；读取子镜像 config 时遇到 registry EOF，未把源码和二进制一致性写成已通过。安装时须读取实例 profile/version 再确认契约。
 
 以下依据固定 commit 的 [memo proto](https://github.com/usememos/memos/blob/2b2192d4e153bd04f1d325b60fd880cf00d68b01/proto/api/v1/memo_service.proto)、[attachment proto](https://github.com/usememos/memos/blob/2b2192d4e153bd04f1d325b60fd880cf00d68b01/proto/api/v1/attachment_service.proto)、[user proto](https://github.com/usememos/memos/blob/2b2192d4e153bd04f1d325b60fd880cf00d68b01/proto/api/v1/user_service.proto)、[instance proto](https://github.com/usememos/memos/blob/2b2192d4e153bd04f1d325b60fd880cf00d68b01/proto/api/v1/instance_service.proto) 和服务实现；都是源码契约，尚未对实例发认证请求。
 
@@ -46,7 +49,7 @@ REST JSON 使用 lowerCamelCase；内部 proto 字段为 snake_case。后续实�
 
 ## 3. 私有部署与备份方案
 
-具体配置、启动、隧道、停写备份及隔离恢复步骤已准备在 [操作稿](../../deploy/memos/README.md)。部署独立 SQLite + LOCAL 附件，原始输入文件用户自行留存；Memos 数据不会写进博客仓库。初期只需 SSH 权限和本地浏览器，无域名依赖。
+具体配置、启动、隧道、停写备份及隔离恢复步骤已准备在 操作稿（`deploy/memos/README.md`，已移除）。部署独立 SQLite + LOCAL 附件，原始输入文件用户自行留存；Memos 数据不会写进博客仓库。初期只需 SSH 权限和本地浏览器，无域名依赖。
 
 PRIVATE 实例与 PUBLIC memo 是不同控制层：PUBLIC 保留为用户明确发布标记，实例自身保持私有。关闭注册，并避免创建分享链接；分享能力可能为私有实例提供特例授权，不能用普通匿名列表拒绝替代分享/附件检查。当前没有管理员、PAT、同步账号或内部可用实例地址；拟建服务地址 `http://127.0.0.1:5231`，未来凭据仅存私有 `sync/pat`，本轮未创建秘密文件。
 

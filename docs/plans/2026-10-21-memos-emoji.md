@@ -1,12 +1,15 @@
 # Memos “＋ → 插入表情”上线记录
 
+> [!NOTE]
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+
 日期：2026-10-21（Asia/Shanghai）。用户指定在原版编辑器左下角“＋”菜单新增表情入口，内嵌及新窗口共用。此前的受控发布与统一登录结果见[生产验收记录](2026-10-21-memos-production-acceptance.md)。
 
 ## 改动
 
 - 在附件、图片、录音、链接备忘录、位置之后新增“插入表情”。纯 Unicode 面板支持中文/英文关键词搜索，简体、繁体中文及英文文案；其他语言的新键使用英文兜底，原有译文保留。
 - 使用 CodeMirror transaction 原生插入，不操作 contenteditable DOM。无选区时在光标处插入，有选区时替换，继续输入及撤销/重做沿用编辑器机制。关闭面板后恢复编辑器焦点；没有新增远程表情服务或 npm 依赖。
-- 固定上游源码 `2b2192d4e153bd04f1d325b60fd880cf00d68b01`，只构建前端，不重编 Go 或替换数据容器。源码补丁、输入摘要、可复现构建入口及许可证说明在 [deploy/memos/frontend](../../deploy/memos/frontend/README.md)。补丁 SHA-256：`8e827c1ea05006b727f005e5b3282cb08105808750cc32f2050d1e88251d44ee`。
+- 固定上游源码 `2b2192d4e153bd04f1d325b60fd880cf00d68b01`，只构建前端，不重编 Go 或替换数据容器。源码补丁、输入摘要、可复现构建入口及许可证说明在 deploy/memos/frontend（`deploy/memos/frontend/README.md`，已移除）。补丁 SHA-256：`8e827c1ea05006b727f005e5b3282cb08105808750cc32f2050d1e88251d44ee`。
 - 后台网关启动时校验前端文件清单并载入有界内存。新脚本/样式/图片仍受逐请求后台身份检查及刷新身份复核保护；HTML 只在原上游成功返回页面时替换。旧哈希资源、API 和附件继续沿用原代理。没有添加公开静态目录。
 
 ## 验证
@@ -20,7 +23,7 @@
 
 ## 部署结果
 
-通过 [update-memos-frontend.py](../../deploy/memos/update-memos-frontend.py) 的 prepare/activate 发布：
+通过 update-memos-frontend.py（`deploy/memos/update-memos-frontend.py`，已移除） 的 prepare/activate 发布：
 
 - 新后台 release：`/opt/dcelysion-admin-stage2/releases/20261021-memos-emoji`。
 - 后台 bundle SHA-256：`efceabc196491e2490d61be57462805597645780d123fa1859a8b9743d7e357c`。

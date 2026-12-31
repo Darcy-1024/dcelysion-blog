@@ -150,6 +150,8 @@ export const es: Translation = {
 	[Key.musicLyricsRetry]: "Reintentar",
 	[Key.musicNoSongs]: "No hay canciones",
 	[Key.musicError]: "Error del reproductor",
+	[Key.musicPlaylistFailed]:
+		"No se pudo cargar la lista completa. Vuelve a elegir la canción.",
 	[Key.musicPlay]: "Reproducir",
 	[Key.musicPause]: "Pausar",
 	[Key.musicProgress]: "Progreso de reproducción",

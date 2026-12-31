@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import "@/styles/music-theme.css";
-import { getMusicDataAsset } from "@/utils/music-data";
+import { getMusicDataAsset, getWidgetMusicDataAsset } from "@/utils/music-data";
 
 const config = musicPlayerConfig;
 
@@ -13,6 +13,8 @@ const managerConfigStr = JSON.stringify({
 	mode: config.mode,
 	meting: config.meting,
 	dataUrl: getMusicDataAsset()?.url,
+	widgetDataUrl: getWidgetMusicDataAsset()?.url,
+	trackCount: config.local?.playlist?.length,
 	widgetTrackLimit:
 		config.mode === "local" ? config.widgetTrackLimit : undefined,
 	volume: config.volume ?? 0.7,

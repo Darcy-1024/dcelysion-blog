@@ -4,9 +4,9 @@
 
 工作流仅接受 `workflow_dispatch`，没有 push、PR 或定时触发。输入为 `jobId`、`attemptId`、`releaseId` 和 `inputSha256`；运行名称为 `build-<jobId>-<attemptId>`。后台在此私有仓库创建 `job-<jobId>` 的普通 prerelease（不是 draft），上传 `input-<inputSha256>.tar.gz`，然后触发固定主分支工作流。工作流校验仓库为 private、release 标签、asset 大小以及完整压缩包 SHA256 后再构建。
 
-输入压缩包及解包内容上限均为 1 GiB。三个依赖配置必须与本目录 `dependencies/` 内操作员维护的副本逐字节一致；依赖更新后需要同步这些可信副本并更新工作流固定 SHA，不能由草稿自行修改依赖。依赖准备阶段仅使用 `.dockerignore` 允许的可信 Dockerfile、入口与依赖文件。
+输入压缩包及解包内容上限均为 1 GiB。三个依赖配置必须与本目录 `dependencies/` 内操作员维护的副本逐字节一致（根仓库通过 `scripts/check-builder-deps.mjs` 自动门禁校验）；依赖更新后需要同步这些可信副本并更新工作流固定 SHA，不能由草稿自行修改依赖。依赖准备阶段仅使用 `.dockerignore` 允许的可信 Dockerfile、入口与依赖文件。
 
-执行 Markdown/MDX 的容器使用当前步骤准备好的不可变镜像 ID，断网、只读根文件系统、非 root、无 capabilities、禁止提权，无 Git、数据库、R2、SSH、GitHub token 或宿主目录挂载。资源限制为 4 GiB 内存、256 PIDs、20 分钟；容器只看到一个 CPU 核，避免 Astro 并行优化图片时耗尽内存。工作区为 2 GiB tmpfs，临时目录为 64 MiB tmpfs。输入从 stdin 送入，输出仅从 stdout 送出压缩包；任意内容执行日志直接丢弃，不进入公开日志。
+执行 Markdown/MDX 的容器使用当前步骤准备好的不可变镜像 ID，断网、只读根文件系统、非 root、无 capabilities、禁止提权，无 Git、数据库、R2、SSH、GitHub token 或宿主目录挂载。资源限制为 4 GiB 内存、256 PIDs、20 分钟；`runner/build.py` 传入 `--cpus 2 --cpuset-cpus <single-cpu>` 与 `UV_THREADPOOL_SIZE=2` 控制并发，避免 Astro 并行优化图片时耗尽内存，并固定注入 `PUBLIC_COMMENT_PROVIDER=waline` 与 `PUBLIC_WALINE_SERVER_URL=https://comments.dcelysion.cn`。工作区为 2 GiB tmpfs，临时目录为 64 MiB tmpfs。输入从 stdin 送入，输出仅从 stdout 送出压缩包；任意内容执行日志直接丢弃，不进入公开日志。
 
 可信宿主步骤再次检查输出路径、文件类型、重复条目、数量和 1 GiB 解包预算，确认首页存在后才上传 `build-<jobId>` artifact。压缩包本身也限制为 1 GiB；artifact 内仅含 `artifact.tar.gz`，保留一天。后台必须绑定精确运行名、工作流固定 SHA 与对应 artifact，下载校验后才能进入公开仓库推送阶段。
 

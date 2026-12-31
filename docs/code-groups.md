@@ -59,7 +59,7 @@ pnpm exec playwright install chromium
 pnpm test:code-groups
 ```
 
-The browser suite serves the production build through `astro preview` on port 4336. It verifies the existing compact examples, rich text and code in one tab, fence labels and emoji, generated package-manager commands, keyboard focus, Swup navigation, sync, persistence, narrow layouts, themes, RTL, no-JavaScript output and print. Node 22's build job runs these tests in CI.
+The browser suite serves the production build through `astro preview` on port 4336. It verifies the existing compact examples, rich text and code in one tab, fence labels and emoji, generated package-manager commands, keyboard focus, Swup navigation, sync, persistence, narrow layouts, themes, RTL, no-JavaScript output and print. Node 22's `build` job runs these tests on pull requests in CI.
 
 ## Screenshots
 

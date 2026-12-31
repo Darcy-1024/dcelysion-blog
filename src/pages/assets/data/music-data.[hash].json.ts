@@ -1,13 +1,18 @@
 import type { APIRoute, GetStaticPaths } from "astro";
-import { getMusicDataAsset } from "@/utils/music-data";
+import { getMusicDataAsset, getWidgetMusicDataAsset } from "@/utils/music-data";
 
 export const prerender = true;
 
 export const getStaticPaths: GetStaticPaths = () => {
 	const asset = getMusicDataAsset();
-	return asset
-		? [{ params: { hash: asset.hash }, props: { body: asset.body } }]
-		: [];
+	if (!asset) return [];
+	const widget = getWidgetMusicDataAsset();
+	const assets =
+		widget && widget.hash !== asset.hash ? [asset, widget] : [asset];
+	return assets.map(({ hash, body }) => ({
+		params: { hash },
+		props: { body },
+	}));
 };
 
 export const GET: APIRoute = ({ props }) =>

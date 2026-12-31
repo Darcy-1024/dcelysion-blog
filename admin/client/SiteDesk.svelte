@@ -28,6 +28,7 @@ import {
 } from "../shared/site-settings";
 import ArticlePicker from "./ArticlePicker.svelte";
 import { EditorSession } from "./editor-session";
+import ExternalSyncPanel from "./ExternalSyncPanel.svelte";
 import FriendDesk from "./FriendDesk.svelte";
 import Icon from "./Icon.svelte";
 import NowDesk from "./NowDesk.svelte";
@@ -532,6 +533,7 @@ onMount(() => {
  {/each}
  </div>
  <small class="wide">关闭后同步隐藏导航入口，停用页面并移出站点地图。构建环境指定的开关优先。</small>
+ <div class="wide"><ExternalSyncPanel pages={model.desk.pages} {labels}/></div>
  {:else if tab==="navigation"}
  {#each model.desk.navigation as row,i (row)}
  <div class="wide block sort-row" data-sort-row role="group" aria-label={row.name}

@@ -33,6 +33,7 @@ let busy = $state(false);
 let loading = $state(true);
 let loaded = $state(false);
 let uploading = $state(false);
+let uploadNotice = $state("");
 let syncConfigured = $state(false);
 let purposes = $state<MediaPurpose[]>([]);
 // svelte-ignore state_referenced_locally
@@ -107,11 +108,12 @@ async function upload() {
 	if (!selectedFile || uploading || !purposeConfigured) return;
 	uploading = true;
 	error = "";
+	uploadNotice = "";
 	progress = 0;
 	requestId ||= crypto.randomUUID();
 	const file = selectedFile;
 	try {
-		await new Promise<void>((accept, reject) => {
+		const uploaded = await new Promise<Media>((accept, reject) => {
 			const request = new XMLHttpRequest();
 			xhr = request;
 			request.open("POST", "/api/library/upload");
@@ -132,7 +134,7 @@ async function upload() {
 					if (!result.ok) {
 						if (result.error.code === "UNAUTHORIZED") onexpired();
 						reject(new Error(apiMessage(result.error)));
-					} else accept();
+					} else accept(result.data);
 				} catch {
 					reject(new Error(apiMessage({ code: "NETWORK" })));
 				}
@@ -142,6 +144,7 @@ async function upload() {
 			request.onabort = () => reject(new Error(words.cancel));
 			request.send(file);
 		});
+		if (active && uploaded.flacSeektableUnavailable) uploadNotice = words.flacSeektableUnavailable;
 		selectedFile = null;
 		fileInput.value = "";
 		requestId = "";
@@ -181,12 +184,14 @@ onMount(() => {
  <label>{words.purpose}<select bind:value={uploadPurpose} disabled={!!purpose || uploading || !!requestId}>{#each ["article", "gallery", "wallpaper", "music"] as value}<option value={value}>{stateWord(value)}</option>{/each}</select></label>
 
  <div class="media-upload"><label>{words.upload}<input bind:this={fileInput} type="file" accept=".jpg,.jpeg,.png,.webp,.avif,.gif,.mp3,.wav,.flac,.mp4,.txt,.lrc" disabled={uploading || !purposeConfigured} onchange={(event) => { selectedFile = event.currentTarget.files?.[0] || null; requestId = ""; }} /></label><button class="primary" disabled={!selectedFile || uploading || !purposeConfigured} onclick={() => void upload()}>{requestId ? words.retryUpload : words.upload}</button>{#if uploading}<button onclick={() => xhr?.abort()}>{words.cancel}</button><span role="status">{progress === 100 ? words.processing : `已发送 ${progress ?? "—"}%（传输进度）`}</span>{/if}</div>
+ {#if uploadNotice}<p class="muted" role="status">{uploadNotice}</p>{/if}
  {#if !loading && !purposeConfigured}<p class="upload-unavailable">上传暂不可用，等待配置存储目标。</p>{/if}<details class="media-help"><summary>格式与存储说明</summary><p>{words.types}</p><p>{words.note}</p>{#if loaded && !syncConfigured}<p>{words.notConfigured}</p>{/if}{#if loaded && !purposeConfigured}<p>{words.purposeNotConfigured}</p>{/if}</details></section><section class="media-results panel" aria-label="素材列表" aria-busy={loading}><div class="media-filter"><div><h3>{trash ? '回收站' : '素材一览'}</h3><small>{loading ? "正在读取…" : error ? "暂不可用" : `${items.length} 项 · 当前页`}</small></div>
  <label>类型<select bind:value={kind} disabled={!!role} onchange={() => { page = 1; void load(); }}>{#each ["all", "image", "audio", "video", "text"] as type}<option value={type}>{stateWord(type)}</option>{/each}</select></label>
  </div>{#if error}<div class="media-empty" role="alert"><Icon icon="material-symbols:cloud-off-outline-rounded" /><h3>暂时无法读取素材</h3><p>{error}</p><p class="muted">已有素材不会因此被删除，请稍后重试。</p></div>{:else if loading && !items.length}<div class="media-empty" role="status"><p>正在加载素材…</p></div>{:else if !items.length}<div class="media-empty"><Icon icon="material-symbols:photo-library-outline-rounded" /><h3>{trash ? '回收站是空的' : '这里还没有素材'}</h3><p>{trash ? '移入回收站的素材会显示在这里。' : '上传第一份素材，或切换类型查看已有收藏。'}</p></div>{/if}
  <div class="media-grid">{#each items as media (media.id)}<article class="media-card">
   {#if media.kind === "image" && media.local === "ready"}<img src={`/api/library/${media.id}/preview`} alt={media.name} loading="lazy" />{/if}
   <strong>{media.name}</strong><small>{media.purpose ? stateWord(media.purpose) : words.legacyPurpose} · {media.kind} · {(media.original.size / 1024 / 1024).toFixed(2)} MiB {media.width ? `· ${media.width}×${media.height}` : ""}</small>
+  {#if media.flacSeektableUnavailable}<small class="muted">{words.flacSeektableUnavailable}</small>{/if}
   <details class="media-copy-state"><summary>存储与同步状态</summary><p>{words.local}：{stateWord(media.local)}<br />{words.private}：{stateWord(media.privateCopy)}<br />{words.public}：{stateWord(media.publicCopy)}<br />{words.dualEligibility}：{eligibleCopies(media)} / {media.preview ? 2 : 1}</p>
   <small>{stateWord(media.stage)} · 尝试 {media.attempt}</small></details>{#if media.error}<p class="error">{apiMessage({ code: media.error })}</p>{/if}
   {#if media.local === "ready" && media.kind === "audio"}<audio controls preload="none" src={`/api/library/${media.id}/original`}></audio>{:else if media.local === "ready" && media.kind === "video"}<!-- svelte-ignore a11y_media_has_caption --><video controls preload="none" src={`/api/library/${media.id}/original`}></video>{/if}

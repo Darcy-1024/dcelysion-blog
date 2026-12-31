@@ -29,6 +29,8 @@ let info = $state<PublishingInfo | null>(null);
 let targetId = $state("");
 let tasks = $state<Job[]>([]);
 let schedules = $state<PostSchedule[]>([]);
+let schedulesLoading = $state(true);
+let schedulesError = $state("");
 let selected = $state<Job | null>(null);
 let versions = $state<Release[]>([]);
 let error = $state("");
@@ -112,6 +114,7 @@ async function call<T>(path: string, input?: unknown): Promise<T> {
 	return result.data;
 }
 let loadSerial = 0;
+let scheduleSerial = 0;
 let selectSerial = 0;
 let releaseSerial = 0;
 let active = false;
@@ -129,23 +132,39 @@ async function refreshReleases() {
 		if (active && serial === releaseSerial && id === targetId) error = (cause as Error).message;
 	}
 }
+async function loadSchedules() {
+	const serial = ++scheduleSerial;
+	schedulesLoading = true;
+	schedulesError = "";
+	try {
+		const list = await call<PostSchedule[]>("/api/schedules");
+		if (active && serial === scheduleSerial) schedules = list;
+	} catch (cause) {
+		if (active && serial === scheduleSerial) schedulesError = (cause as Error).message;
+	} finally {
+		if (active && serial === scheduleSerial) schedulesLoading = false;
+	}
+}
+function refreshVisibleSchedules() {
+	if (active && document.visibilityState === "visible" && !schedulesLoading && !busy)
+		void loadSchedules();
+}
 async function loadAll() {
+	void loadSchedules();
 	const serial = ++loadSerial;
 	const done = beginNavigationProgress();
 	refreshing = true;
 	++releaseSerial;
 	error = "";
 	try {
-		const [config, list, scheduleList] = await Promise.all([
+		const [config, list] = await Promise.all([
 			call<PublishingInfo>("/api/publishing"),
 			call<Job[]>("/api/jobs"),
-			call<PostSchedule[]>("/api/schedules").catch(() => [] as PostSchedule[]),
 		]);
 		if (!active || serial !== loadSerial) return;
 		info = config;
 		targetId ||= info.targets[0]?.id || "";
 		tasks = list;
-		schedules = scheduleList;
 		syncTaskList(list);
 		await Promise.all([refreshReleases(), selectedId ? choose(selectedId) : Promise.resolve()]);
 	} catch (cause) {
@@ -272,9 +291,10 @@ async function cancelSchedule(id: string) {
 	busy = true;
 	error = "";
 	try {
-		await call<PostSchedule>(`/api/schedules/${encodeURIComponent(id)}/cancel`, {});
+		const cancelled = await call<PostSchedule>(`/api/schedules/${encodeURIComponent(id)}/cancel`, {});
 		if (!active) return;
-		await loadAll();
+		schedules = schedules.map((item) => item.id === id ? cancelled : item);
+		await loadSchedules();
 	} catch (cause) {
 		error = (cause as Error).message;
 	} finally {
@@ -315,6 +335,7 @@ onMount(() => {
 	return () => {
 		active = false;
 		loadSerial++;
+		scheduleSerial++;
 		selectSerial++;
 		releaseSerial++;
 		unsubscribe();
@@ -331,6 +352,7 @@ $effect(() => {
 	}
 });
 </script>
+<svelte:document onvisibilitychange={refreshVisibleSchedules}/>
 <section class="publishing panel">
  <div class="publish-heading"><h2>{draft?words.title:words.queue}</h2><button disabled={busy} onclick={()=>void loadAll()}>{words.refresh}</button></div>
  {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -343,9 +365,11 @@ $effect(() => {
   {#if draft}<div class="editor-actions"><button disabled={busy||locked||!target} onclick={()=>void inspect()}>{words.diff} · r{draft.revision}</button><button disabled={busy||locked||!plan||!info.available} onclick={()=>void create('preview')}>{words.preview}</button><button class="primary" disabled={busy||locked||!plan||!info.available} onclick={()=>void create('publish')}>{words.publish}</button></div>{#if locked}<p>先完成当前私有保存，再固定预览或发布快照。</p>{/if}{/if}
   {#if plan}<details open><summary>{plan.path} · 固定 r{plan.revision} · 基准 {plan.base.slice(0,12)}</summary><div class="publish-diff"><div><strong>远端基准</strong><pre>{plan.before||'（新内容）'}</pre></div><div><strong>候选快照</strong><pre>{plan.after}</pre></div></div></details>{/if}
  {/if}
- {#if schedules.length}
  <h3>{words.schedules}</h3>
- <div class="publish-schedule-list">
+ {#if schedulesError}<p class="error" role="alert">{words.scheduleLoadFailed} {schedulesError} <button onclick={loadSchedules}>{words.retrySchedules}</button></p>
+ {:else if schedulesLoading && !schedules.length}<p class="muted" role="status">{words.schedulesLoading}</p>
+ {:else if !schedules.length}<p class="muted">{words.schedulesEmpty}</p>{/if}
+ <div class="publish-schedule-list" aria-busy={schedulesLoading}>
   {#each schedules as item}
    <div class="release-row">
     <div>
@@ -359,7 +383,6 @@ $effect(() => {
    </div>
   {/each}
  </div>
- {/if}
  <h3>{words.queue}</h3>
  {#if !tasks.length}<p class="muted">{words.empty}</p>{/if}
  <div class="publish-task-list">{#each tasks as task}<button class:active={selected?.id===task.id} onclick={()=>void choose(task.id)}><strong>{task.snapshot.path} · r{task.revision} · {task.kind==='preview'?'预览':task.kind==='withdraw'?'撤回':'发布'}</strong><span>{jobStatus(task)} / {words.stages[task.stage]||task.stage}</span></button>{/each}</div>

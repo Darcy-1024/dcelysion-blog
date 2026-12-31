@@ -91,6 +91,14 @@ jobs:
           pnpm type-check
           pnpm test:unit
 
+      - name: Check internal links and test the shared master build
+        if: github.event_name == 'push' && matrix.node == 24 && github.repository == 'Darcy-1024/dcelysion-blog'
+        run: |
+          pnpm check:links --offline --strict
+          pnpm exec playwright install --with-deps chromium
+          node scripts/download-blog-release.mjs cloudflare
+          pnpm test:e2e:core
+
   build:
     # master is fully built and artifact-checked by public-blog.yml.
     if: github.event_name == 'pull_request'
@@ -163,6 +171,8 @@ jobs:
         if: matrix.node == 22
         run: pnpm test:code-groups
 
-      - name: Run key search E2E tests
+      - name: Check internal links and core browser workflows
         if: matrix.node == 22
-        run: pnpm test:e2e tests/e2e/search.spec.ts
+        run: |
+          pnpm check:links --offline --strict
+          pnpm test:e2e:core

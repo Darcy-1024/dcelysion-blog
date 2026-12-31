@@ -10,10 +10,13 @@ import hashlib
 import json
 import os
 import pathlib
+import re
+import struct
 import time
+import urllib.parse
 import urllib.request
 from public_r2_plan import credentials, signed_request
-from sync_public_media import digest, atomic_json
+from sync_public_media import digest, atomic_json, public_head, require, safe_key, validate_object, verified_path
 
 ORIGINS = ['https://blog.dcelysion.cn', 'https://blog.elysion.moe']
 TX = 'https://media-tx.dcelysion.cn/media/objects/'
@@ -24,6 +27,140 @@ def request(url, method='HEAD', origin=ORIGINS[0], byte_range=None):
         headers['Range'] = byte_range
     return urllib.request.urlopen(urllib.request.Request(url, method=method, headers=headers), timeout=300)
 
+def flac_info(path):
+    """Validate real seekpoints against frame offsets; hash only the frame stream."""
+    with path.open('rb') as stream:
+        require(stream.read(4) == b'fLaC', 'invalid FLAC')
+        info = table = None
+        while True:
+            header = stream.read(4)
+            require(len(header) == 4, 'truncated FLAC metadata')
+            kind = header[0] & 127
+            size = int.from_bytes(header[1:], 'big')
+            if kind == 0:
+                require(info is None and size == 34, 'invalid STREAMINFO')
+                info = stream.read(size)
+            elif kind == 3:
+                require(table is None and size % 18 == 0, 'invalid SEEKTABLE')
+                table = stream.read(size)
+            else:
+                stream.seek(size, 1)
+            if header[0] & 128:
+                break
+        start = stream.tell()
+        require(info and len(info) == 34 and start < path.stat().st_size, 'invalid FLAC metadata')
+        total = int.from_bytes(info[10:18], 'big') & ((1 << 36) - 1)
+        points = 0
+        previous = offset = -1
+        for sample, position, count in struct.iter_unpack('>QQH', table or b''):
+            if sample == 2**64 - 1:
+                previous = sample
+                continue
+            require(sample > previous and position > offset and count > 0 and
+                    (not total or sample + count <= total) and position < path.stat().st_size - start,
+                    'invalid FLAC seekpoint')
+            stream.seek(start + position)
+            require(stream.read(2) in (b'\xff\xf8', b'\xff\xf9'), 'seekpoint is not a frame')
+            previous, offset = sample, position
+            points += 1
+        stream.seek(start)
+        frames = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(65536), b''):
+            frames.update(chunk)
+        return (info[10:], frames.digest()), points
+
+
+def validate_upgrade(root, old, new):
+    require(new['mime'] == old['mime'] == 'audio/flac' and new['key'] == old['key'],
+            'immutable public URL changed')
+    path = verified_path(root, old['localKey'])
+    require(path.stat().st_size == old['size'] and digest(path) == old['sha256'], 'legacy file mismatch')
+    before, old_points = flac_info(path)
+    after, new_points = flac_info(verified_path(root, new['localKey']))
+    require(before == after and old_points == 0 and new_points > 0, 'not a verified seektable upgrade')
+
+
+def payloads(candidate, retained):
+    public = {**candidate, 'entries': [{k: v for k, v in e.items() if k != 'localKey'}
+                                       for e in candidate['entries']]}
+    private = {**candidate, 'retained': retained} if retained else candidate
+    def encode(value):
+        return (json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+    private_bytes, public_bytes = encode(private), encode(public)
+    require(len(candidate['entries']) + len(retained) <= 5000 and
+            len(private_bytes) <= 3 * 1024 * 1024 and len(public_bytes) <= 2 * 1024 * 1024,
+            'distribution limit exceeded')
+    return private_bytes, public_bytes
+
+
+def candidates(root, old, receipts, local, registered_music):
+    require(old['version'] == receipts['version'] == local['version'] == 1 and
+            not receipts.get('failures'), 'incomplete or incompatible input')
+    approved = {e['sources']['r2']: e for e in old['entries']}
+    require(not registered_music or approved, 'empty active index')
+    unique = {}
+    aliases = {url: list(entry.get('aliases', [])) for url, entry in approved.items()}
+    # Keep deployed aliases plus the current build. Never import the entire crawl history.
+    for obj in receipts['objects'] + local['objects']:
+        if registered_music and obj['purpose'] == 'music' and obj['url'] not in approved:
+            continue
+        validate_object(obj)
+        url = obj['url']
+        prior = unique.setdefault(url, obj)
+        require(all(prior[k] == obj[k] for k in ('sha256', 'size', 'mime', 'key')), 'conflicting records')
+        if obj.get('alias') and obj.get('aliasRevision') == local.get('scannedRevision'):
+            alias = {'url': obj['alias'], 'revision': obj['aliasRevision']}
+            if alias not in aliases.setdefault(url, []):
+                aliases[url].append(alias)
+    require(approved.keys() <= unique.keys(), 'missing previously registered route')
+    seen_aliases = {}
+    paths = {}
+    entries = []
+    retained = list(old.get('retained', []))
+    for url, obj in unique.items():
+        target = verified_path(root, obj['localKey'])
+        require(target.stat().st_size == obj['size'] and digest(target) == obj['sha256'], 'receipt mismatch')
+        identity = hashlib.sha256(url.encode()).hexdigest()[:24]
+        entry = {'id': 'public-' + identity, 'variant': 'preview' if '/_previews/' in obj['key'] else 'original',
+                 'key': obj['key'], 'localKey': obj['localKey'], 'sha256': obj['sha256'],
+                 'size': obj['size'], 'mime': obj['mime'], 'defaultUrl': url,
+                 'sources': {'r2': url, 'tencent': TX + urllib.parse.quote(obj['localKey'], safe='/')}}
+        if url.endswith('covers/nights-crown-of-flowers-e6d348b6.webp'):
+            entry['id'] = 'live-music-cover'
+        if url.endswith('/_previews/d20-d30ec649-w1200-dd91e8df.avif'):
+            entry['id'] = 'live-gallery-preview'
+        if aliases.get(url):
+            require(len(aliases[url]) <= 100, 'alias limit')
+            for alias in aliases[url]:
+                path = alias['url']
+                key = (alias['revision'], path)
+                require(re.fullmatch('[a-f0-9]{40}', key[0]) and len(path) <= 2048 and
+                        re.fullmatch(r'/[a-zA-Z0-9_~./%-]+', path) and '..' not in path and
+                        safe_key(urllib.parse.unquote(path[1:], errors='strict')) and
+                        seen_aliases.setdefault(key, obj['sha256']) == obj['sha256'], 'invalid alias')
+            entry['aliases'] = sorted(aliases[url], key=lambda a: (a['revision'], a['url']))
+        previous = approved.get(url)
+        if previous:
+            entry['id'] = previous['id']
+            if previous['sha256'] == obj['sha256']:
+                require(previous['mime'] == obj['mime'] and previous['size'] == obj['size'], 'changed metadata')
+                entry['sources']['tencent'] = previous['sources']['tencent']
+            else:
+                validate_upgrade(root, previous, entry)
+                retained.append(previous)
+        entries.append(entry)
+    for entry in entries + retained:
+        fingerprint = (entry['sha256'], entry['size'], entry['mime'])
+        tx = entry['sources']['tencent']
+        require(tx.startswith(TX) and paths.setdefault(tx, fingerprint) == fingerprint, 'conflicting Tencent path')
+    entries.sort(key=lambda e: e['sources']['r2'])
+    snapshot = hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
+    candidate = {'version': 1, 'snapshot': 'public-' + snapshot, 'entries': entries,
+                 'capacityUrl': 'https://media-tx.dcelysion.cn/media/capacity',
+                 'probe': {'id': 'live-music-cover', 'variant': 'original'}}
+    return candidate, retained
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', required=True)
@@ -31,58 +168,40 @@ def main():
     parser.add_argument('--local-plan')
     parser.add_argument('--report', required=True)
     parser.add_argument('--manifest-out', required=True)
+    parser.add_argument('--registered-music', action='store_true')
+    parser.add_argument('--check-only', action='store_true')
     args = parser.parse_args()
+    if not __debug__:
+        raise RuntimeError('delivery validation requires Python assertions')
     root = pathlib.Path(args.root).resolve(strict=True)
     report_path = pathlib.Path(args.report)
-    records = json.loads(pathlib.Path(args.receipts).read_text())['objects']
-    local = json.loads(pathlib.Path(args.local_plan).read_text()) if args.local_plan else {'objects': []}
-    records += local['objects']
-    # Exact URL is immutable. Duplicate bytes across keys remain separate consumers.
-    unique = {o['url']: o for o in records}
-    aliases = {}
-    for obj in records:
-        if obj.get('alias'):
-            alias = {'url': obj['alias'], 'revision': obj['aliasRevision']}
-            if alias not in aliases.setdefault(obj['url'], []):
-                aliases[obj['url']].append(alias)
-    entries = []
-    for obj in unique.values():
-        target = (root / obj['localKey']).resolve(strict=True)
-        assert target.is_relative_to(root) and not target.is_symlink()
-        assert target.stat().st_size == obj['size'] and digest(target) == obj['sha256']
-        identity = hashlib.sha256(obj['url'].encode()).hexdigest()[:24]
-        entry = {'id': 'public-' + identity, 'variant': 'preview' if '/_previews/' in obj['key'] else 'original',
-                 'key': obj['key'], 'localKey': obj['localKey'], 'sha256': obj['sha256'],
-                 'size': obj['size'], 'mime': obj['mime'], 'defaultUrl': obj['url'],
-                 'sources': {'r2': obj['url'], 'tencent': TX + obj['localKey']}}
-        if obj['url'].endswith('covers/nights-crown-of-flowers-e6d348b6.webp'):
-            entry['id'] = 'live-music-cover'
-        if obj['url'].endswith('/_previews/d20-d30ec649-w1200-dd91e8df.avif'):
-            entry['id'] = 'live-gallery-preview'
-        if aliases.get(obj['url']):
-            entry['aliases'] = sorted(aliases[obj['url']], key=lambda a: (a['revision'], a['url']))
-        entries.append(entry)
-    entries.sort(key=lambda e: e['sources']['r2'])
-    candidate = {'version': 1, 'snapshot': '', 'entries': entries,
-                 'capacityUrl': 'https://media-tx.dcelysion.cn/media/capacity',
-                 'probe': {'id': 'live-music-cover', 'variant': 'original'}}
     index = root / '.distribution.json'
     previous = index.read_bytes()
+    old = json.loads(previous)
+    receipts = json.loads(pathlib.Path(args.receipts).read_bytes())
+    local = json.loads(pathlib.Path(args.local_plan).read_bytes()) if args.local_plan else {'version': 1, 'objects': []}
+    candidate, retained = candidates(root, old, receipts, local, args.registered_music)
+    entries = candidate['entries']
+    private_payload, payload = payloads(candidate, retained)
+    if args.check_only:
+        print(json.dumps({'snapshot': candidate['snapshot'], 'entries': len(entries), 'retained': len(retained),
+                          'privateBytes': len(private_payload), 'publicBytes': len(payload)}))
+        return
+    # A cached public origin may still expose the pre-upgrade object.
+    current_hashes = {e['sources']['r2']: e['sha256'] for e in old['entries']}
+    for obj in receipts['objects']:
+        if obj['url'] in current_hashes and current_hashes[obj['url']] != obj['sha256']:
+            public_head(obj, obj.get('etag'))
     backup = report_path.with_suffix('.index-before.json')
     if not backup.exists():
         backup.write_bytes(previous)
         backup.chmod(0o600)
-    # Preserve existing public paths used by already deployed builds and clients.
-    old = json.loads(previous)
-    for old_entry in old['entries']:
-        matching = next((e for e in entries if e['sources']['r2'] == old_entry['sources']['r2']), None)
-        if matching and matching['sha256'] == old_entry['sha256']:
-            matching['sources']['tencent'] = old_entry['sources']['tencent']
-    snapshot = hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
-    candidate['snapshot'] = 'public-' + snapshot
     cache_control = 'public, max-age=180, stale-while-revalidate=120'
-    saved_report = json.loads(report_path.read_text()) if report_path.exists() else {}
+    saved_report = json.loads(report_path.read_text(encoding='utf-8')) if report_path.exists() else {}
     if (saved_report.get('snapshot') == candidate['snapshot'] and saved_report.get('published')
+            and old.get('retained', []) == retained
+            and pathlib.Path(args.manifest_out).is_file()
+            and pathlib.Path(args.manifest_out).read_bytes() == payload
             and saved_report.get('cacheControl') == cache_control
             and old.get('snapshot') == candidate['snapshot']):
         print(json.dumps({'unchanged': True, 'snapshot': candidate['snapshot']}))
@@ -90,11 +209,19 @@ def main():
     prior_gets = saved_report.get('getSampleChecks', [])
     checked_gets = list(prior_gets)
     temporary = root / '.distribution.next.json'
-    temporary.write_text(json.dumps(candidate, ensure_ascii=False, indent=2) + '\n')
+    require(index.read_bytes() == previous, 'concurrent index edit')
+    temporary.write_bytes(private_payload)
     temporary.chmod(0o644)
     os.replace(temporary, index)
+    published = False
     validations = []
     try:
+        # An older edge ignores retained. Fail before publishing in that case.
+        for entry in retained:
+            time.sleep(0.6)
+            with request(entry['sources']['tencent']) as head:
+                require(head.status == 200 and int(head.headers['Content-Length']) == entry['size']
+                        and head.headers.get_content_type() == entry['mime'], 'legacy path unavailable')
         for i, entry in enumerate(entries):
             # One request per second stays below the existing Nginx ingress policy.
             time.sleep(0.6)
@@ -147,20 +274,20 @@ def main():
                         assert response.headers['Content-Range'] == 'bytes 0-0/' + str(entry['size'])
             print(json.dumps({'getVerified': entry['id'], 'size': entry['size']}), flush=True)
             checked_gets.append(check)
-        public = {**candidate, 'entries': [{k: v for k, v in e.items() if k != 'localKey'} for e in entries]}
-        payload = (json.dumps(public, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
-        assert len(payload) <= 1048576
         endpoint, access, secret = credentials()
         with signed_request(endpoint, access, secret, 'PUT', 'dcelysion-admin-public',
                             'media-routing/distribution-v1.json', data=payload,
                             mime='application/json', cache_control=cache_control) as response:
             assert response.status == 200
+        published = True
         pathlib.Path(args.manifest_out).write_bytes(payload)
         atomic_json(report_path, {'version': 1, 'snapshot': candidate['snapshot'], 'entries': len(entries),
                                  'bytes': sum(e['size'] for e in entries), 'heads': validations,
                                  'getSampleChecks': checked_gets, 'cacheControl': cache_control,
                                  'getSampleIds': list({e['id'] for e in samples}), 'published': True})
     except Exception:
+        if published:
+            raise  # Never orphan an already published route after a local reporting failure.
         temporary.write_bytes(previous)
         temporary.chmod(0o644)
         os.replace(temporary, index)

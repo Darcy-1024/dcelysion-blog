@@ -9,7 +9,7 @@ DcElysion 是一个配置驱动的个人博客/内容站点，当前核心技术
 - Astro 7：文件路由、内容集合、服务端/构建期渲染和页面外壳。
 - Svelte 5：搜索、显示设置、动态流、番剧与 VNDB 列表等需要持续状态的交互岛。
 - TypeScript：配置、工具函数与数据模型。
-- Tailwind CSS 4 + Stylus + 普通 CSS：工具类、主题变量和各功能样式。
+- Tailwind CSS 4 + 原生 CSS（Design Tokens）：工具类、语义主题变量和各功能样式（已彻底清退 Stylus）。
 - Swup：在多个固定容器之间执行局部页面切换；站点并非只依赖传统整页加载。
 - Astro Content Collections：管理文章、特殊页面和动态内容。
 - Remark/Rehype：扩展 Markdown，处理阅读时间、图片网格、数学、Mermaid、PlantUML、指令、外链等。
@@ -32,15 +32,13 @@ Markdown/MDX
   -> 页面 render(entry)
   -> Markdown.astro / 文章页呈现
 
-pnpm build
-  -> 生成 GitHub 卡片缓存数据
-  -> 生成 LQIP 数据
-  -> 按配置生成 VNDB 封面缓存
-  -> Astro 构建
-  -> 裁剪未使用的 Pio 资源
-  -> 本地字体子集化
-  -> 压缩构建产物中的内联脚本
-  -> Pagefind 建立 dist 搜索索引
+pnpm build（见 scripts/build/index.ts 与 build.md）
+  -> prepare：校验媒体快照 -> 生成 GitHub 卡片缓存 -> 生成 LQIP 数据
+  -> compile：Astro 构建
+  -> optimize：裁剪未使用的 Pio 资源 -> 本地字体子集化 -> 压缩内联脚本
+  -> pagefind：建立 dist 搜索索引
+  -> validate：字体体积门禁 -> 隐私与加密脱敏检查
+  -> prepare-sites / finalize-release：生成 Sites 入口 -> 按条件打包公开 Release 产物
 ```
 
 ## 3. 根目录结构
@@ -48,17 +46,21 @@ pnpm build
 | 路径 | 职责 | 修改提示 |
 | --- | --- | --- |
 | `src/` | 站点源代码和内容 | 绝大多数功能修改发生在这里 |
-| `.agents/skills/` | 仓库级 Codex 工作流 | 动态发布入口见 `.agents/skills/publish-dynamic/SKILL.md` |
-| `public/` | 原样复制并按根路径访问的静态资源 | Pio 模型、第三方脚本及媒体本地副本等放在这里；音乐、视频与相册的线上交付见下文 R2 约定 |
-| `scripts/` | 内容脚手架和构建期生成脚本 | 注意脚本可能改写受版本控制的生成数据 |
+| `admin/` | 独立可视化管理后台（Svelte 5 + Node.js + PostgreSQL） | 与 `src/config/contracts/` 共享配置契约；不随公开静态站发布 |
+| `.agents/skills/` | 仓库级 Agent 工作流技能 | 动态发布入口见 `.agents/skills/publish-dynamic/SKILL.md` |
+| `public/` | 原样复制并按根路径访问的静态资源 | Pio 模型、第三方脚本及媒体本地副本等放在这里；线上分发见媒体约定 |
+| `scripts/` | 内容脚手架、外源同步、媒体维护和构建/校验脚本 | 注意部分脚本会改写受版本控制的生成数据 |
+| `deploy/` | 腾讯云服务器、GitHub Actions Builder 与双源路由运维配置 | 包含现行服务模板、同步脚本与历史归档 |
+| `tests/` | Playwright 端到端测试（`tests/e2e/`） | 使用 `playwright.e2e.config.ts` 运行 |
 | `workers/` | 独立 Cloudflare Worker | 包含 Twikoo 反向代理与 Sites 静态资源入口，不属于 Astro 页面代码 |
-| `docs/` | README 使用的说明图片和多语言文档 | 不参与站点运行时 |
+| `docs/` | 架构/运维参考文档、代码组说明、页面截图与历史计划/审查归档 | 不参与站点运行时；总索引见 `docs/README.md` |
 | `astro.config.mjs` | Astro 集成、Markdown 管线、Swup、字体、图片和 Vite 配置 | Markdown/构建行为的首要入口 |
 | `src/content.config.ts` | 内容集合与 frontmatter schema | 新增字段时必须先更新这里 |
 | `package.json` / `pnpm-workspace.yaml` | 命令、依赖、pnpm 版本与构建脚本许可的事实来源 | 使用 `pnpm`，不要生成其他锁文件 |
 | `biome.json` | 格式化和静态检查规则 | CSS 被排除，Astro/Svelte 有局部放宽 |
 | `tsconfig.json` | TypeScript 与路径别名 | 优先使用既有别名 |
-| `vercel.json` / `wrangler.jsonc` | 部署与响应头配置 | 不要把密钥写入仓库 |
+| `vercel.json` / `wrangler.jsonc` / `edgeone.json` | 各托管平台部署与响应头配置 | 不要把密钥写入仓库 |
+| `playwright.config.ts` / `playwright.e2e.config.ts` | 代码组与全站 E2E 测试配置 | 分别由 `test:code-groups` 与 `test:e2e` 使用 |
 | `dist/`, `.astro/`, `node_modules/` | 构建产物、生成类型和依赖 | 不手工编辑，且不提交 |
 
 ## 4. `src/` 模块边界
@@ -73,23 +75,29 @@ pnpm build
 | --- | --- |
 | `[...page].astro` | 首页和分页文章列表；使用 Astro `paginate` |
 | `posts/[...slug].astro` | 文章静态路径、正文渲染、前后篇、推荐、加密、评论、分享与结构化数据 |
-| `about.astro`, `friends.astro`, `guestbook.astro` | 从 `spec` 集合读取固定内容；后两者还组合配置或评论 |
+| `about.astro`, `friends.astro`, `guestbook.astro`, `sponsor.astro` | 从 `spec` 集合或配置读取固定内容，组合友链/赞赏/评论 |
+| `now.astro` | 「此刻」近况便笺页（不受 `pageRegistry` 开关控制，数据来自 `src/data/now.ts` 与 `desk.now`） |
+| `music.astro` | 「我的歌单」沉浸式全屏播放页（AMLL 逐字/TTML 歌词、WebGL 流体背景与线路切换） |
+| `footprint.astro` | 「年度足迹」静态聚合页（年度文章、动态、ACGN 离线快照与馆藏统计） |
+| `circle.astro` | 「朋友圈」友链订阅聚合页（消费 `src/data/external/circle.json` 或双源 JSON） |
+| `projects/index.astro`, `projects/[slug].astro` | 个人作品集列表与详情页（读取 `projects` 内容集合） |
 | `archive.astro`, `categories/index.astro`, `tags/index.astro` | 从文章集合派生的归档、分类和标签聚合页 |
 | `series/index.astro`, `series/[slug].astro` | 已接入 `pageRegistry.ts`，按文章 `series` / `seriesOrder` 生成系列总览页与专题详情页 |
 | `search.astro` | 挂载 Pagefind 驱动的 `AdvancedSearch.svelte` |
-| `dynamic/index.astro` | 动态流页面；数据来自本地 JSON API、外部 API 或 Memos |
+| `dynamic/index.astro` | 动态流页面；数据来自本地 JSON API 或外部接口 |
 | `dynamic/[...slug].astro` | 公开本地动态详情页，按固定 ID 生成，草稿不生成；复用图库、点赞、评论和按需分享海报 |
 | `dynamic/comments.astro` | 动态内嵌评论 iframe 页面及跨窗口主题/高度通信 |
-| `gallery/index.astro`, `gallery/[album].astro` | 配置驱动的相册列表和相册详情 |
+| `auth/waline.astro` | 同源 Waline 评论与点赞登录页（`waline-auth-page.ts`） |
+| `gallery/index.astro`, `gallery/[album].astro`, `gallery/automatic.json.ts` | 配置驱动的相册列表、相册详情及自动聚合相册 JSON |
 | `bilibili.astro`, `bangumi.astro`, `myanimelist.astro`, `vndb.astro` | 读取本地外源快照并挂载 Svelte 列表；页面和交互组件不请求外源 API |
 | `booknav.astro` | 从 `booknavConfig` 生成书签导航页 |
-| `rss.astro`, `rss.xml.ts` | RSS 说明页与经过渲染/清理的订阅源 |
+| `rss.astro`, `rss.xml.ts`, `atom.astro`, `atom.xml.ts` | RSS / Atom 说明页与经过渲染/清理的订阅源 |
+| `llms.txt.ts`, `llms-full.txt.ts` | 构建期预渲染的机器可读站点索引与全文汇编（排除草稿与加密正文） |
 | `og/[...slug].ts` | 使用 Takumi 静态生成文章 OG 图片 |
-| `api/allPostMeta.json.ts` | 日历和推荐组件使用的文章元数据 |
-| `api/dynamic.json.ts` | 将本地 `dynamic` 集合转换为前端消费的 JSON，并解析动态正文中的本地图片 |
-| `robots.txt.ts`, `404.astro` | 爬虫规则与错误页 |
+| `api/allPostMeta.json.ts`, `api/dynamic.json.ts`, `assets/data/music-data.[hash].json.ts` | 文章元数据、动态流 JSON 与带内容哈希的歌单数据端点 |
+| `robots.txt.ts`, `site.webmanifest.ts`, `404.astro` | 爬虫规则、Web Manifest 与错误页 |
 
-`siteConfig.pages` 由 `src/config/pageRegistry.ts` 统一声明，控制 series、friends、sponsor、guestbook、bilibili、bangumi、vndb、mal、gallery、dynamic、booknav 等页面是否开放。关闭的页面通过 `isRouteEnabled()` 自动联动路由守卫重定向 `/404/`、导航栏 `pageKey` 过滤、sitemap 过滤与 FAB 路由解析。
+`siteConfig.pages` 由 `src/config/pageRegistry.ts` 统一声明，控制 `series`、`friends`、`circle`、`projects`、`sponsor`、`guestbook`、`bilibili`、`bangumi`、`vndb`、`mal`、`gallery`、`dynamic`、`music`、`footprint`、`booknav` 等受管页面是否开放。关闭的页面通过 `isRouteEnabled()` 自动联动路由守卫重定向 `/404/`、导航栏 `pageKey` 过滤、sitemap 过滤与 FAB 路由解析。
 
 本地动态正文经 `rehype-dynamic-image-source` 标记本地图片，再由 `DynamicContent.astro` 在服务端把原图请求替换为最大 960px 的响应式预览，保留正文和图片顺序。图库网格、缩略图及页内查看使用预览，仅显式打开 Fancybox 时读取原图；未知远程图保持原样。这样避免多张手机照片同时以完整分辨率解码。
 
@@ -100,9 +108,9 @@ pnpm build
 - `Layout.astro` 是最底层 HTML 外壳，负责 `<head>`、SEO、favicon、全局 CSS、字体、分析服务、主题初始化、全局音乐/特效、Swup 生命周期和通用浏览器增强。
 - `MainGridLayout.astro` 构建可变壁纸/横幅、导航栏、分类栏、主内容区、左右侧边栏、页脚、悬浮控件和看板娘。普通网格由 `resolveSidebarLayout()` 统一计算输入变量，SSR 写到 `#main-grid`，Swup 换页时更新同一组变量；`layout-base.css` 按 768/1280 断点消费。沉浸阅读以 `body` 状态类提供独立的生效列、正文列号和间距变量，沿用同一网格消费规则；1024px 是进入资格，1200px 是目录由浮层转为 sticky 双列的断点。退出后撤销状态类，即恢复当前普通输入变量。
 
-首页、相册、动态等非文章页面使用内容区与右侧单栏，外层内容宽度限制为 `min(var(--page-width), 80rem)`，避免单侧栏下内容过宽；该限制由 `layout-base.css` 的 `:has()` 路由选择器随 Swup 容器切换生效。复用常驻逻辑左栏的作者卡和音乐，在两者之间显示最新动态；其他模块在非文章页面隐藏。其中 Profile 在首页（含分页）及关于/友链/留言板保持完整大卡（`full`），其余子页与文章页统一切换为紧凑小横卡（`compact`：头像、名称和签名），为最新动态与音乐播放器留出首屏空间。SSR 与 `grid-layout-utils.ts` 根据页面路径同步布局、组件可见性和 Profile 变体，不移动侧栏 DOM，保留播放器状态。
+首页、相册、动态等非文章页面使用内容区与右侧单栏，外层内容宽度限制为 `min(var(--page-width), 80rem)`，避免单侧栏下内容过宽；该限制由 `layout-base.css` 的 `body:not([data-page-kind="post"])` 选择器随 Swup 页面类型属性切换生效。复用常驻逻辑左栏的作者卡和音乐，在两者之间显示最新动态；其他模块在非文章页面隐藏。其中 Profile 在首页（含分页）及关于/友链/留言板保持完整大卡（`full`），其余子页与文章页统一切换为紧凑小横卡（`compact`：头像、名称和签名），为最新动态与音乐播放器留出首屏空间。SSR 与 `grid-layout-utils.ts` 根据页面路径同步布局、组件可见性和 Profile 变体，不移动侧栏 DOM，保留播放器状态。
 
-非全宽顶部栏在非文章页共用上述 `80rem` 宽度上限，桌面端与内容区两侧对齐；通过 `body:has()` 随 Swup 页面类型切换恢复文章页宽度。`navbar.widthFull` 和移动端原有边距不变。
+非全宽顶部栏在非文章页共用上述 `80rem` 宽度上限，桌面端与内容区两侧对齐；同样由 `Layout.astro` / `MainGridLayout.astro` 同步的 `body[data-page-kind]` 随 Swup 切换恢复文章页宽度。`navbar.widthFull` 和移动端原有边距不变。
 
 顶部栏按自身容器宽度逐级收起控件：小于 `76rem` 时搜索框改为图标入口，小于 `70rem` 时菜单改为抽屉入口；桌面搜索框聚焦不再扩宽。窄手机同步缩小字标，为右侧按钮保留空间。
 
@@ -112,21 +120,22 @@ pnpm build
 
 ### `src/components/`：按职责分组的 UI
 
-- `layout/`：Navbar、Footer、SideBar、PostCard、PostPage、PostMeta、CategoryBar 等站点结构组件。
-- `common/`：按钮、下拉面板、图片包装、Markdown 包装、分页、通用 Widget 外壳。
-- `controls/`：搜索、主题/显示设置、返回顶部、悬浮目录和沉浸阅读等用户控制。
-- `features/`：加密内容、Fancybox、KaTeX、字体、音乐、壁纸播放器、樱花、Live2D/Spine 等跨页面能力。
+- `ui/`：轻量原子组件层（`Callout.astro`、`ToggleSwitch.svelte` 等），统一消费 Design Tokens。
+- `layout/`：Navbar、Footer、SideBar、PostCard、PostPage、PostMeta、CategoryBar、WallpaperSection 等站点结构组件。
+- `common/`：按钮、下拉面板、图片/路由图片包装、点赞按钮、Markdown 包装、分页/跳转、TabGroup、通用 Widget 外壳。
+- `controls/`：搜索、命令面板（`CommandPalette.svelte`）、模块化显示设置（`DisplaySettingsIntegrated.svelte` + `display-settings/`）、阅读轨（`ScrollRail.astro`）、移动端阅读胶囊（`MobileReadingCapsule.astro`）、归档热力图、返回顶部、悬浮目录和沉浸阅读等用户控制。
+- `features/`：加密内容、Fancybox、KaTeX、代码组管理（`CodeGroupManager.astro`）、GitHub 卡片管理、媒体选路（`MediaRouting.astro`）、自动排版（`ArticleTypography.astro`）、字体、全局音乐与移动播放条、壁纸播放器、樱花、Live2D/Spine 等跨页面能力。
 - `widget/`：由侧边栏配置选择和排序的资料、公告、日历、分类、标签、动态、音乐、统计、广告组件。
-- `pages/`：只服务某个页面的组件；复杂页面按 `bilibili/`、`bangumi/`、`mal/`、`dynamic/`、`gallery/`、`vndb/` 再分组。
+- `pages/`：只服务某个页面的组件；复杂页面按 `bilibili/`、`bangumi/`、`mal/`、`dynamic/`、`gallery/`、`vndb/`、`circle/`、`projects/` 再分组。
 - `comment/`：评论选择器与 Artalk、Disqus、Giscus、Twikoo、Waline 适配。
 - `analytics/`：Google Analytics、Microsoft Clarity、Umami、51la 接入。
-- `misc/`：许可证、相关文章、系列导航和分享海报等辅助功能。
+- `misc/`：许可证、相关文章、关联动态、系列导航、友链申请生成器、文章落款/导读/底部动作条和分享海报等辅助功能。
 
 选择组件类型时：静态输出和轻量 DOM 增强优先 `.astro`；确实需要响应式状态与生命周期时才使用 `.svelte`，并在调用处明确 `client:*` 指令。避免把可在构建期完成的工作发送到浏览器。
 
 ### `src/config/` 与 `src/types/`：配置驱动层
 
-`src/config/index.ts` 是统一出口，业务代码优先从 `@/config` 导入。主要配置包括站点、导航、沉浸阅读、侧边栏、背景、评论、分析、字体、代码块、图表、音乐、动态、相册、书签导航、Bilibili、Bangumi、MyAnimeList、VNDB、友链、赞助和看板娘。
+`src/config/index.ts` 是统一出口，业务代码优先从 `@/config` 导入。配置层同时包含契约校验与合并（`contracts/`）、受管 JSON 清单与适配器（`manifests/`、`manifest-adapters.ts`）、受管页面单一真相源（`pageRegistry.ts`）、统一悬浮控制（`fabConfig.ts`）、品牌与印章（`brand.ts`、`seals.ts`）以及外源账号（`externalSources.ts`）和各功能配置模块（详见 [src/config/README.md](../../src/config/README.md)）。
 
 规则：
 
@@ -140,8 +149,9 @@ pnpm build
 
 集合在 `src/content.config.ts` 中定义：
 
-- `posts/`：支持 `.md` 和 `.mdx`。必填 `title`、`published`；其余常用字段为 `updated`、`draft`、`description`、`image`、`tags`、`category`、`series`、`seriesOrder`、`lang`、`pinned`、`author`、`sourceLink`、`licenseName`、`licenseUrl`、`comment`、`password`、`passwordHint`。同名 `series` 的文章会按 `seriesOrder` 排序；`prev*`/`next*` 是内部字段，由 `getSortedPosts()` 注入，不应在文章里手填。
-- `dynamic/`：仅 `.md`，必填 `published`，可用 `draft`、`pinned`、`location`。
+- `posts/`：支持 `.md` 和 `.mdx`。必填 `title`、`published`；常用可选字段含 `updated`、`draft`、`description`、`summary`、`image`、`tags`、`category`、`series`、`seriesOrder`、`lang`、`pinned`、`author`、`sourceLink`、`licenseName`、`licenseUrl`、`comment`、`encrypted`、`password`、`passwordHint`、`colophon`、`aiUsage`、`contentKind`、`spoiler`、`writingStatus`、`typography`、`outdated`、`outdatedThreshold`、`llmExclude`、`sourceDynamics`、`related`、`recommend`。同名 `series` 的文章会按 `seriesOrder` 排序；`prev*`/`next*` 是内部字段，由 `getSortedPosts()` 注入，不应在文章里手填。
+- `dynamic/`：仅 `.md`，必填 `published`，可用 `draft`、`pinned`、`location`、`topics`、`refs`。
+- `projects/`：支持 `.md` 和 `.mdx`，用于 `/projects/` 作品集展示与详情页，包含 `title`、`summary`、`cardImage`、`order`、`link`、`status`、`typography`、`colophon` 等字段。
 - `spec/`：about、friends、guestbook 等固定页面正文，schema 当前不接受自定义 frontmatter 字段。
 
 生产环境会过滤 `draft: true`，开发环境会显示草稿。LLM 文本导出始终排除草稿和加密文章，`llmExclude` 只排除全文汇编。文章排序为“置顶优先，再按发布时间倒序”。文章 ID/相对路径决定 URL；处理 URL 时使用 `url-utils.ts`，不要手工拼接 base path。
@@ -169,7 +179,7 @@ pnpm build
 
 ### `src/plugins/`：Markdown AST 扩展
 
-插件在 `astro.config.mjs` 中按顺序组成处理管线。Remark 阶段包括告示块兼容、数学、阅读时间、图片网格、摘要、指令（含 `:spoiler[内容]` 防剧透文本与媒体嵌入）、section、Mermaid 和 PlantUML；Rehype 阶段包括 KaTeX、callout、slug、图表渲染与缩放/放大预览/一键下载（`rehype-diagram-panzoom`）、单图宽度指令与自动图题（`rehype-figure` 支持 `![说明 w-60%](url "图题")`）、图片 referrer policy、外链、邮件保护、GitHub 卡片和标题锚点。
+插件在 `astro.config.mjs` 中按顺序组成处理管线。Remark 阶段包括告示块兼容、数学、阅读时间、图片网格、摘要、Wiki 链接（`remarkWikiLink`）、代码组预处理、指令（含 `:spoiler[内容]` 防剧透文本与媒体嵌入）、section、Mermaid 和 PlantUML；Rehype 阶段包括 KaTeX、callout、代码组（`rehypeCodeGroup`）、slug、动态表情（`rehypeDynamicEmoji`）、图表渲染与缩放/放大预览/一键下载（`rehype-diagram-panzoom`）、单图宽度指令与自动图题（`rehype-figure` 支持 `![说明 w-60%](url "图题")`）、媒体选路重写（`rehypeMediaRouting`）、图片 referrer policy、外链、邮件保护、GitHub 卡片和标题锚点。
 
 修改插件时必须考虑 AST 前后顺序，并至少用覆盖该语法的 Markdown 页面执行完整构建。插件相关浏览器脚本也在此目录中，不能只验证服务端转换结果。
 
@@ -180,7 +190,9 @@ pnpm build
 - `src/styles/`：已彻底清退 Stylus。`tokens.css` 是 Design Tokens 单一真相源（OKLCH `--hue`、浅/深色及半透明壁纸叠层对比度语义变量）；`main.css` 为全局入口并通过 Tailwind v4 `@theme inline` 单向消费；`markdown-extend.css` 管正文扩展样式；`body[data-page-kind]` 替代脆弱的 `body:has()` 选择器。
 - `src/config/fabConfig.ts`：声明式统一 FAB 悬浮控制配置，复用 `pageRegistry.ts` 控制页面显隐，SSR 直出设备响应式类（0 CLS），关闭功能时零 DOM；回顶按钮内置滚动百分比进度环。
 - `src/i18n/`：`i18nKey.ts` 定义键，`languages/*.ts` 提供语言字典，`translation.ts` 负责查找。新增用户可见文本时应补齐所有语言或提供明确回退。
-- `src/constants/`：站点常量、图标数据、LQIP 和相册预览映射。`icons-data.json`、`lqips.json`、`gallery-previews.json` 是生成数据，不要无理由手改；其中相册预览映射由 `pnpm gallery-previews` 生成。
+- `src/data/`：构建期消费的静态数据与离线外源快照，包括 `now.ts`（`/now/` 页面数据）以及 `external/*.json`（Bangumi / VNDB / Bilibili / MAL / Circle 等离线快照）。
+- `src/scripts/`：按需加载的浏览器端模块，涵盖音乐播放引擎（`music-manager.js`、`music-vinyl-page.ts`）、Waline 初始化/登录页/图片上传（`waline-init.ts`、`waline-login.ts`、`waline-auth-page.ts`、`waline-image-upload.ts`）等。
+- `src/constants/`：站点常量、图标数据、LQIP、GitHub 卡片缓存和相册预览映射。`icons-data.json`、`lqips.json`、`github-card-data.json`、`gallery-previews.json` 是生成数据，不要无理由手改；其中相册预览映射由 `pnpm gallery-previews` 生成。
 - `src/assets/`：由构建系统管理的图片等源码资源。
 - `src/workers/`：浏览器 Web Worker；当前用于樱花效果计算，与根目录 `workers/` 的部署 Worker 不同。
 
@@ -202,7 +214,7 @@ pnpm build
 - 全局状态已有约定，如 `window.__fireflyMusic`、`window.__allPostMetaCache`；新增全局变量前先搜索现有命名和类型声明。
 
 点赞与 Waline 评论共用 `WALINE_USER` 身份。`content-like-auth.ts` 在点赞登录成功、凭证失效清理时同步评论状态；`waline-init.ts` 在首次挂载及 Swup 重建时恢复当前身份。固定版本 Waline 3.15.2 的响应式身份只监听 `localStorage`，临时登录也需通过该存储区域的合成 `storage` 事件传入内存，原始凭证仍留在 `sessionStorage`，不因此改成长久登录。升级 Waline/VueUse 时需复核此事件契约。
-`waline-login.ts` 在评论挂载容器的捕获阶段接管固定版本的登录按钮，复用点赞的独立登录窗口及来源校验，避免手机端将评论 iframe 导航到登录页；销毁或更新评论实例时解绑并取消等待。升级 Waline 时须核对登录按钮选择器，提交、预览等按钮继续使用原处理流程。
+`waline-login.ts` 在评论挂载容器的捕获阶段接管固定版本的登录按钮，复用点赞的独立登录窗口及来源校验，避免手机端将评论 iframe 导航到登录页；销毁或更新评论实例时解绑并取消等待。同源登录页位于 `src/pages/auth/waline.astro`（`src/scripts/waline-auth-page.ts`）；评论图片上传由 `src/scripts/waline-image-upload.ts` 在前端压缩至 ≤ 2 MiB 后走 `/api/comment-image`。升级 Waline 时须核对登录按钮选择器，提交、预览等按钮继续使用原处理流程。
 - 主题、壁纸、布局、目录和音乐通过 CustomEvent 协作。修改事件名或 payload 时必须同步全部发送方和接收方。
 - 新增页面级脚本要验证：首次直达、站内进入、离开后再次进入、前进/后退、移动端尺寸变化。
 
@@ -220,22 +232,21 @@ pnpm build
 - 浮层与弹出面板优先与触发入口保持空间连贯（同侧展开），材质、圆角与四边留白对齐现有 `.float-panel` 玻璃体系；避免在卡片内硬塞破坏构图对称的冗余顶栏，常驻状态条（如迷你播放器）遵循显式关闭原则，出现后不因状态暂停而自动消失。
 - 同时用于窄侧栏、顶栏下拉和移动端浮层的复用组件，优先用原生 CSS 容器查询（`container-type: inline-size` + `clamp(..., cqi, ...)`）按容器宽度比例调整间距与尺寸；移动端顶部或底部浮层已承接的功能，避免在页面底部侧栏折叠区重复渲染同一入口。
 
-### Scroll Performance Constraints
+### 滚动性能约束
 
-Scroll-linked work in `src/utils/` is rAF-throttled and must stay cheap on mobile — do not regress these:
+`src/utils/` 中与滚动绑定的逻辑均经 rAF 节流，移动端必须保持低开销，不要回退以下约束：
 
-- `fullscreen-wallpaper-utils.ts` — hero fullscreen-mode title fade + blur ramp. The blur value `--fullscreen-blur` is **quantized to 2px steps** (skips writes when unchanged) and the max blur (`--overlay-blur`) is **cached** (read once; refreshed by a MutationObserver on `#wallpaper-wrapper` style). Avoid per-frame `getComputedStyle` or continuous full-screen `filter: blur()` writes — each change re-rasterizes the whole viewport on mobile.
-- `grid-layout-utils.ts` — `updateSidebarStickySpacing()` is the per-scroll path and **must not read layout** (`offsetHeight` etc.). The sidebar top-container visibility (`hasVisibleTop`) is cached by `refreshSidebarStickyState()`, which runs on init/navigation only.
-- Fullscreen blur ramp can be disabled per device via `backgroundWallpaper.fullscreen.blurRamp.enable.{desktop,mobile}` — when off, fullscreen mode has no blur on that device (home + other pages) and the settings-panel blur slider is hidden. Documented in `Firefly-Docs/` (zh/en).
+- `fullscreen-wallpaper-utils.ts`：Hero 全屏壁纸的标题淡出与模糊渐变。`--fullscreen-blur` 按 **2px 步进量化**（值未变时跳过写入），最大模糊值 `--overlay-blur` 通过 `#wallpaper-wrapper` 的 `MutationObserver` 缓存而非每帧读取。禁止每帧调用 `getComputedStyle` 或连续改写全屏 `filter: blur()`，避免移动端整屏重复光栅化。
+- `grid-layout-utils.ts`：`updateSidebarStickySpacing()` 位于滚动路径上，**禁止读取触发布局回流的属性**（如 `offsetHeight`）。侧栏顶部容器可见性（`hasVisibleTop`）由仅在初始化与换页时执行的 `refreshSidebarStickyState()` 缓存。
+- 全屏模糊渐变可通过 `backgroundWallpaper.fullscreen.blurRamp.enable.{desktop,mobile}` 按设备开关；关闭时对应设备不应用全屏模糊，并隐藏显示设置面板中的模糊滑块。
 
-### Path Aliases (tsconfig.json)
+### 路径别名（`tsconfig.json`）
 
-`@components/*`, `@assets/*`, `@constants/*`, `@utils/*`, `@i18n/*`, `@layouts/*` → `./src/<dir>/*`; `@/*` → `./src/*`
+`@components/*`, `@assets/*`, `@constants/*`, `@utils/*`, `@i18n/*`, `@layouts/*` → `./src/<dir>/*`；`@/*` → `./src/*`
 
-## Code Style
+## 代码风格与校验
 
-- **Biome** enforces: tab indentation, double quotes, recommended lint rules
-- Relaxed rules for `.svelte`/`.astro`/`.vue` files (`useConst`, `useImportType`, `noUnusedVariables`, `noUnusedImports` off)
-- `pnpm lint`/`pnpm format` run `biome check --write` / `biome format --write` over both `./src` and `./scripts`; for a scoped, read-only check prefer `pnpm exec biome check <file>` instead of rewriting unrelated files
-- `scripts/subset-font.d.ts` is a hand-written ambient declaration for the untyped `subset-font` package
-- Commit convention: **Conventional Commits** (`feat:`, `fix:`, `chore:`, etc.)
+- **Biome**：使用 Tab 缩进、双引号与推荐 Lint 规则；对 `.svelte` / `.astro` / `.vue` 放宽了部分规则（`useConst`、`useImportType`、`noUnusedVariables`、`noUnusedImports` 关闭）。
+- `pnpm lint` / `pnpm format` 会对 `./src` 与 `./scripts` 全目录写入；局部只读检查优先使用 `pnpm exec biome check <file>`。
+- `scripts/subset-font.d.ts` 是无类型包 `subset-font` 的手写环境声明。
+- 提交规范：**Conventional Commits**（`feat:`、`fix:`、`chore:` 等）。

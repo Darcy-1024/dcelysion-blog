@@ -2,7 +2,7 @@
 	"version": 1,
 	"source": "vndb",
 	"account": "u358145",
-	"fetchedAt": "2026-12-02T15:12:13.533Z",
+	"fetchedAt": "2026-12-31T06:14:09.738Z",
 	"data": [
 		{
 			"id": "v4",
@@ -47,14 +47,14 @@
 					"mob"
 				],
 				"image": {
-					"url": "/images/external/vndb/3ab322efe39f08a68acd81944a4804419d8c3b441d817fb3f46974ed637a704a.webp",
+					"url": "/images/external/vndb/4b7290f69561f716e4462deb1088b0a11881df9dded6b14514b94a10c3e992f6.webp",
 					"sexual": 0,
 					"violence": 0
 				},
 				"rating": 87.3,
-				"votecount": 11651,
+				"votecount": 11750,
 				"length": 5,
-				"length_minutes": 4686,
+				"length_minutes": 4695,
 				"developers": [
 					{
 						"name": "Key"
@@ -98,9 +98,9 @@
 					"violence": 0
 				},
 				"rating": 86.4,
-				"votecount": 9419,
+				"votecount": 9491,
 				"length": 5,
-				"length_minutes": 4965,
+				"length_minutes": 4970,
 				"developers": [
 					{
 						"name": "Key"
@@ -160,6 +160,7 @@
 					"psv",
 					"swi",
 					"vnd",
+					"xb3",
 					"web"
 				],
 				"image": {
@@ -168,7 +169,7 @@
 					"violence": 0
 				},
 				"rating": 81.7,
-				"votecount": 11782,
+				"votecount": 11902,
 				"length": 4,
 				"length_minutes": 2580,
 				"developers": [
@@ -240,9 +241,9 @@
 					"violence": 0
 				},
 				"rating": 86.3,
-				"votecount": 19576,
+				"votecount": 19713,
 				"length": 5,
-				"length_minutes": 5348,
+				"length_minutes": 5400,
 				"developers": [
 					{
 						"name": "TYPE-MOON"
@@ -297,7 +298,7 @@
 					"violence": 0
 				},
 				"rating": 74.7,
-				"votecount": 3029,
+				"votecount": 3059,
 				"length": 3,
 				"length_minutes": 840,
 				"developers": [
@@ -342,8 +343,8 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 82.6,
-				"votecount": 3325,
+				"rating": 82.7,
+				"votecount": 3365,
 				"length": 3,
 				"length_minutes": 1500,
 				"developers": [
@@ -423,7 +424,7 @@
 					"violence": 0
 				},
 				"rating": 88.7,
-				"votecount": 14247,
+				"votecount": 14389,
 				"length": 5,
 				"length_minutes": 4560,
 				"developers": [
@@ -494,9 +495,9 @@
 					"violence": 0
 				},
 				"rating": 77.2,
-				"votecount": 4497,
+				"votecount": 4544,
 				"length": 3,
-				"length_minutes": 1852,
+				"length_minutes": 1845,
 				"developers": [
 					{
 						"name": "Key"
@@ -562,10 +563,10 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 78.1,
-				"votecount": 3042,
+				"rating": 78.2,
+				"votecount": 3099,
 				"length": 3,
-				"length_minutes": 1872,
+				"length_minutes": 1875,
 				"developers": [
 					{
 						"name": "Key"
@@ -582,7 +583,7 @@
 						"name": "Male Protagonist"
 					}
 				],
-				"tagCount": 105
+				"tagCount": 106
 			}
 		},
 		{
@@ -609,7 +610,7 @@
 					"violence": 0
 				},
 				"rating": 81.4,
-				"votecount": 2458,
+				"votecount": 2469,
 				"length": 4,
 				"length_minutes": 1950,
 				"developers": [
@@ -684,8 +685,8 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 86.1,
-				"votecount": 11580,
+				"rating": 86.2,
+				"votecount": 11739,
 				"length": 4,
 				"length_minutes": 3000,
 				"developers": [
@@ -704,7 +705,7 @@
 						"name": "Mystery"
 					}
 				],
-				"tagCount": 143
+				"tagCount": 144
 			}
 		},
 		{
@@ -731,9 +732,9 @@
 					"violence": 0
 				},
 				"rating": 89.9,
-				"votecount": 11559,
+				"votecount": 11567,
 				"length": 5,
-				"length_minutes": 3284,
+				"length_minutes": 3283,
 				"developers": [
 					{
 						"name": "âge"
@@ -780,9 +781,9 @@
 					"violence": 0
 				},
 				"rating": 70.9,
-				"votecount": 11819,
+				"votecount": 11839,
 				"length": 4,
-				"length_minutes": 2760,
+				"length_minutes": 2763,
 				"developers": [
 					{
 						"name": "âge"
@@ -826,6 +827,7 @@
 					"en",
 					"es",
 					"fr",
+					"id",
 					"it",
 					"ja",
 					"ko",
@@ -856,8 +858,8 @@
 					"sexual": 0.47,
 					"violence": 0
 				},
-				"rating": 78.5,
-				"votecount": 24806,
+				"rating": 78.4,
+				"votecount": 25137,
 				"length": 2,
 				"length_minutes": 375,
 				"developers": [
@@ -915,9 +917,9 @@
 					"violence": 0
 				},
 				"rating": 82,
-				"votecount": 12223,
+				"votecount": 12236,
 				"length": 3,
-				"length_minutes": 2128,
+				"length_minutes": 2137,
 				"developers": [
 					{
 						"name": "AKABEiSOFT2"
@@ -934,7 +936,7 @@
 						"name": "Corporations"
 					}
 				],
-				"tagCount": 139
+				"tagCount": 140
 			}
 		},
 		{
@@ -960,8 +962,8 @@
 					"sexual": 0.13,
 					"violence": 0
 				},
-				"rating": 83.7,
-				"votecount": 6153,
+				"rating": 83.5,
+				"votecount": 6095,
 				"length": 5,
 				"length_minutes": 3600,
 				"developers": [
@@ -980,7 +982,7 @@
 						"name": "Turn-Based Strategy"
 					}
 				],
-				"tagCount": 151
+				"tagCount": 152
 			}
 		},
 		{
@@ -998,16 +1000,16 @@
 				"id": "v562",
 				"title": "Sakura no Uta -Sakura no Mori no Ue o Mau-",
 				"alttitle": "サクラノ詩－櫻の森の上を舞う－",
-				"released": "2015-10-23",
-				"languages": ["es", "ja", "ko", "ru", "zh-Hans"],
-				"platforms": ["win", "and"],
+				"released": "2008-09-26",
+				"languages": ["en", "es", "ja", "ko", "ru", "zh-Hans", "zh-Hant"],
+				"platforms": ["win", "and", "web"],
 				"image": {
 					"url": "/images/external/vndb/2fe2469d7b4dcc5401280a4e5c858ac2994ff36f9ddc9d53347ee3614d9adf0f.webp",
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 87.4,
-				"votecount": 2698,
+				"rating": 87.3,
+				"votecount": 2827,
 				"length": 5,
 				"length_minutes": 3900,
 				"developers": [
@@ -1070,6 +1072,7 @@
 					"nds",
 					"nes",
 					"ps4",
+					"psv",
 					"swi",
 					"wii",
 					"n3d",
@@ -1080,8 +1083,8 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 80.7,
-				"votecount": 9621,
+				"rating": 80.8,
+				"votecount": 9725,
 				"length": 3,
 				"length_minutes": 1320,
 				"developers": [
@@ -1100,7 +1103,7 @@
 						"name": "Adult Protagonist"
 					}
 				],
-				"tagCount": 62
+				"tagCount": 63
 			}
 		},
 		{
@@ -1137,9 +1140,9 @@
 					"violence": 0
 				},
 				"rating": 85.3,
-				"votecount": 8546,
+				"votecount": 8589,
 				"length": 5,
-				"length_minutes": 4647,
+				"length_minutes": 4666,
 				"developers": [
 					{
 						"name": "Key"
@@ -1190,16 +1193,16 @@
 					"zh-Hans",
 					"zh-Hant"
 				],
-				"platforms": ["win", "ios", "and", "ps4", "swi"],
+				"platforms": ["win", "lin", "mac", "ios", "and", "ps4", "psv", "swi"],
 				"image": {
 					"url": "/images/external/vndb/6b8a8920a7fdc41ad6cf226cdf763c3c57a0198c77efa9e29bde6e57759a6276.webp",
 					"sexual": 0,
 					"violence": 0
 				},
 				"rating": 86.2,
-				"votecount": 5830,
+				"votecount": 6001,
 				"length": 3,
-				"length_minutes": 1822,
+				"length_minutes": 1845,
 				"developers": [
 					{
 						"name": "TYPE-MOON"
@@ -1265,7 +1268,7 @@
 					"violence": 0
 				},
 				"rating": 74.4,
-				"votecount": 2558,
+				"votecount": 2594,
 				"length": 3,
 				"length_minutes": 1800,
 				"developers": [
@@ -1313,10 +1316,10 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 75.8,
-				"votecount": 3834,
+				"rating": 75.7,
+				"votecount": 3851,
 				"length": 2,
-				"length_minutes": 612,
+				"length_minutes": 618,
 				"developers": [
 					{
 						"name": "minori"
@@ -1359,8 +1362,8 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 81.5,
-				"votecount": 3239,
+				"rating": 81.4,
+				"votecount": 3240,
 				"length": 5,
 				"length_minutes": 3000,
 				"developers": [
@@ -1404,6 +1407,7 @@
 					"de",
 					"en",
 					"es",
+					"fr",
 					"hu",
 					"it",
 					"ja",
@@ -1438,9 +1442,9 @@
 					"violence": 0
 				},
 				"rating": 90.2,
-				"votecount": 17299,
+				"votecount": 17478,
 				"length": 4,
-				"length_minutes": 2625,
+				"length_minutes": 2624,
 				"developers": [
 					{
 						"name": "NITRO PLUS"
@@ -1463,7 +1467,7 @@
 						"name": "Romance"
 					}
 				],
-				"tagCount": 116
+				"tagCount": 117
 			}
 		},
 		{
@@ -1483,16 +1487,16 @@
 				"alttitle": "素晴らしき日々～不連続存在～",
 				"released": "2010-03-26",
 				"languages": ["en", "es", "ja", "ko", "ru", "zh-Hans"],
-				"platforms": ["win", "lin", "ios", "and", "web", "oth"],
+				"platforms": ["win", "lin", "ios", "and", "psp", "psv", "web", "oth"],
 				"image": {
 					"url": "/images/external/vndb/ab6c63a8db48c63f99a9fa81874c011dbf55dae70ea92ca72a674e12e3e9cea9.webp",
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 86.8,
-				"votecount": 12532,
+				"rating": 86.7,
+				"votecount": 12711,
 				"length": 4,
-				"length_minutes": 3108,
+				"length_minutes": 3104,
 				"developers": [
 					{
 						"name": "KeroQ"
@@ -1509,7 +1513,7 @@
 						"name": "Mystery"
 					}
 				],
-				"tagCount": 214
+				"tagCount": 219
 			}
 		},
 		{
@@ -1529,16 +1533,16 @@
 				"alttitle": "虚ノ少女",
 				"released": "2013-02-08",
 				"languages": ["en", "ja", "ru", "zh-Hans", "zh-Hant"],
-				"platforms": ["win", "lin", "mac", "psv"],
+				"platforms": ["win", "lin", "mac", "and", "psv"],
 				"image": {
 					"url": "/images/external/vndb/e6a0f461cdca5798f626ff7659b56dbb6f38f91814a6af7285b9383c997a5340.webp",
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 85,
-				"votecount": 3910,
+				"rating": 84.9,
+				"votecount": 3938,
 				"length": 4,
-				"length_minutes": 2482,
+				"length_minutes": 2475,
 				"developers": [
 					{
 						"name": "Innocent Grey"
@@ -1581,8 +1585,8 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 80.1,
-				"votecount": 1739,
+				"rating": 80,
+				"votecount": 1746,
 				"length": 4,
 				"length_minutes": 1800,
 				"developers": [
@@ -1628,9 +1632,9 @@
 					"violence": 0
 				},
 				"rating": 83.2,
-				"votecount": 3191,
+				"votecount": 3216,
 				"length": 4,
-				"length_minutes": 2220,
+				"length_minutes": 2216,
 				"developers": [
 					{
 						"name": "Leaf"
@@ -1683,14 +1687,14 @@
 					"zh-Hans",
 					"zh-Hant"
 				],
-				"platforms": ["win", "psp", "ps3", "psv"],
+				"platforms": ["win", "psp", "ps3", "psv", "web"],
 				"image": {
 					"url": "/images/external/vndb/57c626fa18a1de53364a15a8ddf286fbc99d247c4ab6329241b0936cef74590b.webp",
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 90.1,
-				"votecount": 4780,
+				"rating": 90,
+				"votecount": 4822,
 				"length": 5,
 				"length_minutes": 4800,
 				"developers": [
@@ -1742,9 +1746,9 @@
 					"violence": 0
 				},
 				"rating": 79.5,
-				"votecount": 1165,
+				"votecount": 1181,
 				"length": 4,
-				"length_minutes": 2422,
+				"length_minutes": 2448,
 				"developers": [
 					{
 						"name": "Navel"
@@ -1787,10 +1791,10 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 82.6,
-				"votecount": 6735,
+				"rating": 82.5,
+				"votecount": 6771,
 				"length": 4,
-				"length_minutes": 2652,
+				"length_minutes": 2655,
 				"developers": [
 					{
 						"name": "sprite"
@@ -1807,7 +1811,7 @@
 						"name": "School Life Comedy"
 					}
 				],
-				"tagCount": 116
+				"tagCount": 115
 			}
 		},
 		{
@@ -1843,8 +1847,8 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 83.7,
-				"votecount": 5297,
+				"rating": 83.6,
+				"votecount": 5352,
 				"length": 5,
 				"length_minutes": 3375,
 				"developers": [
@@ -1890,7 +1894,7 @@
 					"violence": 0
 				},
 				"rating": 80.8,
-				"votecount": 7829,
+				"votecount": 7925,
 				"length": 4,
 				"length_minutes": 2100,
 				"developers": [
@@ -1912,7 +1916,7 @@
 						"name": "Military"
 					}
 				],
-				"tagCount": 87
+				"tagCount": 88
 			}
 		},
 		{
@@ -1939,7 +1943,7 @@
 					"violence": 0
 				},
 				"rating": 76.7,
-				"votecount": 1853,
+				"votecount": 1841,
 				"length": 4,
 				"length_minutes": 2280,
 				"developers": [
@@ -1984,8 +1988,8 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 77.4,
-				"votecount": 2145,
+				"rating": 77.5,
+				"votecount": 2149,
 				"length": 4,
 				"length_minutes": 2100,
 				"developers": [
@@ -2031,9 +2035,9 @@
 					"violence": 0
 				},
 				"rating": 76.4,
-				"votecount": 5566,
+				"votecount": 5619,
 				"length": 4,
-				"length_minutes": 2730,
+				"length_minutes": 2740,
 				"developers": [
 					{
 						"name": "Yuzusoft"
@@ -2087,10 +2091,10 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 70.8,
-				"votecount": 5170,
+				"rating": 70.7,
+				"votecount": 5175,
 				"length": 2,
-				"length_minutes": 516,
+				"length_minutes": 520,
 				"developers": [
 					{
 						"name": "Palette"
@@ -2136,10 +2140,10 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 84.6,
-				"votecount": 4875,
+				"rating": 84.7,
+				"votecount": 4926,
 				"length": 5,
-				"length_minutes": 3248,
+				"length_minutes": 3250,
 				"developers": [
 					{
 						"name": "Key"
@@ -2182,8 +2186,8 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 90.7,
-				"votecount": 1290,
+				"rating": 90,
+				"votecount": 1217,
 				"length": 5,
 				"length_minutes": 9662,
 				"developers": [
@@ -2229,7 +2233,7 @@
 					"violence": 0
 				},
 				"rating": 87.2,
-				"votecount": 1971,
+				"votecount": 1984,
 				"length": null,
 				"length_minutes": 600,
 				"developers": [
@@ -2311,7 +2315,7 @@
 					"violence": 0
 				},
 				"rating": 69.1,
-				"votecount": 19917,
+				"votecount": 20271,
 				"length": 2,
 				"length_minutes": 390,
 				"developers": [
@@ -2356,10 +2360,10 @@
 					"sexual": 0,
 					"violence": 0.8
 				},
-				"rating": 83.9,
-				"votecount": 1710,
+				"rating": 83,
+				"votecount": 1652,
 				"length": 3,
-				"length_minutes": 2555,
+				"length_minutes": 2609,
 				"developers": [
 					{
 						"name": "Qruppo"
@@ -2376,7 +2380,7 @@
 						"name": "Fighting Heroine"
 					}
 				],
-				"tagCount": 94
+				"tagCount": 96
 			}
 		},
 		{
@@ -2403,9 +2407,9 @@
 					"violence": 0
 				},
 				"rating": 75,
-				"votecount": 3482,
+				"votecount": 3511,
 				"length": null,
-				"length_minutes": 2450,
+				"length_minutes": 2438,
 				"developers": [
 					{
 						"name": "Yuzusoft"
@@ -2464,9 +2468,9 @@
 					"violence": 0
 				},
 				"rating": 77.4,
-				"votecount": 3752,
+				"votecount": 3790,
 				"length": 3,
-				"length_minutes": 792,
+				"length_minutes": 798,
 				"developers": [
 					{
 						"name": "Makura"
@@ -2515,10 +2519,10 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 80.3,
-				"votecount": 520,
+				"rating": 80.2,
+				"votecount": 529,
 				"length": 3,
-				"length_minutes": 532,
+				"length_minutes": 536,
 				"developers": [
 					{
 						"name": "Shiratamaco"
@@ -2564,10 +2568,10 @@
 					"sexual": 0,
 					"violence": 0
 				},
-				"rating": 79.8,
-				"votecount": 1446,
+				"rating": 83.5,
+				"votecount": 1412,
 				"length": null,
-				"length_minutes": 1912,
+				"length_minutes": 1920,
 				"developers": [
 					{
 						"name": "Re,AER LLC."

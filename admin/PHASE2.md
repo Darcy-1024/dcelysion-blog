@@ -1,5 +1,8 @@
 # 第二阶段 · 日常创作与管理
 
+> [!NOTE]
+> **已归档（Archived / Superseded）**：本阶段成果已合入 `master` 并经历后续重构（原 `/api/memos/desk` 已由原生动态工作台 `/api/studio/*` 取代）。现行功能与运维入口请以 [admin/README.md](README.md) 为准。
+
 2026-12-13｜基准：12/13 修订方案第一、二、四节，第一阶段整体定稿及访问分析定稿。已比对定稿包和原型目录的 index.html、app.js/css、library.js/css，五项一致；原型、归档和历史回退点保留。此记录描述本地实现，不是线上验收。
 
 ## 接续方式

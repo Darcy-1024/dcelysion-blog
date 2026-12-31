@@ -3,18 +3,19 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import sharp from "sharp";
 import {
+	type ExternalSnapshot,
 	externalSnapshotSchema,
 	parseExternalSnapshot,
-	type ExternalSnapshot,
 } from "../../src/config/contracts/external-snapshot";
 import {
+	type BangumiCategory,
 	bangumiSubjectTypes,
+	type ExternalSource,
 	externalAccount,
 	externalSources,
-	type BangumiCategory,
-	type ExternalSource,
 } from "../../src/config/externalSources";
 import type { UserSubjectCollection } from "../../src/types/bangumi";
 import type { MalListResponse } from "../../src/types/mal";
@@ -221,24 +222,111 @@ function oldCovers(snapshot: ExternalSnapshot | undefined): Map<string, string> 
 	return covers;
 }
 
-export type ExternalSyncSummary = {
+export type ExternalSnapshotSummary = {
 	source: ExternalSource;
 	fetchedAt: string;
 	itemCount: number;
-	coverCount: number;
 };
+
+export type ExternalSyncSummary = ExternalSnapshotSummary & {
+	coverCount: number;
+	added: number;
+	changed: number;
+	removed: number;
+};
+
+function snapshotEntries(snapshot: ExternalSnapshot): [string, unknown][] {
+	switch (snapshot.source) {
+		case "bangumi":
+			return Object.entries(snapshot.data).flatMap(([category, items]) =>
+				items.map<[string, unknown]>((item) => [
+					`${category}:${item.subject_id}`,
+					item,
+				]),
+			);
+		case "vndb":
+			return snapshot.data.map((item) => [item.id, item]);
+		case "bilibili":
+			return snapshot.data.map((item) => [String(item.id), item]);
+		case "mal":
+			return (["anime", "manga"] as const).flatMap((kind) =>
+				snapshot.data[kind].map<[string, unknown]>((item) => [
+					`${kind}:${item.node.id}`,
+					item,
+				]),
+			);
+	}
+}
+
+function snapshotFile(root: string, source: ExternalSource) {
+	return join(root, "src", "data", "external", source + ".json");
+}
+
+async function snapshotForAccount(
+	source: ExternalSource,
+	root: string,
+	account: string,
+) {
+	const snapshot = await existingSnapshot(source, snapshotFile(root, source));
+	return snapshot?.account === account ? snapshot : undefined;
+}
+
+export async function readExternalSnapshotSummary(
+	source: ExternalSource,
+	root: string,
+): Promise<ExternalSnapshotSummary | null> {
+	const snapshot = await snapshotForAccount(
+		source,
+		root,
+		externalAccount(source),
+	);
+	if (!snapshot) return null;
+	return {
+		source,
+		fetchedAt: snapshot.fetchedAt,
+		itemCount: snapshotEntries(snapshot).length,
+	};
+}
+
+function compareSnapshots(
+	previous: ExternalSnapshot | undefined,
+	entries: [string, unknown][],
+) {
+	const before = new Map(previous ? snapshotEntries(previous) : []);
+	const after = new Map(entries);
+	let added = 0;
+	let changed = 0;
+	let removed = 0;
+	for (const [id, item] of after) {
+		if (!before.has(id)) added++;
+		else if (!isDeepStrictEqual(before.get(id), item)) changed++;
+	}
+	for (const id of before.keys()) {
+		if (!after.has(id)) removed++;
+	}
+	return { added, changed, removed };
+}
 
 export async function syncExternalSource(
 	source: ExternalSource,
-	options?: { rootDir?: string },
+	options?: { rootDir?: string; baselineDir?: string },
 ): Promise<ExternalSyncSummary> {
 	const root = resolve(options?.rootDir ?? process.cwd());
 	const account = externalAccount(source);
-	if (!account) throw new Error("External account is not configured: " + source);
+	if (!account)
+		throw new Error("External account is not configured: " + source);
 	const snapshotDir = join(root, "src", "data", "external");
-	const filename = join(snapshotDir, source + ".json");
-	const previous = await existingSnapshot(source, filename);
-	const old = oldCovers(previous?.account === account ? previous : undefined);
+	const filename = snapshotFile(root, source);
+	const previous = await snapshotForAccount(source, root, account);
+	const baselineDir = options?.baselineDir;
+	const baseline =
+		previous ??
+		(baselineDir && resolve(baselineDir) !== root
+			? await snapshotForAccount(source, baselineDir, account).catch(
+					() => undefined,
+				)
+			: undefined);
+	const old = oldCovers(previous);
 	const coverDir = join(root, "public", "images", "external", source);
 	await mkdir(coverDir, { recursive: true });
 
@@ -342,7 +430,8 @@ export async function syncExternalSource(
 
 	const fetchedAt = new Date().toISOString();
 	const snapshot = externalSnapshotSchema.parse({ version: 1, source, account, fetchedAt, data });
+	const difference = compareSnapshots(baseline, snapshotEntries(snapshot));
 	await mkdir(snapshotDir, { recursive: true });
 	await atomicWrite(filename, JSON.stringify(snapshot, null, 2) + "\n");
-	return { source, fetchedAt, itemCount, coverCount };
+	return { source, fetchedAt, itemCount, coverCount, ...difference };
 }

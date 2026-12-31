@@ -2,12 +2,12 @@ import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { MediaBudget } from "../../admin/server/media-budget.js";
-import { createMediaEdge } from "../../admin/server/media-edge.js";
-import { hostMediaPermit } from "../../admin/server/media-host-permit.js";
 import {
-	type MediaDistribution,
-	parsePublicMediaManifest,
-} from "../../src/utils/media-contract.js";
+	createMediaEdge,
+	readEdgeIndex,
+} from "../../admin/server/media-edge.js";
+import { hostMediaPermit } from "../../admin/server/media-host-permit.js";
+import type { MediaDistribution } from "../../src/utils/media-contract.js";
 
 // Use loopback, or an isolated Docker bridge with no public backend port.
 const manifestPath =
@@ -16,17 +16,11 @@ const manifestPath =
 let cachedManifest: { identity: string; value: MediaDistribution } | undefined;
 const manifest = async () => {
 	const info = await stat(manifestPath);
-	if (!info.isFile() || info.size > 2097152)
+	if (!info.isFile() || info.size > 3 * 1024 * 1024)
 		throw new Error("Bounded public index required");
 	const identity = `${info.ino}:${info.mtimeMs}:${info.size}`;
 	if (cachedManifest?.identity === identity) return cachedManifest.value;
-	const value = JSON.parse(
-		await readFile(manifestPath, "utf8"),
-	) as MediaDistribution;
-	parsePublicMediaManifest({
-		...value,
-		entries: value.entries.map(({ localKey: _localKey, ...entry }) => entry),
-	});
+	const value = readEdgeIndex(JSON.parse(await readFile(manifestPath, "utf8")));
 	cachedManifest = { identity, value };
 	return value;
 };

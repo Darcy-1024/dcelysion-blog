@@ -135,6 +135,8 @@ export const ko: Translation = {
 	[Key.musicLyricsRetry]: "다시 시도",
 	[Key.musicNoSongs]: "곡 없음",
 	[Key.musicError]: "플레이어 오류",
+	[Key.musicPlaylistFailed]:
+		"전체 재생목록을 불러오지 못했습니다. 곡을 다시 선택해 주세요.",
 	[Key.musicPlay]: "재생",
 	[Key.musicPause]: "일시정지",
 	[Key.musicProgress]: "재생 진행률",

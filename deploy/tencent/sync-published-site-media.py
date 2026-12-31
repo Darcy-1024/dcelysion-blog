@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import sys
 import time
 import urllib.parse
@@ -16,12 +17,14 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from public_r2_plan import credentials, signed_request
-from sync_public_media import atomic_json
+from sync_public_media import RESERVE, allow_verified_traversal, atomic_json, digest, require, safe_key, verified_path
 
 ORIGIN = 'https://blog.dcelysion.cn'
 EXT = re.compile(r'\.(avif|webp|png|jpg|jpeg|gif|svg|ico)$', re.I)
 
 def fetch(url, limit):
+    # Sitemaps may contain Unicode, while public HTML may already use escapes.
+    url = urllib.parse.quote(url, safe=':/%~-._')
     request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Origin': ORIGIN, 'Accept-Encoding': 'identity'})
     with urllib.request.urlopen(request, timeout=90) as response:
         assert response.url == url and response.status == 200
@@ -48,30 +51,58 @@ class Images(HTMLParser):
             if not value or key not in ('src', 'srcset', 'data-media-src', 'data-media-srcset', 'data-src', 'data-lazy-src', 'poster', 'href'):
                 continue
             for candidate in value.split(',') if 'srcset' in key else [value]:
-                url = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN, candidate.strip().split()[0]))
-                if url.scheme != 'https' or url.hostname != 'blog.dcelysion.cn' or url.query or url.fragment:
+                path = candidate.strip()
+                if not path:
+                    continue
+                url = urllib.parse.urlsplit(urllib.parse.urljoin(ORIGIN, path.split()[0] if 'srcset' in key else path))
+                if url.scheme != 'https' or url.netloc != 'blog.dcelysion.cn' or url.query or url.fragment:
                     continue
                 if not EXT.search(url.path) or url.path.startswith(('/vndb-covers/', '/images/external/', '/pio/')):
                     continue
-                assert not '..' in url.path and not url.path.startswith('//')
-                self.urls.add(url.path)
+                decoded = urllib.parse.unquote(url.path, errors='strict')
+                require(safe_key(decoded[1:]) and '..' not in decoded and
+                        not re.search(r'%(2f|5c)', url.path, re.I), 'invalid image path')
+                if not decoded.startswith(('/vndb-covers/', '/images/external/', '/pio/')):
+                    self.urls.add(urllib.parse.quote(decoded, safe='/'))
+
+def reuse_site_image(root, prior, expected, revision):
+    if not expected or not prior:
+        return None
+    if any(prior.get(k) != expected.get(k) for k in ('sha256', 'size', 'mime')):
+        return None
+    target = verified_path(root, prior['localKey'])
+    if not target.is_file() or target.stat().st_size != expected['size'] or digest(target) != expected['sha256']:
+        return None
+    allow_verified_traversal(root, target, prior['sha256'])
+    return {**prior, 'aliasRevision': revision}
+
 
 def main():
+    if not __debug__:
+        raise RuntimeError('inventory validation requires Python assertions')
     root = pathlib.Path(sys.argv[1]).resolve(strict=True)
     output = pathlib.Path(sys.argv[2])
-    old = json.loads(output.read_text()) if output.exists() else {'version': 1, 'objects': []}
+    old = json.loads(output.read_bytes()) if output.exists() else {'version': 1, 'objects': []}
+    require(old['version'] == 1, 'unknown site plan version')
     revision = version()
     if old.get('scannedRevision') == revision:
         return
     pages = {ORIGIN + '/'}
     sitemaps = [ORIGIN + '/sitemap-index.xml']
+    visited = set()
     while sitemaps:
         url = sitemaps.pop()
+        if url in visited:
+            continue
+        visited.add(url)
+        require(len(visited) <= 500, 'sitemap limit')
         data, _ = fetch(url, 1048576)
         doc = ET.fromstring(data)
         for loc in doc.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc'):
             location = loc.text
-            assert urllib.parse.urlsplit(location).hostname == 'blog.dcelysion.cn'
+            parts = urllib.parse.urlsplit(location)
+            require(parts.scheme == 'https' and parts.netloc == 'blog.dcelysion.cn' and
+                    not parts.query and not parts.fragment, 'untrusted sitemap location')
             if doc.tag.endswith('sitemapindex'):
                 sitemaps.append(location)
             else:
@@ -86,8 +117,11 @@ def main():
         assert inventory['sourceRevision'] == revision and inventory['deploymentEligible'] is True
         assert len(inventory['objects']) <= 5000
         for obj in inventory['objects']:
-            alias = '/' + obj['key']
+            alias = '/' + urllib.parse.quote(obj['key'], safe='/')
             assert EXT.search(alias) and not alias.startswith(('/vndb-covers/', '/images/external/', '/pio/')) and '..' not in alias
+            require(safe_key(obj['key']) and len(alias) <= 2048 and alias not in expected and
+                    re.fullmatch('[a-f0-9]{64}', obj['sha256']) and obj['mime'].startswith('image/') and
+                    type(obj['size']) is int and 0 < obj['size'] <= 25000000, 'invalid public inventory entry')
             expected[alias] = obj
             parser.urls.add(alias)
     except urllib.error.HTTPError as error:
@@ -105,32 +139,48 @@ def main():
                 if value:
                     parser.handle_starttag('img', [(key, value)])
     assert len(parser.urls) <= 2000
-    endpoint, access, secret = credentials()
+    source_credentials = None
     objects = list(old['objects'])
+    latest = {o.get('alias'): o for o in objects}
     for alias in sorted(parser.urls):
         if any(o.get('alias') == alias and o.get('aliasRevision') == revision for o in objects):
+            continue
+        match = reuse_site_image(root, latest.get(alias), expected.get(alias), revision)
+        if match:
+            objects.append(match)
             continue
         data, mime = fetch(ORIGIN + alias, 25000000)
         assert mime.startswith('image/')
         checksum = hashlib.sha256(data).hexdigest()
         if alias in expected:
             assert checksum == expected[alias]['sha256'] and len(data) == expected[alias]['size'] and mime == expected[alias]['mime']
-        name = pathlib.PurePosixPath(alias).name
+        name = urllib.parse.unquote(pathlib.PurePosixPath(alias).name, errors='strict')
+        assert '/' not in name and '\\' not in name and '..' not in name and EXT.search(name)
         local_key = 'verified/' + checksum + '/' + name
         target = root / local_key
-        assert target.resolve().is_relative_to(root)
+        assert target.resolve() == target and target.is_relative_to(root)
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists():
             assert hashlib.sha256(target.read_bytes()).hexdigest() == checksum
         else:
+            if shutil.disk_usage(root).free < len(data) + RESERVE:
+                raise OSError('insufficient free space for site image plus reserve')
             temporary = target.with_suffix('.site-partial')
-            temporary.write_bytes(data)
-            temporary.chmod(0o644)
-            os.replace(temporary, target)
+            stream = temporary.open('xb')
+            try:
+                with stream:
+                    stream.write(data)
+                temporary.chmod(0o644)
+                os.replace(temporary, target)
+            finally:
+                temporary.unlink(missing_ok=True)
+        allow_verified_traversal(root, target, checksum)
         key = 'site-assets/' + checksum + '/' + name
-        r2_url = 'https://admin-media.dcelysion.cn/' + key
+        r2_url = 'https://admin-media.dcelysion.cn/' + urllib.parse.quote(key, safe='/')
         if not any(o['url'] == r2_url for o in objects):
-            with signed_request(endpoint, access, secret, 'PUT', 'dcelysion-admin-public', key, data=data, mime=mime) as response:
+            if source_credentials is None:
+                source_credentials = credentials()
+            with signed_request(*source_credentials, 'PUT', 'dcelysion-admin-public', key, data=data, mime=mime) as response:
                 assert response.status == 200
         objects.append({'purpose': 'article', 'key': key, 'url': r2_url, 'localKey': local_key,
                         'sha256': checksum, 'size': len(data), 'mime': mime,

@@ -1,4 +1,20 @@
-# 腾讯云私有部署记录
+# 腾讯云服务器部署与运维记录
+
+## 现行服务总览
+
+当前服务器（`dcelysion-tencent` / `124.220.196.115`）已于 2026-10 完成备案与公网切换，现行承载的核心服务与配置模板如下：
+
+| 服务 / 能力 | 关键文件 / 入口 | 说明 |
+| --- | --- | --- |
+| 独立管理后台 | `admin-unified.env.example`、`nginx-admin-access.conf`、`admin-release.py` | 正式后台容器（`dc-admin-formal`）与 Access 保护入口，运维详见 [admin/README.md](../../admin/README.md) |
+| 后台公开内容自动同步 | `sync-admin-content.py`、`dc-admin-content-sync.timer` | 每 5 分钟按主站已发布 SHA 同步 `src/content` 至只读快照 |
+| Waline 评论与账号服务 | `compose.yaml`、`waline-overlay/`、`nginx-comments-public.conf`、`waline-brand-v5/` | 公网评论域 `https://comments.dcelysion.cn`（含点赞、互动邮件、登录审计与图片上传） |
+| 自建 Umami 统计 | `umami-*.py`、`nginx-umami.conf`、`umami-public-stats.*` | 统计采集 `stats.dcelysion.cn` 与每 5 分钟公开 PV 快照 |
+| 持续异地备份 | `backup.sh`、`offsite-backup.sh`、`dcelysion-backup.timer` | 每日自动 `pg_dump` 并上传至私有 R2 桶 `dcelysion-db-backups` |
+| 媒体国内分路 | [media-routing.md](media-routing.md) | **已于 2026-12-31 迁至腾讯云 COS + CDN**；本机旧副本仅作过渡备份 |
+| 主站临时静态托管（2027-01-01 ~ 01-09） | `/srv/dcelysion/blog-static/current` | EdgeOne 免费构建额度重置前的临时国内主站承载，详见 [build.md](../../docs/agent-reference/build.md#部署状态核验) |
+
+---
 
 ## Waline 登录请求审计
 
@@ -43,7 +59,10 @@ sudo journalctl -u dc-admin-content-sync.service -n 30 --no-pager
 
 > 2026-09-27：邮箱或昵称登录、匿名评论标签及 CSS 变量布局已部署至腾讯云私有预览；公网仍使用 Twikoo，待备案完成后再切换 Waline。下文 2026-09-25 状态保留为历史记录。
 
-本目录用于将 DcElysion 静态博客、Waline 注册登录/评论/留言和 R2 媒体迁移到 Ubuntu 轻量应用服务器。域名备案尚未完成，当前保持私有预览，**尚未完成正式公网切换**。
+> [!NOTE]
+> **以下为 2026-09 备案前私有预览阶段的历史部署记录（仅供参考）**：域名备案与公网切换已于 2026-10 完成，下文中的“域名备案尚未完成”“尚未完成正式公网切换”及“正式切换前剩余事项”均仅反映当时状态，不代表当前线上状态。
+
+本目录早期用于将 DcElysion 静态博客、Waline 注册登录/评论/留言和 R2 媒体迁移到 Ubuntu 轻量应用服务器（以下保留 2026-09 私有预览阶段记录）。
 
 ## 邮箱或昵称登录（私有预览已部署）
 
@@ -142,7 +161,7 @@ systemctl list-timers dcelysion-backup.timer
 
 `test-anonymous.sh` 使用独立数据库 `waline_anonymous_direct_check` 验证匿名提交与即时展示，禁用所有 SMTP 配置，结束后停止测试容器并保留测试数据库；该脚本同样不能直接重复执行。`check-comments.py` 在主服务只读取历史评论和提交缺少正文的无效请求，不创建测试评论。
 
-## 正式切换前剩余事项
+## 正式切换前剩余事项（2026-09 历史清单，已完成公网切换）
 
 1. 完成腾讯云备案。备案前保持博客和评论私有；未使用代理绕过备案开放网站。
 2. 评论证书已通过 DNS TXT 签发。虽然 Certbot 自带续期计划任务，本次 DNS hook 仍需要协调器通过插件更新 TXT，**尚不具备无人值守自动续期能力**；备案后须切换为可自动验证的续期配置并 dry-run。

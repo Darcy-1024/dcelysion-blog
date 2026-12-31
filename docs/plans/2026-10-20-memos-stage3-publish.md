@@ -1,5 +1,8 @@
 # Memos 阶段三：受控发布与后台统一登录准备
 
+> [!NOTE]
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+
 当前进展见 [2026-10-21 生产验收记录](2026-10-21-memos-production-acceptance.md)。下文保留本地准备阶段的历史状态，不能当作当前生产配置。
 
 实施：2026-10-19—20（Asia/Shanghai）。结论：**授权内的本地实现与定向验证完成，生产默认禁用；阶段三正式发布验收尚未完成。** 没有安装/启动真实Memos、创建真实作者或凭据、写生产配置、推送GitHub、改DNS或部署博客。
@@ -20,7 +23,7 @@
 
 用户追加需求已以最新选择为准：**后台内嵌原版Memos + 沿用现有后台账号登录 + 新窗口备用**。中途的“独立二次登录”方案已经被替代，不是最终验收方案；没有以固定PAT注入、浏览器脚本伪登录、共享密码哈希或管理员映射代替统一登录。作者密码、同步PAT、Git机器人凭据分别保管。原版前端会将当前会话短期accessToken写入localStorage；网关撤权保证依赖每次请求验证，不依赖浏览器删除该token。
 
-具体协议证据、安全边界和运行条件见 [统一登录说明](../../deploy/memos/SSO.md)，发布/备份/回退入口见 [PUBLISH.md](../../deploy/memos/PUBLISH.md)。
+具体协议证据、安全边界和运行条件见 统一登录说明（`deploy/memos/SSO.md`，已移除），发布/备份/回退入口见 PUBLISH.md（`deploy/memos/PUBLISH.md`，已移除）。
 
 ## 实际验证
 

@@ -1,4 +1,7 @@
-# Waline 普通访客登录样式 v3（未部署）
+# Waline 普通访客登录样式 v3（历史归档）
+
+> [!NOTE]
+> **历史版本存档**：当前 `install-waline-brand.sh` 与 Nginx 模板已统一指向 [waline-brand-v5](../waline-brand-v5/README.md)。本目录仅保留作历史回滚参考。
 
 适用于固定 `@waline/admin@0.34.2`。本目录以不可变的 `waline-brand-v2` 为基础，保留原有后台品牌样式，仅新增访客认证页面的移动优先 CSS。新增页头规则限定在 `body.waline-body:has(.typecho-login-wrap)`，表单规则限定在 `.typecho-login-wrap` 子树；登录后的评论、用户管理、个人资料页继续沿用 v2 的效果。
 

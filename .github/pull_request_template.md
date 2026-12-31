@@ -39,14 +39,14 @@
 - 状态：
 - 实际命令与结果：
 
-<!-- 例：pnpm check / pnpm type-check / pnpm admin:check / pnpm build / pnpm check:privacy / pnpm check-fonts；只列实际执行过的检查。 -->
+<!-- 例：pnpm check / pnpm type-check / pnpm admin:check / pnpm build / pnpm check:privacy / pnpm check-fonts / pnpm check:links --offline --strict / pnpm exec biome check <files>；只列实际执行过的检查。 -->
 
 ### 2. 功能与性能验证
 
 - 状态：
 - 验证方式与结果：
 
-<!-- 单测（pnpm test:unit / pnpm admin:test）、本地构建/预览实测、加载与边界用例等。 -->
+<!-- 单测（pnpm test:unit / pnpm admin:test）、E2E（pnpm test:e2e:core）、本地构建/预览实测、加载与边界用例等。 -->
 
 ### 3. 视觉与交互验收
 
@@ -65,7 +65,7 @@
 
 - Git 推送状态：（未推送 / 已推送至 `<分支>`，提交 `<SHA>`）
 - GitHub Actions / Release 状态：
-- 双源部署状态：
+- 双源部署状态（如遇临时静态托管切换请注明）：
   - Cloudflare：
   - EdgeOne：
 - 线上 SHA 核验（`node scripts/verify-blog-route.mjs --expected-sha <完整40位SHA>`）：

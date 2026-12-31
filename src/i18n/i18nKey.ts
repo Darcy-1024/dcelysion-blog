@@ -148,6 +148,7 @@ enum I18nKey {
 	musicLyricsRetry = "musicLyricsRetry",
 	musicNoSongs = "musicNoSongs",
 	musicError = "musicError",
+	musicPlaylistFailed = "musicPlaylistFailed",
 	musicPlay = "musicPlay",
 	musicPause = "musicPause",
 	musicProgress = "musicProgress",

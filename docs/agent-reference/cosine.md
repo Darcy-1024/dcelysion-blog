@@ -35,7 +35,7 @@
 | 任务 | 样本与可借鉴做法 | 对本站的判断问题 |
 | --- | --- | --- |
 | 让新读者进入一个系列 | [余弦杂谈](https://blog.cosine.ren/weekly)先突出最新一期，再按年份列往期；[单期](https://blog.cosine.ren/post/weekly-36)保留独立文章地址。 | 读者能否从首页进入最新一期，再找到前一期，不必记住标签或期号？ |
-| 让旧文章可检索、可判断 | [归档](https://blog.cosine.ren/archives)把写作日历与创作方式、时效提醒等筛选并列。 | 对照[归档面板](../../src/components/controls/ArchivePanel.astro)。先判断现有文章元数据是否足够；没有标注的文章不能自动归为某种写作方式。 |
+| 让旧文章可检索、可判断 | [归档](https://blog.cosine.ren/archives)把写作日历与创作方式、时效提醒等筛选并列。 | 对照[归档面板](../../src/components/controls/ArchivePanel.astro)。本站已落地 `aiUsage`、`contentKind`、`writingStatus`、`outdated` 字段与 `PostColophon.astro`；没有标注的文章仍保持不自动归类。 |
 | 减少写作与预览的差异 | [写作室](https://blog.cosine.ren/editor)把编辑、预览、语法和文章属性放在一起；[主题说明](https://github.com/cosZone/astro-koharu#readme)区分浏览器草稿与本地 CMS 写文件。 | 先用同一篇带代码、图片和特殊语法的文章对照预览与最终渲染。预览、保存和发布应有清楚的边界；草稿与加密正文不进入公开检索、摘要或导出。 |
 | 给个人站保留兴趣入口 | [歌单](https://blog.cosine.ren/music)用短评和图片表达偏好，[追番](https://blog.cosine.ren/bangumi)单独成页。 | 对照[本站追番页](../../src/pages/bangumi.astro)。内容介绍与播放器、收藏数据分开考虑；沿用离线同步和本地封面，不在页面构建时临时拉取。 |
 | 给静态博客加动态能力 | [Astro 6 迁移复盘](https://blog.cosine.ren/post/astro-6-migration)解释了为什么保留静态主站；[koharu-suite](https://github.com/cosZone/koharu-suite)提供可选的采集、存档、查询与 RSS 服务。 | 对照[公开接口讨论](https://github.com/cosZone/koharu-suite/issues/33)和[路线图](https://github.com/cosZone/koharu-suite/issues/1)：权限过滤发生在分页前还是后？服务不可用时哪些静态内容仍能读？不据此替换本站后台。 |

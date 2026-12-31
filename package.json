@@ -42,7 +42,8 @@
 		"admin:migrate": "tsx admin/server/migrate.ts",
 		"admin:test": "node --import tsx --test admin/tests/*.test.ts",
 		"test:code-groups": "playwright test",
-		"test:e2e": "playwright test --config playwright.e2e.config.ts"
+		"test:e2e": "playwright test --config playwright.e2e.config.ts",
+		"test:e2e:core": "playwright test --config playwright.e2e.config.ts --grep \"search\\.spec\\.ts|@core\""
 	},
 	"dependencies": {
 		"@applemusic-like-lyrics/core": "^0.7.2",

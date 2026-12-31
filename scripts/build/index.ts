@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 const stages = {
 	prepare: [
+		["--import", "tsx", "scripts/media-snapshot.ts"],
 		["--import", "tsx", "scripts/generate-github-card-data.ts"],
 		["--import", "tsx", "scripts/generate-lqips.ts"],
 	],

@@ -33,6 +33,7 @@ export type Media = {
 	name: string;
 	kind: "image" | "audio" | "video" | "text";
 	original: MediaVariant;
+	flacSeektableUnavailable?: true;
 	preview?: MediaVariant;
 	dynamicVariants?: { hd: MediaVariant; thumb: MediaVariant };
 	transcodeState?: "queued" | "running" | "ready" | "failed";

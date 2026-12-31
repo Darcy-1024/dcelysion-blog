@@ -12,9 +12,10 @@ Please keep each pull request focused on a single purpose. Avoid mixing unrelate
 
 Please use the [Conventional Commits](https://www.conventionalcommits.org/) format for your commit messages whenever possible. This keeps our history clear and consistent.
 
-Before submitting code, please run the appropriate commands to check for errors and format your code.
+Before submitting code, please run the appropriate checks (use `corepack pnpm` on Windows). Prefer scoped read-only checks when touching only a few files, since `pnpm format` rewrites the entire `src/` and `scripts/` trees:
 
 ```bash
-pnpm check
-pnpm format
+corepack pnpm check
+corepack pnpm type-check
+corepack pnpm exec biome check <changed-files>
 ```

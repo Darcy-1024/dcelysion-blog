@@ -5,6 +5,8 @@ import { request, message } from "./request";
 
 const recent = writable<Job[]>([]);
 export const jobs = { subscribe: recent.subscribe };
+const hydration = writable({ loading: false, error: "" });
+export const taskListStatus = { subscribe: hydration.subscribe };
 export const pollError = writable<Record<string, string>>({});
 export const runningCount = derived(jobs, (list) => list.filter(running).length);
 export const recentFailureCount = derived(jobs, (list) => list.filter((job) => job.status === "failed").length);
@@ -13,6 +15,7 @@ let completedSerial = 0;
 let epoch = 0;
 let consumers = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let listRequest: Promise<void> | undefined;
 const inFlight = new Map<string, Promise<Job | undefined>>();
 let navigate: ((target: string) => boolean) | undefined;
 export function setTaskNavigation(go: typeof navigate) { navigate = go; }
@@ -74,12 +77,23 @@ export function upsertTask(job: Job) {
 export function syncTaskList(list: Job[]) {
 	for (const job of list) upsertTask(job);
 }
-export async function hydrateTasks() {
+export function hydrateTasks(): Promise<void> {
+	if (listRequest) return listRequest;
 	const token = epoch;
-	try {
-		const list = await request<Job[]>("/api/jobs");
-		if (token === epoch) syncTaskList(list);
-	} catch { /* The task center remains available if history is temporarily unavailable. */ }
+	hydration.set({ loading: true, error: "" });
+	listRequest = request<Job[]>("/api/jobs")
+		.then((list) => {
+			if (token !== epoch) return;
+			syncTaskList(list);
+			hydration.set({ loading: false, error: "" });
+		})
+		.catch((cause) => {
+			if (token === epoch) hydration.set({ loading: false, error: message(cause) });
+		})
+		.finally(() => {
+			if (token === epoch) listRequest = undefined;
+		});
+	return listRequest;
 }
 export function retryTaskPoll(id: string): Promise<Job | undefined> {
 	const existing = inFlight.get(id);
@@ -107,9 +121,11 @@ export function resetTaskCenter() {
 	consumers = 0;
 	clearTimeout(timer);
 	timer = undefined;
+	listRequest = undefined;
 	clearTimeout(snackTimer);
 	inFlight.clear();
 	recent.set([]);
+	hydration.set({ loading: false, error: "" });
 	pollError.set({});
 	queue.set([]);
 	lastCompletedPublishAt.set(null);

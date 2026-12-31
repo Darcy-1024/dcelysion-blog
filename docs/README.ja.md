@@ -1,4 +1,7 @@
 
+> [!NOTE]
+> このページは上流 Firefly テーマの履歴アーカイブです。**DcElysion ブログの最新構成・機能・デプロイ手順については [简体中文 README](../README.md) または [English README](../README.en.md) をご覧ください。**
+
 <img src="./images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
 
 <div align="center">
@@ -56,7 +59,7 @@
     <td align="center"><img src="./images/4.webp" width="300"><br>ソリッドカラーモード</td>
   </tr>
 </table>
-<img alt="Lighthouse" src="./docs/images/Lighthouse.png" />
+<img alt="Lighthouse" src="./images/Lighthouse.png" />
 
 >[!TIP]
 >

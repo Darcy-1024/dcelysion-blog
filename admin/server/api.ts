@@ -12,7 +12,10 @@ import {
 	analyticsSettings,
 } from "./analytics.js";
 import { handleDrafts } from "./api-drafts.js";
-import { handleExternalSync } from "./api-external-sync.js";
+import {
+	handleExternalSync,
+	handleExternalSyncStatus,
+} from "./api-external-sync.js";
 import { body, error, send } from "./api-http.js";
 import { handleManagement } from "./api-management.js";
 import { handleMedia } from "./api-media.js";
@@ -292,6 +295,8 @@ export function createApi(
 				return error(res, 404, "NOT_FOUND", "文章图片不存在");
 			}
 		}
+		if (req.method === "GET" && url.pathname === "/api/external-sync")
+			return handleExternalSyncStatus(res, url, config);
 		if (
 			req.method === "POST" &&
 			url.pathname.startsWith("/api/external-sync/")

@@ -1,18 +1,81 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
 	type ExternalSyncSummary,
+	readExternalSnapshotSummary,
 	syncExternalSource,
 } from "../../scripts/external/sync.js";
 import {
 	type ExternalSource,
+	externalAccount,
+	externalSources,
 	isExternalSource,
 } from "../../src/config/externalSources.js";
+import { resolvePageFlags } from "../../src/config/pageRegistry.js";
+import {
+	configurationPaths,
+	parseConfiguration,
+} from "../shared/configuration.js";
+import type { ExternalSyncStatus } from "../shared/external-sync.js";
 import { error, send } from "./api-http.js";
 import type { AuthService, Owner } from "./auth.js";
 import type { AdminConfig } from "./config.js";
+import { safeFile } from "./executor.js";
 
 const activeExternalSyncs = new Set<ExternalSource>();
+
+export async function handleExternalSyncStatus(
+	res: ServerResponse,
+	url: URL,
+	config: AdminConfig,
+) {
+	if (url.search)
+		return error(res, 400, "INVALID_INPUT", "不接受外源状态筛选参数");
+	try {
+		const settings = parseConfiguration(
+			"settings",
+			await readFile(
+				await safeFile(config.contentRoot, configurationPaths.settings),
+				"utf8",
+			),
+		);
+		const flags = resolvePageFlags(process.env, settings.desk?.pages);
+		const sources = Object.keys(externalSources)
+			.filter(isExternalSource)
+			.filter((source) => flags[source] && externalAccount(source));
+		const data: ExternalSyncStatus = {
+			syncEnabled: !!config.externalSyncDir,
+			sources: await Promise.all(
+				sources.map(async (source) => {
+					const row = { source, running: activeExternalSyncs.has(source) };
+					try {
+						const staged = config.externalSyncDir
+							? await readExternalSnapshotSummary(
+									source,
+									config.externalSyncDir,
+								)
+							: null;
+						const snapshot =
+							staged ??
+							(config.externalSyncDir === config.contentRoot
+								? null
+								: await readExternalSnapshotSummary(
+										source,
+										config.contentRoot,
+									));
+						return { ...row, snapshot, unreadable: false };
+					} catch {
+						return { ...row, snapshot: null, unreadable: true };
+					}
+				}),
+			),
+		};
+		return send(res, 200, { ok: true, data });
+	} catch {
+		return error(res, 503, "EXTERNAL_SYNC_STATUS", "暂时无法读取外源同步状态");
+	}
+}
 
 export async function handleExternalSync(
 	req: IncomingMessage,
@@ -52,7 +115,10 @@ export async function handleExternalSync(
 		);
 		let summary: ExternalSyncSummary;
 		try {
-			summary = await syncExternalSource(source, { rootDir });
+			summary = await syncExternalSource(source, {
+				rootDir,
+				baselineDir: config.contentRoot,
+			});
 		} catch {
 			await auth.managementAudit(
 				owner.id,
