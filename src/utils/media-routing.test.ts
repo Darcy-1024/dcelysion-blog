@@ -85,13 +85,36 @@ function fixture(
 	return { router, requests, storage };
 }
 
-test("auto sends lossless and large audio to R2 despite a Tencent preference", () => {
+test("auto routes lossless and large audio to Tencent when Tencent is preferred", () => {
 	const { router, requests } = fixture({
 		tencentExpiresAt: Date.now() + 20_000,
 	});
-	assert.equal(router.attempt(flac.defaultUrl).activeSource, "r2");
-	assert.equal(router.attempt(largeMp3.defaultUrl).activeSource, "r2");
+	assert.equal(router.attempt(flac.defaultUrl).activeSource, "tencent");
+	assert.equal(router.attempt(largeMp3.defaultUrl).activeSource, "tencent");
 	assert.equal(router.attempt(smallAudio.defaultUrl).activeSource, "tencent");
+	assert.deepEqual(requests, []);
+});
+
+test("omitting capacityUrl treats Tencent CDN as available without capacity requests", async () => {
+	const requests: string[] = [];
+	const router = new MediaRouter(
+		{
+			version: 1,
+			snapshot: "test",
+			entries: [flac, largeMp3],
+		},
+		{ ...defaultMediaPolicy, enabled: true, mode: "tencent" },
+		undefined,
+		async (url) => {
+			requests.push(String(url));
+			throw new Error("unexpected capacity request");
+		},
+	);
+	assert.equal(router.hasTencentCapacity, true);
+	assert.equal(router.capacityUnavailable, false);
+	assert.equal(await router.start(), "tencent");
+	assert.equal(router.attempt(flac.defaultUrl).activeSource, "tencent");
+	assert.equal(router.attempt(largeMp3.defaultUrl).activeSource, "tencent");
 	assert.deepEqual(requests, []);
 });
 
@@ -168,10 +191,7 @@ test("expired and legacy permits fall back synchronously and refresh without pro
 		const pending = router.refreshCapacity();
 		assert.equal(pending, router.refreshCapacity(true));
 		assert.equal(await pending, true);
-		assert.equal(
-			router.attempt(flac.defaultUrl).activeSource,
-			cached.manual ? "tencent" : "r2",
-		);
+		assert.equal(router.attempt(flac.defaultUrl).activeSource, "tencent");
 		assert.deepEqual(requests, [capacityUrl]);
 	}
 });
@@ -200,15 +220,15 @@ test("backup updates the active source once and only before playback", (t) => {
 	let now = Date.now();
 	t.mock.method(Date, "now", () => now);
 	const { router } = fixture({ tencentExpiresAt: now + 20_000 });
-	const attempt = router.attempt(flac.defaultUrl);
+	const attempt = router.attempt(flac.defaultUrl, { forceSource: "r2" });
 	assert.equal(attempt.activeSource, "r2");
 	assert.equal(attempt.backup(), flac.sources.tencent);
 	assert.equal(attempt.activeSource, "tencent");
 	assert.equal(attempt.backup(), undefined);
-	const played = router.attempt(flac.defaultUrl);
+	const played = router.attempt(flac.defaultUrl, { forceSource: "r2" });
 	played.played = true;
 	assert.equal(played.backup(), undefined);
-	const expired = router.attempt(flac.defaultUrl);
+	const expired = router.attempt(flac.defaultUrl, { forceSource: "r2" });
 	now += 20_000;
 	assert.equal(expired.backup(), undefined);
 });
@@ -225,7 +245,7 @@ test("forceSource overrides routing without changing preference or bypassing cap
 		router.attempt(smallAudio.defaultUrl, { forceSource: "r2" }).activeSource,
 		"r2",
 	);
-	assert.equal(router.attempt(flac.defaultUrl).activeSource, "r2");
+	assert.equal(router.attempt(flac.defaultUrl).activeSource, "tencent");
 	assert.equal(router.manual, false);
 	assert.deepEqual(requests, []);
 

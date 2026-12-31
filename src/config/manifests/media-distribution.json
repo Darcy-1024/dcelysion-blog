@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"snapshot": "build-802525e378b11c714980833fc706eae7ec47d04e1c8cbed291625debf48a0ff3",
+	"snapshot": "build-89608edfb791158a8c559291bf4ab1bf4e0059540471a663cd45d49ec2865553",
 	"entries": [
 		{
 			"id": "public-4e541d20e7c635f44c03d606",
@@ -11201,7 +11201,6 @@
 			}
 		}
 	],
-	"capacityUrl": "https://media-tx.dcelysion.cn/media/capacity",
 	"probe": {
 		"id": "live-music-cover",
 		"variant": "original"

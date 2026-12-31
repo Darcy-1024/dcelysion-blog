@@ -16,16 +16,6 @@ type RouteState = {
 const storageKey = "dcelysion.media.route.v1";
 const capacityCooldownMs = 30_000;
 
-function largeAudio(entry: PublicMedia): boolean {
-	return (
-		entry.mime.startsWith("audio/") &&
-		(/^(?:flac|wav|wave|x-flac|x-wav|vnd\.wave)$/i.test(
-			entry.mime.slice(6).split(";")[0],
-		) ||
-			entry.size >= 4 * 1024 * 1024)
-	);
-}
-
 export class MediaRouter extends EventTarget {
 	private state: RouteState;
 	private pending?: Promise<MediaSource>;
@@ -85,6 +75,7 @@ export class MediaRouter extends EventTarget {
 		return this.state.manual === true;
 	}
 	get hasTencentCapacity(): boolean {
+		if (!this.manifest.capacityUrl) return true;
 		return (this.state.tencentExpiresAt ?? 0) > Date.now();
 	}
 	get capacityUnavailable(): boolean {
@@ -133,11 +124,11 @@ export class MediaRouter extends EventTarget {
 	}
 	refreshCapacity(force = false): Promise<boolean> {
 		if (this.capacityPending) return this.capacityPending;
-		if (!force && this.hasTencentCapacity) return Promise.resolve(true);
 		const url = this.manifest.capacityUrl;
+		if (!url) return Promise.resolve(this.policy.enabled && this.urls.size > 0);
+		if (!force && this.hasTencentCapacity) return Promise.resolve(true);
 		if (
 			!this.policy.enabled ||
-			!url ||
 			this.urls.size === 0 ||
 			(!force && Date.now() < this.capacityRetryAt)
 		)
@@ -305,13 +296,7 @@ export class MediaRouter extends EventTarget {
 			entry.sources.r2?.startsWith(`${this.failedProbeOrigin}/`);
 		const preferred =
 			options?.forceSource ?? (avoidFailedHost ? "tencent" : this.preferred);
-		return (
-			preferred === "tencent" &&
-			(options?.forceSource === "tencent" ||
-				this.manual ||
-				avoidFailedHost ||
-				!largeAudio(entry))
-		);
+		return preferred === "tencent";
 	}
 	attempt(url: string, options?: { forceSource?: MediaSource }): MediaAttempt {
 		const entry = this.policy.enabled ? this.entry(url) : undefined;
