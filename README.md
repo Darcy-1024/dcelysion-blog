@@ -106,7 +106,7 @@
 
 ![我的歌单双栏沉浸式播放视图](docs/images/dcelysion/music-vinyl.webp)
 
-手机上，歌单页会将封面配色延伸到屏幕上下边缘。
+手机上，播放页固定在一屏内，封面配色延伸到屏幕上下边缘。滑动歌单或歌词时，播放控件留在原位。
 
 <p align="center"><img src="docs/images/dcelysion/music-vinyl-mobile.webp" alt="手机端歌单播放页" width="320" /></p>
 
