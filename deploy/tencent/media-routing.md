@@ -4,7 +4,7 @@
 
 - `https://media-tx.dcelysion.cn` 已从轻量服务器 `dcelysion-tencent` 的 `media-edge` 容器切换至 **腾讯云传统 CDN（仅中国境内加速，`CNAME media-tx.dcelysion.cn.cdn.dnsv1.com`）+ 上海私有 COS 桶 `dcelysion-media-1451808296`（`ap-shanghai`）**。COS 对象沿用 `/media/objects/...` 路径并设置一年不可变缓存，CDN 配置分片回源、关闭压缩、CORS/TAO、Referer 白名单及 **250 GiB 月流量封顶（超限返回 `404`，前端自动回退 R2）**。详见 [媒体与 R2 约定](../../docs/agent-reference/media.md#国内媒体分路迁至腾讯云-cos--cdn2026-12-31现行)。
 - 前端快照 `src/config/manifests/media-distribution.json` 已移除 `capacityUrl`，公网流量不再请求轻量服务器的 `/media/capacity` 或经过 512 KiB/s / 并发 4 的应用限流器。
-- **过渡期运维注意**：轻量服务器旧副本（`/opt/dcelysion-media-stage3/public`）与下方 `dc-public-media-sync.timer` 暂留作过渡备份，其同步目标尚未改写为 COS。**在增量同步迁至 COS 之前，新增公开媒体仅同步到轻量服务器磁盘不会出现在 COS 中，公网走 `media-tx.dcelysion.cn` 会返回 `404`**；登记新对象前须同步上传对应路径至 COS 桶并通过 CDN 交付验证。下文第四/三/八阶段的 `media-edge`、限速与本地预算账本为迁移前的服务器托管架构记录。
+- **COS 自动增量同步（2027-01-01 已上线）**：`dc-public-media-sync.timer` 与 `refresh-public-media.py` 已通过 `cos-client.py`（纯 stdlib COS V5 签名）切至上海内网 `dcelysion-media-1451808296.cos-internal.ap-shanghai.tencentcos.cn`（`169.254.0.47`，凭据存 `/etc/dcelysion/cos-sync.env`，最小权限 CAM 子账号 `dcelysion-cos-media-sync` 仅限读写 `media/objects/*`）。`public_r2_plan.py` 启用 ETag 缓存复用、`sync-public-media.py` 与 `register-public-media.py` 启用 12 并发，单文件临时中转传完即删，私有索引维护于 `/opt/dcelysion-media-stage3/operator/all-public-20261012/distribution-index.json`，公网 `distribution-v1.json` 已移除 `capacityUrl` 并保留 `tencentOverrides`。旧 `dc-media-edge-stage3.service` 与 `/opt/dcelysion-media-stage3/public`（21 GiB）已停用并清理。下文第四/三/八阶段的 `media-edge`、限速与本地预算账本为迁移前的服务器托管架构记录。
 
 ## 同步与快照更新
 

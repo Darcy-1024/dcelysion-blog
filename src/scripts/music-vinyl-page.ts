@@ -1746,7 +1746,7 @@ function attachVinylController(
 		optimizeOptions: {
 			normalizeSpaces: false,
 			resetLineTimestamps: false,
-			cleanUnintentionalOverlaps: false,
+			cleanUnintentionalOverlaps: true,
 			tryAdvanceStartTime: false,
 		},
 	});

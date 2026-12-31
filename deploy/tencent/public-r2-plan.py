@@ -50,8 +50,12 @@ def signed_request(endpoint, access, secret, method, bucket, key='', query=None,
         headers['Cache-Control'] = cache_control
     return urllib.request.urlopen(urllib.request.Request(endpoint.rstrip('/') + uri + ('?' + qs if qs else ''), data=data, method=method, headers=headers), timeout=90)
 
-def public_plan():
+def public_plan(previous_objects=None):
     endpoint, access, secret = credentials()
+    cached = {}
+    for obj in (previous_objects or []):
+        if obj.get('etag') and obj.get('mime'):
+            cached[(obj['purpose'], obj['key'], obj['size'], obj['etag'])] = obj
     objects = []
     excluded = []
     for bucket, (purpose, host) in DESTINATIONS.items():
@@ -66,12 +70,18 @@ def public_plan():
             for item in doc.findall('s:Contents', ns):
                 key = item.findtext('s:Key', namespaces=ns)
                 size = int(item.findtext('s:Size', namespaces=ns))
-                if key.startswith(('admin-runtime-it/', 'stage3-validation/')):
-                    excluded.append({'bucket': bucket, 'key': key, 'reason': 'synthetic-validation'})
+                if key.startswith(('admin-runtime-it/', 'stage3-validation/', 'tracks/seektable-v1/')):
+                    excluded.append({'bucket': bucket, 'key': key, 'reason': 'synthetic-or-staging'})
                     continue
-                with signed_request(endpoint, access, secret, 'HEAD', bucket, key) as head:
-                    mime = head.headers.get_content_type()
-                    sha = head.headers.get('x-amz-meta-sha256')
+                etag = item.findtext('s:ETag', namespaces=ns).strip('"')
+                prior = cached.get((purpose, key, size, etag))
+                if prior:
+                    mime = prior['mime']
+                    sha = prior.get('sha256')
+                else:
+                    with signed_request(endpoint, access, secret, 'HEAD', bucket, key) as head:
+                        mime = head.headers.get_content_type()
+                        sha = head.headers.get('x-amz-meta-sha256')
                 is_music_motion = (
                     purpose == 'music'
                     and key.startswith('motion/')
@@ -93,7 +103,7 @@ def public_plan():
                     excluded.append({'bucket': bucket, 'key': key, 'reason': 'non-media'})
                     continue
                 obj = {'purpose': purpose, 'key': key, 'size': size, 'mime': mime,
-                       'etag': item.findtext('s:ETag', namespaces=ns).strip('"'),
+                       'etag': etag,
                        'url': 'https://' + host + '/' + urllib.parse.quote(key, safe='/~'),
                        'localKey': purpose + '/' + key}
                 if sha:
@@ -108,7 +118,8 @@ def public_plan():
 if __name__ == '__main__':
     import sys
     output = pathlib.Path(sys.argv[1])
-    value = public_plan()
+    prev = json.loads(output.read_text(encoding='utf-8')).get('objects') if output.is_file() else None
+    value = public_plan(prev)
     output.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     output.chmod(0o600)
     print(json.dumps({'objects': len(value['objects']), 'bytes': sum(o['size'] for o in value['objects']), 'excluded': len(value['excluded'])}))

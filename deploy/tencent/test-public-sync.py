@@ -25,6 +25,7 @@ def load(name):
 
 
 r2 = load('public_r2_plan')
+cos_mod = load('cos_client')
 sync = load('sync_public_media')
 site = load('sync_published_site_media')
 register = load('register_public_media')
@@ -268,12 +269,110 @@ class Operator(unittest.TestCase):
     def test_scheduled_entry_point_stops_on_sync_failure(self):
         coordinator = load('refresh_public_media')
         coordinator.BASE = self.root
+        coordinator.COS_ENV = self.root / 'missing-cos.env'
         with patch.dict(sys.modules, fcntl=self.lock), \
                 patch.object(subprocess, 'run', side_effect=[None, subprocess.CalledProcessError(1, 'sync')]) as run:
             with self.assertRaises(subprocess.CalledProcessError):
                 coordinator.main()
             self.assertEqual(run.call_count, 2)
             self.assertIn('--registered-music', run.call_args.args[0])
+
+    def test_cos_v5_signature_and_sync_without_local_retention(self):
+        auth = cos_mod.cos_v5_authorization(
+            'ak-test', 'sk-test', 'PUT', '/media/objects/verified/abc/天空 1.flac',
+            {'Host': 'bucket.cos-internal.ap-shanghai.tencentcos.cn', 'Content-Type': 'audio/flac'},
+            now=1700000000,
+        )
+        self.assertIn('q-sign-algorithm=sha1&q-ak=ak-test', auth)
+        self.assertIn('q-header-list=content-type;host', auth)
+
+        store = {}
+        class FakeCos:
+            def head_object(self, local_key):
+                return store.get(local_key)
+            def put_file(self, local_key, file_path, size, mime, sha256, cache_control='public, max-age=31536000, immutable'):
+                body = Path(file_path).read_bytes()
+                assert len(body) == size
+                store[local_key] = {'size': size, 'mime': mime, 'etag': hashlib.md5(body).hexdigest(), 'sha256': sha256, 'body': body}
+                return store[local_key]['etag']
+            def put_bytes(self, local_key, data, mime, sha256, cache_control='public, max-age=31536000, immutable'):
+                store[local_key] = {'size': len(data), 'mime': mime, 'etag': hashlib.md5(data).hexdigest(), 'sha256': sha256, 'body': data}
+                return store[local_key]['etag']
+            def get_range(self, local_key, start, end):
+                return store[local_key]['body'][start:end + 1]
+
+        fake_cos = FakeCos()
+        cos_env = self.root / 'cos.env'
+        cos_env.write_text('COS_ENDPOINT=https://example.invalid\nCOS_SECRET_ID=a\nCOS_SECRET_KEY=b\n', encoding='utf-8')
+        sync.atomic_json(self.plan, dict(version=1, objects=[self.obj]))
+        argv = ['sync_public_media.py', str(self.plan), '--cos-env', str(cos_env),
+                '--root', str(self.root), '--receipts', str(self.receipts)]
+        with patch.object(sys, 'argv', argv), patch.dict(sys.modules, fcntl=self.lock), \
+                patch.object(cos_mod.CosClient, 'from_env_file', return_value=fake_cos), \
+                patch.object(sync.shutil, 'disk_usage', return_value=SimpleNamespace(free=2**32)), \
+                patch.object(sync.urllib.request, 'urlopen', side_effect=[response(self.obj, self.data)]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sync.main(), 0)
+        # Zero permanent files left on disk
+        self.assertFalse((self.root / 'verified').exists())
+        self.assertFalse(list(self.root.glob('*.partial')))
+        rec = json.loads(self.receipts.read_bytes())
+        self.assertTrue(rec['objects'][0]['cosSynced'])
+        self.assertEqual(len(store), 1)
+        # Second run reuses without downloading
+        with patch.object(sys, 'argv', argv), patch.dict(sys.modules, fcntl=self.lock), \
+                patch.object(cos_mod.CosClient, 'from_env_file', return_value=fake_cos), \
+                patch.object(sync.urllib.request, 'urlopen', side_effect=AssertionError('should not fetch')), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sync.main(), 0)
+
+    def test_register_cos_mode_omits_capacity_url_and_preserves_overrides(self):
+        old_data = b'old-flac-bytes'
+        override_data = b'seektable-flac-bytes'
+        old_sha = hashlib.sha256(old_data).hexdigest()
+        ov_sha = hashlib.sha256(override_data).hexdigest()
+        probe_data = b'probe-cover'
+        probe_sha = hashlib.sha256(probe_data).hexdigest()
+        probe_obj = dict(
+            key='covers/nights-crown-of-flowers-e6d348b6.webp', size=len(probe_data), mime='image/webp',
+            purpose='music', localKey=f'verified/{probe_sha}/nights-crown-of-flowers-e6d348b6.webp',
+            url='https://music.dcelysion.cn/covers/nights-crown-of-flowers-e6d348b6.webp',
+            sha256=probe_sha, etag=hashlib.md5(probe_data).hexdigest(), cosSynced=True,
+        )
+        flac_obj = dict(
+            key='tracks/test.flac', size=len(old_data), mime='audio/flac', purpose='music',
+            localKey=f'verified/{old_sha}/test.flac', url='https://music.dcelysion.cn/tracks/test.flac',
+            sha256=old_sha, etag=hashlib.md5(old_data).hexdigest(), cosSynced=True,
+        )
+        old_index = {
+            'version': 1, 'snapshot': 'public-old',
+            'probe': {'id': 'live-music-cover', 'variant': 'original'},
+            'tencentOverrides': {'public-flac': {'sha256': ov_sha, 'size': len(override_data)}},
+            'entries': [
+                {
+                    'id': 'live-music-cover', 'variant': 'original', 'key': probe_obj['key'],
+                    'localKey': probe_obj['localKey'], 'sha256': probe_sha, 'size': len(probe_data),
+                    'mime': 'image/webp', 'defaultUrl': probe_obj['url'],
+                    'sources': {'r2': probe_obj['url'], 'tencent': register.TX + probe_obj['localKey']},
+                },
+                {
+                    'id': 'public-flac', 'variant': 'original', 'key': flac_obj['key'],
+                    'localKey': f'verified/{ov_sha}/test.flac', 'sha256': ov_sha, 'size': len(override_data),
+                    'mime': 'audio/flac', 'defaultUrl': flac_obj['url'],
+                    'sources': {'r2': flac_obj['url'], 'tencent': register.TX + f'verified/{ov_sha}/test.flac'},
+                },
+            ],
+        }
+        cand, retained = register.candidates(
+            None, old_index, {'version': 1, 'objects': [probe_obj, flac_obj]}, {'version': 1, 'objects': []},
+            registered_music=False, cos_mode=True,
+        )
+        self.assertNotIn('capacityUrl', cand)
+        self.assertEqual(retained, [])
+        flac_entry = next(e for e in cand['entries'] if e['id'] == 'public-flac')
+        self.assertEqual(flac_entry['sha256'], ov_sha)
+        self.assertEqual(flac_entry['size'], len(override_data))
+        self.assertIn('public-flac', cand['tencentOverrides'])
 
 
 if __name__ == '__main__':

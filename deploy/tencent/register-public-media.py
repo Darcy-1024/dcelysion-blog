@@ -6,6 +6,7 @@ Full SHA is checked on disk for ALL entries; HTTP GET samples cover each MIME an
 size boundary, and all entries receive HEAD/Range metadata delivery checks.
 """
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -81,8 +82,8 @@ def validate_upgrade(root, old, new):
 
 
 def payloads(candidate, retained):
-    public = {**candidate, 'entries': [{k: v for k, v in e.items() if k != 'localKey'}
-                                       for e in candidate['entries']]}
+    public = {k: v for k, v in candidate.items() if k != 'tencentOverrides'}
+    public['entries'] = [{k: v for k, v in e.items() if k != 'localKey'} for e in candidate['entries']]
     private = {**candidate, 'retained': retained} if retained else candidate
     def encode(value):
         return (json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
@@ -93,10 +94,11 @@ def payloads(candidate, retained):
     return private_bytes, public_bytes
 
 
-def candidates(root, old, receipts, local, registered_music):
+def candidates(root, old, receipts, local, registered_music, cos_mode=False):
     require(old['version'] == receipts['version'] == local['version'] == 1 and
             not receipts.get('failures'), 'incomplete or incompatible input')
     approved = {e['sources']['r2']: e for e in old['entries']}
+    overrides = dict(old.get('tencentOverrides', {}))
     require(not registered_music or approved, 'empty active index')
     unique = {}
     aliases = {url: list(entry.get('aliases', [])) for url, entry in approved.items()}
@@ -118,8 +120,17 @@ def candidates(root, old, receipts, local, registered_music):
     entries = []
     retained = list(old.get('retained', []))
     for url, obj in unique.items():
-        target = verified_path(root, obj['localKey'])
-        require(target.stat().st_size == obj['size'] and digest(target) == obj['sha256'], 'receipt mismatch')
+        previous = approved.get(url)
+        preserved_override = (
+            cos_mode and previous is not None
+            and (previous['id'] in overrides or (
+                previous['mime'] == 'audio/flac' and obj['mime'] == 'audio/flac'
+                and previous['sha256'] != obj['sha256']
+            ))
+        )
+        if not cos_mode:
+            target = verified_path(root, obj['localKey'])
+            require(target.stat().st_size == obj['size'] and digest(target) == obj['sha256'], 'receipt mismatch')
         identity = hashlib.sha256(url.encode()).hexdigest()[:24]
         entry = {'id': 'public-' + identity, 'variant': 'preview' if '/_previews/' in obj['key'] else 'original',
                  'key': obj['key'], 'localKey': obj['localKey'], 'sha256': obj['sha256'],
@@ -139,12 +150,19 @@ def candidates(root, old, receipts, local, registered_music):
                         safe_key(urllib.parse.unquote(path[1:], errors='strict')) and
                         seen_aliases.setdefault(key, obj['sha256']) == obj['sha256'], 'invalid alias')
             entry['aliases'] = sorted(aliases[url], key=lambda a: (a['revision'], a['url']))
-        previous = approved.get(url)
         if previous:
             entry['id'] = previous['id']
-            if previous['sha256'] == obj['sha256']:
+            if preserved_override:
+                entry['sha256'] = previous['sha256']
+                entry['size'] = previous['size']
+                entry['localKey'] = previous['localKey']
+                entry['sources']['tencent'] = previous['sources']['tencent']
+                overrides.setdefault(previous['id'], {'sha256': previous['sha256'], 'size': previous['size']})
+            elif previous['sha256'] == obj['sha256']:
                 require(previous['mime'] == obj['mime'] and previous['size'] == obj['size'], 'changed metadata')
                 entry['sources']['tencent'] = previous['sources']['tencent']
+                if cos_mode and previous.get('localKey'):
+                    entry['localKey'] = previous['localKey']
             else:
                 validate_upgrade(root, previous, entry)
                 retained.append(previous)
@@ -156,14 +174,19 @@ def candidates(root, old, receipts, local, registered_music):
     entries.sort(key=lambda e: e['sources']['r2'])
     snapshot = hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
     candidate = {'version': 1, 'snapshot': 'public-' + snapshot, 'entries': entries,
-                 'capacityUrl': 'https://media-tx.dcelysion.cn/media/capacity',
                  'probe': {'id': 'live-music-cover', 'variant': 'original'}}
+    if not cos_mode:
+        candidate['capacityUrl'] = 'https://media-tx.dcelysion.cn/media/capacity'
+    if overrides:
+        candidate['tencentOverrides'] = overrides
     return candidate, retained
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--root', required=True)
+    parser.add_argument('--root')
+    parser.add_argument('--index')
+    parser.add_argument('--cos-env')
     parser.add_argument('--receipts', required=True)
     parser.add_argument('--local-plan')
     parser.add_argument('--report', required=True)
@@ -173,14 +196,20 @@ def main():
     args = parser.parse_args()
     if not __debug__:
         raise RuntimeError('delivery validation requires Python assertions')
-    root = pathlib.Path(args.root).resolve(strict=True)
+    cos = None
+    if args.cos_env:
+        from cos_client import CosClient
+        cos = CosClient.from_env_file(args.cos_env)
+    root = pathlib.Path(args.root).resolve(strict=True) if args.root else None
+    if not cos and root is None:
+        parser.error('--root is required unless --cos-env is set')
     report_path = pathlib.Path(args.report)
-    index = root / '.distribution.json'
+    index = pathlib.Path(args.index) if args.index else (root / '.distribution.json')
     previous = index.read_bytes()
     old = json.loads(previous)
     receipts = json.loads(pathlib.Path(args.receipts).read_bytes())
     local = json.loads(pathlib.Path(args.local_plan).read_bytes()) if args.local_plan else {'version': 1, 'objects': []}
-    candidate, retained = candidates(root, old, receipts, local, args.registered_music)
+    candidate, retained = candidates(root, old, receipts, local, args.registered_music, cos_mode=cos is not None)
     entries = candidate['entries']
     private_payload, payload = payloads(candidate, retained)
     if args.check_only:
@@ -189,8 +218,9 @@ def main():
         return
     # A cached public origin may still expose the pre-upgrade object.
     current_hashes = {e['sources']['r2']: e['sha256'] for e in old['entries']}
+    override_urls = {e['sources']['r2'] for e in old['entries'] if e['id'] in candidate.get('tencentOverrides', {})}
     for obj in receipts['objects']:
-        if obj['url'] in current_hashes and current_hashes[obj['url']] != obj['sha256']:
+        if obj['url'] in current_hashes and current_hashes[obj['url']] != obj['sha256'] and obj['url'] not in override_urls:
             public_head(obj, obj.get('etag'))
     backup = report_path.with_suffix('.index-before.json')
     if not backup.exists():
@@ -208,7 +238,7 @@ def main():
         return
     prior_gets = saved_report.get('getSampleChecks', [])
     checked_gets = list(prior_gets)
-    temporary = root / '.distribution.next.json'
+    temporary = index.with_name(index.name + '.next')
     require(index.read_bytes() == previous, 'concurrent index edit')
     temporary.write_bytes(private_payload)
     temporary.chmod(0o644)
@@ -216,34 +246,72 @@ def main():
     published = False
     validations = []
     try:
-        # An older edge ignores retained. Fail before publishing in that case.
-        for entry in retained:
-            time.sleep(0.6)
-            with request(entry['sources']['tencent']) as head:
-                require(head.status == 200 and int(head.headers['Content-Length']) == entry['size']
-                        and head.headers.get_content_type() == entry['mime'], 'legacy path unavailable')
-        for i, entry in enumerate(entries):
-            # One request per second stays below the existing Nginx ingress policy.
-            time.sleep(0.6)
-            with request(entry['sources']['tencent']) as head:
-                assert head.status == 200
-                assert int(head.headers['Content-Length']) == entry['size']
-                assert head.headers.get_content_type() == entry['mime']
-                assert head.headers.get('Access-Control-Allow-Origin') in ('*', ORIGINS[0])
-            validations.append({'id': entry['id'], 'head': 200, 'size': entry['size'], 'mime': entry['mime']})
-            if entry['mime'].startswith(('audio/', 'video/')):
-                filename = root / entry['localKey']
-                for start, end in [(0, min(4095, entry['size'] - 1)), (max(0, entry['size'] - 4096), entry['size'] - 1)]:
-                    time.sleep(0.6)
-                    with request(entry['sources']['tencent'], 'GET', byte_range=f'bytes={start}-{end}') as part:
-                        assert part.status == 206 and part.headers['Content-Range'] == f'bytes {start}-{end}/{entry["size"]}'
-                        with filename.open('rb') as expected:
-                            expected.seek(start)
-                            assert part.read() == expected.read(end - start + 1)
-                validations[-1]['prefixAndSuffixRange'] = 206
-            print(json.dumps({'headVerified': i + 1, 'total': len(entries)}), flush=True)
+        if cos is not None:
+            old_by_url = {e['sources']['r2']: e for e in old['entries']}
+            probe_id = candidate['probe']['id']
+            to_verify = [
+                e for e in entries
+                if e['id'] == probe_id
+                or e['sources']['r2'] not in old_by_url
+                or any(old_by_url[e['sources']['r2']].get(k) != e.get(k) for k in ('sha256', 'size', 'mime'))
+                or old_by_url[e['sources']['r2']]['sources']['tencent'] != e['sources']['tencent']
+            ]
+            def verify_cos_entry(entry):
+                cos_head = cos.head_object(entry['localKey'])
+                require(cos_head and cos_head['size'] == entry['size'] and cos_head['mime'] == entry['mime'],
+                        f'COS object missing or mismatch: {entry["localKey"]}')
+                with request(entry['sources']['tencent']) as head:
+                    assert head.status == 200
+                    assert int(head.headers['Content-Length']) == entry['size']
+                    assert head.headers.get_content_type() == entry['mime']
+                    assert head.headers.get('Access-Control-Allow-Origin') in ('*', ORIGINS[0])
+                rec = {'id': entry['id'], 'head': 200, 'size': entry['size'], 'mime': entry['mime']}
+                if entry['mime'].startswith(('audio/', 'video/')):
+                    for start, end in [(0, min(4095, entry['size'] - 1)), (max(0, entry['size'] - 4096), entry['size'] - 1)]:
+                        with request(entry['sources']['tencent'], 'GET', byte_range=f'bytes={start}-{end}') as part:
+                            assert part.status == 206 and part.headers['Content-Range'] == f'bytes {start}-{end}/{entry["size"]}'
+                            assert part.read() == cos.get_range(entry['localKey'], start, end)
+                    rec['prefixAndSuffixRange'] = 206
+                return rec
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+                done_count = 0
+                for rec in pool.map(verify_cos_entry, to_verify):
+                    validations.append(rec)
+                    done_count += 1
+                    if done_count % 50 == 0 or done_count == len(to_verify):
+                        print(json.dumps({'headVerified': done_count, 'total': len(to_verify)}), flush=True)
+            sample_pool = to_verify
+        else:
+            # An older edge ignores retained. Fail before publishing in that case.
+            for entry in retained:
+                time.sleep(0.6)
+                with request(entry['sources']['tencent']) as head:
+                    require(head.status == 200 and int(head.headers['Content-Length']) == entry['size']
+                            and head.headers.get_content_type() == entry['mime'], 'legacy path unavailable')
+            for i, entry in enumerate(entries):
+                # One request per second stays below the existing Nginx ingress policy.
+                time.sleep(0.6)
+                with request(entry['sources']['tencent']) as head:
+                    assert head.status == 200
+                    assert int(head.headers['Content-Length']) == entry['size']
+                    assert head.headers.get_content_type() == entry['mime']
+                    assert head.headers.get('Access-Control-Allow-Origin') in ('*', ORIGINS[0])
+                validations.append({'id': entry['id'], 'head': 200, 'size': entry['size'], 'mime': entry['mime']})
+                if entry['mime'].startswith(('audio/', 'video/')):
+                    filename = root / entry['localKey']
+                    for start, end in [(0, min(4095, entry['size'] - 1)), (max(0, entry['size'] - 4096), entry['size'] - 1)]:
+                        time.sleep(0.6)
+                        with request(entry['sources']['tencent'], 'GET', byte_range=f'bytes={start}-{end}') as part:
+                            assert part.status == 206 and part.headers['Content-Range'] == f'bytes {start}-{end}/{entry["size"]}'
+                            with filename.open('rb') as expected:
+                                expected.seek(start)
+                                assert part.read() == expected.read(end - start + 1)
+                    validations[-1]['prefixAndSuffixRange'] = 206
+                print(json.dumps({'headVerified': i + 1, 'total': len(entries)}), flush=True)
+            sample_pool = entries
         samples = {}
-        for e in entries:
+        for e in sample_pool:
             for label in ('smallest', 'largest'):
                 key = (e['mime'], label)
                 if key not in samples or (e['size'] < samples[key]['size'] if label == 'smallest' else e['size'] > samples[key]['size']):
@@ -254,7 +322,7 @@ def main():
             if check in prior_gets:
                 continue
             for origin in ORIGINS[:1]:
-                time.sleep(0.6)
+                time.sleep(0.15 if cos is not None else 0.6)
                 with request(entry['sources']['tencent'], 'GET', origin) as response:
                     sha = hashlib.sha256()
                     total = 0
@@ -264,11 +332,11 @@ def main():
                     assert total == entry['size'] and sha.hexdigest() == entry['sha256']
                     assert response.headers.get('Access-Control-Allow-Origin') in ('*', origin)
             for origin in ORIGINS:
-                time.sleep(0.6)
+                time.sleep(0.15 if cos is not None else 0.6)
                 with request(entry['sources']['tencent'], 'HEAD', origin) as head:
                     assert head.status == 200 and head.headers.get('Access-Control-Allow-Origin') in ('*', origin)
                 if entry['mime'].startswith(('audio/', 'video/')):
-                    time.sleep(0.6)
+                    time.sleep(0.15 if cos is not None else 0.6)
                     with request(entry['sources']['tencent'], 'GET', origin, 'bytes=0-0') as response:
                         assert response.status == 206 and len(response.read()) == 1
                         assert response.headers['Content-Range'] == 'bytes 0-0/' + str(entry['size'])

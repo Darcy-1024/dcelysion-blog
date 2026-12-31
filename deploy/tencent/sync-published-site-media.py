@@ -4,6 +4,7 @@
 Public HTML/sitemap is the publication trigger. Never reads repository drafts,
 admin/private uploads or third-party media. Mutable aliases bind to its revision.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -65,11 +66,18 @@ class Images(HTMLParser):
                 if not decoded.startswith(('/vndb-covers/', '/images/external/', '/pio/')):
                     self.urls.add(urllib.parse.quote(decoded, safe='/'))
 
-def reuse_site_image(root, prior, expected, revision):
+def reuse_site_image(root, prior, expected, revision, cos=None):
     if not expected or not prior:
         return None
     if any(prior.get(k) != expected.get(k) for k in ('sha256', 'size', 'mime')):
         return None
+    if cos is not None:
+        if prior.get('cosSynced'):
+            return {**prior, 'aliasRevision': revision}
+        head = cos.head_object(prior['localKey'])
+        if not head or head['size'] != expected['size'] or head['mime'] != expected['mime']:
+            return None
+        return {**prior, 'aliasRevision': revision, 'cosSynced': True}
     target = verified_path(root, prior['localKey'])
     if not target.is_file() or target.stat().st_size != expected['size'] or digest(target) != expected['sha256']:
         return None
@@ -80,8 +88,19 @@ def reuse_site_image(root, prior, expected, revision):
 def main():
     if not __debug__:
         raise RuntimeError('inventory validation requires Python assertions')
-    root = pathlib.Path(sys.argv[1]).resolve(strict=True)
-    output = pathlib.Path(sys.argv[2])
+    parser_cli = argparse.ArgumentParser()
+    parser_cli.add_argument('root', nargs='?')
+    parser_cli.add_argument('output')
+    parser_cli.add_argument('--cos-env')
+    cli = parser_cli.parse_args()
+    cos = None
+    if cli.cos_env:
+        from cos_client import CosClient
+        cos = CosClient.from_env_file(cli.cos_env)
+    root = pathlib.Path(cli.root).resolve(strict=True) if cli.root else None
+    if not cos and root is None:
+        parser_cli.error('root is required unless --cos-env is set')
+    output = pathlib.Path(cli.output)
     old = json.loads(output.read_bytes()) if output.exists() else {'version': 1, 'objects': []}
     require(old['version'] == 1, 'unknown site plan version')
     revision = version()
@@ -145,7 +164,7 @@ def main():
     for alias in sorted(parser.urls):
         if any(o.get('alias') == alias and o.get('aliasRevision') == revision for o in objects):
             continue
-        match = reuse_site_image(root, latest.get(alias), expected.get(alias), revision)
+        match = reuse_site_image(root, latest.get(alias), expected.get(alias), revision, cos=cos)
         if match:
             objects.append(match)
             continue
@@ -157,24 +176,31 @@ def main():
         name = urllib.parse.unquote(pathlib.PurePosixPath(alias).name, errors='strict')
         assert '/' not in name and '\\' not in name and '..' not in name and EXT.search(name)
         local_key = 'verified/' + checksum + '/' + name
-        target = root / local_key
-        assert target.resolve() == target and target.is_relative_to(root)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if target.exists():
-            assert hashlib.sha256(target.read_bytes()).hexdigest() == checksum
+        if cos is not None:
+            existing = cos.head_object(local_key)
+            if not (existing and existing['size'] == len(data) and existing['mime'] == mime):
+                cos.put_bytes(local_key, data, mime, checksum)
+                verified = cos.head_object(local_key)
+                assert verified and verified['size'] == len(data) and verified['mime'] == mime
         else:
-            if shutil.disk_usage(root).free < len(data) + RESERVE:
-                raise OSError('insufficient free space for site image plus reserve')
-            temporary = target.with_suffix('.site-partial')
-            stream = temporary.open('xb')
-            try:
-                with stream:
-                    stream.write(data)
-                temporary.chmod(0o644)
-                os.replace(temporary, target)
-            finally:
-                temporary.unlink(missing_ok=True)
-        allow_verified_traversal(root, target, checksum)
+            target = root / local_key
+            assert target.resolve() == target and target.is_relative_to(root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists():
+                assert hashlib.sha256(target.read_bytes()).hexdigest() == checksum
+            else:
+                if shutil.disk_usage(root).free < len(data) + RESERVE:
+                    raise OSError('insufficient free space for site image plus reserve')
+                temporary = target.with_suffix('.site-partial')
+                stream = temporary.open('xb')
+                try:
+                    with stream:
+                        stream.write(data)
+                    temporary.chmod(0o644)
+                    os.replace(temporary, target)
+                finally:
+                    temporary.unlink(missing_ok=True)
+            allow_verified_traversal(root, target, checksum)
         key = 'site-assets/' + checksum + '/' + name
         r2_url = 'https://admin-media.dcelysion.cn/' + urllib.parse.quote(key, safe='/')
         if not any(o['url'] == r2_url for o in objects):
@@ -182,9 +208,12 @@ def main():
                 source_credentials = credentials()
             with signed_request(*source_credentials, 'PUT', 'dcelysion-admin-public', key, data=data, mime=mime) as response:
                 assert response.status == 200
-        objects.append({'purpose': 'article', 'key': key, 'url': r2_url, 'localKey': local_key,
-                        'sha256': checksum, 'size': len(data), 'mime': mime,
-                        'alias': alias, 'aliasRevision': revision, 'evidence': 'published-site-complete-get'})
+        record = {'purpose': 'article', 'key': key, 'url': r2_url, 'localKey': local_key,
+                  'sha256': checksum, 'size': len(data), 'mime': mime,
+                  'alias': alias, 'aliasRevision': revision, 'evidence': 'published-site-complete-get'}
+        if cos is not None:
+            record['cosSynced'] = True
+        objects.append(record)
         del data
         # Persist progress, but scannedRevision is committed only after a stable full pass.
         atomic_json(output, {'version': 1, 'objects': objects})

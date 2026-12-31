@@ -5,7 +5,9 @@ Does not activate an index, modify budgets, publish private uploads or invoke MD
 Run under an operator-owned directory with a reviewed JSON plan.
 """
 import argparse
+import concurrent.futures
 import itertools
+import threading
 import re
 import tempfile
 import hashlib
@@ -36,7 +38,7 @@ def safe_key(key):
 def validate_object(obj):
     key, purpose, mime = obj['key'], obj['purpose'], obj['mime']
     require(safe_key(key) and purpose in HOSTS and not key.startswith(
-        ('admin-runtime-it/', 'stage3-validation/')), 'invalid public key')
+        ('admin-runtime-it/', 'stage3-validation/', 'tracks/seektable-v1/')), 'invalid public key')
     expected = 'https://' + HOSTS[purpose] + '/' + urllib.parse.quote(key, safe='/')
     require(obj['url'] == expected, 'unexpected public URL')
     require(type(obj['size']) is int and 0 < obj['size'] < 2**53, 'invalid size')
@@ -145,74 +147,214 @@ def atomic_json(path, value):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('plan')
-    parser.add_argument('--root', required=True)
+    parser.add_argument('--root')
     parser.add_argument('--receipts', required=True)
     parser.add_argument('--bytes-per-second', type=int, default=2097152)
     parser.add_argument('--s3-source', action='store_true')
     parser.add_argument('--registered-music', action='store_true')
+    parser.add_argument('--cos-env')
+    parser.add_argument('--index')
+    parser.add_argument('--workers', type=int, default=0)
     args = parser.parse_args()
+    if not args.cos_env and not args.root:
+        parser.error('--root is required unless --cos-env is set')
     import fcntl
-    root = pathlib.Path(args.root).resolve(strict=True)
     receipt_path = pathlib.Path(args.receipts)
+    root = pathlib.Path(args.root).resolve(strict=True) if args.root else receipt_path.parent.resolve(strict=True)
     with receipt_path.with_suffix('.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return synchronize(args, root, receipt_path)
 
 
+def reusable_cos(cos, obj, candidates, approved_by_url):
+    for old in candidates:
+        if not old or old['size'] != obj['size'] or old['mime'] != obj['mime']:
+            continue
+        sha = old['sha256']
+        if obj.get('sha256') and obj['sha256'] != sha:
+            continue
+        same = old['url'] == obj['url']
+        etag = obj.get('etag') or ''
+        if not obj.get('sha256') and not (etag and etag == old.get('etag')):
+            continue
+        if same and old.get('cosSynced'):
+            return old
+        if not same and not etag:
+            continue
+        if not same and not obj.get('sha256') and not re.fullmatch('[0-9a-f]{32}', etag):
+            continue
+        # Check if an existing approved entry (including SEEKTABLE-upgraded FLACs) is already on COS.
+        approved = approved_by_url.get(obj['url']) if same else None
+        if approved:
+            head = cos.head_object(approved['localKey'])
+            if head and head['size'] == approved['size'] and head['mime'] == approved['mime']:
+                return {**old, 'cosSynced': True}
+        head = cos.head_object(old['localKey'])
+        if head and head['size'] == obj['size'] and head['mime'] == obj['mime']:
+            return {**old, 'cosSynced': True}
+    return None
+
+
+def download_to_cos(staging, cos, obj, response, args):
+    require(response.status == 200 and (args.s3_source or response.url == obj['url']) and
+            response.headers.get_content_type() == obj['mime'] and
+            int(response.headers['Content-Length']) == obj['size'], 'source mismatch')
+    etag = response.headers.get('ETag', '').strip('"')
+    require(not obj.get('etag') or obj['etag'] == etag, 'source changed after inventory')
+    sha = hashlib.sha256()
+    size = 0
+    started = time.monotonic()
+    stream = tempfile.NamedTemporaryFile(dir=staging, prefix='.sync-', suffix='.partial', delete=False)
+    temporary = pathlib.Path(stream.name)
+    try:
+        with stream:
+            for chunk in iter(lambda: response.read(65536), b''):
+                size += len(chunk)
+                require(size <= obj['size'], 'oversized download')
+                sha.update(chunk)
+                stream.write(chunk)
+                wait = size / args.bytes_per_second - (time.monotonic() - started)
+                if wait > 0:
+                    time.sleep(wait)
+        checksum = sha.hexdigest()
+        require(size == obj['size'] and checksum == obj.get('sha256', checksum), 'download integrity')
+        if args.s3_source:
+            public_head(obj, etag)
+        local_key = 'verified/' + checksum + '/' + pathlib.PurePosixPath(obj['key']).name
+        require(safe_key(local_key), 'invalid COS key')
+        existing = cos.head_object(local_key)
+        if not (existing and existing['size'] == size and existing['mime'] == obj['mime']):
+            cos.put_file(local_key, temporary, size, obj['mime'], checksum)
+            verified = cos.head_object(local_key)
+            require(verified and verified['size'] == size and verified['mime'] == obj['mime'], 'COS target mismatch')
+        return {**obj, 'sha256': checksum, 'etag': etag, 'cosSynced': True,
+                'evidence': 's3-complete-get-and-cos-put' if args.s3_source else 'public-complete-get-and-cos-put',
+                'localKey': local_key}
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def synchronize(args, root, receipt_path):
     plan = json.loads(pathlib.Path(args.plan).read_text(encoding='utf-8'))
     objects = validate_plan(plan)
-    require(16384 <= args.bytes_per_second <= 2097152, 'invalid rate')
+    cos = None
+    if getattr(args, 'cos_env', None):
+        from cos_client import CosClient
+        cos = CosClient.from_env_file(args.cos_env)
+    max_rate = 20971520 if cos else 2097152
+    require(16384 <= args.bytes_per_second <= max_rate, 'invalid rate')
     previous = json.loads(receipt_path.read_text(encoding='utf-8')) if receipt_path.exists() else {'version': 1, 'objects': []}
     require(previous['version'] == 1, 'unknown receipt version')
     receipts = {o['url']: o for o in previous['objects']}
     require(len(receipts) == len(previous['objects']), 'duplicate receipt URL')
+    index_path = pathlib.Path(args.index) if getattr(args, 'index', None) else (root / '.distribution.json')
+    approved_by_url = {}
+    if index_path.is_file():
+        index_data = json.loads(index_path.read_text(encoding='utf-8'))
+        if index_data.get('version') == 1 and index_data.get('entries'):
+            approved_by_url = {entry['sources']['r2']: entry for entry in index_data['entries']}
     if args.registered_music:
-        index = json.loads((root / '.distribution.json').read_text(encoding='utf-8'))
-        require(index['version'] == 1 and index['entries'], 'missing public index')
-        approved = {entry['sources']['r2'] for entry in index['entries']}
-        objects = [o for o in objects if o['purpose'] != 'music' or o['url'] in approved]
+        require(approved_by_url, 'missing public index')
+        objects = [o for o in objects if o['purpose'] != 'music' or o['url'] in approved_by_url]
     credentials_cache = None
+    cred_lock = threading.Lock()
     failures = []
     reused = 0
-    for index, obj in enumerate(objects):
-        try:
-            old = receipts.get(obj['url'])
-            # The common case exits after one lookup, without enumerating the catalog.
-            duplicates = (o for o in receipts.values() if o is not old and
-                          ((obj.get('sha256') and obj['sha256'] == o['sha256']) or
-                           (obj.get('etag') and obj['etag'] == o.get('etag'))))
+    workers = args.workers if getattr(args, 'workers', 0) > 0 else (12 if cos else 1)
+
+    def get_s3_credentials():
+        nonlocal credentials_cache
+        with cred_lock:
+            if credentials_cache is None:
+                from public_r2_plan import credentials
+                credentials_cache = credentials()
+            return credentials_cache
+
+    initial_receipts = dict(receipts)
+    initial_receipt_list = list(initial_receipts.values())
+
+    def process_one(index_obj):
+        idx, obj = index_obj
+        old = initial_receipts.get(obj['url'])
+        duplicates = (o for o in initial_receipt_list if o is not old and
+                      ((obj.get('sha256') and obj['sha256'] == o['sha256']) or
+                       (obj.get('etag') and obj['etag'] == o.get('etag'))))
+        if cos:
+            match = reusable_cos(cos, obj, itertools.chain([old], duplicates), approved_by_url)
+        else:
             match = reusable(root, obj, itertools.chain([old], duplicates))
-            if match:
-                if match is old and old.get('etag') == obj.get('etag') and old['key'] == obj['key']:
+        if match:
+            same_old = old is not None and match['url'] == old['url'] and match.get('etag') == obj.get('etag') and match['key'] == obj['key']
+            if same_old and (not cos or old.get('cosSynced')):
+                return ('reused', idx, obj, None)
+            if same_old and cos:
+                return ('reused_mark', idx, obj, {**old, 'cosSynced': True})
+            public_head(obj, obj.get('etag'))
+            receipt = {**obj, 'sha256': match['sha256'], 'localKey': match['localKey'],
+                       'evidence': 'verified-dedup-and-cos-head' if cos else 'verified-dedup-and-public-head'}
+            if cos:
+                receipt['cosSynced'] = True
+            return ('done', idx, obj, receipt)
+        reserve = (64 << 20) if cos else RESERVE
+        if shutil.disk_usage(root).free < obj['size'] + reserve:
+            raise OSError('insufficient free space for new public object plus reserve')
+        if args.s3_source:
+            from public_r2_plan import signed_request, DESTINATIONS
+            bucket = next(b for b, (purpose, host) in DESTINATIONS.items() if purpose == obj['purpose'])
+            source = signed_request(*get_s3_credentials(), 'GET', bucket, obj['key'])
+        else:
+            request = urllib.request.Request(obj['url'], headers={
+                'Accept-Encoding': 'identity', 'User-Agent': 'Mozilla/5.0',
+                'Origin': 'https://blog.dcelysion.cn'})
+            source = urllib.request.urlopen(request, timeout=90)
+        with source as response:
+            if cos:
+                receipt = download_to_cos(root, cos, obj, response, args)
+            else:
+                receipt = download(root, obj, response, args)
+        return ('done', idx, obj, receipt)
+
+    completed_since_flush = 0
+    if workers > 1 and cos:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            future_map = {pool.submit(process_one, (i, o)): (i, o) for i, o in enumerate(objects)}
+            for fut in concurrent.futures.as_completed(future_map):
+                idx, obj = future_map[fut]
+                try:
+                    status, _, _, rec = fut.result()
+                    if status == 'reused':
+                        reused += 1
+                    elif status == 'reused_mark':
+                        receipts[obj['url']] = rec
+                        reused += 1
+                    else:
+                        receipts[obj['url']] = {**rec, 'verifiedAtUTC': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
+                        completed_since_flush += 1
+                        print(json.dumps({'completed': idx + 1, 'total': len(objects), 'key': obj['key']}), flush=True)
+                except Exception as error:
+                    failures.append({'url': obj['url'], 'error': type(error).__name__ + ': ' + str(error)})
+                    print(json.dumps(failures[-1]), flush=True)
+                    completed_since_flush += 1
+                if completed_since_flush >= 25:
+                    atomic_json(receipt_path, {'version': 1, 'objects': list(receipts.values()), 'failures': failures})
+                    completed_since_flush = 0
+    else:
+        for index, obj in enumerate(objects):
+            try:
+                status, _, _, rec = process_one((index, obj))
+                if status == 'reused':
                     reused += 1
                     continue
-                public_head(obj, obj.get('etag'))
-                receipt = {**obj, 'sha256': match['sha256'], 'localKey': match['localKey'],
-                           'evidence': 'verified-dedup-and-public-head'}
-            else:
-                # Only the next stream needs space. A rename on this volume is free.
-                if shutil.disk_usage(root).free < obj['size'] + RESERVE:
-                    raise OSError('insufficient free space for new public object plus 1 GiB reserve')
-                if args.s3_source:
-                    from public_r2_plan import credentials, signed_request, DESTINATIONS
-                    if credentials_cache is None:
-                        credentials_cache = credentials()
-                    bucket = next(b for b, (purpose, host) in DESTINATIONS.items() if purpose == obj['purpose'])
-                    source = signed_request(*credentials_cache, 'GET', bucket, obj['key'])
-                else:
-                    request = urllib.request.Request(obj['url'], headers={
-                        'Accept-Encoding': 'identity', 'User-Agent': 'Mozilla/5.0',
-                        'Origin': 'https://blog.dcelysion.cn'})
-                    source = urllib.request.urlopen(request, timeout=90)
-                with source as response:
-                    receipt = download(root, obj, response, args)
-            receipts[obj['url']] = {**receipt, 'verifiedAtUTC': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
-            print(json.dumps({'completed': index + 1, 'total': len(objects), 'key': obj['key']}), flush=True)
-        except Exception as error:
-            failures.append({'url': obj['url'], 'error': type(error).__name__ + ': ' + str(error)})
-            print(json.dumps(failures[-1]), flush=True)
-        atomic_json(receipt_path, {'version': 1, 'objects': list(receipts.values()), 'failures': failures})
+                if status == 'reused_mark':
+                    receipts[obj['url']] = rec
+                    reused += 1
+                    continue
+                receipts[obj['url']] = {**rec, 'verifiedAtUTC': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
+                print(json.dumps({'completed': index + 1, 'total': len(objects), 'key': obj['key']}), flush=True)
+            except Exception as error:
+                failures.append({'url': obj['url'], 'error': type(error).__name__ + ': ' + str(error)})
+                print(json.dumps(failures[-1]), flush=True)
+            atomic_json(receipt_path, {'version': 1, 'objects': list(receipts.values()), 'failures': failures})
     atomic_json(receipt_path, {'version': 1, 'objects': list(receipts.values()), 'failures': failures})
     print(json.dumps({'reused': reused, 'total': len(objects), 'failed': len(failures)}))
     return 1 if failures else 0
