@@ -1,7 +1,7 @@
 # Memos 阶段三：受控发布与后台统一登录准备
 
 > [!NOTE]
-> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../../admin/README.md)。
 
 当前进展见 [2026-10-21 生产验收记录](2026-10-21-memos-production-acceptance.md)。下文保留本地准备阶段的历史状态，不能当作当前生产配置。
 

@@ -18,7 +18,7 @@
 ## 已准备材料
 
 - 复用已验证 `cache/admin-private-integration/backend-final.tar`，SHA-256 `ba3f9bea4f1607133a6a6963ad7ee38345fc882ffe8c67d1a48d7dc207a9c1ec`；本轮远端回读包摘要一致。Node 运行镜像继续固定 `sha256:1fffeb988fa7a5eb437d366a4a7a1ea1f4deacc102d5fe57415b3054976a7cb7`。不使用旧失败包/一次性启动脚本，不安装宿主 Node。
-- 新[仅编辑配置模板](../../deploy/tencent/admin-edit-only.env.example)：executor/Git/release/R2/Umami 全空，腾讯分发关闭。部署时环境全新生成，不从测试配置继承写目标。
+- 新[仅编辑配置模板](../../../deploy/tencent/admin-edit-only.env.example)：executor/Git/release/R2/Umami 全空，腾讯分发关闭。部署时环境全新生成，不从测试配置继承写目标。
 - 忽略目录 `cache/admin-edit-only-20261003/` 已生成 119 文件的内容/配置只读快照与逐文件摘要，包 SHA-256 `1cb320983f52dcefa609d1a52ca03d7773ceaff24ebba955ccb7371d9c03aed9`。仅包含当前 `src/content`、`src/config` 和配置读取依赖，不包含 `.git`、运维环境或凭据文件。含私有草稿，须保持私有，不上传 CI/公开静态目录。
 - 没有应用代码变更，不重跑构建或历史验收。现有三个测试容器仍运行，OWNER/标签和固定包已只读核对；测试库、备份、恢复预算与 R2 探针全部保留。
 

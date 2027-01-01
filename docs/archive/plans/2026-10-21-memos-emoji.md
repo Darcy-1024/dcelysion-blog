@@ -1,7 +1,7 @@
 # Memos “＋ → 插入表情”上线记录
 
 > [!NOTE]
-> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../../admin/README.md)。
 
 日期：2026-10-21（Asia/Shanghai）。用户指定在原版编辑器左下角“＋”菜单新增表情入口，内嵌及新窗口共用。此前的受控发布与统一登录结果见[生产验收记录](2026-10-21-memos-production-acceptance.md)。
 

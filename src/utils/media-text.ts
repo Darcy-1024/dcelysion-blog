@@ -743,6 +743,47 @@ export function toAmllLyricLines(
 	});
 }
 
+export function lyricSingingStart(
+	line: Pick<LyricLine, "time" | "words">,
+): number {
+	return line.words?.length ? line.words[0].startMs / 1000 : line.time;
+}
+
+// Preserve the source index used by the drawer and floating lyrics. Word starts
+// need their own ordering because a source line head can precede its first word.
+export function createSingingLyricIndex(
+	lines: readonly LyricLine[],
+	duration: number,
+): (time: number) => number {
+	const sourceIndices = lines.flatMap((line, index) =>
+		line.text.trim() ? [index] : [],
+	);
+	const entries = toAmllLyricLines(lines, duration)
+		.flatMap(({ startTime, endTime, isBG }, index) =>
+			isBG ? [] : [{ startTime, endTime, index: sourceIndices[index] }],
+		)
+		.sort((a, b) => a.startTime - b.startTime);
+	const latestEnd: number[] = [];
+	for (const entry of entries) {
+		latestEnd.push(Math.max(latestEnd.at(-1) ?? 0, entry.endTime));
+	}
+
+	return (time) => {
+		const ms = Math.round(time * 1000);
+		const latest = timelineIndexAt(
+			entries.length,
+			(i) => entries[i].startTime,
+			ms,
+		);
+		for (let i = latest; i >= 0; i--) {
+			if (ms >= latestEnd[i]) break;
+			const entry = entries[i];
+			if (ms < entry.endTime) return entry.index;
+		}
+		return -1;
+	};
+}
+
 export function lyricSpringFrequency(gap: number): number {
 	if (!Number.isFinite(gap) || gap <= 0) return 11;
 	return (

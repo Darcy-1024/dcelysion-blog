@@ -1,13 +1,13 @@
 # 第三阶段 · 站点设置与访问分析
 
 > [!NOTE]
-> **已归档（Archived / Superseded）**：本阶段成果已合入 `master`。当前站点设置已扩展为 **14 个分区**（新增 `now / 此刻`）、受管页面开关已含 `music` 与 `footprint`、数据库迁移已演进至 `011_post_lifecycle.sql`。现行说明请以 [admin/README.md](README.md) 为准。
+> **已归档（Archived / Superseded）**：本阶段成果已合入 `master`。当前站点设置已扩展为 **14 个分区**（新增 `now / 此刻`）、受管页面开关已含 `music` 与 `footprint`、数据库迁移已演进至 `011_post_lifecycle.sql`。现行说明请以 [admin/README.md](../../../admin/README.md) 为准。
 
 2026-12-14，接续[第二阶段](PHASE2.md)。唯一开发工作树为 `wip/admin-phase2`，起点是 `4826c1a0` 加工作树内全部第二阶段成果，不是干净 HEAD。未改主目录、提交、推送、部署或访问生产。无需新增数据库迁移。
 
 ## 操作与数据边界
 
-- 默认工作台“更多”进入站点设置或访问分析；兼容入口和本地隔离启动见 [README](README.md)。两页使用第二阶段登录、二步验证、会话撤销和手机壳层。新接口受原有会话、同源写入和禁止缓存规则保护。
+- 默认工作台“更多”进入站点设置或访问分析；兼容入口和本地隔离启动见 [README](../../../admin/README.md)。两页使用第二阶段登录、二步验证、会话撤销和手机壳层。新接口受原有会话、同源写入和禁止缓存规则保护。
 - `SiteDesk.svelte` 从 `GET /api/settings/defaults` 和本人最近一份未冻结的 settings 稿加载。表单停输约 700 ms 后自动私存；友链弹窗先“保存站点”才应用。重复请求沿用原请求号，保存中再改将继续保存。版本或来源冲突时暂停，先复制所需输入再从当前配置新建，旧私稿不删除。
 - 私稿由 `EditorSession` 写入原 drafts 与 draft_saves。桌面/手机预览和发布都固定版本、基准与依赖，受保护预览通过 `preview-assets.ts` 在鉴权后内联同一任务的样式和图片，不改发布产物，不放宽 Cookie、sandbox 或跨域策略；禁用脚本和外站资源，**不是**在线服务实测。核对分区摘要、完整差异、目标与附件后一次确认；结果看任务回执和发布记录。推送、安装、实际在线核验分别判断。附件可能先于站点公开，安装失败不代表文件已撤回。
 - 原有发布器只允许写 `src/config/manifests/settings.json`，版本仍是 1。顶层原字段与 mediaRouting 保留；其余配置在可选 `desk` 下，由 `src/config/contracts/{manifests,desk,merge}.ts` 及 `admin/shared/configuration.ts` 共同校验。对象递归合并、数组整组替换，未改分区保留原值、页面只写必要开关。不接收任意脚本、文件路径、服务端身份或密钥。

@@ -19,7 +19,7 @@
 
 ### F1 · P1 · 加密参数重复，同时暴露了低成本的密码校验值
 
-位置：[crypto-utils.ts:28](../../src/utils/crypto-utils.ts#L28)。文章与密码相册都使用这个函数。
+位置：[crypto-utils.ts:28](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/utils/crypto-utils.ts#L28)。文章与密码相册都使用这个函数。
 
 `salt` 和 `iv` 由密码、slug 的 HMAC 固定生成。同一页面保留密码并更新正文时，AES-GCM 的密钥和 IV 都不变。取得两个版本密文的人可以算出对应明文的异或关系，已知一版内容时可以恢复另一版的对应字节。GCM 要求同一密钥下 IV 不重复，依据见 [NIST SP 800-38D，第 8 节及附录 A](https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-38d.pdf)。
 
@@ -33,11 +33,11 @@
 
 **建议：**每次加密独立生成随机 16 字节 salt 和 12 字节 IV，保留现有密文封装格式。[Node.js PBKDF2 文档](https://nodejs.org/api/crypto.html#cryptopbkdf2syncpassword-salt-iterations-keylen-digest)也建议使用随机、至少 16 字节的 salt。
 
-客户端已经从密文读取 salt/IV，见 [EncryptedContent.astro:157](../../src/components/features/EncryptedContent.astro#L157)，所以可兼容这一修改。浏览器缓存的是密码字符串，并非固定密文，随机化不会破坏其正常复用。若后续修复需要重新生成并发布已有加密页面，应单独核对旧版本暴露范围和发布授权；本轮没有进行这些操作。
+客户端已经从密文读取 salt/IV，见 [EncryptedContent.astro:157](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/components/features/EncryptedContent.astro#L157)，所以可兼容这一修改。浏览器缓存的是密码字符串，并非固定密文，随机化不会破坏其正常复用。若后续修复需要重新生成并发布已有加密页面，应单独核对旧版本暴露范围和发布授权；本轮没有进行这些操作。
 
 ### F2 · P2 · 搜索页会被较早请求的结果覆盖
 
-位置：[AdvancedSearch.svelte:43](../../src/components/pages/AdvancedSearch.svelte#L43)。
+位置：[AdvancedSearch.svelte:43](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/components/pages/AdvancedSearch.svelte#L43)。
 
 连续输入两个关键词时，两次 `pagefind.search()` 和结果数据加载可以并行。代码没有请求序号，较早的请求最后完成仍会覆盖 `results`，并提前或延后改写 `isSearching`。组件卸载时，也未清理 debounce 定时器及尚未触发的 `pagefindready` 监听。
 
@@ -47,11 +47,11 @@
 {"advancedSearchFinalKeyword":"newer","advancedSearchDisplayedTitle":"older"}
 ```
 
-**建议：**复用 [Search.svelte:105](../../src/components/controls/Search.svelte#L105) 已有的请求序号模式，只有最新请求允许更新结果和加载状态；卸载时失效请求、清理定时器和监听。Pagefind 查询不一定支持直接取消，序号检查仍能解决结果覆盖。
+**建议：**复用 [Search.svelte:105](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/components/controls/Search.svelte#L105) 已有的请求序号模式，只有最新请求允许更新结果和加载状态；卸载时失效请求、清理定时器和监听。Pagefind 查询不一定支持直接取消，序号检查仍能解决结果覆盖。
 
 ### F3 · P2 · 动态页卸载后，旧请求仍修改新页面的 URL 和 DOM
 
-位置：[DynamicFeed.svelte:325](../../src/components/pages/dynamic/DynamicFeed.svelte#L325)，清理逻辑位于 [DynamicFeed.svelte:361](../../src/components/pages/dynamic/DynamicFeed.svelte#L361)。
+位置：[DynamicFeed.svelte:325](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/components/pages/dynamic/DynamicFeed.svelte#L325)，清理逻辑位于 [DynamicFeed.svelte:361](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/components/pages/dynamic/DynamicFeed.svelte#L361)。
 
 `load()` 完成后会全局查询计数元素、读取当前地址并调用 `history.replaceState()`。卸载时仅移除筛选监听，没有取消 fetch 或阻止旧异步任务继续写入。Swup 快速切走再进入动态页时，旧实例可能改动新实例的页码和计数。
 
@@ -67,7 +67,7 @@
 
 ### F4 · P2 · 请求去重工具在调用方已捕获失败后仍产生未处理拒绝
 
-位置：[fetch-dedup.ts:17](../../src/utils/fetch-dedup.ts#L17)、`src/utils/memos-adapter.ts:141`（已移除）。
+位置：[fetch-dedup.ts:17](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/utils/fetch-dedup.ts#L17)、[src/utils/memos-adapter.ts:141](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/utils/memos-adapter.ts#L141)（已移除）。
 
 `promise.finally(cleanup)` 创建并返回另一个 Promise。当前忽略这个返回值，却把原始 Promise 返回给调用方。接口失败时，即使调用方已经 catch，额外生成的 Promise 仍会拒绝且无人处理。影响动态侧栏和 Memos 请求，产生额外 `unhandledrejection`；本轮没有把它描述为已经导致生产进程退出。
 
@@ -81,17 +81,17 @@
 
 ### F5 · P2 · Wiki Link 的默认文章 ID 与 Astro 不一致
 
-位置：[remark-wiki-link.js:77](../../src/plugins/remark-wiki-link.js#L77)。
+位置：[remark-wiki-link.js:77](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/plugins/remark-wiki-link.js#L77)。
 
 未声明 frontmatter `slug` 时，插件直接使用原始文件路径。当前安装的 Astro glob loader 则逐段调用 GitHub slug 规则，再处理 `/index`。包含大写、空格或部分标点的文件名，会得到不同 URL。
 
 **已验证：**以合成文件路径 `src/content/posts/My Note.md` 执行插件的实际路径函数，插件得到 `/posts/My%20Note/`，而安装版本的 Astro 规则得到 `my-note`。因此这类受支持的文件名会生成错误的文章链接；未断言当前已有文章恰好使用了这个文件名。
 
-**建议：**统一文章身份规则，按当前 loader 的行为处理显式 slug 和默认 slug。后台 [identity.ts](../../admin/shared/identity.ts) 已有相应规则，可整理为前后台及插件都能使用的轻量纯模块。修复时需验证显式 slug、嵌套目录和 index，避免仅处理空格。
+**建议：**统一文章身份规则，按当前 loader 的行为处理显式 slug 和默认 slug。后台 [identity.ts](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/admin/shared/identity.ts) 已有相应规则，可整理为前后台及插件都能使用的轻量纯模块。修复时需验证显式 slug、嵌套目录和 index，避免仅处理空格。
 
 ### F6 · P2 · 页面开关与 sitemap 过滤不一致
 
-位置：[astro.config.mjs:238](../../astro.config.mjs#L238)。
+位置：[astro.config.mjs:238](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/astro.config.mjs#L238)。
 
 `projects` 默认关闭，项目列表及详情路由都检查这个开关并重定向到 `/404/`，但 sitemap 没有过滤 `/projects/` 及其子路由。动态页过滤仅匹配 `/dynamic/`，评论子路由也未完整跟随 `pages.dynamic`。这会把关闭后不可用的页面作为可索引页面列出。
 
@@ -101,7 +101,7 @@
 
 ### F7 · P2 · 后台配置迁移回归测试已经失败
 
-位置：[configuration.test.ts:33](../../admin/tests/configuration.test.ts#L33)。
+位置：[configuration.test.ts:33](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/admin/tests/configuration.test.ts#L33)。
 
 测试从 `HEAD` 复制 `musicConfig.ts`、`galleryConfig.ts` 到临时目录，然后独立 import。当前配置已经依赖 `manifest-adapters` 和 JSON manifest，临时目录没有这些文件，因此报 `Cannot find module './manifest-adapters'`。
 
@@ -113,7 +113,7 @@
 
 ### F8 · P2 · CI 未执行私有后台的独立检查和测试
 
-位置：[build.yml:41](../../.github/workflows/build.yml#L41)、[biome.yml:20](../../.github/workflows/biome.yml#L20)。
+位置：[build.yml:41](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/.github/workflows/build.yml#L41)、[biome.yml:20](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/.github/workflows/biome.yml#L20)。
 
 工作流执行博客 `check`、根目录 type-check 和博客构建；质量检查仅覆盖 `src`。根 tsconfig 的主要范围是 `src`、`scripts`，没有专门执行 `admin:check`、`admin:test` 或 `admin:build`。后台登录、权限、草稿版本和发布流程的回归测试因此没有成为 CI 门槛，F7 也不会被现有测试步骤发现。
 
@@ -121,13 +121,13 @@
 
 ### F9 · P2 · 外部动态/Memos HTML 缺少净化边界（有启用条件）
 
-位置：`src/utils/memos-adapter.ts:44`（已移除）、[DynamicFeed.svelte:246](../../src/components/pages/dynamic/DynamicFeed.svelte#L246)。
+位置：[src/utils/memos-adapter.ts:44](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/utils/memos-adapter.ts#L44)（已移除）、[DynamicFeed.svelte:246](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/components/pages/dynamic/DynamicFeed.svelte#L246)。
 
 Marked 默认保留原始 HTML；自定义链接渲染也直接插入 href/title。动态流随后把 HTML 写入真实 DOM 的 `innerHTML`。若启用外部源，带事件属性或危险链接的内容可以进入页面。[Marked 官方文档](https://marked.js.org/)明确说明其 HTML 输出不自动净化。
 
 **已验证：**给真实 `fetchMemos()` 注入合成 PUBLIC memo，其中包含带 `onerror` 属性的 `<img>`，输出 HTML 保留了该属性。此处验证的是危险 HTML 没有被移除，没有在真实站点运行脚本。
 
-**当前条件：**[dynamicConfig.ts:30](../../src/config/dynamicConfig.ts#L30) 默认 `memos.enable: false`，数据源为本地构建的 `/api/dynamic.json`。所以应在启用外部源前修复，不能把它报告成已经发生的外部攻击。
+**当前条件：**[dynamicConfig.ts:30](https://github.com/Darcy-1024/dcelysion-blog/blob/48e0155ea115b83012faae2f6104cbc314ea3520/src/config/dynamicConfig.ts#L30) 默认 `memos.enable: false`，数据源为本地构建的 `/api/dynamic.json`。所以应在启用外部源前修复，不能把它报告成已经发生的外部攻击。
 
 **建议：**在外部数据进入系统时校验 DTO，并对生成的 HTML 做标签、属性和 URL 协议白名单净化。保留可信本地内容约定，避免为修复外部边界而擅自改变用户正文。
 

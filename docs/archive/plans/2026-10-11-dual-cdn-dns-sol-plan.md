@@ -126,7 +126,7 @@
 - 检查 `blog-eo.dcelysion.cn` 是否未占用；使用新域绑定取得准确 CNAME/TXT，准备 HTTPS 和 DNS-only 记录，保留原 blog Worker。缺登录时交给用户完成，不让用户在聊天传凭据。
 - 完成站点公开打包、双端探针/版本信息、必要响应头、域名白名单、双域链接与 SEO 定向修复。
 - 在当前阶段允许的范围内验证两域直接访问；没有生产部署授权时交付候选与具体配置，不把草稿上线。
-- 写 `docs/plans/2026-10-11-blog-routing-stage-a-handoff.md`，交付确切两端 origin、探针路径/字节/hash/响应头、版本、部署状态、费用和阻断。
+- 写 `docs/archive/plans/2026-10-11-blog-routing-stage-a-handoff.md`，交付确切两端 origin、探针路径/字节/hash/响应头、版本、部署状态、费用和阻断。
 
 验收：原线路未破坏；EdgeOne 新域记录与 TLS 有真实证据或明确待执行；探针契约确定，跨域 GET 受控；媒体策略未启用/改写。
 

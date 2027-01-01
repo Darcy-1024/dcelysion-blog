@@ -16,7 +16,7 @@ const manifestByteLimit = 4 * 1024 * 1024;
 export function initializeMedia(): Promise<void> {
 	if (!initialized) {
 		const router = mediaRouter();
-		void refreshDistribution(router);
+		if (router.policy.enabled) void refreshDistribution(router);
 		initialized = router.start().then(() => undefined);
 	}
 	return initialized;
@@ -39,8 +39,10 @@ export async function refreshDistribution(router: MediaRouter): Promise<void> {
 			response.headers.get("content-type")?.split(";")[0] !==
 				"application/json" ||
 			Number(response.headers.get("content-length")) > manifestByteLimit
-		)
+		) {
+			void response.body?.cancel().catch(() => {});
 			throw new Error("media manifest response");
+		}
 		const reader = response.body.getReader();
 		const chunks: Uint8Array[] = [];
 		let size = 0;
@@ -53,7 +55,7 @@ export async function refreshDistribution(router: MediaRouter): Promise<void> {
 				chunks.push(part.value);
 			}
 		} finally {
-			await reader.cancel();
+			void reader.cancel().catch(() => {});
 		}
 		const bytes = new Uint8Array(size);
 		let offset = 0;
@@ -245,14 +247,20 @@ export async function fetchMedia(
 	const attempt = mediaRouter().attempt(url);
 	try {
 		const response = await fetch(attempt.url, { signal });
-		if (!response.ok) throw new Error("media response");
+		if (!response.ok) {
+			void response.body?.cancel().catch(() => {});
+			throw new Error("media response");
+		}
 		return response;
 	} catch (cause) {
 		if (signal?.aborted) throw cause;
 		const backup = attempt.backup();
 		if (!backup) throw cause;
 		const response = await fetch(backup, { signal });
-		if (!response.ok) throw new Error("media backup");
+		if (!response.ok) {
+			void response.body?.cancel().catch(() => {});
+			throw new Error("media backup");
+		}
 		return response;
 	}
 }

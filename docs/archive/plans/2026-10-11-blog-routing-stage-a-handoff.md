@@ -106,7 +106,7 @@ HEAD 为 `48e0155ea115b83012faae2f6104cbc314ea3520`。开工已有后台构建�
 
 官方 Makers 文档当前 Free：40项目、500构建/月、并发1、25MB单文件、20000文件、5GB站点总存储、200自定义域名、支持免费证书；这些是产品文档配额，**不是本账号剩余额度**。本轮未付款、订阅、绑定支付、迁移DNS或开通付费调度。实际区域/权益/用量仍待控制台读取。
 
-参考：[Makers 配额](https://pages.edgeone.ai/document/limits-and-quotas)、[新域接入](https://pages.edgeone.ai/document/custom-domain)、[双平台头与打包](../../deploy/blog-routing/README.md)、[R2 CORS 与缓存](https://developers.cloudflare.com/r2/buckets/cors/)。
+参考：[Makers 配额](https://pages.edgeone.ai/document/limits-and-quotas)、[新域接入](https://pages.edgeone.ai/document/custom-domain)、[双平台头与打包](../../../deploy/blog-routing/README.md)、[R2 CORS 与缓存](https://developers.cloudflare.com/r2/buckets/cors/)。
 
 ## 验证与未完成边界
 

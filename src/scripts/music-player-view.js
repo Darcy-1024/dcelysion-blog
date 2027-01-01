@@ -2,7 +2,7 @@
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import { assignMedia } from "../utils/media-client";
-import { formatTime } from "../utils/media-text";
+import { formatTime, lyricSingingStart } from "../utils/media-text";
 import { ensureMusicManager } from "./music-manager.js";
 
 (() => {
@@ -524,7 +524,7 @@ import { ensureMusicManager } from "./music-manager.js";
 				lineEl.onclick = () => {
 					resetLyricScrolling();
 					const alreadyHighlighted = index === local.currentLrcIndex;
-					mgr.seekToTime(line.time);
+					mgr.seekToTime(lyricSingingStart(line));
 					if (alreadyHighlighted) scrollToLyric(lineEl);
 				};
 				ui.lrcContainer.appendChild(lineEl);

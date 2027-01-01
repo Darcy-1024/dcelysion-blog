@@ -1,9 +1,9 @@
 [Unit]
-Description=Check newly public media hourly
+Description=Check newly public media every 30 minutes
 
 [Timer]
 OnBootSec=15min
-OnUnitInactiveSec=1h
+OnUnitInactiveSec=30min
 RandomizedDelaySec=5min
 Persistent=true
 

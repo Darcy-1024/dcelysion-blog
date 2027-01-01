@@ -1,30 +1,23 @@
 # DcElysion 文档索引
 
-本目录包含项目现行参考文档、说明素材以及历史计划/审查归档。查阅或维护文档时请先区分**现行参考**与**历史归档**。
+站点导览和安装部署见 [README](../README.md) 或 [English README](../README.en.md)。参与贡献前可查看[贡献指南](../CONTRIBUTING.md)和[仓库协作约定](../AGENTS.md)。
 
-## 现行参考文档
+## 按任务查阅
 
-| 文档 | 用途 |
+| 任务 | 文档 |
 | --- | --- |
-| [根目录 README](../README.md) · [English](../README.en.md) | 面向读者的站点导览、截图展示、本地运行与部署说明 |
-| [AGENTS.md](../AGENTS.md) | 仓库协作约束、架构不变量与 Git / 发布边界 |
-| [架构与浏览器行为](agent-reference/architecture.md) | 模块边界、路由、`pageRegistry`、Swup 生命周期、排版、加密与样式约定 |
-| [构建与验证](agent-reference/build.md) | 构建流水线、命令清单、字体预算、本地预览故障处理与双站部署核验 |
-| [媒体与 R2 约定](agent-reference/media.md) | 现行 COS + CDN / R2 双源分发、歌词与律动侧车、相册预览与后台受管媒体 |
-| [内容、功能与文档维护](agent-reference/workflows.md) | 新增文章/页面/Widget、友链权重与朋友圈同步、文档同步规则 |
-| [长期参考：余弦の博客与项目](agent-reference/cosine.md) | 交互细节与开源工具按主题对照学习索引 |
-| [Code Groups 说明](code-groups.md) | `rehype-code-group` 代码组语法、样式与 Playwright 回归说明 |
-| [配置文件说明](../src/config/README.md) | `src/config/` 模块、共享契约与受管 JSON 清单说明 |
-| [组件目录说明](../src/components/README.md) | `src/components/` 按职责分层说明 |
-| [独立管理后台手册](../admin/README.md) | Svelte 5 + Node.js + PostgreSQL 后台架构、环境变量、本地体验与核验 |
-| [部署与运维文档](../deploy/tencent/README.md) | 腾讯云服务器服务总览（另见 [双域打包](../deploy/blog-routing/README.md)、[私有 Builder](../deploy/github-actions-builder/README.md)、[媒体接入](../deploy/tencent/media-routing.md)） |
+| 改路由、布局、交互、配置或共享组件 | [架构与浏览器行为](agent-reference/architecture.md) · [样式与响应式布局](agent-reference/architecture.md#样式与响应式布局) · [配置目录](../src/config/README.md) · [组件目录](../src/components/README.md) |
+| 写文章、发布动态、维护友链或新增页面、Widget | [内容与功能工作流](agent-reference/workflows.md#常见修改路径) · [动态发布技能](../.agents/skills/publish-dynamic/SKILL.md) |
+| 改 Markdown 扩展或代码组 | [Markdown 能力](agent-reference/workflows.md#修改-markdown-能力) · [Code Groups 语法与回归](code-groups.md) |
+| 调整依赖、构建缓存、字体或搜索索引 | [构建、生成文件与外部依赖](agent-reference/build.md#构建生成文件与外部依赖) |
+| 选验证命令、启动本地预览或查脚本影响 | [验证要求](agent-reference/build.md#验证要求) · [本地预览启动与故障处理](agent-reference/build.md#本地预览启动与故障处理) · [脚本索引](../scripts/README.md) |
+| 维护音乐、视频、相册及媒体分发 | [媒体与 R2 约定](agent-reference/media.md) · [腾讯云 COS 与 CDN 媒体运维](../deploy/tencent/media-routing.md) |
+| 发布主站、核对双站线上版本、发布 Sites 或回退 | [发布与线上核验](agent-reference/deploy.md) · [双域共享包契约](../deploy/blog-routing/README.md) |
+| 开发、发布或维护独立后台 | [本地开发与迁移](../admin/README.md#本地开发与迁移) · [后台架构与数据边界](../admin/docs/architecture.md) · [后台发布与运维](../admin/docs/publishing.md) · [后台私有构建](../deploy/github-actions-builder/README.md) |
+| 运维腾讯云服务、同步公开内容、备份与恢复 | [腾讯云服务运维](../deploy/tencent/README.md) |
+| 维护工程文档 | [文档同步维护](agent-reference/workflows.md#文档同步维护) |
 
-## 历史归档（仅供参考，不代表现行状态）
+## 调研与追溯
 
-| 目录 / 文件 | 说明 |
-| --- | --- |
-| [docs/plans/](plans/README.md) | 2026-09 ~ 2026-10 各阶段上线计划、交接与验收记录（含已下线的 Memos 方案） |
-| [docs/reviews/](reviews/2026-10-05-architecture-code-review.md) | 历史架构代码审查与专题评审记录 |
-| [docs/baselines/](baselines/README.md) | 布局迁移阶段 2–5 基线对比记录（均已合入主干） |
-| `docs/README.{zh-TW,ja,ko}.md` | 上游 Firefly 主题多语言历史存档（DcElysion 介绍以根目录 README 为准） |
-| `admin/PHASE2.md`、`admin/PHASE3*.md` | 后台重构第二/三阶段历史实现与验收记录（均已合入主干） |
+- 体验、写作工具与开源项目对照可查[余弦の博客与 GitHub 项目](agent-reference/cosine.md)。
+- 阶段计划、验收证据、审查和退役方案可查[历史归档](archive/README.md)。

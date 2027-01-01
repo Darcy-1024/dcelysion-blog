@@ -14,6 +14,12 @@ import time
 import urllib.parse
 
 
+def matches_head(head, *, size, mime, sha256):
+    """Check object metadata, allowing legacy uploads without SHA-256 metadata."""
+    return bool(head and head['size'] == size and head['mime'] == mime
+                and head.get('sha256') in (None, sha256))
+
+
 def load_env(path):
     config = {}
     for raw in pathlib.Path(path).read_text(encoding='utf-8').splitlines():

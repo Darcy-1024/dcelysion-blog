@@ -1,21 +1,26 @@
-import { publicImage } from "../../src/config/contracts/album-reference.js";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { publicImage } from "../../src/config/contracts/album-reference.js";
 import type { LiveIndex } from "../shared/articles.js";
-import { contentIdentity, safeIdentity } from "../shared/identity.js";
 import { inspect } from "../shared/editor.js";
-import { command, safeFile } from "./executor.js";
+import { contentIdentity, safeIdentity } from "../shared/identity.js";
 import { hash } from "./drafts.js";
+import { command, safeFile } from "./executor.js";
 
 // Operator-owned, read-only mount, never a path or an assertion from the client.
 // A checkout, push receipt, or installed release by itself cannot prove visibility.
-// Pinned v1 wire contract from scripts/blog-route-contract.mjs. The standalone
+// Pinned probe v1 and verification reports v1/v2. The standalone
 // server bundle does not include release tooling.
 const origins = {
 	cloudflare: "https://blog.elysion.moe",
 	edgeone: "https://blog.dcelysion.cn",
 };
-const homes = ["https://dcelysion.cn", "https://home.dcelysion.cn"];
+const legacyHomes = ["https://dcelysion.cn", "https://home.dcelysion.cn"];
+const allHomes = [
+	...legacyHomes,
+	"https://www.dcelysion.cn",
+	"https://elysion.moe",
+];
 const probePath = "/__route/probe-v1.bin";
 const digest =
 	"9ab5674dfb044ce308d393fc756a895a5808b8651dc9b5c6c506886369559d26";
@@ -50,8 +55,11 @@ export function verifiedCommit(report: unknown, version: unknown) {
 		!pair(report.routes)
 	)
 		return null;
-	const sha = report.expectedRevision,
-		tree = version.publicTreeSha256;
+	if (report.reportVersion !== undefined && report.reportVersion !== 2)
+		return null;
+	const homes = report.reportVersion === 2 ? allHomes : legacyHomes;
+	const sha = report.expectedRevision;
+	const tree = version.publicTreeSha256;
 	if (
 		typeof sha !== "string" ||
 		!/^[0-9a-f]{40}$/.test(sha) ||
@@ -64,7 +72,20 @@ export function verifiedCommit(report: unknown, version: unknown) {
 		const route = report.routes.find(
 			(r) => r.source === name && r.origin === origin,
 		);
-		if (!route || !pair(route.checks)) return null;
+		if (
+			!route ||
+			!Array.isArray(route.checks) ||
+			route.checks.length !== homes.length ||
+			!route.checks.every(record)
+		)
+			return null;
+		if (
+			report.reportVersion === 2 &&
+			(!record(route.home) ||
+				route.home.valid !== true ||
+				route.home.status !== 200)
+		)
+			return null;
 		for (const home of homes) {
 			const check = route.checks.find((c) => c.homepageOrigin === home);
 			if (
@@ -156,7 +177,8 @@ export function releaseReader(root: string, mount?: string) {
 			} catch {
 				/* Legacy releases do not provide the automatic album. */
 			}
-			return (cached = { commit: sha, posts, photos, albumAvailable });
+			cached = { commit: sha, posts, photos, albumAvailable };
+			return cached;
 		} catch {
 			return null;
 		}

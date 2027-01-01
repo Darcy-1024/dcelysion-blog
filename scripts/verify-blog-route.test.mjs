@@ -37,9 +37,16 @@ function fixture(change = () => {}) {
 			options,
 			version,
 			headers: {
-				...routeHeaders().find((entry) => entry.path === pathname).headers,
+				...(pathname === "/"
+					? { "content-type": "text/html" }
+					: routeHeaders().find((entry) => entry.path === pathname).headers),
 			},
-			body: pathname === probePath ? makeProbe() : undefined,
+			body:
+				pathname === "/"
+					? "<html>"
+					: pathname === probePath
+						? makeProbe()
+						: undefined,
 			status: 200,
 		};
 		change(state);
@@ -50,10 +57,11 @@ function fixture(change = () => {}) {
 	};
 }
 
-test("strict success observes both origins and both homepage CORS origins", async () => {
+test("strict success observes both sites from all four homepage origins", async () => {
 	const observations = [];
 	const result = await verifyBlogRelease(revision, {
 		fetchImpl: fixture(({ url, options }) => {
+			if (url.pathname === "/") return;
 			observations.push(
 				`${url.origin} ${options.headers.Origin} ${url.pathname}`,
 			);
@@ -72,7 +80,7 @@ test("strict success observes both origins and both homepage CORS origins", asyn
 			edgeone: "https://blog.dcelysion.cn",
 		},
 	);
-	assert.equal(new Set(observations).size, 8);
+	assert.equal(new Set(observations).size, 16);
 });
 
 test("old revisions remain diagnostic-valid but fail the explicit release target", async () => {
@@ -95,7 +103,9 @@ test("old revisions remain diagnostic-valid but fail the explicit release target
 test("different public trees across sites or homepage origins fail", async () => {
 	for (const differs of [
 		({ url }) => url.hostname === "blog.dcelysion.cn",
-		({ options }) => options.headers.Origin === "https://home.dcelysion.cn",
+		({ options }) => options.headers?.Origin === "https://home.dcelysion.cn",
+		({ options }) => options.headers?.Origin === "https://www.dcelysion.cn",
+		({ options }) => options.headers?.Origin === "https://elysion.moe",
 	]) {
 		const result = await verifyBlogRelease(revision, {
 			fetchImpl: fixture((state) => {
@@ -109,6 +119,12 @@ test("different public trees across sites or homepage origins fail", async () =>
 
 test("unavailable/non-JSON/version and probe contract failures never pass", async () => {
 	const failures = [
+		(state) => {
+			if (state.url.pathname === "/") state.status = 503;
+		},
+		(state) => {
+			if (state.url.pathname === "/") state.body = "not a homepage";
+		},
 		() => {
 			throw new Error("network unavailable");
 		},

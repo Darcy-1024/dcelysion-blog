@@ -11,6 +11,7 @@ import {
 	probeBytes,
 	probePath,
 	sha256,
+	versionPath,
 } from "./blog-route-contract.mjs";
 
 const { values } = parseArgs({ options: { output: { type: "string" } } });
@@ -25,6 +26,7 @@ const manifest = {
 		origins,
 		probeBytes,
 		probePath,
+		versionPath,
 		probeSha256: sha256(makeProbe()),
 	},
 	site: {

@@ -1,8 +1,8 @@
 
 > [!NOTE]
-> 이 페이지는 업스트림 Firefly 테마의 기록 보관용 문서입니다. **DcElysion 블로그의 최신 기능과 배포 가이드는 [简体中文 README](../README.md) 또는 [English README](../README.en.md)를 참고하세요.**
+> 이 페이지는 업스트림 Firefly 테마의 기록 보관용 문서입니다. **DcElysion 블로그의 최신 기능과 배포 가이드는 [简体中文 README](../../../README.md) 또는 [English README](../../../README.en.md)를 참고하세요.**
 
-<img src="./images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
+<img src="../../images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
 
 <div align="center">
 
@@ -30,7 +30,7 @@
 
 ---
 📖 README:
-**[简体中文](../README.md)** | **[繁體中文](README.zh-TW.md)** | **[English](../README.en.md)** | **[日本語](README.ja.md)** | **[한국어](README.ko.md)**
+**[简体中文](../../../README.md)** | **[繁體中文](README.zh-TW.md)** | **[English](../../../README.en.md)** | **[日本語](README.ja.md)** | **[한국어](README.ko.md)**
 
 🚀 빠른 안내:
 [**🖥️온라인 데모**](https://firefly.cuteleaf.cn/) /
@@ -48,17 +48,17 @@
 <table width="100%" align="center">
   <tr>
     <td colspan="3" align="center">
-      <img src="./images/1.webp" >
+      <img src="../../images/1.webp" >
       <br>배너 모드</td>
     </td>
   </tr>
   <tr>
-    <td align="center"><img src="./images/3.webp" width="300"><br>오버레이 모드</td>
-    <td align="center"><img src="./images/2.webp" width="300"><br>전체 화면 배경화면 모드</td>
-    <td align="center"><img src="./images/4.webp" width="300"><br>단색 모드</td>
+    <td align="center"><img src="../../images/3.webp" width="300"><br>오버레이 모드</td>
+    <td align="center"><img src="../../images/2.webp" width="300"><br>전체 화면 배경화면 모드</td>
+    <td align="center"><img src="../../images/4.webp" width="300"><br>단색 모드</td>
   </tr>
 </table>
-<img alt="Lighthouse" src="./images/Lighthouse.png" />
+<img alt="Lighthouse" src="../../images/Lighthouse.png" />
 
 >[!TIP]
 >
@@ -295,7 +295,7 @@ Firefly 관련 이미지 에셋의 저작권은 게임 ["붕괴: 스타레일"](
 
 ## 📝 라이선스
 
-이 프로젝트는 [MIT 라이선스](https://mit-license.org/)에 따라 배포됩니다. 자세한 내용은 [LICENSE](../LICENSE) 파일을 확인하세요.
+이 프로젝트는 [MIT 라이선스](https://mit-license.org/)에 따라 배포됩니다. 자세한 내용은 [LICENSE](../../../LICENSE) 파일을 확인하세요.
 
 원래 [saicaca/fuwari](https://github.com/saicaca/fuwari)에서 fork되었습니다. 기여해 주신 원작자에게 감사드립니다.
 

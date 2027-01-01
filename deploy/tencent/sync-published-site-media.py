@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Import only self-hosted images actually referenced by the public blog.
 
-Public HTML/sitemap is the publication trigger. Never reads repository drafts,
+Use the release inventory; crawl HTML only for legacy releases without it. Never reads repository drafts,
 admin/private uploads or third-party media. Mutable aliases bind to its revision.
 """
 import argparse
@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
+from cos_client import matches_head
 from public_r2_plan import credentials, signed_request
 from sync_public_media import RESERVE, allow_verified_traversal, atomic_json, digest, require, safe_key, verified_path
 
@@ -75,7 +76,7 @@ def reuse_site_image(root, prior, expected, revision, cos=None):
         if prior.get('cosSynced'):
             return {**prior, 'aliasRevision': revision}
         head = cos.head_object(prior['localKey'])
-        if not head or head['size'] != expected['size'] or head['mime'] != expected['mime']:
+        if not matches_head(head, size=expected['size'], mime=expected['mime'], sha256=expected['sha256']):
             return None
         return {**prior, 'aliasRevision': revision, 'cosSynced': True}
     target = verified_path(root, prior['localKey'])
@@ -83,6 +84,41 @@ def reuse_site_image(root, prior, expected, revision, cos=None):
         return None
     allow_verified_traversal(root, target, prior['sha256'])
     return {**prior, 'aliasRevision': revision}
+
+
+def crawl_legacy_images(parser):
+    pages = {ORIGIN + '/'}
+    sitemaps = [ORIGIN + '/sitemap-index.xml']
+    visited = set()
+    while sitemaps:
+        url = sitemaps.pop()
+        if url in visited:
+            continue
+        visited.add(url)
+        require(len(visited) <= 500, 'sitemap limit')
+        data, _ = fetch(url, 1048576)
+        doc = ET.fromstring(data)
+        for loc in doc.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc'):
+            location = loc.text
+            parts = urllib.parse.urlsplit(location)
+            require(parts.scheme == 'https' and parts.netloc == 'blog.dcelysion.cn' and
+                    not parts.query and not parts.fragment, 'untrusted sitemap location')
+            if doc.tag.endswith('sitemapindex'):
+                sitemaps.append(location)
+            else:
+                pages.add(location)
+        assert len(pages) <= 500
+    for page in sorted(pages):
+        data, mime = fetch(page, 2097152)
+        assert mime == 'text/html'
+        parser.feed(data.decode('utf-8'))
+    dynamic_bytes, _ = fetch(ORIGIN + '/api/dynamic.json', 2097152)
+    for dynamic in json.loads(dynamic_bytes):
+        for image in dynamic.get('images', []):
+            for key, value in [('src', image.get('src')), ('src', image.get('preview', {}).get('src')),
+                               ('srcset', image.get('preview', {}).get('srcSet'))]:
+                if value:
+                    parser.handle_starttag('img', [(key, value)])
 
 
 def main():
@@ -106,27 +142,6 @@ def main():
     revision = version()
     if old.get('scannedRevision') == revision:
         return
-    pages = {ORIGIN + '/'}
-    sitemaps = [ORIGIN + '/sitemap-index.xml']
-    visited = set()
-    while sitemaps:
-        url = sitemaps.pop()
-        if url in visited:
-            continue
-        visited.add(url)
-        require(len(visited) <= 500, 'sitemap limit')
-        data, _ = fetch(url, 1048576)
-        doc = ET.fromstring(data)
-        for loc in doc.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc'):
-            location = loc.text
-            parts = urllib.parse.urlsplit(location)
-            require(parts.scheme == 'https' and parts.netloc == 'blog.dcelysion.cn' and
-                    not parts.query and not parts.fragment, 'untrusted sitemap location')
-            if doc.tag.endswith('sitemapindex'):
-                sitemaps.append(location)
-            else:
-                pages.add(location)
-        assert len(pages) <= 500
     parser = Images()
     expected = {}
     try:
@@ -146,23 +161,15 @@ def main():
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
-    for page in sorted(pages):
-        data, mime = fetch(page, 2097152)
-        assert mime == 'text/html'
-        parser.feed(data.decode('utf-8'))
-    dynamic_bytes, _ = fetch(ORIGIN + '/api/dynamic.json', 2097152)
-    for dynamic in json.loads(dynamic_bytes):
-        for image in dynamic.get('images', []):
-            for key, value in [('src', image.get('src')), ('src', image.get('preview', {}).get('src')),
-                               ('srcset', image.get('preview', {}).get('srcSet'))]:
-                if value:
-                    parser.handle_starttag('img', [(key, value)])
+        crawl_legacy_images(parser)
     assert len(parser.urls) <= 2000
     source_credentials = None
     objects = list(old['objects'])
     latest = {o.get('alias'): o for o in objects}
+    known_urls = {o['url'] for o in objects}
+    completed = {o.get('alias') for o in objects if o.get('aliasRevision') == revision}
     for alias in sorted(parser.urls):
-        if any(o.get('alias') == alias and o.get('aliasRevision') == revision for o in objects):
+        if alias in completed:
             continue
         match = reuse_site_image(root, latest.get(alias), expected.get(alias), revision, cos=cos)
         if match:
@@ -178,10 +185,10 @@ def main():
         local_key = 'verified/' + checksum + '/' + name
         if cos is not None:
             existing = cos.head_object(local_key)
-            if not (existing and existing['size'] == len(data) and existing['mime'] == mime):
+            if existing is None:
                 cos.put_bytes(local_key, data, mime, checksum)
-                verified = cos.head_object(local_key)
-                assert verified and verified['size'] == len(data) and verified['mime'] == mime
+                existing = cos.head_object(local_key)
+            require(matches_head(existing, size=len(data), mime=mime, sha256=checksum), 'COS site image mismatch')
         else:
             target = root / local_key
             assert target.resolve() == target and target.is_relative_to(root)
@@ -203,11 +210,12 @@ def main():
             allow_verified_traversal(root, target, checksum)
         key = 'site-assets/' + checksum + '/' + name
         r2_url = 'https://admin-media.dcelysion.cn/' + urllib.parse.quote(key, safe='/')
-        if not any(o['url'] == r2_url for o in objects):
+        if r2_url not in known_urls:
             if source_credentials is None:
                 source_credentials = credentials()
             with signed_request(*source_credentials, 'PUT', 'dcelysion-admin-public', key, data=data, mime=mime) as response:
                 assert response.status == 200
+            known_urls.add(r2_url)
         record = {'purpose': 'article', 'key': key, 'url': r2_url, 'localKey': local_key,
                   'sha256': checksum, 'size': len(data), 'mime': mime,
                   'alias': alias, 'aliasRevision': revision, 'evidence': 'published-site-complete-get'}

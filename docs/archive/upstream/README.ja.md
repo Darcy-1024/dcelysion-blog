@@ -1,8 +1,8 @@
 
 > [!NOTE]
-> このページは上流 Firefly テーマの履歴アーカイブです。**DcElysion ブログの最新構成・機能・デプロイ手順については [简体中文 README](../README.md) または [English README](../README.en.md) をご覧ください。**
+> このページは上流 Firefly テーマの履歴アーカイブです。**DcElysion ブログの最新構成・機能・デプロイ手順については [简体中文 README](../../../README.md) または [English README](../../../README.en.md) をご覧ください。**
 
-<img src="./images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
+<img src="../../images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
 
 <div align="center">
 
@@ -31,7 +31,7 @@
 
 ---
 📖 README：
-**[简体中文](../README.md)** | **[繁體中文](README.zh-TW.md)** | **[English](../README.en.md)** | **[日本語](README.ja.md)** | **[한국어](README.ko.md)**
+**[简体中文](../../../README.md)** | **[繁體中文](README.zh-TW.md)** | **[English](../../../README.en.md)** | **[日本語](README.ja.md)** | **[한국어](README.ko.md)**
 
 🚀 クイックガイド：
 [**🖥️ライブデモ**](https://firefly.cuteleaf.cn/) /
@@ -49,17 +49,17 @@
 <table width="100%" align="center">
   <tr>
     <td colspan="3" align="center">
-      <img src="./images/1.webp" >
+      <img src="../../images/1.webp" >
       <br>バナーモード</td>
     </td>
   </tr>
   <tr>
-    <td align="center"><img src="./images/3.webp" width="300"><br>オーバーレイモード</td>
-    <td align="center"><img src="./images/2.webp" width="300"><br>全画面壁紙モード</td>
-    <td align="center"><img src="./images/4.webp" width="300"><br>ソリッドカラーモード</td>
+    <td align="center"><img src="../../images/3.webp" width="300"><br>オーバーレイモード</td>
+    <td align="center"><img src="../../images/2.webp" width="300"><br>全画面壁紙モード</td>
+    <td align="center"><img src="../../images/4.webp" width="300"><br>ソリッドカラーモード</td>
   </tr>
 </table>
-<img alt="Lighthouse" src="./images/Lighthouse.png" />
+<img alt="Lighthouse" src="../../images/Lighthouse.png" />
 
 >[!TIP]
 >
@@ -306,7 +306,7 @@ Astro がデフォルトで対応している[GitHub Flavored Markdown](https://
 
 ## 📝 ライセンス
 
-本プロジェクトは [MIT license](https://mit-license.org/) の下で公開されています。詳細は [LICENSE](../LICENSE) ファイルをご覧ください。
+本プロジェクトは [MIT license](https://mit-license.org/) の下で公開されています。詳細は [LICENSE](../../../LICENSE) ファイルをご覧ください。
 
 最初は [saicaca/fuwari](https://github.com/saicaca/fuwari) からフォークされました。元の作者の貢献に感謝します。
 

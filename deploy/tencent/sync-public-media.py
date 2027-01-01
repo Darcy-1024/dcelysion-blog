@@ -5,7 +5,9 @@ Does not activate an index, modify budgets, publish private uploads or invoke MD
 Run under an operator-owned directory with a reviewed JSON plan.
 """
 import argparse
+import bisect
 import concurrent.futures
+import contextlib
 import itertools
 import threading
 import re
@@ -22,6 +24,7 @@ import urllib.request
 HOSTS = {'article': 'admin-media.dcelysion.cn', 'gallery': 'gallery.dcelysion.cn',
          'wallpaper': 'wallpapers.dcelysion.cn', 'music': 'music.dcelysion.cn'}
 RESERVE = 1 << 30
+COS_AUDIT_BATCH = 32
 
 
 def require(condition, reason):
@@ -166,7 +169,9 @@ def main():
         return synchronize(args, root, receipt_path)
 
 
-def reusable_cos(cos, obj, candidates, approved_by_url):
+def reusable_cos(cos, obj, candidates, approved, audit, approved_health):
+    from cos_client import matches_head
+
     for old in candidates:
         if not old or old['size'] != obj['size'] or old['mime'] != obj['mime']:
             continue
@@ -177,25 +182,34 @@ def reusable_cos(cos, obj, candidates, approved_by_url):
         etag = obj.get('etag') or ''
         if not obj.get('sha256') and not (etag and etag == old.get('etag')):
             continue
-        if same and old.get('cosSynced'):
-            return old
+        if same:
+            if old.get('cosSynced') and not audit:
+                return old
+            target = approved or old
+            healthy = approved_health if approved_health is not None else matches_head(
+                cos.head_object(target['localKey']), size=target['size'], mime=target['mime'], sha256=target['sha256'])
+            if healthy:
+                return {**old, 'cosSynced': True}
+            if approved:
+                # Restore only from a source with exactly the approved bytes.
+                require(approved['sha256'] == sha and approved['size'] == obj['size']
+                        and approved['mime'] == obj['mime'], 'COS override needs its approved source bytes')
+                return None
         if not same and not etag:
             continue
         if not same and not obj.get('sha256') and not re.fullmatch('[0-9a-f]{32}', etag):
             continue
-        # Check if an existing approved entry (including SEEKTABLE-upgraded FLACs) is already on COS.
-        approved = approved_by_url.get(obj['url']) if same else None
-        if approved:
-            head = cos.head_object(approved['localKey'])
-            if head and head['size'] == approved['size'] and head['mime'] == approved['mime']:
-                return {**old, 'cosSynced': True}
-        head = cos.head_object(old['localKey'])
-        if head and head['size'] == obj['size'] and head['mime'] == obj['mime']:
+        if not same and approved:
+            continue  # A different object's copy cannot restore an approved route.
+        if not same and matches_head(cos.head_object(old['localKey']),
+                                    size=obj['size'], mime=obj['mime'], sha256=sha):
             return {**old, 'cosSynced': True}
     return None
 
 
-def download_to_cos(staging, cos, obj, response, args):
+def download_to_cos(staging, cos, obj, response, args, approved, repair_approved):
+    from cos_client import matches_head
+
     require(response.status == 200 and (args.s3_source or response.url == obj['url']) and
             response.headers.get_content_type() == obj['mime'] and
             int(response.headers['Content-Length']) == obj['size'], 'source mismatch')
@@ -221,12 +235,17 @@ def download_to_cos(staging, cos, obj, response, args):
         if args.s3_source:
             public_head(obj, etag)
         local_key = 'verified/' + checksum + '/' + pathlib.PurePosixPath(obj['key']).name
+        approved_bytes = (approved and approved['sha256'] == checksum and approved['size'] == size
+                          and approved['mime'] == obj['mime'])
+        require(not repair_approved or approved_bytes, 'COS override needs its approved source bytes')
+        if approved_bytes:
+            local_key = approved['localKey']
         require(safe_key(local_key), 'invalid COS key')
-        existing = cos.head_object(local_key)
-        if not (existing and existing['size'] == size and existing['mime'] == obj['mime']):
+        if not matches_head(cos.head_object(local_key), size=size, mime=obj['mime'], sha256=checksum):
             cos.put_file(local_key, temporary, size, obj['mime'], checksum)
             verified = cos.head_object(local_key)
-            require(verified and verified['size'] == size and verified['mime'] == obj['mime'], 'COS target mismatch')
+            require(matches_head(verified, size=size, mime=obj['mime'], sha256=checksum)
+                    and verified.get('sha256') == checksum, 'COS target mismatch')
         return {**obj, 'sha256': checksum, 'etag': etag, 'cosSynced': True,
                 'evidence': 's3-complete-get-and-cos-put' if args.s3_source else 'public-complete-get-and-cos-put',
                 'localKey': local_key}
@@ -239,7 +258,7 @@ def synchronize(args, root, receipt_path):
     objects = validate_plan(plan)
     cos = None
     if getattr(args, 'cos_env', None):
-        from cos_client import CosClient
+        from cos_client import CosClient, matches_head
         cos = CosClient.from_env_file(args.cos_env)
     max_rate = 20971520 if cos else 2097152
     require(16384 <= args.bytes_per_second <= max_rate, 'invalid rate')
@@ -261,6 +280,39 @@ def synchronize(args, root, receipt_path):
     failures = []
     reused = 0
     workers = args.workers if getattr(args, 'workers', 0) > 0 else (12 if cos else 1)
+    initial_receipts = dict(receipts)
+    initial_receipt_list = list(initial_receipts.values())
+    cursor = previous.get('cosAuditAfter', '')
+    audit_urls = set()
+    next_cursor = cursor
+    if cos:
+        eligible = sorted(obj['url'] for obj in objects if initial_receipts.get(obj['url'], {}).get('cosSynced'))
+        start = bisect.bisect_right(eligible, cursor)
+        batch = (eligible[start:] + eligible[:start])[:COS_AUDIT_BATCH]
+        audit_urls.update(batch)
+        audit_urls.update(item['url'] for item in previous.get('failures', []))
+        if batch:
+            next_cursor = batch[-1]
+
+    staging = threading.Condition()
+    reserved = 0
+
+    @contextlib.contextmanager
+    def stage_space(size):
+        nonlocal reserved
+        reserve = (64 << 20) if cos else RESERVE
+        with staging:
+            while shutil.disk_usage(root).free < reserved + size + reserve:
+                if not reserved:
+                    raise OSError('insufficient free space for new public object plus reserve')
+                staging.wait()
+            reserved += size
+        try:
+            yield
+        finally:
+            with staging:
+                reserved -= size
+                staging.notify_all()
 
     def get_s3_credentials():
         nonlocal credentials_cache
@@ -270,17 +322,20 @@ def synchronize(args, root, receipt_path):
                 credentials_cache = credentials()
             return credentials_cache
 
-    initial_receipts = dict(receipts)
-    initial_receipt_list = list(initial_receipts.values())
-
     def process_one(index_obj):
         idx, obj = index_obj
         old = initial_receipts.get(obj['url'])
+        approved = approved_by_url.get(obj['url'])
         duplicates = (o for o in initial_receipt_list if o is not old and
                       ((obj.get('sha256') and obj['sha256'] == o['sha256']) or
                        (obj.get('etag') and obj['etag'] == o.get('etag'))))
+        approved_health = None
         if cos:
-            match = reusable_cos(cos, obj, itertools.chain([old], duplicates), approved_by_url)
+            audit = obj['url'] in audit_urls
+            if audit and approved:
+                approved_health = matches_head(cos.head_object(approved['localKey']), size=approved['size'],
+                                               mime=approved['mime'], sha256=approved['sha256'])
+            match = reusable_cos(cos, obj, itertools.chain([old], duplicates), approved, audit, approved_health)
         else:
             match = reusable(root, obj, itertools.chain([old], duplicates))
         if match:
@@ -295,24 +350,28 @@ def synchronize(args, root, receipt_path):
             if cos:
                 receipt['cosSynced'] = True
             return ('done', idx, obj, receipt)
-        reserve = (64 << 20) if cos else RESERVE
-        if shutil.disk_usage(root).free < obj['size'] + reserve:
-            raise OSError('insufficient free space for new public object plus reserve')
-        if args.s3_source:
-            from public_r2_plan import signed_request, DESTINATIONS
-            bucket = next(b for b, (purpose, host) in DESTINATIONS.items() if purpose == obj['purpose'])
-            source = signed_request(*get_s3_credentials(), 'GET', bucket, obj['key'])
-        else:
-            request = urllib.request.Request(obj['url'], headers={
-                'Accept-Encoding': 'identity', 'User-Agent': 'Mozilla/5.0',
-                'Origin': 'https://blog.dcelysion.cn'})
-            source = urllib.request.urlopen(request, timeout=90)
-        with source as response:
-            if cos:
-                receipt = download_to_cos(root, cos, obj, response, args)
+        with stage_space(obj['size']):
+            if args.s3_source:
+                from public_r2_plan import signed_request, DESTINATIONS
+                bucket = next(b for b, (purpose, host) in DESTINATIONS.items() if purpose == obj['purpose'])
+                source = signed_request(*get_s3_credentials(), 'GET', bucket, obj['key'])
             else:
-                receipt = download(root, obj, response, args)
+                request = urllib.request.Request(obj['url'], headers={
+                    'Accept-Encoding': 'identity', 'User-Agent': 'Mozilla/5.0',
+                    'Origin': 'https://blog.dcelysion.cn'})
+                source = urllib.request.urlopen(request, timeout=90)
+            with source as response:
+                if cos:
+                    receipt = download_to_cos(root, cos, obj, response, args, approved, approved_health is False)
+                else:
+                    receipt = download(root, obj, response, args)
         return ('done', idx, obj, receipt)
+
+    def save_receipts(audit_after):
+        value = {'version': 1, 'objects': list(receipts.values()), 'failures': failures}
+        if cos:
+            value['cosAuditAfter'] = audit_after
+        atomic_json(receipt_path, value)
 
     completed_since_flush = 0
     if workers > 1 and cos:
@@ -336,7 +395,7 @@ def synchronize(args, root, receipt_path):
                     print(json.dumps(failures[-1]), flush=True)
                     completed_since_flush += 1
                 if completed_since_flush >= 25:
-                    atomic_json(receipt_path, {'version': 1, 'objects': list(receipts.values()), 'failures': failures})
+                    save_receipts(cursor)
                     completed_since_flush = 0
     else:
         for index, obj in enumerate(objects):
@@ -354,8 +413,8 @@ def synchronize(args, root, receipt_path):
             except Exception as error:
                 failures.append({'url': obj['url'], 'error': type(error).__name__ + ': ' + str(error)})
                 print(json.dumps(failures[-1]), flush=True)
-            atomic_json(receipt_path, {'version': 1, 'objects': list(receipts.values()), 'failures': failures})
-    atomic_json(receipt_path, {'version': 1, 'objects': list(receipts.values()), 'failures': failures})
+            save_receipts(cursor)
+    save_receipts(next_cursor)
     print(json.dumps({'reused': reused, 'total': len(objects), 'failed': len(failures)}))
     return 1 if failures else 0
 

@@ -1,21 +1,19 @@
 # Contributing
 
-Thank you for your interest in contributing!
+Start with the [documentation index](docs/README.md) and the setup instructions in the [Chinese README](README.md) or [English README](README.en.md). For a major feature or design change, open an issue or discussion to agree on the scope before implementation.
 
-## Before You Start
+## Prepare a pull request
 
-If you plan to make major changes (especially new features or design changes), please open an issue or discussion before starting work. This helps ensure your effort aligns with the project's direction.
+- Keep each pull request focused. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
+- Describe the affected pages or workflows, the expected behavior, and what you verified. For a visual change, include screenshots from the updated page and identify the relevant viewport or theme. Update the README description and screenshots when an illustrated feature changes.
+- Update the documentation for any changed setup, configuration, behavior, or operational procedure. For changes to the admin dashboard, check the [admin guide](admin/README.md) and use its isolated fixtures for local validation.
 
-## Submitting Code
+## Select the checks that match your change
 
-Please keep each pull request focused on a single purpose. Avoid mixing unrelated changes in one PR, as this can make reviewing and merging code more difficult.
+Use the [verification matrix](docs/agent-reference/build.md#验证要求) to choose checks for the area you changed. Use the pinned pnpm version from `package.json`. The commands below use Corepack, including on Windows.
 
-Please use the [Conventional Commits](https://www.conventionalcommits.org/) format for your commit messages whenever possible. This keeps our history clear and consistent.
+- For documentation changes, run `corepack pnpm check:docs` and review the text, references, and diff.
+- For a scoped code or configuration change, run the relevant type or behavior checks and `corepack pnpm exec biome check <changed-files>` where applicable. `pnpm lint` and `pnpm format` rewrite the configured source trees.
+- For changes to generated assets or build behavior, check the relevant output from a full build. Use the [deployment guide](docs/agent-reference/deploy.md) for release verification when the change is deployed.
 
-Before submitting code, please run the appropriate checks (use `corepack pnpm` on Windows). Prefer scoped read-only checks when touching only a few files, since `pnpm format` rewrites the entire `src/` and `scripts/` trees:
-
-```bash
-corepack pnpm check
-corepack pnpm type-check
-corepack pnpm exec biome check <changed-files>
-```
+In the pull request, list the checks you ran and their results. Label relevant checks you could not run and explain the gap. Local fixture results, deployment status, and production checks each have their own evidence.

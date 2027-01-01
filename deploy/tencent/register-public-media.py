@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Atomic immutable edge index, delivery verification, then sanitized R2 manifest.
+"""Verify COS/CDN delivery before promoting a new registration baseline.
 
-Never restores budget journals. A failed validation restores only the old index.
-Full SHA is checked on disk for ALL entries; HTTP GET samples cover each MIME and
-size boundary, and all entries receive HEAD/Range metadata delivery checks.
+Only the legacy disk-backed edge needs the candidate index installed for checks.
 """
 import argparse
 import concurrent.futures
@@ -16,6 +14,7 @@ import struct
 import time
 import urllib.parse
 import urllib.request
+from cos_client import matches_head
 from public_r2_plan import credentials, signed_request
 from sync_public_media import digest, atomic_json, public_head, require, safe_key, validate_object, verified_path
 
@@ -82,7 +81,7 @@ def validate_upgrade(root, old, new):
 
 
 def payloads(candidate, retained):
-    public = {k: v for k, v in candidate.items() if k != 'tencentOverrides'}
+    public = {k: v for k, v in candidate.items() if k not in ('tencentOverrides', 'aliasRevisions')}
     public['entries'] = [{k: v for k, v in e.items() if k != 'localKey'} for e in candidate['entries']]
     private = {**candidate, 'retained': retained} if retained else candidate
     def encode(value):
@@ -94,6 +93,40 @@ def payloads(candidate, retained):
     return private_bytes, public_bytes
 
 
+def alias_window(old, local):
+    """Bound URL aliases, not immutable media or the operator's historical records."""
+    current = local.get('scannedRevision')
+    if not current:
+        return old.get('aliasRevisions')
+    require(re.fullmatch('[a-f0-9]{40}', current), 'invalid site revision')
+    previous = old.get('aliasRevisions')
+    if previous is None:
+        # Migrate from the append-only local plan. SHA lexical order is not release order.
+        deployed = {alias['revision'] for e in old['entries'] for alias in e.get('aliases', [])}
+        previous = [o['aliasRevision'] for o in reversed(local['objects']) if o.get('aliasRevision') in deployed]
+    return list(dict.fromkeys([current, *previous]))[:3]
+
+
+def indexed_flacs(old, entries):
+    # Only carry forward reviewed mappings. Never infer the existence of an R2 object.
+    indexed = {}
+    for entry in entries:
+        item = old.get('r2Indexed', {}).get(entry['id'])
+        if item is None:
+            continue
+        sha = entry['sha256']
+        suffix = sha + '/' + entry['key'].removeprefix('tracks/')
+        key = 'tracks/seektable-v1/' + suffix
+        require(entry['mime'] == 'audio/flac' and entry['variant'] == 'original'
+                and re.fullmatch(r'tracks/[a-zA-Z0-9._~-]+\.flac', entry['key'])
+                and entry['sources']['r2'] == 'https://music.dcelysion.cn/' + entry['key']
+                and entry['sources']['tencent'] == TX + 'verified/' + suffix
+                and item['key'] == key and item['sha256'] == sha and item['size'] == entry['size'],
+                'inconsistent indexed FLAC')
+        indexed[entry['id']] = {'key': key, 'sha256': sha, 'size': entry['size']}
+    return indexed
+
+
 def candidates(root, old, receipts, local, registered_music, cos_mode=False):
     require(old['version'] == receipts['version'] == local['version'] == 1 and
             not receipts.get('failures'), 'incomplete or incompatible input')
@@ -101,7 +134,9 @@ def candidates(root, old, receipts, local, registered_music, cos_mode=False):
     overrides = dict(old.get('tencentOverrides', {}))
     require(not registered_music or approved, 'empty active index')
     unique = {}
-    aliases = {url: list(entry.get('aliases', [])) for url, entry in approved.items()}
+    revisions = alias_window(old, local)
+    aliases = {url: [a for a in entry.get('aliases', []) if not revisions or a['revision'] in revisions]
+               for url, entry in approved.items()}
     # Keep deployed aliases plus the current build. Never import the entire crawl history.
     for obj in receipts['objects'] + local['objects']:
         if registered_music and obj['purpose'] == 'music' and obj['url'] not in approved:
@@ -121,13 +156,7 @@ def candidates(root, old, receipts, local, registered_music, cos_mode=False):
     retained = list(old.get('retained', []))
     for url, obj in unique.items():
         previous = approved.get(url)
-        preserved_override = (
-            cos_mode and previous is not None
-            and (previous['id'] in overrides or (
-                previous['mime'] == 'audio/flac' and obj['mime'] == 'audio/flac'
-                and previous['sha256'] != obj['sha256']
-            ))
-        )
+        preserved_override = cos_mode and previous is not None and previous['id'] in overrides
         if not cos_mode:
             target = verified_path(root, obj['localKey'])
             require(target.stat().st_size == obj['size'] and digest(target) == obj['sha256'], 'receipt mismatch')
@@ -153,17 +182,21 @@ def candidates(root, old, receipts, local, registered_music, cos_mode=False):
         if previous:
             entry['id'] = previous['id']
             if preserved_override:
+                override = overrides[previous['id']]
+                require(previous['mime'] == obj['mime'] == 'audio/flac' and
+                        all(override[k] == previous[k] for k in ('sha256', 'size')),
+                        'invalid FLAC override')
                 entry['sha256'] = previous['sha256']
                 entry['size'] = previous['size']
                 entry['localKey'] = previous['localKey']
                 entry['sources']['tencent'] = previous['sources']['tencent']
-                overrides.setdefault(previous['id'], {'sha256': previous['sha256'], 'size': previous['size']})
             elif previous['sha256'] == obj['sha256']:
                 require(previous['mime'] == obj['mime'] and previous['size'] == obj['size'], 'changed metadata')
                 entry['sources']['tencent'] = previous['sources']['tencent']
                 if cos_mode and previous.get('localKey'):
                     entry['localKey'] = previous['localKey']
             else:
+                require(not cos_mode, 'unapproved immutable public URL change')
                 validate_upgrade(root, previous, entry)
                 retained.append(previous)
         entries.append(entry)
@@ -172,13 +205,19 @@ def candidates(root, old, receipts, local, registered_music, cos_mode=False):
         tx = entry['sources']['tencent']
         require(tx.startswith(TX) and paths.setdefault(tx, fingerprint) == fingerprint, 'conflicting Tencent path')
     entries.sort(key=lambda e: e['sources']['r2'])
-    snapshot = hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
+    indexed = indexed_flacs(old, entries)
+    identity = {'entries': entries, 'r2Indexed': indexed} if indexed else entries
+    snapshot = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     candidate = {'version': 1, 'snapshot': 'public-' + snapshot, 'entries': entries,
                  'probe': {'id': 'live-music-cover', 'variant': 'original'}}
     if not cos_mode:
         candidate['capacityUrl'] = 'https://media-tx.dcelysion.cn/media/capacity'
     if overrides:
         candidate['tencentOverrides'] = overrides
+    if indexed:
+        candidate['r2Indexed'] = indexed
+    if revisions and cos_mode:
+        candidate['aliasRevisions'] = revisions
     return candidate, retained
 
 
@@ -238,16 +277,24 @@ def main():
         return
     prior_gets = saved_report.get('getSampleChecks', [])
     checked_gets = list(prior_gets)
-    temporary = index.with_name(index.name + '.next')
+    def install_index(data):
+        temporary = index.with_name(index.name + '.next')
+        temporary.write_bytes(data)
+        temporary.chmod(0o600 if cos is not None else 0o644)
+        os.replace(temporary, index)
+
     require(index.read_bytes() == previous, 'concurrent index edit')
-    temporary.write_bytes(private_payload)
-    temporary.chmod(0o644)
-    os.replace(temporary, index)
+    if cos is None:
+        install_index(private_payload)
     published = False
     validations = []
     try:
         if cos is not None:
-            old_by_url = {e['sources']['r2']: e for e in old['entries']}
+            # A pre-migration crash may have left an unverified index on disk.
+            # Only reuse entries attested by the last successful publication.
+            trusted = (saved_report.get('published') is True and old.get('snapshot')
+                       and saved_report.get('snapshot') == old['snapshot'])
+            old_by_url = {e['sources']['r2']: e for e in old['entries']} if trusted else {}
             probe_id = candidate['probe']['id']
             to_verify = [
                 e for e in entries
@@ -258,7 +305,7 @@ def main():
             ]
             def verify_cos_entry(entry):
                 cos_head = cos.head_object(entry['localKey'])
-                require(cos_head and cos_head['size'] == entry['size'] and cos_head['mime'] == entry['mime'],
+                require(matches_head(cos_head, size=entry['size'], mime=entry['mime'], sha256=entry['sha256']),
                         f'COS object missing or mismatch: {entry["localKey"]}')
                 with request(entry['sources']['tencent']) as head:
                     assert head.status == 200
@@ -343,11 +390,16 @@ def main():
             print(json.dumps({'getVerified': entry['id'], 'size': entry['size']}), flush=True)
             checked_gets.append(check)
         endpoint, access, secret = credentials()
+        if cos is not None:
+            require(index.read_bytes() == previous, 'concurrent index edit')
         with signed_request(endpoint, access, secret, 'PUT', 'dcelysion-admin-public',
                             'media-routing/distribution-v1.json', data=payload,
                             mime='application/json', cache_control=cache_control) as response:
             assert response.status == 200
         published = True
+        if cos is not None:
+            # A crash before promotion merely repeats verification on the next run.
+            install_index(private_payload)
         pathlib.Path(args.manifest_out).write_bytes(payload)
         atomic_json(report_path, {'version': 1, 'snapshot': candidate['snapshot'], 'entries': len(entries),
                                  'bytes': sum(e['size'] for e in entries), 'heads': validations,
@@ -356,9 +408,8 @@ def main():
     except Exception:
         if published:
             raise  # Never orphan an already published route after a local reporting failure.
-        temporary.write_bytes(previous)
-        temporary.chmod(0o644)
-        os.replace(temporary, index)
+        if cos is None:
+            install_index(previous)
         raise
 
 if __name__ == '__main__':

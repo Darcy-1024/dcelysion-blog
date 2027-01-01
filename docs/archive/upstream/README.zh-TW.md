@@ -1,8 +1,8 @@
 
 > [!NOTE]
-> 本頁僅保留上游 Firefly 主題的歷史存檔說明；**DcElysion 個人部落格的現況介紹、功能與部署說明請見 [簡體中文 README](../README.md) 或 [English README](../README.en.md)**。
+> 本頁僅保留上游 Firefly 主題的歷史存檔說明；**DcElysion 個人部落格的現況介紹、功能與部署說明請見 [簡體中文 README](../../../README.md) 或 [English README](../../../README.en.md)**。
 
-<img src="./images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
+<img src="../../images/1131.png" width = "350" height = "500" alt="Firefly" align=right />
 
 <div align="center">
 
@@ -31,7 +31,7 @@
 
 ---
 📖 README：
-**[简体中文](../README.md)** | **[繁體中文](README.zh-TW.md)** | **[English](../README.en.md)** | **[日本語](README.ja.md)** | **[한국어](README.ko.md)**
+**[简体中文](../../../README.md)** | **[繁體中文](README.zh-TW.md)** | **[English](../../../README.en.md)** | **[日本語](README.ja.md)** | **[한국어](README.ko.md)**
 
 🚀 快速指南：
 [**🖥️線上預覽**](https://firefly.cuteleaf.cn/) /
@@ -49,17 +49,17 @@
 <table width="100%" align="center">
   <tr>
     <td colspan="3" align="center">
-      <img src="./images/1.webp" >
+      <img src="../../images/1.webp" >
       <br>橫幅模式</td>
     </td>
   </tr>
   <tr>
-    <td align="center"><img src="./images/3.webp" width="300"><br>透明覆蓋模式</td>
-    <td align="center"><img src="./images/2.webp" width="300"><br>全螢幕桌布模式</td>
-    <td align="center"><img src="./images/4.webp" width="300"><br>純色模式</td>
+    <td align="center"><img src="../../images/3.webp" width="300"><br>透明覆蓋模式</td>
+    <td align="center"><img src="../../images/2.webp" width="300"><br>全螢幕桌布模式</td>
+    <td align="center"><img src="../../images/4.webp" width="300"><br>純色模式</td>
   </tr>
 </table>
-<img alt="Lighthouse" src="./images/Lighthouse.png" />
+<img alt="Lighthouse" src="../../images/Lighthouse.png" />
 
 >[!TIP]
 >
@@ -308,7 +308,7 @@ location: China # 位置
 
 ## 📝 許可協議
 
-本專案遵循 [MIT license](https://mit-license.org/) 開源協議，詳細查看 [LICENSE](../LICENSE) 文件
+本專案遵循 [MIT license](https://mit-license.org/) 開源協議，詳細查看 [LICENSE](../../../LICENSE) 文件
 
 最初 Fork 自 [saicaca/fuwari](https://github.com/saicaca/fuwari)，感謝原作者的貢獻
 

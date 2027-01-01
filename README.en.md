@@ -57,7 +57,7 @@ Older posts are visualized by a year-by-month writing heatmap and chronological 
 
 ## Timeline, gallery, and collections
 
-Moments that don't need a multi-thousand-word essay live in the **[Timeline](https://blog.dcelysion.cn/dynamic/)** and **[Gallery](https://blog.dcelysion.cn/gallery/)**—whether it's unboxing a *Zenless Zone Zero* vinyl soundtrack, jotting down thoughts on a rainy weekend, or grouping favorite photos into themed albums. Each timeline post has its own permalink, comments, and a one-click shareable poster card.
+Moments that don't need a multi-thousand-word essay live in the **[Timeline](https://blog.dcelysion.cn/dynamic/)** and **[Gallery](https://blog.dcelysion.cn/gallery/)**—whether it's unboxing a *Zenless Zone Zero* vinyl soundtrack, jotting down thoughts on a rainy weekend, or grouping favorite photos into themed albums. Each timeline post has its own permalink, comments, and a one-click shareable poster card. Automatic albums collect public wallpapers and illustrations from published posts, combine duplicates, and preserve source links. Private drafts and encrypted content are excluded.
 
 <table><tr>
 <td width="50%"><img src="docs/images/dcelysion/dynamic.webp" alt="Timeline posts with images and interactions" /></td>
@@ -68,9 +68,9 @@ My anime and visual novel logs live on the **[Bangumi](https://blog.dcelysion.cn
 
 ## Music & visual presentation
 
-I have a soft spot for audiovisual presentation. The navbar and sidebar players hold the tracks I usually listen to while writing or daydreaming, balancing high-quality audio and live video wallpapers with fast loading. Thanks to seamless in-site navigation, the music keeps playing uninterrupted as you move from page to page.
+I have a soft spot for audiovisual presentation. The navbar and sidebar players initially load the first nine tracks. Opening the playlist loads the full queue. Playback continues as you move between pages.
 
-For focused listening, **[Playlist](https://blog.dcelysion.cn/music/)** offers a full-screen immersive view with cover-reactive WebGL fluid backgrounds, dynamic OKLCH accent palettes, 60Hz audio motion, word-synced / TTML bilingual lyrics, and in-place route switching between domestic and overseas media origins.
+For focused listening, **[Playlist](https://blog.dcelysion.cn/music/)** offers a full-screen immersive view with cover-reactive WebGL fluid backgrounds, dynamic OKLCH accent palettes, 60Hz audio motion, word-synced / TTML bilingual lyrics, and in-place route switching between domestic and overseas media origins. If playback fails, the player stays on the current track. Press play to retry, or switch sources manually when the track has a fallback. If the full queue fails to load, use **Retry** at the top of the page. Tracks that already loaded remain playable.
 
 ![Full-screen immersive playlist view](docs/images/dcelysion/music-vinyl.webp)
 
@@ -96,7 +96,7 @@ You can learn more about the person behind the screen on the **[About](https://b
 
 - **Tailored for personal publishing**: Deeply customized from the [Firefly](https://github.com/CuteLeaf/Firefly) theme using Astro, Svelte, TypeScript, and Tailwind CSS, extended with timeline posts, photo albums, Bangumi / VNDB collections, and immersive reading mode.
 - **Seamless browsing & search**: Powered by Swup for continuous in-site transitions without interrupting audio playback, paired with Pagefind for static full-text search with excerpt highlighting.
-- **Self-hosted interaction & tooling**: Integrates self-hosted Waline comments and user accounts, a standalone Svelte 5 + Node.js + PostgreSQL admin dashboard (`admin/`) featuring a command palette (`Ctrl K`), task center, split-view article authoring with scheduled publishing & withdrawal, a native Dynamic Studio (multi-image organizer with EXIF timestamps, private/archived/scheduled publishing, dual-origin verification, and offline mobile PWA), 4-purpose bucketed media & wallpaper/music desks, 14-section contract-backed site settings with a Now page editor, preview & history, 4-view Umami analytics, and automated scripts for content creation, media processing, and multi-CDN asset delivery.
+- **Self-hosted interaction & tooling**: Integrates self-hosted Waline comments and user accounts, a standalone [admin dashboard](admin/README.md) built with Svelte 5, Node.js, and PostgreSQL featuring a command palette (`Ctrl K`), task center, split-view article authoring with scheduled publishing & withdrawal, a native Dynamic Studio (multi-image organizer with EXIF timestamps, private/archived/scheduled publishing, dual-origin verification, and offline mobile PWA), 4-purpose bucketed media & wallpaper/music desks, 14-section contract-backed site settings with a Now page editor, preview & history, release history and site rollback, and four Umami analytics views covering site trends, reading completion, friend-link traffic, and interaction heatmaps.
 
 ## Run locally
 
@@ -121,6 +121,8 @@ Open the local address printed by the dev server ([localhost:4321](http://localh
 | `corepack pnpm admin:dev` | Start the companion admin dashboard (requires separate setup) |
 | `corepack pnpm admin:build` → `corepack pnpm admin:desk-fixture` | Build and launch an isolated local admin preview with fixture data |
 
+See [build and verification](docs/agent-reference/build.md) for build dependencies and troubleshooting.
+
 ## Make it your own
 
 Site metadata, navigation, appearance, and feature toggles live in [`src/config/`](src/config/README.md), while Markdown articles and timeline posts live in `src/content/`.
@@ -139,39 +141,52 @@ docs/               Project reference docs and screenshots
 
 This repository contains my live personal site configuration. If you adapt it for your own blog, please replace the site info, personal posts, media domains, and third-party service settings, and only publish assets you have the rights to use.
 
+See the [configuration guide](src/config/README.md), [content workflows](docs/agent-reference/workflows.md), and [media guide](docs/agent-reference/media.md) for day-to-day maintenance.
+
 ## Deploy
 
-`corepack pnpm build` outputs a purely static site to `dist/`, ready for any static hosting provider. Built-in configurations are included for:
+The default static build (`corepack pnpm build`) writes the blog to `dist/`. The repository includes these hosting configurations:
 
-| Platform | Config | Notes |
+| Platform | Config | Purpose |
 | --- | --- | --- |
-| Vercel | [`vercel.json`](vercel.json) | Builds with `pnpm build`, serves `dist/`, and configures security headers and long-term asset caching. |
+| Vercel | [`vercel.json`](vercel.json) | Installs dependencies, builds `dist/`, and sets security and cache headers. |
 | Cloudflare Workers | [`wrangler.jsonc`](wrangler.jsonc) | Serves `dist/` as static assets. |
-| GitHub Pages | [`deploy.yml`](.github/workflows/deploy.yml) | Automatically deploys on pushes to `master`. |
-| EdgeOne Pages | [`edgeone.json`](edgeone.json) | Serves `dist/` and sets headers for multi-route probe files. |
+| GitHub Pages | [`deploy.yml`](.github/workflows/deploy.yml) | Verifies the matching public release, then uploads and deploys the Pages artifact. |
+| EdgeOne Pages | [`edgeone.json`](edgeone.json) | Downloads the matching verified build and sets headers for probes and assets. |
 
-In production, this site uses a **build-once, deploy-everywhere** pipeline: pushing to `master` triggers [`public-blog.yml`](.github/workflows/public-blog.yml) in GitHub Actions, which builds the site once and publishes the public bundle as a `blog-<commit SHA>` GitHub Release. GitHub Pages, Cloudflare, and EdgeOne then download and verify that exact release package instead of running separate builds. Releases contain only public site files—never the admin app or private data.
+The regular release pipeline builds once on `master` through [`public-blog.yml`](.github/workflows/public-blog.yml). GitHub Pages, Cloudflare, and EdgeOne use the `blog-<SHA>` release for the full commit SHA. The release contains only public blog files. See the [deployment guide](docs/agent-reference/deploy.md) for production verification and temporary hosting changes.
+
+### Deploy your fork
+
+1. Replace the site settings and content, and set `site_url` in [`siteConfig.ts`](src/config/siteConfig.ts) to your public URL.
+2. To build directly, install dependencies using the versions in the local setup instructions, run `corepack pnpm build`, and publish `dist/`. If you reuse the repository's deployment configuration, make these hosting changes:
+
+   - **GitHub Pages**: Select GitHub Actions as the publishing source. In [`deploy.yml`](.github/workflows/deploy.yml), replace the download step with dependency installation and a build, keeping the artifact upload and deploy steps. Update the trigger and branch condition if you use a branch other than `master`.
+   - **EdgeOne**: Replace both the placeholder install command (`node --version`) and the download command with dependency installation and a build.
+   - **Cloudflare Workers**: If you copied this site's build settings, replace the download command with dependency installation and a build.
+
+3. For a GitHub Pages project URL (`https://<user>.github.io/<repo>/`), set `base` in [`astro.config.mjs`](astro.config.mjs) to the repository path (e.g. `/my-blog`). It defaults to `/`. Ensure root-relative navigation, asset URLs, and Pagefind requests include the project path, then test direct visits and reloads after deployment. A custom domain served at the root can keep `base: "/"`.
+
+To share a release across platforms, enable [`public-blog.yml`](.github/workflows/public-blog.yml) in your fork and change the hard-coded release URL in [`scripts/download-blog-release.mjs`](scripts/download-blog-release.mjs) to your repository. Each deploy must use the release for its exact full commit SHA.
 
 <details>
-<summary><strong>Fork deployment notes & optional environment variables (click to expand)</strong></summary>
-
-<br />
-
-> [!NOTE]
-> If you fork this repository, note that `deploy.yml` and `edgeone.json` download prebuilt releases from this repo by default (defined in [`scripts/download-blog-release.mjs`](scripts/download-blog-release.mjs)). Set your hosting platform's build command to `pnpm build` and output directory to `dist`, or update the download URL so `public-blog.yml` publishes releases in your own repository.
-
-Optional build-time environment variables:
+<summary><strong>Optional build environment variables</strong></summary>
 
 | Variable | Effect |
 | --- | --- |
-| `PUBLIC_SITE_LANG` | Override the site language (e.g. `en`); defaults to the config file setting. |
-| `PUBLIC_DISPLAY_SETTINGS` | Override the display settings panel toggle (`true` / `false`). |
-| `GITHUB_TOKEN` | Fetch repository metadata for in-article GitHub repo cards without hitting anonymous API rate limits. |
-| `CF_WORKERS` | Enable the `@astrojs/cloudflare` adapter when building on Cloudflare Workers. |
-
-See [`admin/.env.example`](admin/.env.example) for the companion admin dashboard's environment variables; it is deployed separately.
+| `PUBLIC_SITE_LANG` | Overrides the configured site language (e.g. `en`). |
+| `PUBLIC_DISPLAY_SETTINGS` | Overrides the display settings panel toggle (`true` / `false`). |
+| `GITHUB_TOKEN` | Fetches repository metadata for in-article GitHub cards and reduces anonymous API rate limits. |
+| `CF_WORKERS` | Enables `@astrojs/cloudflare` for builds that need the adapter. Regular static hosting can leave it unset. |
 
 </details>
+
+The admin dashboard deploys separately. See the [admin guide](admin/README.md) for startup, the isolated preview, and production configuration.
+
+## Documentation and contributing
+
+- The [documentation index](docs/README.md) links to architecture, build, content, media, and deployment guides.
+- The [contribution guide](CONTRIBUTING.md) explains how to submit changes, select checks, and report validation results.
 
 ## Credits & assets
 
@@ -184,4 +199,4 @@ Code is licensed under [LICENSE](LICENSE), retaining the original copyright noti
 - Copyright (c) 2024 saicaca
 - Copyright (c) 2025 CuteLeaf
 
-The Traditional Chinese, Japanese, and Korean READMEs under `docs/` preserve the upstream Firefly theme documentation. The [Chinese README](README.md) is the primary introduction to DcElysion.
+The [upstream Firefly documentation archive](docs/archive/upstream/) preserves the theme guides in Traditional Chinese, Japanese, and Korean. The [Chinese README](README.md) is the main introduction to DcElysion.

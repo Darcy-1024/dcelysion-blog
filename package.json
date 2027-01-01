@@ -10,6 +10,7 @@
 		"dev": "astro dev",
 		"start": "astro dev",
 		"check": "astro check",
+		"check:docs": "node scripts/check-docs.mjs",
 		"check:privacy": "tsx scripts/check-privacy-dist.ts",
 		"check:links": "tsx scripts/check-links.ts",
 		"check-fonts": "tsx scripts/check-fonts.ts",

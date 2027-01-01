@@ -3,6 +3,7 @@ import distribution from "../../src/config/manifests/media-distribution.json" wi
 	type: "json",
 };
 import {
+	fulfillSeekableWav,
 	mockMusicMedia,
 	SILENT_WAV,
 	swupNavigate,
@@ -13,9 +14,19 @@ const routingPrimary = "https://music.dcelysion.cn/fixture.wav";
 const routingBackup = "https://media-tx.dcelysion.cn/media/objects/fixture.wav";
 const routingCapacity = "https://media-tx.dcelysion.cn/media/capacity";
 const distributionPattern = "**/media-routing/distribution-v1.json";
+const timingLyrics = [
+	"[00:00.000]<00:02.000>Alpha <00:07.000>one<00:08.000>",
+	"[00:09.000]<00:10.000>Bravo <00:11.000>two<00:12.000>",
+].join("\n");
+const playlistFixture = Array.from({ length: 125 }, (_, index) => ({
+	name: `Fixture ${index + 1}`,
+	artist: "Fixture artist",
+	url: `https://music.dcelysion.cn/playlist-fixture-${index}.wav`,
+	pic: "",
+}));
 
-async function mockMusicRouting(page: Page, permit: boolean): Promise<void> {
-	await page.addInitScript((permit) => {
+async function mockMusicRouting(page: Page): Promise<void> {
+	await page.addInitScript(() => {
 		Object.defineProperty(navigator, "connection", {
 			value: { saveData: true },
 		});
@@ -25,10 +36,9 @@ async function mockMusicRouting(page: Page, permit: boolean): Promise<void> {
 				version: 1,
 				phase: "ready",
 				preferred: "r2",
-				tencentExpiresAt: permit ? Date.now() + 30_000 : undefined,
 			}),
 		);
-	}, permit);
+	});
 	await page.route(distributionPattern, (route) =>
 		route.fulfill({
 			headers: { "access-control-allow-origin": "*" },
@@ -53,19 +63,42 @@ async function mockMusicRouting(page: Page, permit: boolean): Promise<void> {
 	);
 }
 
-async function loadRoutingTrack(page: Page): Promise<void> {
+async function loadRoutingTrack(page: Page, lyrics?: string): Promise<void> {
 	const distribution = page.waitForResponse(distributionPattern);
 	await page.goto("/music/");
 	await distribution;
 	await page.waitForFunction(
 		() => window.__fireflyMusic?.getState().initialized,
 	);
-	await page.evaluate((url) => {
-		const mgr = window.__fireflyMusic;
-		if (!mgr) throw new Error("missing manager");
-		mgr.getState().playlist[0].url = url;
-		mgr.loadTrack(0, false);
-	}, routingPrimary);
+	await page.evaluate(
+		({ url, lyrics }) => {
+			const mgr = window.__fireflyMusic;
+			if (!mgr) throw new Error("missing manager");
+			Object.assign(mgr.getState().playlist[0], {
+				url,
+				alacUrl: undefined,
+				lrc: lyrics,
+			});
+			mgr.loadTrack(0, false);
+		},
+		{ url: routingPrimary, lyrics },
+	);
+}
+
+async function dragProgress(page: Page, ratio: number): Promise<void> {
+	const slider = page.locator("[data-vinyl-progress-track]");
+	const box = await slider.boundingBox();
+	if (!box) throw new Error("missing progress slider");
+	const y = box.y + box.height / 2;
+	await page.mouse.move(box.x + box.width * 0.25, y);
+	await page.mouse.down();
+	try {
+		await expect(slider).toHaveAttribute("data-dragging", "true");
+		await page.mouse.move(box.x + box.width * ratio, y, { steps: 4 });
+	} finally {
+		await page.mouse.up();
+	}
+	await expect(slider).toHaveAttribute("data-dragging", "false");
 }
 
 test.beforeEach(async ({ page }) => {
@@ -110,9 +143,14 @@ test("@core 轻量歌单在 Swup 进入分享页时只扩展一次，离开后�
 	expect(new Set(assets).size).toBe(2);
 });
 
-test("@core 完整歌单请求失败保留当前歌曲，重选时只响应最后一次选曲", async ({
+test("@core 完整歌单失败提示在预热后保留，重试和最后一次重新选曲均生效", async ({
 	page,
 }) => {
+	await page.route("**/assets/data/music-data.*.json", (route) =>
+		route.fulfill({
+			json: { localPlaylist: playlistFixture.slice(0, 9), coverPalettes: {} },
+		}),
+	);
 	await page.goto("/");
 	await waitForSwup(page);
 	await page.waitForFunction(
@@ -121,25 +159,107 @@ test("@core 完整歌单请求失败保留当前歌曲，重选时只响应最�
 	const full = await page.evaluate(() =>
 		String(window.__fireflyMusic?.getState().config.dataUrl),
 	);
-	await page.route(full, (route) => route.fulfill({ status: 503 }), {
-		times: 1,
+	let attempts = 0;
+	let releaseRetry!: () => void;
+	let releaseSelection!: () => void;
+	const retryGate = new Promise<void>((resolve) => {
+		releaseRetry = resolve;
+	});
+	const selectionGate = new Promise<void>((resolve) => {
+		releaseSelection = resolve;
+	});
+	await page.route(full, async (route) => {
+		attempts++;
+		if (attempts <= 2) {
+			if (attempts === 2) await retryGate;
+			return route.fulfill({ status: 503 });
+		}
+		await selectionGate;
+		return route.fulfill({
+			json: { localPlaylist: playlistFixture, coverPalettes: {} },
+		});
 	});
 	await swupNavigate(page, "/music/");
-	await expect(page.locator("[data-vinyl-error]")).toBeVisible();
+	const error = page.locator("[data-vinyl-error]");
+	const retry = page.locator("[data-vinyl-playlist-retry]");
+	const audio = page.locator("body > audio");
+	await expect(error).toBeVisible();
+	await expect(error).toHaveText("完整歌单加载失败");
+	await expect(audio).toHaveAttribute("src", playlistFixture[0].url);
+	await expect(error).toBeVisible();
 	expect(
 		await page.evaluate(
 			() => window.__fireflyMusic?.getState().playlist.length,
 		),
 	).toBe(9);
-	await page.evaluate(() => {
-		const mgr = window.__fireflyMusic;
-		mgr?.loadTrack(12, false);
-		mgr?.loadTrack(15, false);
-	});
-	await page.waitForFunction(
-		() => window.__fireflyMusic?.getState().currentIndex === 15,
+	await page.locator("[data-vinyl-play]").click();
+	await expect(audio).toHaveJSProperty("paused", false);
+	await expect(error).toBeVisible();
+	await retry.click();
+	try {
+		await expect(retry).toBeDisabled();
+		await expect(error).toBeVisible();
+		await expect.poll(() => attempts).toBe(2);
+	} finally {
+		releaseRetry();
+	}
+	await expect(retry).toBeEnabled();
+	await expect(error).toBeVisible();
+	const stage = page.locator("[data-vinyl-deck]");
+	if ((await stage.getAttribute("data-active-tab")) !== "queue") {
+		await page.locator('[data-am-tab="queue"]').click();
+	}
+	await expect(stage).toHaveAttribute("data-active-tab", "queue");
+	try {
+		for (const index of [12, 15]) {
+			await page
+				.locator(`[data-vinyl-track-row][data-index="${index}"]`)
+				.click();
+		}
+		await expect.poll(() => attempts).toBe(3);
+		await expect(audio).toHaveAttribute("src", playlistFixture[0].url);
+	} finally {
+		releaseSelection();
+	}
+	await expect(audio).toHaveAttribute("src", playlistFixture[15].url);
+	await expect
+		.poll(() =>
+			page.evaluate(() => window.__fireflyMusic?.getState().currentIndex),
+		)
+		.toBe(15);
+	await expect(error).toBeHidden();
+	await expect(retry).toBeHidden();
+	expect(attempts).toBe(3);
+});
+
+test("首次打开分享曲目时整表加载失败，可重试并恢复原选曲", async ({ page }) => {
+	let attempts = 0;
+	await page.route("**/assets/data/music-data.*.json", (route) =>
+		++attempts === 1
+			? route.fulfill({ status: 503 })
+			: route.fulfill({
+					json: { localPlaylist: playlistFixture, coverPalettes: {} },
+				}),
 	);
-	await expect(page.locator("[data-vinyl-error]")).toBeHidden();
+	await page.goto("/music/?track=track-120");
+	const error = page.locator("[data-vinyl-error]");
+	const retry = page.locator("[data-vinyl-playlist-retry]");
+	await expect(error).toHaveText("完整歌单加载失败");
+	await expect(error).toBeVisible();
+	await expect(retry).toBeEnabled();
+	await retry.click();
+	const linked = page.locator(
+		'[data-vinyl-track-row][data-track-id="track-120"]',
+	);
+	const index = Number(await linked.getAttribute("data-index"));
+	await expect
+		.poll(() =>
+			page.evaluate(() => window.__fireflyMusic?.getState().currentIndex),
+		)
+		.toBe(index);
+	await expect(error).toBeHidden();
+	await expect(retry).toBeHidden();
+	expect(attempts).toBe(2);
 });
 
 for (const path of ["/", "/posts/when-knowledge-stops-compressing-for-us/"]) {
@@ -223,7 +343,7 @@ test("旧的 play 拒绝不会中断下一首，暂停后不再响应过期回�
 test("@core 首选线路失败只切一次，双源失败保留错误并允许点击重试", async ({
 	page,
 }) => {
-	await mockMusicRouting(page, true);
+	await mockMusicRouting(page);
 	const primary = routingPrimary;
 	const backup = routingBackup;
 	const seen: string[] = [];
@@ -258,7 +378,7 @@ test("@core 首选线路失败只切一次，双源失败保留错误并允许�
 });
 
 test("原始来源失败后停在当前歌曲，点击播放可原地重试", async ({ page }) => {
-	await mockMusicRouting(page, false);
+	await mockMusicRouting(page);
 	await loadRoutingTrack(page);
 	const original = "https://music.dcelysion.cn/unlisted.wav";
 	await page.evaluate((url) => {
@@ -287,11 +407,11 @@ test("原始来源失败后停在当前歌曲，点击播放可原地重试", as
 	await expect(page.locator("body > audio")).toHaveAttribute("src", original);
 });
 
-test("@core 移动端清单不可用时，已登记的曲目仍可刷新许可、同曲容灾和手选国内线路", async ({
+test("@core 移动端清单不可用时，已登记的曲目仍可同曲容灾和手选国内线路", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await mockMusicRouting(page, false);
+	await mockMusicRouting(page);
 	await page.route(distributionPattern, (route) => route.abort());
 	await page.route("https://music.dcelysion.cn/covers/**", (route) =>
 		route.abort(),
@@ -338,7 +458,7 @@ test("@core 移动端清单不可用时，已登记的曲目仍可刷新许可�
 	await expect
 		.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
 		.toBeGreaterThan(0);
-	expect(permits).toBe(1);
+	expect(permits).toBe(0);
 	const settings = page.locator("[data-vinyl-visuals-btn]");
 	await settings.click();
 	await page.locator('[data-vinyl-route-choice="tencent"]').click();
@@ -366,7 +486,7 @@ test("@core 第 120 首 MP3 首次请求无响应，改用已登记的同曲备�
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await mockMusicRouting(page, true);
+	await mockMusicRouting(page);
 	await page.route(distributionPattern, (route) => route.abort());
 	let release!: () => void;
 	const gate = new Promise<void>((resolve) => {
@@ -475,7 +595,7 @@ test("@core 两线都失败后手选线路立即重试当前歌曲，播放中�
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await mockMusicRouting(page, true);
+	await mockMusicRouting(page);
 	const seen: string[] = [];
 	for (const url of [routingPrimary, routingBackup]) {
 		await page.route(url, (route) => {
@@ -508,28 +628,26 @@ test("@core 两线都失败后手选线路立即重试当前歌曲，播放中�
 	expect(seen).toEqual([routingPrimary, routingBackup, routingPrimary]);
 });
 
-test("换歌后忽略上首歌迟到的备用线路许可", async ({ page }) => {
-	await mockMusicRouting(page, false);
+test("换歌后忽略上首歌迟到的备用源响应", async ({ page }) => {
+	await mockMusicRouting(page);
 	await page.route(routingPrimary, (route) => route.fulfill({ status: 503 }));
 	let release!: () => void;
 	const gate = new Promise<void>((resolve) => {
 		release = resolve;
 	});
-	await page.route(routingCapacity, async (route) => {
+	await page.route(routingBackup, async (route) => {
 		await gate;
-		await route.fulfill({
-			headers: { "access-control-allow-origin": "*" },
-			json: { allowed: true, expiresAt: Date.now() + 20_000 },
-		});
+		await route.fulfill({ contentType: "audio/wav", body: SILENT_WAV });
 	});
 	await loadRoutingTrack(page);
-	const requested = page.waitForRequest(routingCapacity);
+	const requested = page.waitForRequest(routingBackup);
 	await page.locator("[data-vinyl-play]").click();
-	await requested;
-	const permitted = page.waitForResponse(routingCapacity);
-	await page.locator("[data-vinyl-next]").click();
-	release();
-	await permitted;
+	try {
+		await requested;
+		await page.locator("[data-vinyl-next]").click();
+	} finally {
+		release();
+	}
 	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
 		"data-playing",
 		"true",
@@ -538,42 +656,53 @@ test("换歌后忽略上首歌迟到的备用线路许可", async ({ page }) => 
 	expect(
 		await page.evaluate(() => window.__fireflyMusic?.getState().currentIndex),
 	).toBe(1);
+	await expect(page.locator("body > audio")).not.toHaveAttribute(
+		"src",
+		routingBackup,
+	);
 });
 
-test("a seek while switching media sources survives the capacity wait", async ({
-	page,
-}) => {
-	await mockMusicRouting(page, false);
-	let allowCapacity!: () => void;
+test("切换备用源等待元数据时，拖动目标在新音源上生效", async ({ page }) => {
+	await mockMusicRouting(page);
+	await page.route(routingPrimary, fulfillSeekableWav);
+	let release!: () => void;
 	const gate = new Promise<void>((resolve) => {
-		allowCapacity = resolve;
+		release = resolve;
 	});
-	await page.route(routingCapacity, async (route) => {
+	await page.route(routingBackup, async (route) => {
 		await gate;
-		await route.fulfill({
-			headers: { "access-control-allow-origin": "*" },
-			json: { allowed: true, expiresAt: Date.now() + 20_000 },
-		});
+		await fulfillSeekableWav(route);
 	});
-	await loadRoutingTrack(page);
+	await loadRoutingTrack(page, timingLyrics);
 	await page.evaluate(() => window.__fireflyMusic?.seek(0.2));
 	const audio = page.locator("body > audio");
 	await expect(audio).toHaveJSProperty("currentTime", 3);
-	const requested = page.waitForRequest(routingCapacity);
-	const switched = page.evaluate(() =>
+	const index = () =>
+		page.evaluate(() => window.__fireflyMusic?.getState().currentLrcIndex);
+	await expect.poll(index).toBe(0);
+	const requested = page.waitForRequest(routingBackup);
+	const response = page.waitForResponse(routingBackup);
+	const switched = await page.evaluate(() =>
 		window.__fireflyMusic?.switchSourceAndResume(),
 	);
 	try {
 		await requested;
-		await page.evaluate(() => window.__fireflyMusic?.seek(0.6));
-		await expect(audio).toHaveJSProperty("currentTime", 9);
+		expect(switched).toBe(true);
+		await expect(audio).toHaveAttribute("src", routingBackup);
+		await expect(audio).toHaveJSProperty("readyState", 0);
+		await expect.poll(index).toBe(0);
+		await dragProgress(page, 0.7);
 	} finally {
-		allowCapacity();
+		release();
 	}
-	expect(await switched).toBe(true);
-	await expect(audio).toHaveAttribute("src", routingBackup);
-	await expect(audio).toHaveJSProperty("currentTime", 9);
+	expect((await response).status()).toBe(206);
+	await expect
+		.poll(() =>
+			audio.evaluate((el: HTMLAudioElement) => Math.abs(el.currentTime - 10.5)),
+		)
+		.toBeLessThan(0.12);
 	await expect(audio).toHaveJSProperty("paused", true);
+	await expect.poll(index).toBe(1);
 });
 
 test("按需加载歌词，切歌取消未完成的请求，失败状态跨页保留且可重试", async ({
@@ -900,36 +1029,53 @@ test("后台标签和弱网不预热，恢复可见后再评估网络", async ({
 	await expect(audio).toHaveJSProperty("paused", true);
 });
 
-test("预热失败不跳歌，首次播放重新选路", async ({ page }) => {
-	await page.addInitScript(() =>
+test("预热双源失败不跳歌，首次播放重新走首选线路", async ({ page }) => {
+	await page.addInitScript(() => {
 		Object.defineProperty(navigator, "connection", {
 			value: { effectiveType: "4g" },
-		}),
-	);
-	let failed = false;
+		});
+		sessionStorage.setItem(
+			"dcelysion.media.route.v1",
+			JSON.stringify({ version: 1, phase: "ready", preferred: "r2" }),
+		);
+	});
+	const requests: string[] = [];
 	await page.route(/\.(?:mp3|flac|m4a|wav|ogg)(?:$|\?)/i, (route) => {
-		if (failed)
-			return route.fulfill({ contentType: "audio/wav", body: SILENT_WAV });
-		failed = true;
-		return route.fulfill({ status: 503, body: "" });
+		requests.push(new URL(route.request().url()).hostname);
+		return requests.length <= 2
+			? route.fulfill({ status: 503, body: "" })
+			: fulfillSeekableWav(route);
 	});
 	await page.goto("/music/");
+	await expect
+		.poll(() => requests)
+		.toEqual(["music.dcelysion.cn", "media-tx.dcelysion.cn"]);
 	await page.waitForFunction(
 		() => document.querySelector<HTMLAudioElement>("body > audio")?.error,
 	);
-	expect(
-		await page.evaluate(() => window.__fireflyMusic?.getState().error),
-	).toBeNull();
-	const src = await page.locator("body > audio").getAttribute("src");
+	const state = () =>
+		page.evaluate(() => {
+			const state = window.__fireflyMusic?.getState();
+			return { index: state?.currentIndex, error: state?.error };
+		});
+	expect(await state()).toEqual({ index: 0, error: null });
 	await page.locator("[data-vinyl-play]").click();
 	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
 		"data-playing",
 		"true",
 	);
-	expect(await page.locator("body > audio").getAttribute("src")).toEqual(src);
+	await expect
+		.poll(() =>
+			page
+				.locator("body > audio")
+				.evaluate((el: HTMLAudioElement) => el.currentTime),
+		)
+		.toBeGreaterThan(0);
+	expect(requests[2]).toBe("music.dcelysion.cn");
+	expect(await state()).toEqual({ index: 0, error: null });
 });
 
-test("手选国内线路在许可自然过期后切歌自动续期且不误报不可用，预热未播时切换后首播直走国内线路", async ({
+test("预热后手选国内 CDN，首播和切歌直接使用已登记的国内来源", async ({
 	page,
 }) => {
 	await page.addInitScript(() => {
@@ -947,13 +1093,9 @@ test("手选国内线路在许可自然过期后切歌自动续期且不误报�
 	});
 	await page.route(distributionPattern, (route) => route.abort());
 	let permitCount = 0;
-	let permitTtlMs = 200;
 	await page.route(routingCapacity, (route) => {
 		permitCount++;
-		return route.fulfill({
-			headers: { "access-control-allow-origin": "*" },
-			json: { allowed: true, expiresAt: Date.now() + permitTtlMs },
-		});
+		return route.abort();
 	});
 	await page.goto("/music/");
 	const audio = page.locator("body > audio");
@@ -971,11 +1113,6 @@ test("手选国内线路在许可自然过期后切歌自动续期且不误报�
 		page.locator('[data-vinyl-route-choice="tencent"]'),
 	).toHaveAttribute("aria-pressed", "true");
 	await expect(page.locator("[data-vinyl-route-status]")).toBeHidden();
-	expect(permitCount).toBe(1);
-
-	// Let the short permit expire naturally, then verify no false "unavailable" warning and playback refreshes permit.
-	permitTtlMs = 20_000;
-	await page.waitForTimeout(260);
 	await page.locator("[data-vinyl-play]").click();
 	await expect(audio).toHaveAttribute(
 		"src",
@@ -984,6 +1121,111 @@ test("手选国内线路在许可自然过期后切歌自动续期且不误报�
 	await expect(page.locator("[data-vinyl-route-active]")).toHaveText(
 		"国内线路",
 	);
+	await expect(audio).toHaveJSProperty("paused", false);
 	await expect(page.locator("[data-vinyl-route-status]")).toBeHidden();
-	expect(permitCount).toBe(2);
+	const firstSource = await audio.getAttribute("src");
+	await page.locator("[data-vinyl-next]").click();
+	await expect(audio).not.toHaveAttribute("src", firstSource ?? "");
+	await expect(audio).toHaveAttribute(
+		"src",
+		/^https:\/\/media-tx\.dcelysion\.cn\//,
+	);
+	await expect(audio).toHaveJSProperty("paused", false);
+	await expect(page.locator("[data-vinyl-route-status]")).toBeHidden();
+	expect(permitCount).toBe(0);
+});
+
+test("拖动后按实际首词高亮，缓冲和无事件卡顿均可在同一句内恢复", async ({
+	page,
+}) => {
+	const lyrics = "https://music.dcelysion.cn/fixture-timing.lrc";
+	await page.route(lyrics, (route) =>
+		route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			body: timingLyrics,
+		}),
+	);
+	await page.goto("/music/");
+	await page.waitForFunction(
+		() => window.__fireflyMusic?.getState().initialized,
+	);
+	await page.evaluate((url) => {
+		const manager = window.__fireflyMusic!;
+		manager.getState().playlist[0].lrc = url;
+		manager.loadTrack(0, false);
+	}, lyrics);
+	await page.locator('[data-am-tab="lyrics"]').click();
+	await page.locator("[data-vinyl-play]").click();
+	const audio = page.locator("body > audio");
+	const index = () =>
+		page.evaluate(() => window.__fireflyMusic?.getState().currentLrcIndex);
+	await expect(audio).toHaveJSProperty("paused", false);
+	expect(await index()).toBe(-1);
+	await dragProgress(page, 0.2);
+	await expect.poll(index).toBe(0);
+	const line = page
+		.locator('[data-amll-role="line"]')
+		.filter({ hasText: "Alpha one" });
+	const highlightState = () =>
+		line.evaluate((row) => {
+			const highlight = row
+				.querySelector('[style*="mask-image"]')
+				?.getAnimations()
+				.find(
+					({ effect }) =>
+						effect instanceof KeyframeEffect &&
+						effect.getKeyframes().some((frame) => "maskPosition" in frame),
+				);
+			return {
+				time:
+					typeof highlight?.currentTime === "number"
+						? highlight.currentTime
+						: -1,
+				playState: highlight?.playState,
+			};
+		});
+	const animationTime = async () => (await highlightState()).time;
+	await expect.poll(animationTime).toBeGreaterThan(0);
+	await audio.dispatchEvent("waiting");
+	await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
+		"data-buffering",
+		"true",
+	);
+	const pausedMask = await animationTime();
+	await audio.evaluate(async (element) => {
+		const audio = element as HTMLAudioElement;
+		const target = audio.currentTime + 0.36;
+		while (audio.currentTime < target) await new Promise(requestAnimationFrame);
+	});
+	await audio.dispatchEvent("canplay");
+	await expect.poll(animationTime).toBeGreaterThan(pausedMask + 250);
+	// Simulate a media clock that stops advancing without a native waiting event.
+	await audio.evaluate((el: HTMLAudioElement) => {
+		const descriptor = Object.getOwnPropertyDescriptor(
+			HTMLMediaElement.prototype,
+			"currentTime",
+		);
+		const frozen = el.currentTime;
+		Object.defineProperty(el, "currentTime", {
+			configurable: true,
+			get: () => frozen,
+			set: descriptor?.set,
+		});
+	});
+	try {
+		await expect
+			.poll(async () => (await highlightState()).playState)
+			.toBe("paused");
+		await expect(page.locator("[data-vinyl-deck]")).toHaveAttribute(
+			"data-buffering",
+			"false",
+		);
+	} finally {
+		await audio.evaluate((el) => Reflect.deleteProperty(el, "currentTime"));
+	}
+	await expect
+		.poll(async () => (await highlightState()).playState)
+		.toBe("running");
+	await dragProgress(page, 8.5 / 15);
+	await expect.poll(index).toBe(-1);
 });

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 
 function createSilentWav(durationSeconds = 1, sampleRate = 8000): Buffer {
 	const dataSize = durationSeconds * sampleRate;
@@ -21,6 +21,36 @@ function createSilentWav(durationSeconds = 1, sampleRate = 8000): Buffer {
 }
 
 export const SILENT_WAV = createSilentWav(15);
+
+export function fulfillSeekableWav(route: Route): Promise<void> {
+	const size = SILENT_WAV.length;
+	const range = route.request().headers().range;
+	const headers: Record<string, string> = { "accept-ranges": "bytes" };
+	if (!range) {
+		return route.fulfill({
+			contentType: "audio/wav",
+			headers,
+			body: SILENT_WAV,
+		});
+	}
+	const match = /^bytes=(\d+)-(\d*)$/.exec(range);
+	const start = Number(match?.[1]);
+	const end = Math.min(Number(match?.[2] || size - 1), size - 1);
+	if (!match || start > end) {
+		return route.fulfill({
+			status: 416,
+			headers: { ...headers, "content-range": `bytes */${size}` },
+		});
+	}
+	headers["content-range"] = `bytes ${start}-${end}/${size}`;
+	return route.fulfill({
+		status: 206,
+		contentType: "audio/wav",
+		headers,
+		body: SILENT_WAV.subarray(start, end + 1),
+	});
+}
+
 const PIXEL_PNG = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
 	"base64",

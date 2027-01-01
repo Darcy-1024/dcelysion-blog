@@ -1,7 +1,7 @@
 # Memos 阶段一：当前核实与部署准备
 
 > [!NOTE]
-> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../../admin/README.md)。
 
 日期：2026-10-18（Asia/Shanghai）。状态：只读核实和配置准备完成；部署与运行验收待授权。尚未进入第二阶段。
 

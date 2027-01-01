@@ -21,6 +21,12 @@
 
 <!-- 勾选对应项并简述变化；涉及页面或操作时写清入口与结果。 -->
 
+## 文档影响
+
+- 更新的文档、配置示例或截图：
+
+<!-- 涉及已有页面介绍、配置、命令或运维流程时，更新对应文档；修改 README 中展示的页面时附更新后的实拍截图。无影响可略。 -->
+
 ## 资源与性能影响
 
 - 构建产物体积：
@@ -28,18 +34,18 @@
 - 首屏 / 按需 JS：
 - 图片加载：
 
-<!-- 无影响请填写“无明显影响”；有影响请写明数据或判断依据。 -->
+<!-- 有影响请写明数据或判断依据。不相关的项目可略。 -->
 
-## 三分离验证证据
+## 验证结果
 
-> 每项注明 `PASS / FAIL / NOT RUN / N/A` 及实际命令或环境说明。严禁把未实测、本地 mock 或单纯启动日志当作线上验收。
+> 按 [验证矩阵](https://github.com/Darcy-1024/dcelysion-blog/blob/master/docs/agent-reference/build.md#验证要求) 选择相关检查，记录 `PASS / FAIL / NOT RUN`、实际命令和环境。无关小节可略。仅记录已实测的线上结果。
 
 ### 1. 代码与构建校验
 
 - 状态：
 - 实际命令与结果：
 
-<!-- 例：pnpm check / pnpm type-check / pnpm admin:check / pnpm build / pnpm check:privacy / pnpm check-fonts / pnpm check:links --offline --strict / pnpm exec biome check <files>；只列实际执行过的检查。 -->
+<!-- 例：pnpm check:docs / pnpm check / pnpm type-check / pnpm admin:check / pnpm build / pnpm check:privacy / pnpm check-fonts / pnpm check:links --offline --strict / pnpm exec biome check <files>；只列实际执行过的检查。 -->
 
 ### 2. 功能与性能验证
 
@@ -61,11 +67,11 @@
 
 ## 发布与核验状态
 
-> 源码改动 ≠ 本地验证 ≠ 已部署 ≠ 线上核验。以下各项按实际填写，未执行项写明原因。
+> 涉及发布时，按实际记录 Git、平台构建、部署和线上验证结果。此次无发布可略。
 
 - Git 推送状态：（未推送 / 已推送至 `<分支>`，提交 `<SHA>`）
 - GitHub Actions / Release 状态：
-- 双源部署状态（如遇临时静态托管切换请注明）：
+- 双源部署状态（按实际承载平台填写）：
   - Cloudflare：
   - EdgeOne：
 - 线上 SHA 核验（`node scripts/verify-blog-route.mjs --expected-sha <完整40位SHA>`）：

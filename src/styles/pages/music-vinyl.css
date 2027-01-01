@@ -1102,6 +1102,9 @@ html:has([data-vinyl-page]) #content-wrapper {
 .am-tools {
 	position: relative;
 	isolation: isolate;
+	/* 为滑块的圆边留出绘制空间，不改变底栏间距。 */
+	padding-block: 2px;
+	margin-block: -2px;
 	color: var(--music-text-muted);
 }
 
@@ -1141,6 +1144,9 @@ html:has([data-vinyl-page]) #content-wrapper {
 	color: inherit;
 	width: 2.75rem;
 	height: 2.75rem;
+	/* 与滑块读取的整数 offsetWidth / offsetHeight 保持一致。 */
+	width: round(nearest, 2.75rem, 1px);
+	height: round(nearest, 2.75rem, 1px);
 }
 
 .am-tools .am-icon-btn[aria-expanded="true"] {

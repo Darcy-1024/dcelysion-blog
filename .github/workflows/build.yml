@@ -46,6 +46,11 @@ jobs:
       - name: Run isolated admin tests
         run: pnpm admin:test
 
+      - name: Test public media synchronization offline
+        run: |
+          python3 -B deploy/tencent/test-public-sync.py
+          python3 -B deploy/tencent/test-cos-sync.py
+
       - name: Restore admin generated assets
         uses: actions/cache@v4
         with:
@@ -90,6 +95,10 @@ jobs:
           pnpm check
           pnpm type-check
           pnpm test:unit
+
+      - name: Check engineering documentation
+        if: matrix.node == 24
+        run: pnpm check:docs
 
       - name: Check internal links and test the shared master build
         if: github.event_name == 'push' && matrix.node == 24 && github.repository == 'Darcy-1024/dcelysion-blog'

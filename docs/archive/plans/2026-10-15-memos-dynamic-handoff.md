@@ -1,7 +1,7 @@
 # Memos 动态发布入口：Sol 执行交接计划
 
 > [!NOTE]
-> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../../admin/README.md)。
 
 最新生产部署、专用 Deploy Key 和真实发布验收见 [2026-10-21 生产验收记录](2026-10-21-memos-production-acceptance.md)。以下各阶段记录按其当时边界理解。
 

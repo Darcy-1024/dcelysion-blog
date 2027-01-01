@@ -2,7 +2,7 @@
 
 ## 正式自动发布
 
-用户于 2026-10-11 授权推送部署后，正式流程改为 GitHub Actions `public-blog.yml` 完整构建一次，并由 `scripts/finalize-blog-release.mjs` 仅将**一份共享静态资源**连同两端配置（`cloudflare/` + `edgeone/edgeone.json` + `manifest.json`）打入 `blog-<完整提交SHA>` Release 并附 SHA-256。Cloudflare、EdgeOne 与 GitHub Pages 均使用 `scripts/download-blog-release.mjs` 下载同提交包、校验清单并按目标平台重建 `dist`（EdgeOne 不复制 Cloudflare `_headers`，旧版双份包仍兼容校验）；详见 [部署状态核验](../../docs/agent-reference/build.md#部署状态核验)。
+正式发布由 GitHub Actions `public-blog.yml` 执行一次完整构建，由 `scripts/finalize-blog-release.mjs` 仅将**一份共享静态资源**连同两端配置（`cloudflare/` + `edgeone/edgeone.json` + `manifest.json`）打入 `blog-<完整提交SHA>` Release 并附 SHA-256。Cloudflare、EdgeOne 与 GitHub Pages 均使用 `scripts/download-blog-release.mjs` 下载同提交包、校验清单并按目标平台重建 `dist`（EdgeOne 不复制 Cloudflare `_headers`，旧版双份包仍兼容校验）；详见 [部署状态核验](../../docs/agent-reference/deploy.md#部署状态核验)。
 
 正式生产双站验收须运行严格模式：
 
@@ -12,7 +12,7 @@ node scripts/verify-blog-route.mjs --expected-sha <完整40位提交SHA>
 
 无参数命令 `node scripts/verify-blog-route.mjs` 仅保留逐项诊断结果，不作为正式发布门禁。
 
-正式下载器核对压缩包、路径/文件类型、公开清单、两份 payload 字节及 sourceRevision。Release 未就绪时最多等待 10 分钟，失败保留旧生产版。发布成功后仍须验证两端探针和公开树摘要一致；不能因 Git 推送或下载完成就启用选路。GitHub Release 只包含筛选后的公开站点产物，源码、后台、秘密、媒体原件均不进入包。
+正式下载器核对压缩包、路径/文件类型、公开清单、共享资源字节（旧包校验两份）及 sourceRevision。Release 未就绪时最多等待 10 分钟，失败保留旧生产版。发布成功后仍须验证两端探针和公开树摘要一致；不能因 Git 推送或下载完成就启用选路。GitHub Release 只包含筛选后的公开站点产物，源码、后台、秘密、媒体原件均不进入包。
 
 下述默认演练命令及历史演练包继续不可部署。
 
@@ -46,6 +46,6 @@ BUILD_PROVENANCE 只接受 `github-actions`、`cloudflare-build`、`edgeone-buil
 
 探针与版本信息分别位于 `/__route/probe-v1.bin`、`/__route/version.json`。精确端点使用无凭据公开 CORS，no-store/no-transform；不把 CORS 扩展到 API 或私有端点。32 KiB 探针跨版本保持相同，版本 JSON 记录公开树摘要和候选 ID。平台头配置与实际 CDN 缓存/压缩行为仍须在真实部署上验证。
 
-`verify-blog-route.mjs` 仅请求代码固定的两个 HTTPS origin，使用两个主页 Origin 分别检查探针/版本；每次请求超时 10 秒，响应体上限 32 KiB/8 KiB，错误状态不下载整页。它验证响应头与字节，不代表浏览器 CORS/CSP 已验收，也不代替主页 2500ms 决策逻辑。
+`verify-blog-route.mjs` 仅请求代码固定的两个 HTTPS origin，使用四个主页 Origin 分别检查探针/版本；每次请求超时 10 秒，响应体上限 32 KiB/8 KiB，错误状态不下载整页。指定完整提交 SHA 时额外读取两站首页开头（最多保留 1 KiB），检查 HTTP 200、HTML 类型与 html 标签，生成 `reportVersion: 2` 报告。它验证响应头与字节，不代表浏览器 CORS/CSP 已验收，也不代替主页 2500ms 决策逻辑。
 
-平台参考：[Workers 静态头](https://developers.cloudflare.com/workers/static-assets/headers/)、[EdgeOne edgeone.json](https://pages.edgeone.ai/document/edgeone-json)、[EdgeOne 缓存](https://pages.edgeone.ai/document/configuring-cache)。实际状态及后续边界见 [阶段 A 交接](../../docs/plans/2026-10-11-blog-routing-stage-a-handoff.md)。
+平台参考：[Workers 静态头](https://developers.cloudflare.com/workers/static-assets/headers/)、[EdgeOne edgeone.json](https://pages.edgeone.ai/document/edgeone-json)、[EdgeOne 缓存](https://pages.edgeone.ai/document/configuring-cache)。当时的演练结果见 [阶段 A 交接](../../docs/archive/plans/2026-10-11-blog-routing-stage-a-handoff.md)。

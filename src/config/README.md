@@ -1,82 +1,26 @@
 # 配置文件说明
 
-本目录包含 DcElysion 博客的所有配置模块、共享校验契约（`contracts/`）以及受管 JSON 清单（`manifests/`）。业务代码优先通过 `src/config/index.ts`（`@/config`）统一导入。
+这里提供博客的默认配置、受管清单与前台和管理后台共用的校验契约。业务组件优先通过 [`index.ts`](index.ts)（`@/config`）导入运行时配置。
 
-## 目录结构
+| 想修改什么 | 入口 |
+| --- | --- |
+| 站点地址、标题、主题与页面开关 | [`siteConfig.ts`](siteConfig.ts)、[`brand.ts`](brand.ts) |
+| 导航、侧边栏与浮动按钮 | [`navBarConfig.ts`](navBarConfig.ts)、[`sidebarConfig.ts`](sidebarConfig.ts)、[`fabConfig.ts`](fabConfig.ts) |
+| 壁纸、显示设置和排版 | [`backgroundWallpaper.ts`](backgroundWallpaper.ts)、[`displaySettingsConfig.ts`](displaySettingsConfig.ts)、[`fontConfig.ts`](fontConfig.ts) |
+| 相册、歌单、媒体分发和站点设置 | [`manifests/`](manifests/) 保存后台可管理的 JSON，[`manifest-adapters.ts`](manifest-adapters.ts) 将清单转换为运行时配置。 |
+| 评论、统计和外部收藏 | [`commentConfig.ts`](commentConfig.ts)、[`analyticsConfig.ts`](analyticsConfig.ts)、[`externalSources.ts`](externalSources.ts) |
 
-```text
-src/config/
-├── index.ts                  # 配置统一导出入口
-├── pageRegistry.ts           # 受管页面开关、路由守卫、导航过滤与 Sitemap 单一真相源
-├── fabConfig.ts              # 统一 FAB 悬浮控制配置（关闭即零 DOM）
-├── brand.ts                  # 站点品牌与元信息常量
-├── seals.ts                  # 电子印章（白文/朱文）配置与解析
-├── externalSources.ts        # Bangumi / VNDB / Bilibili / MAL 外源账号与展示配置
-├── manifest-adapters.ts      # 将受管 JSON 清单适配为运行时配置对象
-├── FooterConfig.html         # 自定义页脚 HTML 片段
-├── contracts/                # 前台与 admin/ 共享的配置校验与合并契约
-│   ├── album-reference.ts    # 相册引用校验
-│   ├── desk.ts               # 后台站点设置工作台（含 now 等 14 分区）契约
-│   ├── external-snapshot.ts  # 外源离线快照契约
-│   ├── manifests.ts          # 音乐、相册、媒体分发与站点设置清单校验
-│   └── merge.ts              # 对象递归合并、数组整体替换规则
-├── manifests/                # 受管 JSON 清单（可由独立管理后台编辑发布）
-│   ├── gallery.json          # 相册与壁纸清单
-│   ├── media-distribution.json # 公开媒体双源分发快照
-│   ├── music.json            # 歌单与封面色板清单
-│   └── settings.json         # 站点设置覆盖值（含媒体选路策略、此刻等）
-├── siteConfig.ts             # 站点基础配置（标题、主题色、导航模式、沉浸阅读、页开关等）
-├── navBarConfig.ts           # 导航栏与 LinkPresets 链接预设
-├── sidebarConfig.ts          # 左侧/右侧/移动端侧边栏组件编排
-├── profileConfig.ts          # 个人资料与社交链接
-├── backgroundWallpaper.ts    # 背景壁纸（横幅/全屏/覆盖、图片与桌面/移动端视频）
-├── displaySettingsConfig.ts  # 显示设置面板开关与默认项
-├── fontConfig.ts             # 全局与标题字体、字重及本地子集化配置
-├── coverImageConfig.ts       # 文章封面图与随机封面配置
-├── expressiveCodeConfig.ts   # Expressive Code 代码高亮与折叠配置
-├── mermaidConfig.ts          # Mermaid 图表渲染配置
-├── plantumlConfig.ts         # PlantUML 图表渲染配置
-├── dynamicConfig.ts          # 动态页标题、分页与评论配置
-├── galleryConfig.ts          # 相册元数据、远端资源根地址与瀑布流列宽
-├── musicConfig.ts            # 音乐播放器与歌单适配配置
-├── friendsConfig.ts          # 友链列表与申请信息
-├── circleConfig.ts           # 朋友圈聚合页配置
-├── booknavConfig.ts          # 书签导航页配置
-├── announcementConfig.ts     # 公告栏配置
-├── commentConfig.ts          # 评论系统配置（Waline / Twikoo / Artalk / Giscus / Disqus）
-├── analyticsConfig.ts        # 统计分析配置（Umami / Google Analytics / Clarity / 51la）
-├── effectsConfig.ts          # 樱花等视觉特效配置
-├── pioConfig.ts              # Spine 与 Live2D 看板娘配置
-├── licenseConfig.ts          # 版权协议配置
-├── sponsorConfig.ts          # 赞赏配置
-└── README.md                 # 本文件
-```
+## 扩展规则
 
-## 使用方式
+- 新增受管页面时，在 [`pageRegistry.ts`](pageRegistry.ts) 登记页面，复用从该处派生的路由守卫、导航 `pageKey` 过滤、Sitemap 和 FAB 页面解析。新增悬浮操作由 [`fabConfig.ts`](fabConfig.ts) 声明，关闭后不渲染对应控件。
+- 调整共享字段时，从 [`contracts/`](contracts/) 更新校验和默认值，并追踪前台和 [管理后台](../../admin/README.md) 的读取方。覆写统一使用 [`merge.ts`](contracts/merge.ts)，对象递归合并，数组整体替换。
+- Bangumi、VNDB、Bilibili 和 MAL 由 `corepack pnpm sync:external` 或后台同步接口生成离线快照。构建和页面渲染读取本地快照与封面。
 
-```typescript
-// 推荐：从统一入口导入
-import { siteConfig, profileConfig } from "@/config";
+## 使用要点
 
-// 或按需直接导入单个模块
-import { isRouteEnabled } from "@/config/pageRegistry";
-```
+- `siteConfig.navbar.navbarMode` 支持 `static`、`fixed` 和 `dynamic`。在普通文章页，`fixed` 模式对主要使用触摸的设备保留固定导航，其他设备下滑隐藏、上滑显示。`siteConfig.post.immersiveReading` 设置沉浸阅读开关、默认状态和目录位置。访问者的手动选择保存在浏览器。
+- `PUBLIC_DISPLAY_SETTINGS` 优先于显示设置面板的配置。支持 `true/1/on/yes/enable/enabled` 与 `false/0/off/no/disable/disabled`，未设置或无法识别时使用配置值。
+- 文章与关于页共用正文字体和排版规则。`fontConfig.articleTitleFont` 和 `articleTitleWeight` 控制标题，默认使用霞鹜文楷 400。横幅文章标题可用 `articleBannerTitleWeight` 独立设置，默认为 500。留空字体字段会回退全局字体。本地字体随完整构建生成 WOFF2 子集，改字体后需重启开发服务器。
+- 相册使用显式配置的 `photos` 或在构建时扫描 `public/gallery/<album-id>/`。配置 `assetBaseUrl` 与 `assetVersioning: "content-hash"` 时，本地副本映射到远端带哈希的长缓存 URL，`urls.txt` 中的第三方外链保留原样。`corepack pnpm gallery-previews` 单独生成最大宽度 1200px 的 AVIF 预览与 [预览映射](../constants/gallery-previews.json)。发布前需上传并验证对应 R2 对象，详见 [媒体约定](../../docs/agent-reference/media.md)。
 
-## 核心架构约定
-
-1. **单一真相源与共享契约**：
-   - 受管页面的开关、路由守卫（重定向 `/404/`）、导航栏 `pageKey` 过滤、Sitemap 过滤与 FAB 路由解析统一由 `pageRegistry.ts` 派生，不在页面或 `astro.config.mjs` 中分散维护开关。
-   - `contracts/` 中的 schema 与合并规则（对象递归合并、数组整体替换）由博客构建与 `admin/` 独立后台共用；`manifests/*.json` 由 `manifest-adapters.ts` 转换为运行时配置。
-2. **字体与标题排版**：
-   - 关于页正文与普通文章共用 `fontConfig.selected`、字号、行高及中文断行规则。
-   - `fontConfig.articleTitleFont` 与 `articleTitleWeight` 控制文章与关于页各级标题（默认霞鹜文楷 Regular 400），横幅标题通过 `articleBannerTitleWeight` 单独使用 Medium 500；留空字体字段则回退全局字体。本地字体随完整构建生成 WOFF2 子集，修改字体配置后需重启开发服务器。
-3. **导航栏与沉浸阅读**：
-   - `siteConfig.navbar.navbarMode` 支持 `static`、`fixed`、`dynamic`。设为 `fixed` 时，以触摸为主输入的设备在普通文章页保留固定导航，其余设备自动下滑隐藏、上滑显示。
-   - `siteConfig.post.immersiveReading` 控制文章页沉浸阅读开关、默认状态与目录位置；访问者手动切换后的选择保存在浏览器中。
-4. **显示设置面板环境变量**：
-   - `displaySettingsConfig.ts` 支持部署平台环境变量 `PUBLIC_DISPLAY_SETTINGS`（`true/1/on/yes` 或 `false/0/off/no`）覆盖，环境变量优先级高于配置文件。
-5. **外源离线快照**：
-   - Bangumi / VNDB / Bilibili / MAL 账号和展示配置集中在 `externalSources.ts`，仅由离线同步链路（`pnpm sync:external` 或后台同步接口）拉取，不在 `.astro` 页面构建或渲染期直连外部 API。
-6. **相册与预览映射**：
-   - 相册在构建期从 `public/gallery/<album-id>/` 扫描本地副本（显式配置 `photos` 数组时以数组为准）；设置 `galleryConfig.assetBaseUrl` 与 `assetVersioning: "content-hash"` 后映射为带哈希的远端长缓存 URL，`urls.txt` 中的第三方外链保持原样。
-   - 执行 `pnpm gallery-previews` 可生成最大宽度 1200px 的 AVIF 预览（暂存于已忽略的 `.gallery-previews/`，映射写入 `src/constants/gallery-previews.json`）。该命令不属于 `pnpm build`，部署前须先上传并验证对应 R2 对象。
+其他维护入口见 [文档索引](../../docs/README.md)。

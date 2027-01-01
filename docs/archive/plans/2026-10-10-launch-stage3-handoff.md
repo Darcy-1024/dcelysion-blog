@@ -25,7 +25,7 @@
 
 Nginx仅新建 `/etc/nginx/sites-available/dcelysion-media-tx` 及对应enabled链接，代理内部IP，不暴露目录、API或私有路径；HTTP仅ACME/HTTPS跳转。固定镜像ID：`sha256:1fffeb988fa7a5eb437d366a4a7a1ea1f4deacc102d5fe57415b3054976a7cb7`。
 
-部署源：[隔离服务](../../deploy/tencent/dc-media-edge-stage3.service)、[环境示例](../../deploy/tencent/media-stage3.env.example)、[Nginx](../../deploy/tencent/nginx-media-tx.conf)、[主机整形](../../deploy/tencent/media-host-bandwidth.py)、[用量观测](../../deploy/tencent/media-host-usage.py)。临时样本上传容器及派生R2凭据文件已清理；正式凭据、媒体文件和预算账本保留。SSH使用用户现有私钥和严格known_hosts校验，未复制私钥内容。
+部署源：[隔离服务](../../../deploy/tencent/dc-media-edge-stage3.service)、[环境示例](../../../deploy/tencent/media-stage3.env.example)、[Nginx](../../../deploy/tencent/nginx-media-tx.conf)、[主机整形](../../../deploy/tencent/media-host-bandwidth.py)、[用量观测](../../../deploy/tencent/media-host-usage.py)。临时样本上传容器及派生R2凭据文件已清理；正式凭据、媒体文件和预算账本保留。SSH使用用户现有私钥和严格known_hosts校验，未复制私钥内容。
 
 ## 双源交付验收
 

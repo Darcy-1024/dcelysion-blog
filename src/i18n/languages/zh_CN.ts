@@ -128,7 +128,7 @@ export const zh_CN: Translation = {
 	[Key.musicLyricsRetry]: "重试",
 	[Key.musicNoSongs]: "暂无歌曲",
 	[Key.musicError]: "播放器错误",
-	[Key.musicPlaylistFailed]: "完整歌单加载失败，请重新选择歌曲。",
+	[Key.musicPlaylistFailed]: "完整歌单加载失败",
 	[Key.musicPlay]: "播放",
 	[Key.musicPause]: "暂停",
 	[Key.musicProgress]: "播放进度",

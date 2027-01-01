@@ -251,10 +251,8 @@ class Operator(unittest.TestCase):
         inventory = dict(schema=1, deploymentEligible=True, sourceRevision=revision,
                          objects=[dict(key=key, size=len(data), mime='image/png', sha256=obj['sha256'])])
         def fetch(url, limit):
-            responses = {'/sitemap-index.xml': (b'<urlset/>', 'application/xml'),
-                         '/__route/public-media.json': (json.dumps(inventory).encode(), 'application/json'),
-                         '/': (b'<html/>', 'text/html'), '/api/dynamic.json': (b'[]', 'application/json')}
-            return responses[url.removeprefix(site.ORIGIN)]
+            self.assertEqual(url, site.ORIGIN + '/__route/public-media.json')
+            return json.dumps(inventory).encode(), 'application/json'
         with patch.object(sys, 'argv', ['site', str(self.root), str(self.plan)]), \
                 patch.object(site, 'version', return_value=revision), patch.object(site, 'fetch', side_effect=fetch), \
                 patch.object(site, 'credentials') as credentials:
@@ -266,10 +264,117 @@ class Operator(unittest.TestCase):
         self.assertEqual(result['objects'][1]['aliasRevision'], revision)
         self.assertEqual(result['scannedRevision'], revision)
 
+    def test_site_crawl_only_for_missing_inventory(self):
+        revision = 'a' * 40
+        missing = site.urllib.error.HTTPError('inventory', 404, 'not found', {}, None)
+        with patch.object(sys, 'argv', ['site', str(self.root), str(self.plan)]), \
+                patch.object(site, 'version', return_value=revision), patch.object(site, 'fetch') as fetch, \
+                patch.object(site, 'crawl_legacy_images') as crawl:
+            fetch.return_value = (b'{"schema":1,"sourceRevision":"wrong"}', 'application/json')
+            with self.assertRaises(AssertionError):
+                site.main()
+            crawl.assert_not_called()
+            self.assertFalse(self.plan.exists())
+            fetch.side_effect = missing
+            site.main()
+            crawl.assert_called_once()
+
+    def test_revision_window_is_bounded_and_rollbacks_keep_aliases(self):
+        obj = self.save(self.data)
+        old = dict(version=1, entries=[])
+        history = []
+        revisions = [c * 40 for c in 'cfabe']
+        for revision in revisions:
+            history.append(dict(obj, alias='/same.png', aliasRevision=revision))
+            old, _ = register.candidates(None, old, dict(version=1, objects=[]),
+                                         dict(version=1, objects=history, scannedRevision=revision), False, True)
+        self.assertEqual(old['aliasRevisions'], revisions[-3:][::-1])
+        self.assertNotIn('aliasRevisions', json.loads(register.payloads(old, [])[1]))
+        self.assertEqual(len(old['entries'][0]['aliases']), 3)
+        old.pop('aliasRevisions')  # Migration from an old index, not SHA lexical order.
+        new, _ = register.candidates(None, old, dict(version=1, objects=[]),
+                                     dict(version=1, objects=history, scannedRevision=revisions[0]), False, True)
+        self.assertEqual(new['aliasRevisions'], [revisions[0], revisions[-1], revisions[-2]])
+        self.assertEqual({a['revision'] for a in new['entries'][0]['aliases']}, set(new['aliasRevisions']))
+
+    def test_cos_interruption_never_promotes_unverified_index(self):
+        obj = self.save(self.data)
+        index = self.root / 'index.json'
+        report = self.root / 'report.json'
+        public = self.root / 'public.json'
+        sync.atomic_json(index, dict(version=1, entries=[], snapshot='old'))
+        sync.atomic_json(report, dict(snapshot='old', published=True))
+        sync.atomic_json(self.receipts, dict(version=1, objects=[obj]))
+        before = index.read_bytes()
+        argv = ['register', '--cos-env', 'fake', '--index', str(index), '--receipts', str(self.receipts),
+                '--manifest-out', str(public), '--report', str(report)]
+        with patch.object(sys, 'argv', argv), patch.object(cos_mod.CosClient, 'from_env_file') as client, \
+                patch.object(register, 'signed_request') as publish, patch.object(register, 'request') as http:
+            client.return_value.head_object.side_effect = KeyboardInterrupt()
+            with self.assertRaises(KeyboardInterrupt):
+                register.main()
+            self.assertEqual(index.read_bytes(), before)
+            client.return_value.head_object.side_effect = None
+            client.return_value.head_object.return_value = dict(size=obj['size'], mime=obj['mime'], sha256='f' * 64)
+            with self.assertRaisesRegex(ValueError, 'COS object missing or mismatch'):
+                register.main()
+            http.assert_not_called()
+            publish.assert_not_called()
+            self.assertEqual(index.read_bytes(), before)
+            self.assertFalse(public.exists())
+
+    def test_cos_publish_retry_and_unchanged_fast_path(self):
+        obj = dict(self.save(self.data), mime='image/webp')
+        index, report, public = (self.root / name for name in ('index.json', 'report.json', 'public.json'))
+        sync.atomic_json(index, dict(version=1, entries=[], snapshot='old'))
+        sync.atomic_json(self.receipts, dict(version=1, objects=[obj]))
+        argv = ['register', '--cos-env', 'fake', '--index', str(index), '--receipts', str(self.receipts),
+                '--manifest-out', str(public), '--report', str(report)]
+
+        def delivery(*_):
+            reply = response(obj, self.data)
+            reply.headers['Access-Control-Allow-Origin'] = '*'
+            return reply
+
+        def put(*args, **kwargs):
+            self.assertEqual(json.loads(index.read_bytes())['snapshot'], 'old')
+            self.assertNotIn(b'localKey', kwargs['data'])
+            if publish.call_count == 1:
+                raise OSError('interrupted PUT')
+            return response(obj, b'')
+
+        with patch.object(sys, 'argv', argv), patch.object(cos_mod.CosClient, 'from_env_file') as client, \
+                patch.object(register, 'credentials', return_value=('endpoint', 'id', 'secret')), \
+                patch.object(register, 'signed_request', side_effect=put) as publish, \
+                patch.object(register, 'request', side_effect=delivery), patch.object(register.time, 'sleep'), \
+                contextlib.redirect_stdout(io.StringIO()):
+            client.return_value.head_object.return_value = obj
+            with self.assertRaisesRegex(OSError, 'interrupted PUT'):
+                register.main()
+            self.assertFalse(report.exists())
+            register.main()
+            self.assertEqual(json.loads(index.read_bytes())['snapshot'], json.loads(public.read_bytes())['snapshot'])
+            self.assertTrue(json.loads(report.read_bytes())['published'])
+            register.main()
+            self.assertEqual(client.return_value.head_object.call_count, 2)
+            self.assertEqual(publish.call_count, 2)
+
     def test_scheduled_entry_point_stops_on_sync_failure(self):
         coordinator = load('refresh_public_media')
         coordinator.BASE = self.root
         coordinator.COS_ENV = self.root / 'missing-cos.env'
+        with patch.dict(sys.modules, fcntl=self.lock), patch.object(subprocess, 'run') as run:
+            with self.assertRaisesRegex(RuntimeError, 'COS configuration'):
+                coordinator.main()
+            run.assert_not_called()
+            coordinator.COS_ENV.touch()
+            (self.root / 'distribution-index.json').touch()
+            coordinator.main()
+            self.assertEqual(run.call_count, 4)
+            for step in (1, 3):
+                command = run.call_args_list[step].args[0]
+                self.assertIn('--registered-music', command)
+                self.assertIn('--cos-env', command)
         with patch.dict(sys.modules, fcntl=self.lock), \
                 patch.object(subprocess, 'run', side_effect=[None, subprocess.CalledProcessError(1, 'sync')]) as run:
             with self.assertRaises(subprocess.CalledProcessError):
@@ -373,6 +478,19 @@ class Operator(unittest.TestCase):
         self.assertEqual(flac_entry['sha256'], ov_sha)
         self.assertEqual(flac_entry['size'], len(override_data))
         self.assertIn('public-flac', cand['tencentOverrides'])
+        self.assertNotIn('tencentOverrides', json.loads(register.payloads(cand, [])[1]))
+        indexed = dict(key=f'tracks/seektable-v1/{ov_sha}/test.flac', sha256=ov_sha, size=len(override_data))
+        old_index['r2Indexed'] = {'public-flac': {**indexed, 'privateNote': 'never expose'}}
+        inputs = (None, old_index, dict(version=1, objects=[probe_obj, flac_obj]), dict(version=1, objects=[]))
+        updated, _ = register.candidates(*inputs, registered_music=True, cos_mode=True)
+        self.assertEqual(json.loads(register.payloads(updated, [])[1])['r2Indexed'], {'public-flac': indexed})
+        self.assertNotEqual(cand['snapshot'], updated['snapshot'])
+        old_index['r2Indexed']['public-flac']['key'] = 'tracks/unverified.flac'
+        with self.assertRaisesRegex(ValueError, 'indexed FLAC'):
+            register.candidates(*inputs, registered_music=True, cos_mode=True)
+        old_index.pop('tencentOverrides')
+        with self.assertRaisesRegex(ValueError, 'immutable public URL change'):
+            register.candidates(*inputs, registered_music=True, cos_mode=True)
 
 
 if __name__ == '__main__':

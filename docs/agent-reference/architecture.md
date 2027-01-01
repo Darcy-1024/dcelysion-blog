@@ -2,7 +2,7 @@
 
 仅在任务涉及相应模块时阅读相关小节。路径以仓库根目录为基准，当前代码与配置是事实来源。
 
-## 1. 项目概览
+## 项目概览
 
 DcElysion 是一个配置驱动的个人博客/内容站点，当前核心技术栈为：
 
@@ -17,7 +17,7 @@ DcElysion 是一个配置驱动的个人博客/内容站点，当前核心技术
 
 项目默认生成静态站点到 `dist/`。设置 `CF_WORKERS` 时，`astro.config.mjs` 会启用 Cloudflare adapter；仓库同时保留 Vercel 和 Cloudflare Workers 部署配置。
 
-## 2. 总体数据流
+## 总体数据流
 
 ```text
 src/config/* ───────────────┐
@@ -31,17 +31,11 @@ Markdown/MDX
   -> astro.config.mjs 中的 remark/rehype 管线
   -> 页面 render(entry)
   -> Markdown.astro / 文章页呈现
-
-pnpm build（见 scripts/build/index.ts 与 build.md）
-  -> prepare：校验媒体快照 -> 生成 GitHub 卡片缓存 -> 生成 LQIP 数据
-  -> compile：Astro 构建
-  -> optimize：裁剪未使用的 Pio 资源 -> 本地字体子集化 -> 压缩内联脚本
-  -> pagefind：建立 dist 搜索索引
-  -> validate：字体体积门禁 -> 隐私与加密脱敏检查
-  -> prepare-sites / finalize-release：生成 Sites 入口 -> 按条件打包公开 Release 产物
 ```
 
-## 3. 根目录结构
+构建阶段、生成产物和验证命令见[构建与验证](build.md)。
+
+## 根目录结构
 
 | 路径 | 职责 | 修改提示 |
 | --- | --- | --- |
@@ -49,8 +43,8 @@ pnpm build（见 scripts/build/index.ts 与 build.md）
 | `admin/` | 独立可视化管理后台（Svelte 5 + Node.js + PostgreSQL） | 与 `src/config/contracts/` 共享配置契约；不随公开静态站发布 |
 | `.agents/skills/` | 仓库级 Agent 工作流技能 | 动态发布入口见 `.agents/skills/publish-dynamic/SKILL.md` |
 | `public/` | 原样复制并按根路径访问的静态资源 | Pio 模型、第三方脚本及媒体本地副本等放在这里；线上分发见媒体约定 |
-| `scripts/` | 内容脚手架、外源同步、媒体维护和构建/校验脚本 | 注意部分脚本会改写受版本控制的生成数据 |
-| `deploy/` | 腾讯云服务器、GitHub Actions Builder 与双源路由运维配置 | 包含现行服务模板、同步脚本与历史归档 |
+| `scripts/` | 内容脚手架、外源同步、媒体维护和构建/校验脚本 | 运行前查阅[脚本职责与影响](../../scripts/README.md) |
+| `deploy/` | 腾讯云服务器、GitHub Actions Builder 与双源路由运维配置 | 现行模板与同步脚本见[部署参考](deploy.md) |
 | `tests/` | Playwright 端到端测试（`tests/e2e/`） | 使用 `playwright.e2e.config.ts` 运行 |
 | `workers/` | 独立 Cloudflare Worker | 包含 Twikoo 反向代理与 Sites 静态资源入口，不属于 Astro 页面代码 |
 | `docs/` | 架构/运维参考文档、代码组说明、页面截图与历史计划/审查归档 | 不参与站点运行时；总索引见 `docs/README.md` |
@@ -63,7 +57,7 @@ pnpm build（见 scripts/build/index.ts 与 build.md）
 | `playwright.config.ts` / `playwright.e2e.config.ts` | 代码组与全站 E2E 测试配置 | 分别由 `test:code-groups` 与 `test:e2e` 使用 |
 | `dist/`, `.astro/`, `node_modules/` | 构建产物、生成类型和依赖 | 不手工编辑，且不提交 |
 
-## 4. `src/` 模块边界
+## `src/` 模块边界
 
 ### `src/pages/`：路由与页面编排
 
@@ -120,18 +114,9 @@ pnpm build（见 scripts/build/index.ts 与 build.md）
 
 ### `src/components/`：按职责分组的 UI
 
-- `ui/`：轻量原子组件层（`Callout.astro`、`ToggleSwitch.svelte` 等），统一消费 Design Tokens。
-- `layout/`：Navbar、Footer、SideBar、PostCard、PostPage、PostMeta、CategoryBar、WallpaperSection 等站点结构组件。
-- `common/`：按钮、下拉面板、图片/路由图片包装、点赞按钮、Markdown 包装、分页/跳转、TabGroup、通用 Widget 外壳。
-- `controls/`：搜索、命令面板（`CommandPalette.svelte`）、模块化显示设置（`DisplaySettingsIntegrated.svelte` + `display-settings/`）、阅读轨（`ScrollRail.astro`）、移动端阅读胶囊（`MobileReadingCapsule.astro`）、归档热力图、返回顶部、悬浮目录和沉浸阅读等用户控制。
-- `features/`：加密内容、Fancybox、KaTeX、代码组管理（`CodeGroupManager.astro`）、GitHub 卡片管理、媒体选路（`MediaRouting.astro`）、自动排版（`ArticleTypography.astro`）、字体、全局音乐与移动播放条、壁纸播放器、樱花、Live2D/Spine 等跨页面能力。
-- `widget/`：由侧边栏配置选择和排序的资料、公告、日历、分类、标签、动态、音乐、统计、广告组件。
-- `pages/`：只服务某个页面的组件；复杂页面按 `bilibili/`、`bangumi/`、`mal/`、`dynamic/`、`gallery/`、`vndb/`、`circle/`、`projects/` 再分组。
-- `comment/`：评论选择器与 Artalk、Disqus、Giscus、Twikoo、Waline 适配。
-- `analytics/`：Google Analytics、Microsoft Clarity、Umami、51la 接入。
-- `misc/`：许可证、相关文章、关联动态、系列导航、友链申请生成器、文章落款/导读/底部动作条和分享海报等辅助功能。
+目录按职责组织，详见[组件目录说明](../../src/components/README.md)。页面专属组件进入 `pages/<feature>/`，跨页面能力进入 `features/`，站点结构和面向用户的控制分别放入 `layout/` 与 `controls/`。通用原子组件复用 `ui/` 中的实现。
 
-选择组件类型时：静态输出和轻量 DOM 增强优先 `.astro`；确实需要响应式状态与生命周期时才使用 `.svelte`，并在调用处明确 `client:*` 指令。避免把可在构建期完成的工作发送到浏览器。
+构建期静态输出和轻量 DOM 增强优先使用 `.astro`。需要持续响应式状态时使用 `.svelte`，并在调用处明确 `client:*` 指令。
 
 ### `src/config/` 与 `src/types/`：配置驱动层
 
@@ -186,7 +171,6 @@ pnpm build（见 scripts/build/index.ts 与 build.md）
 ### 其他源码目录
 
 - `src/utils/`：无 UI 的共享逻辑。重点包括内容查询/推荐、日期、URL、图片/LQIP（含 Tonal Bloom 辉光占位）、壁纸自动取色（`wallpaper-accent.ts`）、布局响应式、导航、设置持久化、目录、动态/Memos、书签导航、Bilibili、MyAnimeList、VNDB、NSFW 处理、GitHub 卡片和加密。
-- `src/components/ui/`：轻量 Atomic Design 原子组件层，遵循“零 JS 展示走 `.astro`（`Button`、`Badge`、`Card`、`Callout`）、有持续交互状态走 `.svelte`（`ToggleSwitch`）”的边界，统一消费 Design Tokens。
 - `src/styles/`：已彻底清退 Stylus。`tokens.css` 是 Design Tokens 单一真相源（OKLCH `--hue`、浅/深色及半透明壁纸叠层对比度语义变量）；`main.css` 为全局入口并通过 Tailwind v4 `@theme inline` 单向消费；`markdown-extend.css` 管正文扩展样式；`body[data-page-kind]` 替代脆弱的 `body:has()` 选择器。
 - `src/config/fabConfig.ts`：声明式统一 FAB 悬浮控制配置，复用 `pageRegistry.ts` 控制页面显隐，SSR 直出设备响应式类（0 CLS），关闭功能时零 DOM；回顶按钮内置滚动百分比进度环。
 - `src/i18n/`：`i18nKey.ts` 定义键，`languages/*.ts` 提供语言字典，`translation.ts` 负责查找。新增用户可见文本时应补齐所有语言或提供明确回退。
@@ -204,9 +188,9 @@ pnpm build（见 scripts/build/index.ts 与 build.md）
 - 自定义元素管理 Swup 换页与解密插入的连接/清理；库负责字体、容器尺寸变化后的重排。代码、表格、公式及不支持的富文本保留原生渲染，须验证目录、复制、查找和移动端。
 - `markdown.css` 为中文文章提供显示层的中西文间距及严格断行，代码和公式排除。显式关闭排版的文章不加载排版引擎；暂不使用构建期预排。
 
-## 5. 浏览器端与 Swup 生命周期
+## 浏览器端与 Swup 生命周期
 
-这是本项目最容易引入回归的区域。Swup 会替换多个内容容器，但某些全局组件和 `window` 状态会跨导航保留。
+Swup 的替换容器见页面骨架一节。全局组件和 `window` 状态会跨导航保留。
 
 - 初始化逻辑不能只依赖 `DOMContentLoaded`；根据组件所在容器处理 `astro:page-load`、Swup 事件或项目自定义的 `firefly:page:loaded`。
 - 重复进入页面时必须避免重复绑定监听器、重复创建播放器/观察器或重复注册自定义元素。
@@ -218,7 +202,7 @@ pnpm build（见 scripts/build/index.ts 与 build.md）
 - 主题、壁纸、布局、目录和音乐通过 CustomEvent 协作。修改事件名或 payload 时必须同步全部发送方和接收方。
 - 新增页面级脚本要验证：首次直达、站内进入、离开后再次进入、前进/后退、移动端尺寸变化。
 
-## 6. 样式与响应式布局
+## 样式与响应式布局
 
 - Tailwind 4 从 `src/styles/main.css` 引入，项目大量使用 CSS 变量和自定义 utility。
 - Biome 不格式化 CSS；修改 CSS 时保持相邻文件现有风格。
@@ -249,4 +233,3 @@ pnpm build（见 scripts/build/index.ts 与 build.md）
 - **Biome**：使用 Tab 缩进、双引号与推荐 Lint 规则；对 `.svelte` / `.astro` / `.vue` 放宽了部分规则（`useConst`、`useImportType`、`noUnusedVariables`、`noUnusedImports` 关闭）。
 - `pnpm lint` / `pnpm format` 会对 `./src` 与 `./scripts` 全目录写入；局部只读检查优先使用 `pnpm exec biome check <file>`。
 - `scripts/subset-font.d.ts` 是无类型包 `subset-font` 的手写环境声明。
-- 提交规范：**Conventional Commits**（`feat:`、`fix:`、`chore:` 等）。

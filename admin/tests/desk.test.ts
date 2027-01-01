@@ -205,6 +205,34 @@ function evidence(sha = "a".repeat(40)) {
 	return { report, version };
 }
 
+test("v2 release evidence requires all homepage origins and live HTML on both sites", () => {
+	const { report, version } = evidence();
+	const expanded = {
+		...report,
+		reportVersion: 2,
+		routes: report.routes.map((route) => ({
+			...route,
+			home: { valid: true, status: 200 },
+			checks: [
+				...route.checks,
+				...["https://www.dcelysion.cn", "https://elysion.moe"].map(
+					(homepageOrigin) => ({ ...route.checks[0], homepageOrigin }),
+				),
+			],
+		})),
+	};
+	assert.equal(verifiedCommit(expanded, version), report.expectedRevision);
+	assert.equal(
+		verifiedCommit({ ...expanded, reportVersion: 3 }, version),
+		null,
+	);
+	expanded.routes[1].home.status = 503;
+	assert.equal(verifiedCommit(expanded, version), null);
+	expanded.routes[1].home.status = 200;
+	expanded.routes[0].checks.pop();
+	assert.equal(verifiedCommit(expanded, version), null);
+});
+
 test("release verification rejects incomplete or inconsistent two-origin evidence", () => {
 	const { report, version } = evidence();
 	assert.equal(verifiedCommit(report, version), report.expectedRevision);

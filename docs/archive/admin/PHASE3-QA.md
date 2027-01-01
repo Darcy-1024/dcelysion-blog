@@ -1,12 +1,12 @@
 # 第三阶段浏览器与本地发布验收
 
 > [!NOTE]
-> **已归档（Archived）**：本文件记录 2026-12-14 独立工作树的隔离验收过程（当时站点设置为 13 个分区，现已扩展至 14 个分区）；文中的 `127.0.0.1` 地址与 `cache/phase3-qa/` 路径仅作历史追溯。现行运维与体验入口见 [admin/README.md](README.md)。
+> **已归档（Archived）**：本文件记录 2026-12-14 独立工作树的隔离验收过程（当时站点设置为 13 个分区，现已扩展至 14 个分区）；文中的 `127.0.0.1` 地址与 `cache/phase3-qa/` 路径仅作历史追溯。现行运维与体验入口见 [admin/README.md](../../../admin/README.md)。
 
 2026-12-14，Sol 在 `wip/admin-phase2` 独立工作树执行。本地后台使用测试账号、隔离数据库和合成访问样本。站点设置发布目标是本机临时 Git 仓库及静态 release；预览和发布使用当前设置候选生成的 Astro 页面。构建子进程禁用网络，浏览器运行只使用回环地址。
 
 - 后台 `admin:check` 通过，0 错误、0 警告。最后一次友链调序修复后后台再次构建成功。日志在 `cache/phase3-qa/admin-check.log` 和 `admin-build.log`。Vite 构建曾提示依赖 Zod 的 Rollup 注解位置，成品正常生成。
-- 桌面浅色 1440×1110 实拍 [站点设置](../docs/images/dcelysion/admin-settings.jpg) 和 [访问分析](../docs/images/dcelysion/admin-analytics.jpg)。手机深色图见 `cache/phase3-qa/settings-mobile-dark.png` 与 `analytics-mobile-dark.png`，390×844 视口下文档宽度为 390px。生成设置预览时只显示内联任务状态，底部操作区不再重复提示。
+- 桌面浅色 1440×1110 实拍 [站点设置](../../images/dcelysion/admin-settings.jpg) 和 [访问分析](../../images/dcelysion/admin-analytics.jpg)。手机深色图见 `cache/phase3-qa/settings-mobile-dark.png` 与 `analytics-mobile-dark.png`，390×844 视口下文档宽度为 390px。生成设置预览时只显示内联任务状态，底部操作区不再重复提示。
 - 浏览器内完成测试账号密码与二步验证。默认内置浏览器不可用，按项目备用流程使用独立 Chrome 会话的 `agent-browser`；部分按钮经实际页面 DOM 触发。手机为浏览器视口验证。
 - 站点设置显示 13 个分区。输入站名、关闭留言板并等待自动私存，重新加载后读回改动。将张萌萌上移时有效权重从 117 自动变为 4142 固定，排到余弦の博客之前；撤销后恢复原顺序与 117 自动。使用基准权重，环境没有挂载线上权重快照。
 - 第一次隔离发布的首页标题为“第三阶段隔离验收 - fixture”；首页导航中留言板链接 0、友链链接 4。静态留言板路由给出带 `noindex` 的 `/404/` 跳转页，Chrome 进入 `/404/` 后得到 404。Sitemap 无留言板而保留友链。隔离 Astro 29 页的字体、Pagefind 和脱敏门禁通过，包含草稿、加密明文和 Pagefind 公开文章正向控制。预览桌面 iframe 1380px，切换手机后为 390px，匿名访问同一预览地址返回 401。

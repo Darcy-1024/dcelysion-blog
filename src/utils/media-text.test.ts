@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	createSingingLyricIndex,
 	isInstrumentalLyrics,
 	lyricDisplayWords,
 	lyricIndexAt,
@@ -604,4 +605,20 @@ test("preserves ordinary parentheses inside YRC words", () => {
 		{ text: "Hello (again) ", startMs: 1000, endMs: 2000 },
 		{ text: "world (live)", startMs: 2000, endMs: 3000 },
 	]);
+});
+
+test("singing lookup shares rendered first words and clears pauses after a seek", () => {
+	const lines = parseLRC(
+		[
+			"[00:01.000]<00:04.000>One <00:04.400>two<00:05.000>",
+			"[00:02.000]<00:02.000>Three <00:02.300>four<00:03.000>",
+			"[00:07.000]Five",
+			"[00:08.000]",
+		].join("\n"),
+	);
+	const index = createSingingLyricIndex(lines, 10);
+	assert.deepEqual(
+		[1, 2, 2.999, 3, 4, 5, 7, 8, 2].map(index),
+		[-1, 1, 1, -1, 0, -1, 2, -1, 1],
+	);
 });

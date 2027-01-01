@@ -27,7 +27,7 @@
 
 ## 基线与共同边界
 
-先读项目 AGENTS.md；按需读 docs/agent-reference 下相应章节。主接续依据为 `docs/plans/2026-10-04-admin-launch-readiness.md`；MDX 状态以顶部最新范围调整为准，其他资源、安全与发布边界继续有效。
+先读项目 AGENTS.md；按需读 docs/agent-reference 下相应章节。主接续依据为 `docs/archive/plans/2026-10-04-admin-launch-readiness.md`；MDX 状态以顶部最新范围调整为准，其他资源、安全与发布边界继续有效。
 
 2026-10-10 只读观察：工作区已有 AGENTS.md、docs/agent-reference/build.md、FloatingControls.astro、commentConfig.ts、siteConfig.ts 修改及未跟踪 .review-build.log、docs/reviews/。这不是任务文件白名单；执行时重新读取状态，保留所有任务外改动。禁止全目录格式化、git add -A、重置工作区或以旧候选包覆盖当前源码。
 
@@ -43,7 +43,7 @@
 
 ### 输入与所有权
 
-阅读主接续文档及 `docs/plans/2026-10-03-admin-runtime-integration.md`，再直接追踪受限 builder、请求客户端、发布执行器及相应测试。必要修改限于构建/发布阻断、候选打包与对应文档；不切换正式后台、DNS、主站或媒体策略。
+阅读主接续文档及 `docs/archive/plans/2026-10-03-admin-runtime-integration.md`，再直接追踪受限 builder、请求客户端、发布执行器及相应测试。必要修改限于构建/发布阻断、候选打包与对应文档；不切换正式后台、DNS、主站或媒体策略。
 
 ### 执行步骤
 
@@ -58,7 +58,7 @@
 
 - 明确 422 根因及修复证据；至少一次真实受限 MDX 构建/预览成功，相关检查通过。
 - 交付候选包摘要、源码版本/差异清单、隔离发布结果、所用资源和正式服务未受影响的证据。
-- 更新 `docs/plans/2026-10-10-launch-stage1-handoff.md`，区分已完成、仍阻断、阶段二输入。资源条件不满足时允许明确交付阻断，禁止伪称阶段通过。
+- 更新 `docs/archive/plans/2026-10-10-launch-stage1-handoff.md`，区分已完成、仍阻断、阶段二输入。资源条件不满足时允许明确交付阻断，禁止伪称阶段通过。
 
 ## 阶段二：正式后台、持久存储与 Access
 
@@ -74,7 +74,7 @@
 
 验收：两个邮箱的实际 Access 登录、后台正式账号/TOTP、非白名单拒绝、匿名私有 API 拒绝、源站绕过拒绝、草稿原文保存回读、一次受限 R2 同步、真实统计读取、备份存在且有恢复命令。需要用户登录的验收不得以配置正确代替。
 
-交付 `docs/plans/2026-10-10-launch-stage2-handoff.md`，列服务/应用/Tunnel 标识、非秘密配置摘要、迁移与备份、回退方式和阶段三输入，不保存凭据。
+交付 `docs/archive/plans/2026-10-10-launch-stage2-handoff.md`，列服务/应用/Tunnel 标识、非秘密配置摘要、迁移与备份、回退方式和阶段三输入，不保存凭据。
 
 ## 阶段三：腾讯媒体公开副本和容量保护
 
@@ -86,7 +86,7 @@
 4. 验证容量拒绝、腾讯失效回退 R2、音频 Range、播放期间来源锁定与 Swup 重入清理。只对真实修改补定向测试。
 5. 条件通过后准备正式选路配置和清单；主站构建部署留阶段四，避免交付中途改变当前前台来源策略。
 
-验收：真实公开副本、同版本回执、容量保护及回退成立；不只是模拟 probe 成功。交付 `docs/plans/2026-10-10-launch-stage3-handoff.md`，附媒体配置、额度基线、关闭腾讯选路的回退方式和阶段四输入。
+验收：真实公开副本、同版本回执、容量保护及回退成立；不只是模拟 probe 成功。交付 `docs/archive/plans/2026-10-10-launch-stage3-handoff.md`，附媒体配置、额度基线、关闭腾讯选路的回退方式和阶段四输入。
 
 ## 阶段四：博客公开切换与完整线上验收
 
@@ -109,7 +109,7 @@
 
 失败回退：恢复具名旧版本和相应路由/配置，保留新版本日志；不覆盖现有数据库、不盲目降迁移。DNS、主站、后台和媒体各自保留恢复记录。
 
-交付 `docs/plans/2026-10-10-launch-stage4-handoff.md`：分别报告 Git 提交/推送、自动部署、腾讯 release、DNS、后台 Access、线上验证；Sites 明确未执行。保留真实限制，非阻断体验项后续处理。
+交付 `docs/archive/plans/2026-10-10-launch-stage4-handoff.md`：分别报告 Git 提交/推送、自动部署、腾讯 release、DNS、后台 Access、线上验证；Sites 明确未执行。保留真实限制，非阻断体验项后续处理。
 
 ## 新对话交接规则
 

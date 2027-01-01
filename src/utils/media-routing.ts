@@ -11,10 +11,12 @@ type RouteState = {
 	phase: "pending" | "ready";
 	preferred: MediaSource;
 	manual?: boolean;
+	failedProbeOrigin?: string;
 	tencentExpiresAt?: number;
 };
 const storageKey = "dcelysion.media.route.v1";
 const capacityCooldownMs = 30_000;
+const deliveryCooldownMs = 30_000;
 
 /** Keep the playlist URL as a lookup key. Only new requests use the indexed object. */
 function indexedFlac(entry: PublicMedia, versions: unknown): PublicMedia {
@@ -63,7 +65,9 @@ export class MediaRouter extends EventTarget {
 	private pending?: Promise<MediaSource>;
 	private capacityPending?: Promise<boolean>;
 	private capacityRetryAt = 0;
-	private failedProbeOrigin?: string;
+	private readonly probe?: PublicMedia;
+	private lastFailure?: { url: string; at: number };
+	private avoidTencentUntil = 0;
 	private urls = new Map<string, PublicMedia>();
 
 	storageAvailable = true;
@@ -77,6 +81,11 @@ export class MediaRouter extends EventTarget {
 		private revision = "",
 	) {
 		super();
+		// Remote eligibility updates must never replace the build's probe bytes or URLs.
+		this.probe = manifest.entries.find(
+			(e) =>
+				e.id === manifest.probe?.id && e.variant === manifest.probe?.variant,
+		);
 		this.updateEntries(manifest.entries);
 		this.state = { version: 1, phase: "ready", preferred: "r2" };
 		try {
@@ -92,6 +101,12 @@ export class MediaRouter extends EventTarget {
 					phase: "ready",
 					preferred: cached.phase === "pending" ? "r2" : cached.preferred,
 					manual: cached.phase === "ready" && cached.manual === true,
+					failedProbeOrigin:
+						cached.phase === "ready" &&
+						this.probe?.sources.r2 &&
+						cached.failedProbeOrigin === new URL(this.probe.sources.r2).origin
+							? cached.failedProbeOrigin
+							: undefined,
 					tencentExpiresAt:
 						cached.phase === "ready" &&
 						Number.isFinite(cached.tencentExpiresAt) &&
@@ -234,16 +249,14 @@ export class MediaRouter extends EventTarget {
 		source: MediaSource | undefined,
 		retest: boolean,
 	): Promise<MediaSource> {
-		this.failedProbeOrigin = undefined;
+		this.state.failedProbeOrigin = undefined;
+		this.lastFailure = undefined;
+		this.avoidTencentUntil = 0;
 		if (source === "r2" || (!source && this.policy.mode === "r2")) return "r2";
 		if (!(await this.refreshCapacity(retest))) return "r2";
 		if (source === "tencent" || this.policy.mode === "tencent")
 			return "tencent";
-		const entry = this.manifest.entries.find(
-			(e) =>
-				e.id === this.manifest.probe?.id &&
-				e.variant === this.manifest.probe?.variant,
-		);
+		const entry = this.probe;
 		if (!entry || !dualReady(entry) || entry.size > this.policy.probeBytes)
 			return "r2";
 		const signal = AbortSignal.timeout(this.policy.timeoutMs);
@@ -256,40 +269,39 @@ export class MediaRouter extends EventTarget {
 					credentials: "omit",
 					redirect: "error",
 				});
+				const length = response.headers.get("content-length");
 				if (
 					response.status !== 200 ||
-					Number(response.headers.get("content-length")) !== entry.size ||
+					(length !== null && Number(length) !== entry.size) ||
 					response.headers.get("content-type")?.split(";")[0] !== entry.mime ||
 					!response.body
-				)
+				) {
+					void response.body?.cancel().catch(() => {});
 					throw new Error("probe headers");
+				}
 				const reader = response.body.getReader();
-				const chunks: Uint8Array[] = [];
+				const bytes = new Uint8Array(entry.size);
 				let size = 0;
 				try {
 					for (;;) {
 						const part = await reader.read();
 						if (part.done) break;
+						if (size + part.value.byteLength > entry.size)
+							throw new Error("probe budget");
+						bytes.set(part.value, size);
 						size += part.value.byteLength;
-						if (size > entry.size) throw new Error("probe budget");
-						chunks.push(part.value);
 					}
 				} finally {
-					await reader.cancel();
+					void reader.cancel().catch(() => {});
 				}
 				if (size !== entry.size) throw new Error("probe incomplete");
-				const bytes = new Uint8Array(size);
-				let offset = 0;
-				for (const chunk of chunks) {
-					bytes.set(chunk, offset);
-					offset += chunk.length;
-				}
+				const elapsed = performance.now() - before;
 				const checksum = Array.from(
 					new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
 					(b) => b.toString(16).padStart(2, "0"),
 				).join("");
 				if (checksum !== entry.sha256) throw new Error("probe version");
-				return performance.now() - before;
+				return elapsed;
 			}),
 		);
 		// A failed R2 probe is different from merely losing the speed test.
@@ -299,7 +311,7 @@ export class MediaRouter extends EventTarget {
 			results[1].status === "fulfilled" &&
 			entry.sources.r2
 		)
-			this.failedProbeOrigin = new URL(entry.sources.r2).origin;
+			this.state.failedProbeOrigin = new URL(entry.sources.r2).origin;
 		if (results[0].status !== "fulfilled" || results[1].status !== "fulfilled")
 			return this.safeDefault();
 		return results[1].value <
@@ -334,13 +346,33 @@ export class MediaRouter extends EventTarget {
 	wantsTencent(url: string, options?: { forceSource?: MediaSource }): boolean {
 		const entry = this.policy.enabled ? this.entry(url) : undefined;
 		if (!entry) return false;
+		if (options?.forceSource) return options.forceSource === "tencent";
+		if (this.manual || this.policy.mode !== "auto")
+			return this.preferred === "tencent";
+		if (Date.now() < this.avoidTencentUntil) return false;
 		const avoidFailedHost =
-			!this.manual &&
-			!!this.failedProbeOrigin &&
-			entry.sources.r2?.startsWith(`${this.failedProbeOrigin}/`);
-		const preferred =
-			options?.forceSource ?? (avoidFailedHost ? "tencent" : this.preferred);
-		return preferred === "tencent";
+			!!this.state.failedProbeOrigin &&
+			entry.sources.r2?.startsWith(`${this.state.failedProbeOrigin}/`);
+		return Boolean(avoidFailedHost) || this.preferred === "tencent";
+	}
+	private noteTencentFailure(url: string) {
+		// A single missing object isn't a CDN outage. Two distinct failed URLs
+		// briefly steer new automatic loads to R2 without changing the tab preference.
+		const now = Date.now();
+		if (
+			this.manual ||
+			this.policy.mode !== "auto" ||
+			now < this.avoidTencentUntil
+		)
+			return;
+		if (
+			this.lastFailure &&
+			this.lastFailure.url !== url &&
+			now - this.lastFailure.at < deliveryCooldownMs
+		) {
+			this.avoidTencentUntil = now + deliveryCooldownMs;
+			this.lastFailure = undefined;
+		} else this.lastFailure = { url, at: now };
 	}
 	attempt(url: string, options?: { forceSource?: MediaSource }): MediaAttempt {
 		const entry = this.policy.enabled ? this.entry(url) : undefined;
@@ -354,6 +386,9 @@ export class MediaRouter extends EventTarget {
 			entry,
 			source,
 			() => this.hasTencentCapacity,
+			source === "tencent" && !options?.forceSource && !this.manual
+				? (failedUrl) => this.noteTencentFailure(failedUrl)
+				: undefined,
 		);
 	}
 	startedAttempt(url: string): MediaAttempt {
@@ -379,6 +414,7 @@ export class MediaAttempt {
 		readonly entry: PublicMedia | undefined = undefined,
 		public activeSource: MediaSource | "local" | undefined = undefined,
 		private hasTencentCapacity = () => false,
+		private onFailure?: (url: string) => void,
 	) {}
 	get alternateSource(): MediaSource | undefined {
 		const source = this.activeSource === "r2" ? "tencent" : "r2";
@@ -394,6 +430,7 @@ export class MediaAttempt {
 			return undefined;
 		const url = this.entry?.sources[source];
 		if (!url) return undefined;
+		this.onFailure?.(this.url);
 		this.retried = true;
 		this.activeSource = source;
 		this.url = url;

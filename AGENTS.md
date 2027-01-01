@@ -17,7 +17,7 @@ Astro + Svelte 博客，使用 Swup 局部导航。依赖版本与命令以 `pac
 - 保持用户给出的正文、标点、表情和图片顺序；未要求时不润色。博客优先沿用现有视觉语言、阅读排版与浅深色规则，局部视觉调整限定作用范围；错误提示优先说清发生了什么及可行下一步。
 - 上游同步带来的教学、指南和功能示例文章保持 `draft: true`，只有明确要求公开时才改变；个人正式文章不受此默认规则限制。
 - 同步上游更新时，顺带查看 [Shirone](https://github.com/LyraVoid/Shirone)（及 [Shirone Docs](https://docs.shirone.mysqil.com/)）的近期更新，涵盖前端/UI 交互与视觉设计、后端/构建脚本、架构、代码实现与工程细节，评估并列出值得 DcElysion 借鉴的内容（仅做对比评估，不自动合入）。
-- 交互修改须考虑 Swup 重入与清理，保留现有容器 ID 和事件契约；浮层、常驻状态条与跨容器复用组件的样式/行为约定见 [样式与响应式布局](docs/agent-reference/architecture.md#6-样式与响应式布局)。
+- 交互修改须考虑 Swup 重入与清理，保留现有容器 ID 和事件契约；浮层、常驻状态条与跨容器复用组件的样式/行为约定见 [样式与响应式布局](docs/agent-reference/architecture.md#样式与响应式布局)。
 - 使用既有配置类型与模块约定。配置结构或事件契约变化时同步读取方；用户可见文案沿用 i18n。
 - 不手改 `dist/`、`.astro/` 或依赖产物。构建可能改写受版本控制的缓存与 LQIP，提交前只保留任务相关差异。
 - `pnpm lint` / `pnpm format` 会全目录写入；局部只读检查使用 `pnpm exec biome check <相关文件>`。
@@ -40,19 +40,23 @@ Astro + Svelte 博客，使用 Swup 局部导航。依赖版本与命令以 `pac
 - 当用户在发布请求中明确说“同步”时，视为已授权完成本次 Git 提交和 GitHub 推送，无需重复确认。
 - 当本次改动涉及独立管理后台（`admin/`），且用户要求“提交部署”或发布上线时，默认同时视为已授权部署独立管理后台（含所需数据库迁移与线上健康核验），无需另行确认；不扩大 OpenAI Sites 授权。
 - OpenAI Sites 默认不部署。仅要求 GitHub 提交、推送或未指定平台的“同步”，不构成 Sites 授权。用户明确要求或确认本次 Sites 发布后，即授权完成源码同步、版本保存和正式部署，无需重复确认；尚未获得明确授权时才询问。
-- 主站正式发布统一使用与完整提交 SHA 对应的云端 `blog-<SHA>` 共享产物；下载或校验失败时不得用本地构建包替换生产产物。细则见 [部署状态核验](docs/agent-reference/build.md#部署状态核验)。
+- 主站正式发布统一使用与完整提交 SHA 对应的云端 `blog-<SHA>` 共享产物；下载或校验失败时不得用本地构建包替换生产产物。细则见 [部署状态核验](docs/agent-reference/deploy.md#部署状态核验)。
 - 正式双站线上验收须运行 `node scripts/verify-blog-route.mjs --expected-sha <完整40位提交SHA>`；不得仅凭 GitHub Actions 成功或 `workers.dev` 返回 200 宣布验收通过。
 - 分别报告 Git 提交/推送、主站双源（Cloudflare / EdgeOne）、独立后台和 Sites 的实际状态，区分部署与线上验证，并注明 Sites 同步/版本/部署及未实测的交互项（如移动端 OAuth 回跳）。
 
 ## 按任务查阅
 
-下面均为按需参考，不是开工必读清单。文档中的源码路径以仓库根目录为基准。
+[工程文档总索引](docs/README.md)按任务提供入口，选择本次涉及的小节即可。文档中的源码路径以仓库根目录为基准。默认不读 `docs/archive/`，仅在追溯历史决策、验收或迁移时使用[归档索引](docs/archive/README.md)。
 
 | 任务 | 参考 |
 | --- | --- |
-| 路由、配置、组件、排版、Swup、滚动或布局 | [架构与浏览器行为](docs/agent-reference/architecture.md)；按受影响模块选择小节 |
-| 依赖、构建、缓存、字体、搜索或验证选择 | [构建与验证](docs/agent-reference/build.md) |
+| 路由、配置、组件、排版、Swup、滚动或布局 | [架构与浏览器行为](docs/agent-reference/architecture.md) · [样式与响应式布局](docs/agent-reference/architecture.md#样式与响应式布局) |
+| 依赖、构建、缓存、字体或搜索 | [构建、生成文件与外部依赖](docs/agent-reference/build.md#构建生成文件与外部依赖) |
+| 本地验证或预览 | [验证要求](docs/agent-reference/build.md#验证要求) · [本地预览启动与故障处理](docs/agent-reference/build.md#本地预览启动与故障处理) |
+| 主站部署、共享产物、双站线上验收或 Sites | [部署与发布核验](docs/agent-reference/deploy.md) · [部署状态核验](docs/agent-reference/deploy.md#部署状态核验) |
+| 独立后台 | [后台本地运行](admin/README.md) · [后台架构](admin/docs/architecture.md) · [发布与运维](admin/docs/publishing.md) |
 | 音乐、视频、相册、R2 或媒体域名 | [媒体约定](docs/agent-reference/media.md) |
-| 新内容、页面、Widget、Markdown 或文档维护 | [工作流参考](docs/agent-reference/workflows.md) |
-| 博客体验、内容组织、写作工具或开源项目调研 | 长期参考：[余弦の博客与 GitHub 项目](docs/agent-reference/cosine.md)；按主题对照实站、源码和本站已有实现 |
-| 创建或修改动态及附件 | [.agents/skills/publish-dynamic/SKILL.md](.agents/skills/publish-dynamic/SKILL.md) |
+| 新内容、页面、Widget、Markdown 或文档维护 | [工作流参考](docs/agent-reference/workflows.md) · [文档同步维护](docs/agent-reference/workflows.md#文档同步维护) |
+| 选择脚本或核对操作影响 | [脚本索引](scripts/README.md) |
+| 博客体验、内容组织、写作工具或开源项目调研 | 长期参考：[余弦の博客与 GitHub 项目](docs/agent-reference/cosine.md)，按主题对照实站、源码和本站已有实现 |
+| 创建或修改动态及附件 | [动态发布技能](.agents/skills/publish-dynamic/SKILL.md) |

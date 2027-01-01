@@ -105,6 +105,10 @@
 
 底栏可以打开歌词、切换播放模式或展开歌单。歌词按需加载，暂停时也能浏览，支持逐字同步与双语显示，点击某一句可以跳到对应位置。纯音乐会显示「纯音乐，请欣赏」。浏览器会记住上次的选择。电脑上收起面板后，封面会移到中央。手机上展开歌单时，封面缩到曲名旁，播放键和进度条留在原位。切到其他页面后，音乐会继续播放。
 
+完整歌单加载失败时，可以在页顶点「重试」；已经加载的歌曲仍可播放。
+
+![完整歌单加载失败时的重试按钮](docs/images/dcelysion/music-playlist-retry.webp)
+
 ![我的歌单双栏沉浸式播放视图](docs/images/dcelysion/music-vinyl.webp)
 
 手机上，播放页固定在一屏内，封面配色延伸到屏幕上下边缘。滑动歌单或歌词时，播放控件留在原位。
@@ -229,37 +233,48 @@ docs/               项目参考文档与页面截图
 
 ## 部署
 
-`corepack pnpm build` 会将整个博客编译为纯静态文件输出到 `dist/`，任何支持静态托管的平台都可以直接部署。仓库内已附带以下平台的配置：
+默认静态构建通过 `corepack pnpm build` 将博客输出到 `dist/`。仓库包含以下托管配置：
 
-| 平台 | 配置文件 | 说明 |
+| 平台 | 配置文件 | 用途 |
 | --- | --- | --- |
-| Vercel | [`vercel.json`](vercel.json) | 导入仓库后通过 `pnpm build` 构建并发布 `dist/`，内置安全响应头与静态资源长缓存。 |
-| Cloudflare Workers | [`wrangler.jsonc`](wrangler.jsonc) | 将 `dist/` 作为静态资源托管发布。 |
-| GitHub Pages | [`deploy.yml`](.github/workflows/deploy.yml) | 推送到 `master` 分支后自动完成部署。 |
-| EdgeOne Pages | [`edgeone.json`](edgeone.json) | 发布 `dist/`，并为多线路探测文件配置响应头。 |
+| Vercel | [`vercel.json`](vercel.json) | 安装依赖并直接构建 `dist/`，配置安全响应头与静态资源缓存。 |
+| Cloudflare Workers | [`wrangler.jsonc`](wrangler.jsonc) | 将 `dist/` 作为静态资源托管。 |
+| GitHub Pages | [`deploy.yml`](.github/workflows/deploy.yml) | 校验同一提交的公开 Release，上传并部署 Pages artifact。 |
+| EdgeOne Pages | [`edgeone.json`](edgeone.json) | 获取已校验的同一提交产物，为探针与静态资源配置响应头。 |
 
-本站线上采用**“单次构建、多端分发”**流程：推送到 `master` 后，[`public-blog.yml`](.github/workflows/public-blog.yml) 会在 GitHub Actions 中执行一次完整构建，并将公开静态产物打包发布为 `blog-<提交 SHA>` Release；随后 GitHub Pages、Cloudflare 与 EdgeOne 直接拉取并校验同一份 Release 产物上线，避免多平台重复构建。Release 产物仅包含公开站点文件，不包含管理后台与任何私有数据。
+本站常规发布由 [`public-blog.yml`](.github/workflows/public-blog.yml) 在 `master` 上构建一次。GitHub Pages、Cloudflare 和 EdgeOne 共用对应完整提交 SHA 的 `blog-<SHA>` Release，包内仅有公开博客文件。正式部署、线上核验和临时托管切换记录见 [部署与核验手册](docs/agent-reference/deploy.md)。
+
+### Fork 后部署自己的站点
+
+1. 先替换站点与内容配置。在 [`siteConfig.ts`](src/config/siteConfig.ts) 将 `site_url` 改为你的公开地址。
+2. 直接构建时，按本地运行的版本要求安装依赖，运行 `corepack pnpm build`，发布 `dist/`。若沿用仓库的部署配置，按平台调整：
+
+   - **GitHub Pages**：选择 GitHub Actions 作为发布来源。修改 [`deploy.yml`](.github/workflows/deploy.yml)，用安装依赖与构建替换下载步骤，保留上传和部署步骤。使用其他分支时一并调整触发条件与分支判断。
+   - **EdgeOne**：将安装命令从 `node --version` 改为安装依赖，并将构建命令从下载改为直接构建。
+   - **Cloudflare Workers**：若控制台沿用了本站的下载命令，将它换成安装依赖和直接构建。
+
+3. 发布到 GitHub Pages 的项目路径（`https://<用户>.github.io/<仓库>/`）时，还要把 [`astro.config.mjs`](astro.config.mjs) 的 `base` 从 `/` 改为仓库路径，如 `/my-blog`，检查以 `/` 开头的导航、静态资源和 Pagefind 请求是否包含子路径，并在部署后检查直接访问和刷新。使用根路径自定义域时可保留 `base: "/"`。
+
+若选择复用共享 Release 流程，需启用 Fork 的 [`public-blog.yml`](.github/workflows/public-blog.yml)，并把 [`scripts/download-blog-release.mjs`](scripts/download-blog-release.mjs) 中写死的上游 Release 地址改为自己的仓库。部署端必须下载与自身完整提交 SHA 对应的 Release。
 
 <details>
-<summary><strong>Fork 部署提示与可选环境变量（点击展开）</strong></summary>
-
-<br />
-
-> [!NOTE]
-> 如果你 Fork 本仓库后自行部署，请注意 `deploy.yml` 与 `edgeone.json` 默认会从本仓库的 Release 下载构建产物（地址定义在 [`scripts/download-blog-release.mjs`](scripts/download-blog-release.mjs)）。建议在你的托管平台将构建命令改为 `pnpm build`、输出目录设为 `dist`；或者修改下载地址，让 `public-blog.yml` 在你自己的仓库里发布 Release。
-
-构建时支持通过以下环境变量覆盖默认配置（均为可选）：
+<summary><strong>可选构建环境变量</strong></summary>
 
 | 变量名 | 作用 |
 | --- | --- |
-| `PUBLIC_SITE_LANG` | 覆盖站点语言（如 `en`）；未设置时读取配置文件中的语言。 |
+| `PUBLIC_SITE_LANG` | 覆盖站点语言（如 `en`），未设置时读取配置文件。 |
 | `PUBLIC_DISPLAY_SETTINGS` | 覆盖显示设置面板的开关状态（`true` / `false`）。 |
-| `GITHUB_TOKEN` | 构建文章内的 GitHub 仓库卡片时用于拉取仓库元数据，避免触发 API 匿名限流。 |
-| `CF_WORKERS` | 在 Cloudflare Workers 环境构建时启用 `@astrojs/cloudflare` 适配器。 |
-
-配套管理后台需要独立部署，所需环境变量见 [`admin/.env.example`](admin/.env.example)。
+| `GITHUB_TOKEN` | 用于获取文章内 GitHub 仓库卡片的元数据，减少匿名 API 限流。 |
+| `CF_WORKERS` | 为需要 Cloudflare 适配器的构建启用 `@astrojs/cloudflare`。通常的静态构建无需设置。 |
 
 </details>
+
+配套管理后台单独部署，启动、隔离预览及生产配置见 [管理后台手册](admin/README.md)。
+
+## 文档与贡献
+
+- [项目文档索引](docs/README.md) 汇总架构、构建、写作、媒体与部署手册。
+- [贡献指南](CONTRIBUTING.md) 说明如何提交改动、选择检查并记录验收结果。
 
 ## 致谢与素材说明
 
@@ -272,4 +287,4 @@ docs/               项目参考文档与页面截图
 - Copyright (c) 2024 saicaca
 - Copyright (c) 2025 CuteLeaf
 
-[English README](README.en.md) 为本页的英文版本；`docs/` 目录下的繁体中文、日文与韩文文档保留上游 Firefly 主题说明，DcElysion 项目的介绍以本页为准。
+[English README](README.en.md) 为本页的英文版本。[上游 Firefly 文档归档](docs/archive/upstream/) 保留主题的繁体中文、日文与韩文说明。

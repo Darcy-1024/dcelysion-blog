@@ -90,6 +90,41 @@ async function inspect(origin, pathname, homepageOrigin, limit, fetchImpl) {
 	};
 }
 
+// Probe/version endpoints can still work when the site itself serves an error.
+async function inspectHome(origin, fetchImpl) {
+	try {
+		const response = await fetchImpl(new URL("/", origin), {
+			credentials: "omit",
+			redirect: "error",
+			cache: "no-store",
+			signal: AbortSignal.timeout(10_000),
+		});
+		const mime = response.headers.get("content-type")?.split(";")[0].trim();
+		const reader = response.body?.getReader();
+		try {
+			if (response.status !== 200 || mime !== "text/html" || !reader)
+				return { status: response.status, valid: false };
+			const prefix = new Uint8Array(1024);
+			let offset = 0;
+			while (offset < prefix.length) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				const part = value.subarray(0, prefix.length - offset);
+				prefix.set(part, offset);
+				offset += part.length;
+			}
+			return {
+				status: response.status,
+				valid: /<html[\s>]/i.test(new TextDecoder().decode(prefix)),
+			};
+		} finally {
+			void reader?.cancel().catch(() => {});
+		}
+	} catch (error) {
+		return { valid: false, error: error.cause?.code ?? error.message };
+	}
+}
+
 // Node confirms headers and bytes, not the browser's enforcement of CORS/CSP.
 export async function verifyBlogRoutes({ fetchImpl = fetch } = {}) {
 	return Promise.all(
@@ -97,33 +132,36 @@ export async function verifyBlogRoutes({ fetchImpl = fetch } = {}) {
 			source,
 			origin,
 			checks: await Promise.all(
-				["https://dcelysion.cn", "https://home.dcelysion.cn"].map(
-					async (homepageOrigin) => ({
-						homepageOrigin,
-						results: await Promise.all(
-							[probePath, versionPath].map(async (pathname) => {
-								try {
-									return {
+				[
+					"https://dcelysion.cn",
+					"https://home.dcelysion.cn",
+					"https://www.dcelysion.cn",
+					"https://elysion.moe",
+				].map(async (homepageOrigin) => ({
+					homepageOrigin,
+					results: await Promise.all(
+						[probePath, versionPath].map(async (pathname) => {
+							try {
+								return {
+									pathname,
+									...(await inspect(
+										origin,
 										pathname,
-										...(await inspect(
-											origin,
-											pathname,
-											homepageOrigin,
-											pathname === probePath ? probeBytes : 8192,
-											fetchImpl,
-										)),
-									};
-								} catch (error) {
-									return {
-										pathname,
-										valid: false,
-										error: error.cause?.code ?? error.code ?? error.message,
-									};
-								}
-							}),
-						),
-					}),
-				),
+										homepageOrigin,
+										pathname === probePath ? probeBytes : 8192,
+										fetchImpl,
+									)),
+								};
+							} catch (error) {
+								return {
+									pathname,
+									valid: false,
+									error: error.cause?.code ?? error.code ?? error.message,
+								};
+							}
+						}),
+					),
+				})),
 			),
 		})),
 	);
@@ -139,10 +177,20 @@ export async function verifyBlogRelease(expectedRevision, options = {}) {
 		throw new Error("Full expected commit SHA required");
 	}
 	const revision = expectedRevision.toLowerCase();
-	const routes = await verifyBlogRoutes(options);
+	const [routes, homes] = await Promise.all([
+		verifyBlogRoutes(options),
+		Promise.all(
+			Object.values(origins).map((origin) =>
+				inspectHome(origin, options.fetchImpl ?? fetch),
+			),
+		),
+	]);
 	const errors = [];
 	const trees = new Set();
-	for (const route of routes) {
+	for (const [index, route] of routes.entries()) {
+		route.home = homes[index];
+		if (!route.home.valid)
+			errors.push(`${route.source} /: invalid or unavailable`);
 		for (const check of route.checks) {
 			for (const result of check.results) {
 				const context = `${route.source} ${check.homepageOrigin} ${result.pathname}`;
@@ -173,6 +221,7 @@ export async function verifyBlogRelease(expectedRevision, options = {}) {
 	if (trees.size !== 1)
 		errors.push("Public tree digests differ across observations");
 	return {
+		reportVersion: 2,
 		expectedRevision: revision,
 		passed: errors.length === 0,
 		errors,

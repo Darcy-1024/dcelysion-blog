@@ -138,6 +138,13 @@ test("a verified healthy backup bypasses a failed probe host, not other buckets 
 		sources: { ...largeMp3.sources, r2: "https://other.example/song.mp3" },
 	};
 	let brokenBackup = false;
+	let cached = "";
+	const storage = {
+		getItem: () => cached,
+		setItem: (_key: string, value: string) => {
+			cached = value;
+		},
+	};
 	const router = new MediaRouter(
 		{
 			version: 1,
@@ -147,14 +154,14 @@ test("a verified healthy backup bypasses a failed probe host, not other buckets 
 			probe: { id: probe.id, variant: probe.variant },
 		},
 		{ ...defaultMediaPolicy, enabled: true },
-		undefined,
+		storage,
 		async (url) => {
 			if (url === capacityUrl) return allowed();
 			if (url === probe.sources.r2) throw new Error("offline");
+			assert.equal(url, probe.sources.tencent);
 			return new Response(brokenBackup ? new Uint8Array(3) : bytes, {
 				headers: {
 					"content-type": probe.mime,
-					"content-length": String(bytes.length),
 				},
 			});
 		},
@@ -162,11 +169,44 @@ test("a verified healthy backup bypasses a failed probe host, not other buckets 
 	await router.start();
 	assert.equal(router.attempt(flac.defaultUrl).activeSource, "tencent");
 	assert.equal(router.attempt(other.defaultUrl).activeSource, "r2");
+	const restored = new MediaRouter(router.manifest, router.policy, storage);
+	assert.equal(restored.attempt(flac.defaultUrl).activeSource, "tencent");
+	assert.equal(restored.attempt(other.defaultUrl).activeSource, "r2");
+	router.updateEntries([flac, other]);
+	await router.start(true);
+	assert.equal(router.attempt(flac.defaultUrl).activeSource, "tencent");
 	await router.selectSource("r2");
 	assert.equal(router.attempt(flac.defaultUrl).activeSource, "r2");
 	brokenBackup = true;
 	await router.start(true);
 	assert.equal(router.attempt(flac.defaultUrl).activeSource, "r2");
+});
+
+test("distinct CDN failures cool automatic loads without changing active or forced routes", async (t) => {
+	let now = Date.now();
+	t.mock.method(Date, "now", () => now);
+	const { router } = fixture({});
+	delete router.manifest.capacityUrl;
+	const active = router.attempt(smallAudio.defaultUrl);
+	for (let i = 0; i < 2; i++)
+		assert.equal(router.attempt(flac.defaultUrl).backup(), flac.sources.r2);
+	assert.equal(
+		router.attempt(largeMp3.defaultUrl).backup(),
+		largeMp3.sources.r2,
+	);
+	assert.equal(router.preferred, "tencent");
+	assert.equal(active.url, smallAudio.sources.tencent);
+	assert.equal(router.attempt(smallAudio.defaultUrl).activeSource, "r2");
+	assert.equal(
+		router.attempt(flac.defaultUrl, { forceSource: "tencent" }).activeSource,
+		"tencent",
+	);
+	now += 30_000;
+	assert.equal(router.attempt(smallAudio.defaultUrl).activeSource, "tencent");
+	await router.selectSource("tencent");
+	router.attempt(largeMp3.defaultUrl).backup();
+	router.attempt(flac.defaultUrl).backup();
+	assert.equal(router.attempt(smallAudio.defaultUrl).activeSource, "tencent");
 });
 
 test("manual Tencent preference uses the valid permit for FLAC and persists separately", async () => {

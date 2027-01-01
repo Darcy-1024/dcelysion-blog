@@ -13,9 +13,9 @@ import {
 	mediaRouter,
 } from "../utils/media-client";
 import {
+	createSingingLyricIndex,
 	formatTime,
 	isInstrumentalLyrics,
-	lyricIndexAt,
 	parseLRC,
 } from "../utils/media-text";
 import { setMusicThemeCover } from "../utils/music-theme";
@@ -109,6 +109,8 @@ export function ensureMusicManager() {
 		initialized: false,
 		initializing: false,
 		error: null,
+		playlistFailed: false,
+		playlistLoading: false,
 	};
 
 	const initialDataUrl =
@@ -118,13 +120,45 @@ export function ensureMusicManager() {
 	let partial = initialDataUrl !== dataUrl;
 	let expanding;
 	let queuedTrack;
-	if (initialDataUrl) void loadMusicData(initialDataUrl).catch(() => {});
+	let prefetchedFull;
+	if (initialDataUrl) {
+		const request = loadMusicData(initialDataUrl);
+		if (!partial) prefetchedFull = request;
+		void request.catch(() => {});
+	}
+
+	function setPlaylistRequest(loading, failed = state.playlistFailed) {
+		state.playlistLoading = loading;
+		state.playlistFailed = failed;
+		emit("fm:playlist-status");
+	}
+
+	async function fetchFullPlaylist() {
+		setPlaylistRequest(true);
+		try {
+			// Let the page observe a prefetch failure even if it mounts after it settles.
+			const request = prefetchedFull ?? loadMusicData(dataUrl);
+			prefetchedFull = undefined;
+			const data = await request;
+			setPlaylistRequest(false, false);
+			return data;
+		} catch (error) {
+			setPlaylistRequest(false, true);
+			if (state.scope === "full") emit("fm:playlist-error");
+			throw error;
+		}
+	}
+
+	function retryPlaylist() {
+		if (state.initialized) expandPlaylist();
+		else void init(true);
+	}
 
 	// Expand the existing manager in place. The first tracks have identical
 	// indices in both assets, so a Swup visit need not reload the audio.
 	function expandPlaylist() {
 		if (!partial || expanding) return;
-		expanding = loadMusicData(dataUrl)
+		expanding = fetchFullPlaylist()
 			.then((data) => {
 				partial = false;
 				config.localPlaylist = state.playlist = data.localPlaylist;
@@ -138,12 +172,9 @@ export function ensureMusicManager() {
 				const pending = queuedTrack;
 				if (pending) loadTrack(pending.index, pending.autoPlay);
 			})
-			.catch(() => {
-				if (state.scope === "full") emit("fm:playlist-error");
-			})
+			.catch(() => {}) // The failed request is exposed separately from playback.
 			.finally(() => {
 				expanding = undefined;
-				queuedTrack = undefined;
 			});
 	}
 
@@ -215,6 +246,7 @@ export function ensureMusicManager() {
 		state.isPlaying = isPlaying;
 		if (isPlaying) state.error = null;
 		emit("fm:play-state", { isPlaying });
+		scheduleLyricIndex();
 	}
 
 	let slowBufferingTimer;
@@ -234,6 +266,7 @@ export function ensureMusicManager() {
 		if (state.isBuffering === isBuffering) return;
 		state.isBuffering = isBuffering;
 		emit("fm:buffering", { isBuffering, slowBuffering: false });
+		scheduleLyricIndex();
 	}
 
 	function registerMediaActions() {
@@ -308,9 +341,38 @@ export function ensureMusicManager() {
 
 	// ── Lyrics ───────────────────────────────────────────────
 	let lyricsRequest;
+	let indexLyrics = () => -1;
+	let indexDuration;
+	let lyricFrame;
+
+	function scheduleLyricIndex() {
+		const active =
+			state.isPlaying &&
+			!state.isBuffering &&
+			!document.hidden &&
+			state.lyricsStatus === "loaded" &&
+			!audio.seeking;
+		if (active) {
+			lyricFrame ??= requestAnimationFrame(() => {
+				lyricFrame = undefined;
+				if (!audio.seeking && pendingSeek === undefined) syncLyricIndex();
+				scheduleLyricIndex();
+			});
+		} else if (lyricFrame !== undefined) {
+			cancelAnimationFrame(lyricFrame);
+			lyricFrame = undefined;
+		}
+	}
+
+	document.addEventListener("visibilitychange", scheduleLyricIndex);
 
 	function syncLyricIndex(time = audio.currentTime) {
-		const index = lyricIndexAt(state.lyrics, time);
+		const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+		if (duration !== indexDuration) {
+			indexDuration = duration;
+			indexLyrics = createSingingLyricIndex(state.lyrics, duration);
+		}
+		const index = indexLyrics(time);
 		if (index === state.currentLrcIndex) return;
 		state.currentLrcIndex = index;
 		emit("fm:lrc-index", { index });
@@ -318,9 +380,11 @@ export function ensureMusicManager() {
 
 	function setLyrics(status, lyrics = []) {
 		state.lyrics = lyrics;
+		indexDuration = undefined;
 		state.lyricsStatus = status;
 		state.currentLrcIndex = -1;
 		emit("fm:lyrics", { lyrics, status });
+		scheduleLyricIndex();
 	}
 
 	function isLyricsUrl(source) {
@@ -628,7 +692,7 @@ export function ensureMusicManager() {
 		if (!state.initialized) {
 			trackIndexAfterInit = index;
 			playAfterInit = Boolean(autoPlay);
-			void init();
+			void init(true);
 			return;
 		}
 		if (index >= state.playlist.length) {
@@ -699,7 +763,7 @@ export function ensureMusicManager() {
 		queuedTrack = undefined;
 		if (!state.initialized) {
 			playAfterInit = !playAfterInit;
-			void init();
+			void init(true);
 			return;
 		}
 		if (state.playlist.length === 0) return;
@@ -914,6 +978,7 @@ export function ensureMusicManager() {
 		}
 		emitAudioTime();
 		syncLyricIndex();
+		scheduleLyricIndex();
 		syncMediaPosition();
 	});
 	audio.addEventListener("canplay", () => {
@@ -923,7 +988,13 @@ export function ensureMusicManager() {
 	});
 
 	audio.addEventListener("timeupdate", () => {
-		if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+		if (
+			audio.seeking ||
+			pendingSeek !== undefined ||
+			!Number.isFinite(audio.duration) ||
+			audio.duration <= 0
+		)
+			return;
 		emitAudioTime();
 		syncLyricIndex();
 	});
@@ -1026,8 +1097,14 @@ export function ensureMusicManager() {
 	audio.addEventListener("error", () => void recoverMedia());
 
 	// ── Init (idempotent) ────────────────────────────────────
-	async function init() {
-		if (state.initialized || state.initializing) return;
+	async function init(retry = false) {
+		if (
+			state.initialized ||
+			state.initializing ||
+			// Idle widget init can run after the full page has shown its failure.
+			(!retry && state.scope === "full" && state.playlistFailed)
+		)
+			return;
 		state.initializing = true;
 
 		try {
@@ -1037,15 +1114,21 @@ export function ensureMusicManager() {
 				if (dataUrl) {
 					const requestedUrl =
 						state.scope === "full" ? dataUrl : initialDataUrl;
-					let data = await loadMusicData(requestedUrl);
+					let data =
+						requestedUrl === dataUrl
+							? await fetchFullPlaylist()
+							: await loadMusicData(requestedUrl);
 					partial = requestedUrl !== dataUrl;
 					// A link to a full-list track may have arrived during widget init.
 					if (
 						partial &&
 						(state.scope === "full" || trackIndexAfterInit >= widgetTrackLimit)
 					) {
-						data = await loadMusicData(dataUrl);
-						partial = false;
+						const full = await fetchFullPlaylist().catch(() => undefined);
+						if (full) {
+							data = full;
+							partial = false;
+						}
 					}
 					config.localPlaylist ??= data.localPlaylist;
 					config.coverPalettes ??= data.coverPalettes;
@@ -1087,6 +1170,18 @@ export function ensureMusicManager() {
 						playAfterInit &&
 							(trackIndexAfterInit === undefined || validRequestedTrack),
 					);
+					if (
+						partial &&
+						state.scope === "full" &&
+						!validRequestedTrack &&
+						trackIndexAfterInit !== undefined &&
+						trackIndexAfterInit < config.trackCount
+					) {
+						queuedTrack = {
+							index: trackIndexAfterInit,
+							autoPlay: playAfterInit,
+						};
+					}
 				}
 			} else {
 				state.initialized = true;
@@ -1101,7 +1196,7 @@ export function ensureMusicManager() {
 		} catch (e) {
 			console.error("Music Manager init error:", e);
 			if (dataUrl && !state.initialized) {
-				reportError(config.i18n.error);
+				if (!state.playlistFailed) reportError(config.i18n.error);
 				return;
 			}
 			state.initialized = true;
@@ -1113,8 +1208,10 @@ export function ensureMusicManager() {
 			});
 			reportError(config.i18n.error);
 		} finally {
-			playAfterInit = false;
-			trackIndexAfterInit = undefined;
+			if (state.initialized || !state.playlistFailed) {
+				playAfterInit = false;
+				trackIndexAfterInit = undefined;
+			}
 			state.initializing = false;
 		}
 	}
@@ -1125,6 +1222,7 @@ export function ensureMusicManager() {
 		init: init,
 		warmUp,
 		requestLyrics,
+		retryPlaylist,
 		switchSourceAndResume,
 		getPlaybackTime: () => {
 			const time = audio.currentTime;
@@ -1159,6 +1257,8 @@ export function ensureMusicManager() {
 				currentLrcIndex: state.currentLrcIndex,
 				initialized: state.initialized,
 				error: state.error,
+				playlistFailed: state.playlistFailed,
+				playlistLoading: state.playlistLoading,
 				scope: state.scope,
 				widgetTrackLimit: widgetTrackLimit,
 				config: config,

@@ -1,7 +1,7 @@
 # Memos 生产部署与真实验收
 
 > [!NOTE]
-> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../admin/README.md)。
+> **已废弃（Superseded）**：早期 Memos 动态方案已下线，现由独立后台内置的**原生动态工作台（`DynamicStudio`）**取代（原 `deploy/memos/` 与 `scripts/memos-sync/` 已移除）。本文件仅作历史追溯，现行说明见 [admin/README.md](../../../admin/README.md)。
 
 后续已增加原生“＋ → 插入表情”菜单，部署和验证见[表情菜单上线记录](2026-10-21-memos-emoji.md)。
 

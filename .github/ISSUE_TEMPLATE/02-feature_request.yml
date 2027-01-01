@@ -2,8 +2,6 @@ name: Feature Request
 description: Suggest an idea for this project
 title: "[Feature]: "
 labels: ["enhancement"]
-assignees:
-  - CuteLeaf
 body:
   - type: markdown
     attributes:
@@ -13,7 +11,7 @@ body:
     id: related-problem
     attributes:
       label: Is your feature request related to a problem?
-      description: A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+      description: What are you trying to do, and where does the current behavior fall short?
     validations:
       required: true
   - type: textarea
@@ -33,9 +31,3 @@ body:
     attributes:
       label: Additional context
       description: Add any other context or screenshots about the feature request here.
-  - type: markdown
-    attributes:
-      value: |
-        **Disclaimer**
-
-        Please note that this feature request is at the discretion of the repository owner, @saicaca, and its implementation is not guaranteed.

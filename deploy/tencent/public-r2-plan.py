@@ -8,8 +8,10 @@ import datetime
 import hashlib
 import hmac
 import json
+import os
 import pathlib
 import subprocess
+import tempfile
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -115,11 +117,35 @@ def public_plan(previous_objects=None):
             assert token, 'missing S3 cursor'
     return {'version': 1, 'objects': objects, 'excluded': excluded}
 
+def cached_objects(output):
+    try:
+        value = json.loads(output.read_text(encoding='utf-8'))
+    except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError):
+        return []
+    if not isinstance(value, dict) or value.get('version') != 1 or not isinstance(value.get('objects'), list):
+        return []
+    return [obj for obj in value['objects'] if isinstance(obj, dict)
+            and all(isinstance(obj.get(key), str) for key in ('purpose', 'key', 'mime', 'etag'))
+            and type(obj.get('size')) is int]
+
+
+def refresh_plan(output):
+    value = public_plan(cached_objects(output))
+    stream = tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=output.parent,
+                                         prefix=f'.{output.name}.', delete=False)
+    temporary = pathlib.Path(stream.name)
+    try:
+        with stream:
+            json.dump(value, stream, ensure_ascii=False, indent=2)
+            stream.write('\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, output)
+    finally:
+        temporary.unlink(missing_ok=True)
+    print(json.dumps({'objects': len(value['objects']), 'bytes': sum(o['size'] for o in value['objects']), 'excluded': len(value['excluded'])}))
+
+
 if __name__ == '__main__':
     import sys
-    output = pathlib.Path(sys.argv[1])
-    prev = json.loads(output.read_text(encoding='utf-8')).get('objects') if output.is_file() else None
-    value = public_plan(prev)
-    output.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    output.chmod(0o600)
-    print(json.dumps({'objects': len(value['objects']), 'bytes': sum(o['size'] for o in value['objects']), 'excluded': len(value['excluded'])}))
+    refresh_plan(pathlib.Path(sys.argv[1]))

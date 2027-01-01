@@ -24,6 +24,7 @@ declare global {
 			supportsAlac: boolean;
 			warmUp: () => void;
 			requestLyrics: () => Promise<void>;
+			retryPlaylist: () => void;
 			switchSourceAndResume: (source?: MediaSource) => Promise<boolean>;
 			init: () => Promise<void>;
 			getPlaybackTime: () => number;
@@ -72,6 +73,8 @@ declare global {
 				currentLrcIndex: number;
 				initialized: boolean;
 				error: string | null;
+				playlistFailed: boolean;
+				playlistLoading: boolean;
 				scope: "widget" | "full";
 				widgetTrackLimit: number;
 				config: Record<string, unknown>;
