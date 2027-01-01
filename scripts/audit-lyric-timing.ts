@@ -29,7 +29,7 @@ export interface Job {
 	sofaEnds: Anchor[];
 }
 
-export const digest = (bytes: string | Buffer) =>
+export const digest = (bytes: string | Buffer): string =>
 	createHash("sha256").update(bytes).digest("hex");
 const sourceFile = new URL("../src/utils/media-text.ts", import.meta.url);
 
@@ -107,7 +107,24 @@ const improves = (m: ReturnType<typeof comparison>, minimum: number) =>
 	m.before.p90 - m.after.p90 >= 55 &&
 	m.worsened <= Math.floor(m.before.lines * 0.1);
 
-export function assess(job: Job, raw: string) {
+type TimingComparison = ReturnType<typeof comparison>;
+type Assessment = {
+	status: string;
+	baseline?: TimingComparison["before"];
+	output?: string;
+	stats?: {
+		changedLines: number;
+		heldAll: TimingComparison;
+		heldWords: TimingComparison;
+		heldFirst: TimingComparison;
+		modelAll: TimingComparison;
+		modelWords: TimingComparison;
+		modelFirst: TimingComparison;
+		ends: TimingComparison;
+	};
+};
+
+export function assess(job: Job, raw: string): Assessment {
 	const duration = job.durationMs / 1000;
 	const before = toAmllLyricLines(parseLRC(raw), duration);
 	validateAnchors(job.mms, before, job.durationMs);

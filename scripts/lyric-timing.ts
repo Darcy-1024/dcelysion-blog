@@ -24,6 +24,15 @@ export type Mode =
 	| "local"
 	| "split"
 	| "segment";
+type RenderedLyrics = ReturnType<typeof toAmllLyricLines>;
+type TimingMetrics = {
+	n: number;
+	lines: number;
+	median: number;
+	p50: number;
+	p90: number;
+	drift: number | null;
+};
 export class UnsafeLyricBoundary extends Error {
 	constructor(readonly line: number) {
 		super("new-line-overlap");
@@ -48,7 +57,7 @@ const constant = (shift: number, head = shift): Shift => ({
 	slope: 0,
 	origin: 0,
 });
-export function evaluate(shift: Shift, at: number) {
+export function evaluate(shift: Shift, at: number): number {
 	if (shift.knots?.length) {
 		const knots = shift.knots;
 		const next = knots.findIndex((knot) => knot.at >= at);
@@ -94,8 +103,8 @@ function centers(anchors: Anchor[]) {
 export function propose(
 	mode: Mode,
 	anchors: Anchor[],
-	lines: ReturnType<typeof toAmllLyricLines>,
-) {
+	lines: RenderedLyrics,
+): { plan: Plan; testing: Anchor[] } {
 	const local = mode === "local";
 	const isTest = (a: Anchor) => (local ? a.word % 4 === 1 : a.line % 3 === 1);
 	const training = anchors.filter((a) =>
@@ -254,7 +263,7 @@ export function propose(
 	return { plan, testing };
 }
 
-export function proposeSegments(sofa: Anchor[]) {
+export function proposeSegments(sofa: Anchor[]): Plan {
 	const plan: Plan = new Map();
 	for (const [line, row] of byLine(sofa.filter((a) => a.word > 0))) {
 		const values = row.map(error);
@@ -299,7 +308,7 @@ export function rewriteTiming(
 	duration: number,
 	plan: Plan,
 	options: { allowTtmlLeadOnly?: boolean } = {},
-) {
+): { output: string; after: RenderedLyrics } {
 	const original = parseLRC(raw);
 	const nonempty = original.filter((l) => l.text.trim());
 	const ttml = /<tt\b/i.test(raw);
@@ -463,9 +472,9 @@ export function rewriteTiming(
 
 export function comparison(
 	anchors: Anchor[],
-	before: ReturnType<typeof toAmllLyricLines>,
-	after = before,
-) {
+	before: RenderedLyrics,
+	after: RenderedLyrics = before,
+): { before: TimingMetrics; after: TimingMetrics; worsened: number } {
 	const errors = (lines: typeof before) =>
 		anchors.map((a) => ({ ...a, at: lines[a.line].words[a.word].startTime }));
 	const metrics = (samples: Anchor[]) => {
