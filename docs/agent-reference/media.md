@@ -10,7 +10,7 @@
 | 主站海外加速域 | `https://blog.elysion.moe` | Cloudflare Workers Static Assets | 带 `X-Robots-Tag: noindex, follow` |
 | 媒体海外 / 默认回退源 | `music` / `wallpapers` / `gallery` / `admin-media.dcelysion.cn` | Cloudflare R2 四用途公开桶 | 始终作为默认源与回退源 |
 | 媒体国内加速源 | `https://media-tx.dcelysion.cn` | 腾讯云 CDN（仅境内加速）→ 上海私有 COS `dcelysion-media-1451808296` | 2026-12-31 迁移上线；250 GiB/月封顶（超限 404，前端自动回退 R2） |
-| 远端资格清单 | `https://admin-media.dcelysion.cn/media-routing/distribution-v1.json` | R2 静态 JSON（≤ 2 MiB / 5000 对象） | 启动时异步加载（10s 上限），不阻塞首播，不改策略与探针 |
+| 远端资格清单 | `https://admin-media.dcelysion.cn/media-routing/distribution-v1.json` | R2 静态 JSON（≤ 4 MiB / 5000 对象） | 启动时异步加载（10s 上限），不阻塞首播，不改策略与探针 |
 
 ### 日常创作与管理（后台重构第二阶段）
 

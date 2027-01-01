@@ -36,7 +36,7 @@ pnpm admin:dev          # 启动独立后台开发服务（其余 admin:check/te
 构建注意事项：
 
 - `pnpm-workspace.yaml` 把 pnpm store 放在仓库内，因此 `astro.config.mjs` 必须继续从 Vite watcher 排除 `**/.pnpm-store/**`；否则 Windows 启动时会遍历数万个依赖缓存文件。依赖安装或升级后应重启开发服务器，而不是依赖 store 文件的热更新。Cloudflare adapter 也只在设置 `CF_WORKERS` 时动态加载，普通 `pnpm dev` 和静态构建不应提前初始化 Wrangler/Miniflare。
-- `pnpm build` 在 `prepare` 阶段先运行 `scripts/media-snapshot.ts` 校验 `src/config/manifests/media-distribution.json`（核对 `build-<sha>` 内容签名、探针条目存在性及 2 MiB 体积上限），签名不符或超限时阻断构建；更新快照的方法见 [同步与快照更新](../../deploy/tencent/media-routing.md#同步与快照更新)。
+- `pnpm build` 在 `prepare` 阶段先运行 `scripts/media-snapshot.ts` 校验 `src/config/manifests/media-distribution.json`（核对 `build-<sha>` 内容签名、探针条目存在性及 4 MiB 体积上限），签名不符或超限时阻断构建；更新快照的方法见 [同步与快照更新](../../deploy/tencent/media-routing.md#同步与快照更新)。
 - `pnpm build` 会更新受版本控制的 `src/constants/lqips.json`，也可用 `pnpm lqips` 单独生成；脚本用图片内容 SHA-256 和处理算法版本检查缓存，同路径替换图片会自动重算。指纹及对应渐变保存在已忽略的 `cache/build/lqip-meta.json`，命中时直接恢复生成结果，不要求仓库中的生成 JSON 已同步。首次运行、清除此缓存或算法版本变化后重算；修改 `processImage` 时须递增 `LQIP_CACHE_VERSION`。处理失败保留旧渐变，但不把新图片指纹标记为成功。前端 JSON 结构不变。提交前检查生成差异，并保留此前任务外改动。
 - `pnpm build` 会先更新 `src/constants/github-card-data.json`，只收集非草稿正文中的 GitHub 卡片，忽略代码示例与 HTML 注释。成功结果有效期为 24 小时，刷新元数据保存在已忽略的 `cache/build/github-card-meta.json`；`pnpm github-cards --refresh` 可强制刷新。瞬时 DNS/连接/超时、HTTP 429 和 5xx 会短暂等待后重试一次，仍失败时保留已有缓存。提交前检查差异是否合理。
 - `pnpm gallery-previews` 是独立的媒体维护命令，不属于普通 `pnpm build`。它为已配置相册的本地图片生成最大宽度 1200px、不会放大的 AVIF 预览，把待上传文件写入已忽略的 `.gallery-previews/`，并更新受版本控制的 `src/constants/gallery-previews.json`。部署引用新映射的 HTML 前必须先上传并验证映射中的全部 R2 对象。

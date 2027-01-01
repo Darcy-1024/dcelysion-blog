@@ -27,7 +27,7 @@
 
 `dc-public-media-sync.service/.timer` 用单个排他锁串行推进：每小时读取公开对象清单，复用未变化且本地SHA仍正确的副本；公开站 revision 变化才读取可信 `__route/public-media.json` 和公开引用。完整校验后原子替换 `.distribution.json`，通过 HEAD、首尾 Range 和有界代表 GET 后再 PUT 脱敏 R2 JSON。清单不含 localKey、运维状态或凭据。交付验证失败恢复旧索引，预算账本保持原样。快照未变不重复下载代表大文件。
 
-前台首次部署一次后，使用固定 `https://admin-media.dcelysion.cn/media-routing/distribution-v1.json` 更新资格，不需要为每个新增公开对象再提交Git。公开清单上限 2 MiB，含 localKey 的服务器索引上限 3 MiB，均不超过 5000 个对象。先更新读取端，再登记新格式或扩大清单。客户端校验失败回构建快照/R2，不接受远端策略或探针端点；每次页面启动读取一次，Swup复用，已有加载/播放不换源。本地 aliases 必须匹配当前可信公开 revision，srcset 全组齐备才切换。
+前台首次部署一次后，使用固定 `https://admin-media.dcelysion.cn/media-routing/distribution-v1.json` 更新资格，不需要为每个新增公开对象再提交Git。公开清单上限 4 MiB，含 localKey 的服务器索引上限 6 MiB，均不超过 5000 个对象。先更新读取端，再登记新格式或扩大清单。客户端校验失败回构建快照/R2，不接受远端策略或探针端点；每次页面启动读取一次，Swup复用，已有加载/播放不换源。本地 aliases 必须匹配当前可信公开 revision，srcset 全组齐备才切换。
 
 初始只读盘点为152个真实公开R2对象（743848570字节）及276个已公开本地媒体（49589672字节），另有12个测试对象和47个本地第三方例外。复制和登记、前台发布分别验收；后文第四阶段两图状态仅为历史基线。R2缺副本或校验失败的对象不获得双源资格，不能把索引或CORS核对称为浏览器播放完成。保留全进程512KiB/s、并发4、250GB预算，以及原全机5Mbps和原主机账本。
 

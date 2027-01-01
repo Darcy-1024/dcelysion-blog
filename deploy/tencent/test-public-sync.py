@@ -161,7 +161,7 @@ class Operator(unittest.TestCase):
             with self.assertRaises(ValueError):
                 register.validate_upgrade(self.root, old, self.save(invalid))
         with self.assertRaises(ValueError):
-            register.payloads(dict(result, snapshot='x' * 2**21), retained)
+            register.payloads(dict(result, snapshot='x' * 2**22), retained)
         with self.assertRaises(ValueError):
             register.payloads(result, retained * 5000)
 
@@ -227,14 +227,14 @@ class Operator(unittest.TestCase):
             base = dict(version=1, entries=[], snapshot='')
             delta = length - len(register.payloads(base, [])[1])
             return dict(base, snapshot='x' * delta)
-        self.assertEqual(len(register.payloads(at_size(2**21), [])[1]), 2**21)
+        self.assertEqual(len(register.payloads(at_size(2**22), [])[1]), 2**22)
         with self.assertRaises(ValueError):
-            register.payloads(at_size(2**21 + 1), [])
+            register.payloads(at_size(2**22 + 1), [])
         candidate = dict(version=1, entries=[])
         private = [{'localKey': ''}]
-        delta = 3 * 1024 * 1024 - len(register.payloads(candidate, private)[0])
+        delta = 6 * 1024 * 1024 - len(register.payloads(candidate, private)[0])
         private[0]['localKey'] = 'x' * delta
-        self.assertEqual(len(register.payloads(candidate, private)[0]), 3 * 1024 * 1024)
+        self.assertEqual(len(register.payloads(candidate, private)[0]), 6 * 1024 * 1024)
         private[0]['localKey'] += 'x'
         with self.assertRaises(ValueError):
             register.payloads(candidate, private)

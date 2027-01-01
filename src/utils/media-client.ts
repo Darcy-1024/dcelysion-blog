@@ -12,7 +12,7 @@ import { type MediaAttempt, MediaRouter } from "./media-routing";
 let singleton: MediaRouter | undefined;
 let initialized: Promise<void> | undefined;
 // Same decoded byte ceiling as register-public-media.py; includes lyrics and motion.
-const manifestByteLimit = 2 * 1024 * 1024;
+const manifestByteLimit = 4 * 1024 * 1024;
 export function initializeMedia(): Promise<void> {
 	if (!initialized) {
 		const router = mediaRouter();

@@ -45,6 +45,27 @@ test("offline import checks reviewed bytes, coverage and drift without replacing
 	const bytes = Buffer.from(JSON.stringify(upgraded));
 	const hash = createHash("sha256").update(bytes).digest("hex");
 	const build = makeSnapshot(bytes, hash, current, [r2]);
+	const large = Buffer.from(
+		JSON.stringify(upgraded) +
+			" ".repeat(4 * 1024 * 1024 - Buffer.byteLength(JSON.stringify(upgraded))),
+	);
+	assert.doesNotThrow(() =>
+		makeSnapshot(
+			large,
+			createHash("sha256").update(large).digest("hex"),
+			current,
+			[r2],
+		),
+	);
+	const oversized = Buffer.concat([large, Buffer.from(" ")]);
+	assert.throws(() =>
+		makeSnapshot(
+			oversized,
+			createHash("sha256").update(oversized).digest("hex"),
+			current,
+			[r2],
+		),
+	);
 	assert.equal(build.capacityUrl, current.capacityUrl);
 	checkSnapshot(build);
 	checkSnapshot(current);
@@ -72,15 +93,21 @@ test("invalid or incomplete refresh keeps offline routes, valid upgrades preserv
 		Response.json({ ...upgraded, entries: [] }),
 		Response.json({ ...upgraded, entries: [{ ...entry, mime: "image/png" }] }),
 		Response.json(upgraded, { status: 206 }),
-		Response.json(upgraded, { headers: { "content-length": "2097153" } }),
-		new Response(new Uint8Array(2097153), {
+		Response.json(upgraded, { headers: { "content-length": "4194305" } }),
+		new Response(new Uint8Array(4194305), {
 			headers: { "content-type": "application/json" },
 		}),
 	]) {
 		await refreshDistribution(router);
 		assert.equal(router.entry(r2)?.sources.tencent, entry.sources.tencent);
 	}
-	response = Response.json(upgraded);
+	const text = JSON.stringify(upgraded);
+	response = new Response(
+		text + " ".repeat(4 * 1024 * 1024 - Buffer.byteLength(text)),
+		{
+			headers: { "content-type": "application/json" },
+		},
+	);
 	await refreshDistribution(router);
 	assert.equal(router.entry(r2)?.sources.tencent, `${tx}new`);
 	assert.equal(attempt.entry?.sources.tencent, `${tx}old`);

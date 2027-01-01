@@ -89,7 +89,7 @@ def payloads(candidate, retained):
         return (json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
     private_bytes, public_bytes = encode(private), encode(public)
     require(len(candidate['entries']) + len(retained) <= 5000 and
-            len(private_bytes) <= 3 * 1024 * 1024 and len(public_bytes) <= 2 * 1024 * 1024,
+            len(private_bytes) <= 6 * 1024 * 1024 and len(public_bytes) <= 4 * 1024 * 1024,
             'distribution limit exceeded')
     return private_bytes, public_bytes
 

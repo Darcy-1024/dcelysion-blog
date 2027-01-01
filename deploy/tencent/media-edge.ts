@@ -16,7 +16,7 @@ const manifestPath =
 let cachedManifest: { identity: string; value: MediaDistribution } | undefined;
 const manifest = async () => {
 	const info = await stat(manifestPath);
-	if (!info.isFile() || info.size > 3 * 1024 * 1024)
+	if (!info.isFile() || info.size > 6 * 1024 * 1024)
 		throw new Error("Bounded public index required");
 	const identity = `${info.ino}:${info.mtimeMs}:${info.size}`;
 	if (cachedManifest?.identity === identity) return cachedManifest.value;

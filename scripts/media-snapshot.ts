@@ -11,7 +11,7 @@ import {
 const digest = (value: string | Buffer) =>
 	createHash("sha256").update(value).digest("hex");
 const path = "src/config/manifests/media-distribution.json";
-const limit = 2 * 1024 * 1024;
+const limit = 4 * 1024 * 1024;
 
 function checked(value: unknown): MediaDistribution {
 	const manifest = mediaDistributionSchema.parse(value);
