@@ -66,7 +66,7 @@ const TEST_ORIGINS = {
 	cloudflare: "https://cf.studio.fixture.invalid",
 	edgeone: "https://eo.studio.fixture.invalid",
 } as const;
-const MEDIA_PUBLIC_BASE = "https://admin-media.dcelysion.cn/library";
+const MEDIA_PUBLIC_BASE = "https://admin-media.dcelysion.cn";
 const MEDIA_TENCENT_BASE = "https://media-tx.dcelysion.cn/media/objects/verified";
 
 const hasError = (status: number, code: string) => (error: unknown) =>
@@ -85,21 +85,26 @@ function urlOf(input: string | URL | Request) {
 	return input.url;
 }
 
-function mediaKeyFromPathname(pathname: string) {
-	for (const prefix of ["/library/", "/media/objects/verified/"]) {
-		if (pathname.startsWith(prefix))
-			return decodeURIComponent(pathname.slice(prefix.length));
+function mediaKeyFromUrl(url: URL) {
+	if (url.hostname === "media-tx.dcelysion.cn") {
+		const prefix = "/media/objects/verified/";
+		if (url.pathname.startsWith(prefix))
+			return decodeURIComponent(url.pathname.slice(prefix.length));
+		return null;
+	}
+	if (url.hostname === "admin-media.dcelysion.cn" && url.pathname.length > 1) {
+		return decodeURIComponent(url.pathname.slice(1));
 	}
 	return null;
 }
 
 async function mediaFileResponse(
 	privateRoot: string,
-	pathname: string,
+	url: URL,
 	method: string,
 ) {
-	const key = mediaKeyFromPathname(pathname);
-	if (!key) throw new Error(`unexpected media path: ${pathname}`);
+	const key = mediaKeyFromUrl(url);
+	if (!key) throw new Error(`unexpected media path: ${url.pathname}`);
 	const bytes = await readFile(join(privateRoot, "originals", key));
 	const headers = new Headers({
 		"content-type": "image/avif",
@@ -116,8 +121,8 @@ function createGlobalFetch(privateRoot: string) {
 	return async (input: string | URL | Request, init?: RequestInit) => {
 		const url = new URL(urlOf(input));
 		const method = (init?.method || "GET").toUpperCase();
-		if (mediaKeyFromPathname(url.pathname) !== null)
-			return mediaFileResponse(privateRoot, url.pathname, method);
+		if (mediaKeyFromUrl(url) !== null)
+			return mediaFileResponse(privateRoot, url, method);
 		throw new Error(`unexpected external fetch: ${url.href}`);
 	};
 }
@@ -126,10 +131,10 @@ function createSiteFetch(state: HarnessState, privateRoot?: string) {
 	return async (input: string | URL | Request, init?: RequestInit) => {
 		const url = new URL(urlOf(input));
 		const method = (init?.method || "GET").toUpperCase();
-		if (mediaKeyFromPathname(url.pathname) !== null) {
+		if (mediaKeyFromUrl(url) !== null) {
 			if (!privateRoot)
 				throw new Error(`unexpected media fetch: ${url.href}`);
-			return mediaFileResponse(privateRoot, url.pathname, method);
+			return mediaFileResponse(privateRoot, url, method);
 		}
 		const source = (
 			Object.entries(TEST_ORIGINS) as Array<[SourceName, string]>

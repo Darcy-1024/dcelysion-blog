@@ -111,30 +111,6 @@ html:has([data-vinyl-page]) #content-wrapper {
 		min-height: 0;
 		overflow: hidden;
 	}
-
-	.am-stage {
-		background: var(--browser-theme-color, var(--page-bg));
-	}
-
-	.am-backdrop-layers {
-		position: absolute;
-		/* 渐变收在同色底衬内，避免合成层的裁剪边缘露出浅色底。 */
-		inset: 2px 0;
-	}
-
-	.am-backdrop-layers::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		background: linear-gradient(
-			to bottom,
-			var(--browser-theme-color, var(--page-bg)),
-			transparent 28px,
-			transparent calc(100% - 40px),
-			var(--browser-theme-color, var(--page-bg))
-		);
-	}
 }
 
 .am-scene,
