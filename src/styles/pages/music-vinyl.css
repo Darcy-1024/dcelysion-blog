@@ -200,8 +200,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 :root.dark .am-back-btn,
 :root.dark .am-share-btn,
 :root.dark .am-visuals-btn {
-	background: color-mix(in oklch, #ffffff 8%, transparent);
-	border-color: color-mix(in oklch, #ffffff 12%, transparent);
+	background: color-mix(in oklch, var(--card-bg) 48%, transparent);
+	border-color: var(--glass-border);
 }
 
 .am-back-icon,
@@ -241,7 +241,7 @@ html:has([data-vinyl-page]) #content-wrapper {
 :root.dark .am-share-btn[data-copied="true"],
 :root.dark .am-visuals-btn:hover,
 :root.dark .am-visuals-btn[aria-expanded="true"] {
-	background: color-mix(in oklch, #ffffff 14%, transparent);
+	background: color-mix(in oklch, var(--card-bg) 68%, transparent);
 }
 
 .am-back-btn:hover .am-back-icon {
@@ -297,8 +297,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 	padding: 0.36rem 0.78rem;
 	border-radius: var(--radius-full);
 	background: color-mix(in oklch, var(--card-bg) 78%, transparent);
-	border: 1px solid color-mix(in oklch, #ef4444 40%, transparent);
-	color: color-mix(in oklch, #ef4444 82%, var(--music-text));
+	border: 1px solid color-mix(in oklch, var(--admonitions-color-caution) 40%, transparent);
+	color: color-mix(in oklch, var(--admonitions-color-caution) 85%, var(--music-text));
 	font-size: 0.78rem;
 	font-weight: 500;
 	white-space: nowrap;
@@ -308,8 +308,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 :root.dark .am-error-pill {
-	background: color-mix(in oklch, #ef4444 16%, transparent);
-	color: #fca5a5;
+	background: color-mix(in oklch, var(--admonitions-color-caution) 18%, var(--card-bg));
+	color: color-mix(in oklch, var(--admonitions-color-caution) 78%, white);
 }
 
 .am-visuals-wrap {
@@ -1536,8 +1536,8 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 .am-stage :focus-visible {
-	outline: 2px solid var(--music-text-muted);
-	outline-offset: -2px;
+	outline: 2px solid var(--music-accent);
+	outline-offset: 2px;
 }
 
 .am-track-counter {
@@ -1937,6 +1937,27 @@ html:has([data-vinyl-page]) #content-wrapper {
 	opacity: 0.86;
 }
 
+.am-lyrics-panel[data-has-lines="false"]:not(
+	:has([data-am-lyrics-retry]:not([hidden])),
+	:has([data-am-lyrics-sub]:not([hidden]))
+) .am-lyrics-orb {
+	animation: am-orb-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes am-orb-breathe {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 0.78;
+		box-shadow: 0 0 0 0 color-mix(in oklch, var(--music-accent) 0%, transparent);
+	}
+	50% {
+		transform: scale(1.06);
+		opacity: 1;
+		box-shadow: 0 0 22px color-mix(in oklch, var(--music-accent) 26%, transparent);
+	}
+}
+
 .am-stage[data-motion-active="true"] .am-lyrics-orb {
 	box-shadow: 0 0 24px color-mix(in oklch, var(--music-accent) 26%, transparent);
 	border-color: color-mix(in oklch, var(--music-accent) 32%, transparent);
@@ -2147,6 +2168,30 @@ html:has([data-vinyl-page]) #content-wrapper {
 /* Don't animate a restored preference on entry. */
 .am-stage:not([data-panel-changed]) :is(.am-deck, .am-side-panel, .am-artwork-wrap, .am-meta-row) {
 	transition: none;
+}
+
+@media (max-width: 760px) {
+	.am-topbar {
+		grid-template-columns: 1fr auto auto;
+		row-gap: 0.5rem;
+	}
+
+	.am-topbar-end {
+		display: contents;
+	}
+
+	.am-route-recovery {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		justify-content: flex-start;
+		width: 100%;
+		max-width: 100%;
+		text-align: start;
+	}
+
+	.am-error-pill {
+		max-width: 100%;
+	}
 }
 
 /* 同一块区域在大封面和迷你封面 + 列表之间切换，底部控件的位置不变。 */
@@ -2464,6 +2509,10 @@ html:has([data-vinyl-page]) #content-wrapper {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.am-lyrics-orb {
+		animation: none;
+	}
+
 	.am-page-shell .am-stage[data-active-tab] *,
 	.am-page-shell .am-stage[data-active-tab] *::before,
 	.am-page-shell .am-stage[data-active-tab] *::after {

@@ -91,7 +91,7 @@ const posterProps = {
 		<SharePoster client:visible {...posterProps} />
 	))}
 	{showSponsorButton && (
-		<a href={url("/sponsor/")} class="btn-regular h-12 px-5 gap-2 rounded-lg" title={i18n(I18nKey.sponsorButtonText)}>
+		<a href={url("/sponsor/")} class="btn-regular h-11 px-5 gap-2 rounded-xl" title={i18n(I18nKey.sponsorButtonText)}>
 			<Icon name="material-symbols:favorite" />
 			{i18n(I18nKey.sponsor)}
 		</a>
@@ -108,7 +108,7 @@ const posterProps = {
 			sourceLink={entry.data.sourceLink ?? ""}
 			licenseName={entry.data.licenseName ?? ""}
 			licenseUrl={entry.data.licenseUrl ?? ""}
-			class="mb-6 rounded-xl license-container onload-animation"
+			class="mb-2 rounded-xl license-container onload-animation"
 		/>
 	)
 }
@@ -126,6 +126,10 @@ const posterProps = {
 		margin: 0;
 		flex: 1 1 8rem;
 		min-width: 0;
+	}
+	.post-actions :global(button.btn-regular) {
+		height: 2.75rem;
+		border-radius: var(--radius-xl);
 	}
 	.post-actions :global(.like-status:empty) { display: none; }
 </style>

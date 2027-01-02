@@ -1,4 +1,5 @@
 <script lang="ts">
+import { onMount } from "svelte";
 import TabNav from "@/components/common/TabNav.svelte";
 import type { NsfwMode } from "@/types/nsfw";
 import type { VndbUlistEntry } from "@/types/vndb";
@@ -20,6 +21,18 @@ let currentTab = $derived(activeTab || initialActiveTab);
 function handleTabChange(tabId: string) {
 	activeTab = tabId;
 }
+
+onMount(() => {
+	const hash = window.location.hash.slice(1);
+	if (hash) {
+		try {
+			const decoded = decodeURIComponent(hash);
+			if (tabs.some((tab) => tab.id === decoded)) activeTab = decoded;
+		} catch {
+			// Ignore malformed URL fragments.
+		}
+	}
+});
 </script>
 
 {#if tabs.length > 0}

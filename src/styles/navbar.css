@@ -234,12 +234,14 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
 
     /* "semi" */
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semi"]>div {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
+        --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
+        background: color-mix(in oklch, color-mix(in oklch, var(--card-bg) 94%, var(--primary) 6%) 70%, transparent) !important;
         box-shadow: var(--navbar-edge-shadow) !important;
     }
 
     /* "semifull" (static) */
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]>div {
+        --navbar-surface-blur: 0px !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -247,7 +249,8 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
 
     /* "semifull" (scrolled) */
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"].scrolled>div {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
+        --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
+        background: color-mix(in oklch, color-mix(in oklch, var(--card-bg) 94%, var(--primary) 6%) 70%, transparent) !important;
         box-shadow: var(--navbar-edge-shadow) !important;
     }
 }
@@ -259,12 +262,14 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
 
     /* "semi" */
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semi"][data-is-home="true"]>div {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
+        --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
+        background: color-mix(in oklch, color-mix(in oklch, var(--card-bg) 94%, var(--primary) 6%) 70%, transparent) !important;
         box-shadow: var(--navbar-edge-shadow) !important;
     }
 
     /* "semifull" (static) */
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div {
+        --navbar-surface-blur: 0px !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -272,7 +277,8 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
 
     /* "semifull" (scrolled) */
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
+        --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
+        background: color-mix(in oklch, color-mix(in oklch, var(--card-bg) 94%, var(--primary) 6%) 70%, transparent) !important;
         box-shadow: var(--navbar-edge-shadow) !important;
     }
 }
@@ -324,7 +330,7 @@ html:not([data-wallpaper-mode="none"])[data-has-wallpaper]
 html:not([data-wallpaper-mode="none"])
     body.wallpaper-transparent
     :is(.dropdown-content, .float-panel) {
-    background: rgba(255, 255, 255, 0.55) !important;
+    background: color-mix(in oklch, var(--float-panel-bg) 80%, transparent) !important;
     backdrop-filter: blur(var(--navbar-panel-blur, 20px)) saturate(1.5) !important;
     box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
     border: 1px solid rgba(0, 0, 0, 0.06) !important;
@@ -336,7 +342,7 @@ html:not([data-wallpaper-mode="none"])
 :root.dark:not([data-wallpaper-mode="none"])
     body.wallpaper-transparent
     :is(.dropdown-content, .float-panel) {
-    background: rgba(23, 23, 23, 0.6) !important;
+    background: color-mix(in oklch, var(--float-panel-bg) 84%, transparent) !important;
     backdrop-filter: blur(var(--navbar-panel-blur, 20px)) saturate(1.5) !important;
     box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -370,6 +376,11 @@ body.wallpaper-transparent #navbar-wrapper #navbar[data-full-width="true"] > div
     right: var(--navbar-panel-inset);
 }
 
+#navbar > div #display-setting,
+#navbar > div #music-nav-panel {
+    max-width: calc(100vw - 2rem);
+}
+
 /* 音乐面板原本比其它面板再往里 3rem（right-16 对 right-4），保持这个相对关系 */
 #navbar > div #music-nav-panel {
     right: calc(var(--navbar-panel-inset) + 3rem);
@@ -378,6 +389,11 @@ body.wallpaper-transparent #navbar-wrapper #navbar[data-full-width="true"] > div
 @media (max-width: 767px) {
     #navbar > div #search-panel {
         left: var(--navbar-panel-inset);
+    }
+
+    #navbar > div #display-setting,
+    #navbar > div #music-nav-panel {
+        right: var(--navbar-panel-inset);
     }
 }
 

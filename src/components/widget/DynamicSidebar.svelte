@@ -65,7 +65,7 @@ function updateCountBadge() {
 			</svg>
 		</div>
 	{:else if error || cards.length === 0}
-		<p class="m-0 p-3 text-center text-sm text-neutral-500">
+		<p class="m-0 p-3 text-center text-sm text-(--on-surface-muted)">
 			{i18n(I18nKey.dynamicEmpty)}
 		</p>
 	{:else}
@@ -73,7 +73,7 @@ function updateCountBadge() {
 			<a
 				href={permalink}
 				class="group flex min-w-0 min-h-16 items-center gap-3 rounded-lg p-2
-					text-neutral-700/75 dark:text-neutral-300/75
+					text-(--on-surface)
 					hover:bg-(--btn-plain-bg-hover) hover:text-(--primary)
 					active:bg-(--btn-plain-bg-active) transition-colors duration-150"
 				aria-label={`${i18n(I18nKey.dynamic)}: ${text}`}
@@ -89,7 +89,7 @@ function updateCountBadge() {
 						{#if hasImage || pinned}
 							<span class="ml-auto inline-flex items-center gap-1.5">
 								{#if hasImage}
-									<svg class="size-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+									<svg class="size-3.5 shrink-0 text-(--on-surface-muted)" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
 										<path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3L14.5 12l4.5 6H5z"/>
 									</svg>
 								{/if}

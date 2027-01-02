@@ -160,7 +160,7 @@ const config = {
   }
 
   #waline .wl-logout-btn:hover .wl-close-icon path:last-child {
-    fill: var(--card-bg);
+    fill: var(--on-primary);
   }
 
   #waline .wl-login-info > .wl-login-nick {
@@ -462,6 +462,14 @@ const config = {
     border-color: rgba(255, 255, 255, 0.18);
   }
 
+  body.wallpaper-transparent #waline .wl-panel {
+    background: color-mix(in oklch, var(--card-bg-transparent) 88%, transparent);
+  }
+
+  html.dark body.wallpaper-transparent #waline .wl-panel {
+    background: color-mix(in oklch, var(--card-bg-transparent) 90%, transparent);
+  }
+
   html.dark #waline .wl-header {
     background: rgba(255, 255, 255, 0.035);
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
@@ -547,6 +555,18 @@ const config = {
   }
 
   @media (max-width: 640px) {
+    #waline .wl-action {
+      width: 2.125rem;
+      height: 2.125rem;
+    }
+
+    #waline .wl-card .wl-like,
+    #waline .wl-card .wl-reply {
+      min-width: 2.125rem;
+      height: 2.125rem;
+      padding: 0 0.375rem;
+    }
+
     #waline .wl-cards .wl-user {
       margin-inline-end: 0.625rem;
     }
@@ -557,7 +577,7 @@ const config = {
   }
 
   #waline .wl-btn.primary {
-    color: var(--card-bg);
+    color: var(--on-primary);
   }
 
   /* 各分类表情数量不同，切换时面板布局会跟着变，下面逐项消除 */

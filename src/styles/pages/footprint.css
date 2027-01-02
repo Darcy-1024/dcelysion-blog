@@ -12,11 +12,11 @@
 }
 
 [data-footprint-page] {
-	--footprint-dynamic: oklch(55% 0.09 186);
+	--footprint-dynamic: oklch(0.60 0.11 calc(var(--hue) + 145));
 }
 
 :root.dark [data-footprint-page] {
-	--footprint-dynamic: oklch(74% 0.08 186);
+	--footprint-dynamic: oklch(0.75 0.09 calc(var(--hue) + 145));
 }
 
 [data-footprint-page] .page-header {
@@ -375,7 +375,7 @@
 .footprint-stat-cell {
 	padding: 0.5rem 0.65rem;
 	border-radius: var(--radius-lg);
-	background: var(--card-bg);
+	background: color-mix(in oklch, var(--card-surface-bg) 82%, transparent);
 	border: 1px solid var(--line-divider);
 	display: flex;
 	flex-direction: column;
@@ -581,6 +581,16 @@
 
 	.footprint-entry-meta {
 		grid-column: 1 / -1;
+	}
+}
+
+@media (max-width: 480px) {
+	.footprint-month-unit {
+		display: none;
+	}
+
+	.footprint-month-label {
+		font-size: 0.6875rem;
 	}
 }
 

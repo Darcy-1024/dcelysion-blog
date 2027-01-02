@@ -73,7 +73,7 @@ const metaShowWords = metaConfig.showWords ?? true;
 const metaShowReadingTime = metaConfig.showReadingTime ?? true;
 const metaShowPublished = metaConfig.showPublished ?? true;
 
-// PostStats 配置
+// PostStats 配置（避免与 PostMetadata 重复展示已开启的字段）
 const statsConfig = siteConfig.postListLayout.stats ?? {};
 const statsShowPublished = statsConfig.showPublished ?? true;
 const statsShowWords = statsConfig.showWords ?? true;
@@ -105,6 +105,17 @@ const descriptionText = getPublicPostDescription(
 );
 const words = frontmatter?.words;
 const minutes = frontmatter?.minutes;
+
+const effectiveStatsShowPublished = statsShowPublished && !metaShowPublished;
+const effectiveStatsShowWords =
+	statsShowWords && !metaShowWords && typeof words === "number";
+const effectiveStatsShowReadingTime =
+	statsShowReadingTime && !metaShowReadingTime && typeof minutes === "number";
+const showPostStats =
+	!showTagsAtBottom &&
+	(effectiveStatsShowPublished ||
+		effectiveStatsShowWords ||
+		effectiveStatsShowReadingTime);
 ---
 
 <Card
@@ -114,7 +125,7 @@ const minutes = frontmatter?.minutes;
     hasCover ? "has-cover" : "no-cover",
     pinned ? "pinned" : "",
     gridCoverFullWidth ? "" : "grid-cover-inset",
-    "flex flex-col-reverse w-full relative",
+    "flex flex-col-reverse w-full relative border border-transparent hover:border-(--primary)/30",
     className,
   ]}
   style={style}
@@ -219,15 +230,15 @@ const minutes = frontmatter?.minutes;
       </div>
     )}
 
-    <!-- stats（与底部标签二选一） -->
-    {!showTagsAtBottom && (
+    <!-- stats（与底部标签二选一，且不重复展示已在 PostMetadata 呈现的字段） -->
+    {showPostStats && (
       <PostStats
         published={published}
         words={words}
         minutes={minutes}
-        showPublished={statsShowPublished}
-        showWords={statsShowWords}
-        showReadingTime={statsShowReadingTime}
+        showPublished={effectiveStatsShowPublished}
+        showWords={effectiveStatsShowWords}
+        showReadingTime={effectiveStatsShowReadingTime}
         showIcons={siteConfig.postListLayout.showStatsIcons}
         className="stats mt-auto pt-3 text-black/30 dark:text-white/30 gap-x-2"
       />
@@ -247,11 +258,11 @@ const minutes = frontmatter?.minutes;
           "rounded-(--radius-large) md:rounded-xl overflow-hidden",
         ]}
       >
-        <div class="absolute pointer-events-none z-10 w-full h-full group-hover:bg-black/30 group-active:bg-black/50 transition" />
+        <div class="absolute pointer-events-none z-10 w-full h-full group-hover:bg-black/15 group-active:bg-black/30 transition" />
         <div class="absolute pointer-events-none z-20 w-full h-full flex items-center justify-center ">
           <Icon
             name="material-symbols:chevron-right-rounded"
-            class="transition opacity-0 group-hover:opacity-100 scale-50 group-hover:scale-100 text-white text-5xl"
+            class="transition opacity-0 group-hover:opacity-100 scale-75 group-hover:scale-100 text-white text-3xl"
           />
         </div>
         <CoverImage
@@ -291,6 +302,10 @@ const minutes = frontmatter?.minutes;
 <style define:vars={{ coverWidth, descriptionClampLines }}>
   .post-card-wrapper {
     isolation: isolate;
+    transition:
+      border-color 0.2s var(--ease-standard),
+      box-shadow 0.2s var(--ease-standard),
+      transform 0.2s var(--ease-standard);
   }
 
   .post-card-hit-area {
@@ -306,10 +321,20 @@ const minutes = frontmatter?.minutes;
     z-index: 2;
   }
 
-  .post-card-content :global(.post-meta a),
-  .post-card-bottom-tags a {
+  .post-card-content :global(.post-meta a) {
     position: relative;
     z-index: 2;
+  }
+
+  /* 底部标签容器整体位于点击热区之上，避免 +N 折叠提示被吞；空白区域仍透传点击 */
+  .post-card-bottom-tags {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .post-card-bottom-tags > * {
+    pointer-events: auto;
   }
 
   .description-clamped {
@@ -479,6 +504,18 @@ const minutes = frontmatter?.minutes;
   }
 
   @media (hover: hover) {
+    .post-card-wrapper:hover {
+      box-shadow:
+        0 0 0 1px color-mix(in oklch, var(--primary) 12%, transparent),
+        0 10px 24px -10px color-mix(in oklch, var(--primary) 22%, rgba(0, 0, 0, 0.14));
+      transform: translateY(-2px);
+    }
+
+    .post-card-wrapper:has(.post-card-hit-area:hover) .post-card-title,
+    .post-card-wrapper:has(.post-card-image:hover) .post-card-title {
+      color: var(--primary);
+    }
+
     .post-card-image:hover :global(.post-card-cover-img) {
       transform: scale(1.08);
     }
@@ -489,12 +526,22 @@ const minutes = frontmatter?.minutes;
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .post-card-wrapper,
+    .post-card-wrapper:hover,
     .post-card-image :global(.post-card-cover-img),
     .post-card-image:hover :global(.post-card-cover-img),
     .post-card-image:active :global(.post-card-cover-img) {
       transition: none;
       transform: none;
     }
+  }
+
+  :global(.grid-mode) .post-card-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
 
   /* 非贴边：封面按卡片内容区的内边距内缩，跟随 --grid-card-padding 随屏幕变化 */

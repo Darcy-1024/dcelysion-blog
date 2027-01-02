@@ -376,7 +376,7 @@ function handleInputKeydown(event: KeyboardEvent): void {
 
 	if (event.key === "Escape") {
 		event.preventDefault();
-		closePalette();
+		dismissPalette();
 		return;
 	}
 

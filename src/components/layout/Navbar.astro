@@ -79,7 +79,7 @@ const logoIsImage = logoConfig?.type === "image" || logoConfig?.type === "url";
 const logoIsWordmark = logoIsImage && logoConfig?.wordmark === true;
 const logoBaseClass = logoIsWordmark
 	? "navbar-logo navbar-wordmark object-contain"
-	: "navbar-logo h-7 w-7 mb-1 mr-2 object-contain";
+	: "navbar-logo h-7 w-7 mr-2 object-contain";
 
 const logoFiles = import.meta.glob<ImageMetadata>(
 	"../../**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
@@ -339,7 +339,7 @@ const logoVariants = await Promise.all(
                     siteConfig.navbar.followTheme ? "text-(--btn-content)" : "dark:text-white text-black"
                 ]} style='font-family: var(--font-navbar-title, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif)'>
                                     {logoConfig?.type === "icon" ? (
-                                        <Icon name={logoConfig.value || "material-symbols:home-pin-outline"} class="navbar-logo text-[1.75rem] mb-1 mr-2" />
+                                        <Icon name={logoConfig.value || "material-symbols:home-pin-outline"} class="navbar-logo text-[1.75rem] mr-2" />
                                     ) : logoIsImage && logoVariants.length > 0 ? (
                                         logoVariants.map((variant) => siteConfig.navbar.followTheme && !logoIsWordmark ? (
                                             <span
@@ -375,7 +375,7 @@ const logoVariants = await Promise.all(
                                             />
                                         ))
                                     ) : (
-                                        <Icon name="material-symbols:home-pin-outline" class="navbar-logo text-[1.75rem] mb-1 mr-2" />
+                                        <Icon name="material-symbols:home-pin-outline" class="navbar-logo text-[1.75rem] mr-2" />
                                     )}
                     {!logoIsWordmark && navbarTitle}
                 </div>

@@ -128,7 +128,7 @@ const coverLqipProps = cover
         </div>
       </div>
     ) : (
-      <div class="card-base px-6 py-4">
+      <div class="card-base p-5 sm:px-9 sm:py-6">
         <a
           href={url("/gallery/")}
           class="inline-flex items-center gap-1 text-sm text-(--primary) hover:underline mb-3"
@@ -174,7 +174,7 @@ const coverLqipProps = cover
 
   <!-- 瀑布流照片网格 -->
   <div class="w-full rounded-(--radius-large) overflow-hidden relative mt-4">
-    <div class="card-base z-10 px-6 py-6 relative w-full">
+    <div class="card-base z-10 p-5 sm:px-9 sm:py-6 relative w-full">
       {photos.length > 0 ? (
         albumMeta.password ? (
           <EncryptedContent password={albumMeta.password} collection="gallery" hint={albumMeta.passwordHint}>
@@ -208,9 +208,16 @@ const coverLqipProps = cover
           </div>
         )
       ) : (
-        <div class="flex flex-col items-center justify-center py-16 text-neutral-400 dark:text-neutral-500">
-          <Icon name="material-symbols:photo-library" class="text-6xl mb-4 opacity-50" />
+        <div class="flex flex-col items-center justify-center py-16 gap-3 text-(--on-surface-muted)">
+          <Icon name="material-symbols:photo-library" class="text-6xl opacity-50" />
           <p class="text-lg">{i18n(I18nKey.galleryNoAlbums)}</p>
+          <a
+            href={url("/gallery/")}
+            class="inline-flex items-center gap-1.5 mt-1 px-4 py-2 rounded-full text-sm font-medium bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) text-(--btn-content) hover:text-(--primary) border border-(--line-divider) transition-colors duration-200"
+          >
+            <Icon name="material-symbols:arrow-back" class="text-base" />
+            <span>{i18n(I18nKey.galleryBackToAlbums)}</span>
+          </a>
         </div>
       )}
     </div>

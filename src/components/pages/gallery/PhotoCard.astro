@@ -63,15 +63,24 @@ const ariaLabel =
       style={imageRatio}
       loading="lazy"
       decoding="async"
-      class="gallery-photo-image w-full h-auto object-cover opacity-0 transition-all duration-500 ease-out group-hover:scale-105"
+      class="gallery-photo-image w-full h-auto object-cover opacity-0 transition-all duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
     />
+    <span
+      class="pointer-events-none absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white/90 backdrop-blur-sm opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 motion-reduce:transition-none"
+      aria-hidden="true"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="M11 8.5v5M8.5 11h5M20 20l-4.2-4.2" />
+      </svg>
+    </span>
     {imageMediaProps["data-media-src"] && (
       <noscript>
         <img src={previewSrc} alt={alt} width={imageWidth} height={imageHeight} style={imageRatio} loading="lazy" class="w-full h-auto" />
       </noscript>
     )}
   </div>
-  {sourceLabel&&<small class="block mt-1 px-1 text-(--text-50) break-words">{sourceLabel}</small>}
+  {sourceLabel&&<small class="block mt-1 px-1 text-(--on-surface-muted) break-words">{sourceLabel}</small>}
 </div>
 
 <style>

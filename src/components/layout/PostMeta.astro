@@ -76,10 +76,10 @@ const visibleTags =
 >
   {
     pinned && (
-      <div class="pinned-btn flex items-center gap-1 bg-(--btn-regular-bg) text-(--btn-content) rounded-md px-2 py-1.5 font-bold">
-        <Icon name="material-symbols:pinboard" class="text-xl" />
-        <span class="text-sm">{i18n(I18nKey.pinned)}</span>
-      </div>
+      <span class="pinned-btn inline-flex items-center gap-1 rounded-full bg-(--primary)/12 text-(--primary) border border-(--primary)/20 px-2.5 py-0.5 font-semibold select-none">
+        <Icon name="material-symbols:pinboard" class="text-sm" />
+        <span class="text-xs leading-5">{i18n(I18nKey.pinned)}</span>
+      </span>
     )
   }
 
@@ -357,6 +357,12 @@ const visibleTags =
 
   .post-meta-cover .post-meta-tags {
     min-width: 0;
+  }
+
+  .post-meta-cover .pinned-btn {
+    background: rgb(255 255 255 / 0.18);
+    border-color: rgb(255 255 255 / 0.28);
+    color: white;
   }
 
   .post-meta-cover a:hover {

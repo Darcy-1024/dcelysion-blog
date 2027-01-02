@@ -2,13 +2,15 @@
 import { Icon } from "astro-icon/components";
 ---
 
-<div
+<button
   id="scroll-down-indicator"
-  class="scroll-down-indicator"
+  type="button"
+  aria-label="Scroll to content"
+  class="scroll-down-indicator w-12 h-12 rounded-full bg-black/25 hover:bg-black/40 backdrop-blur-md border border-white/25 hover:border-white/40 shadow-lg"
   onclick="document.getElementById('main-grid')?.scrollIntoView({ behavior: 'smooth' })"
 >
-  <Icon name="material-symbols:keyboard-arrow-down-rounded" class="scroll-down-icon" />
-</div>
+  <Icon name="material-symbols:keyboard-arrow-down-rounded" class="scroll-down-icon" aria-hidden="true" />
+</button>
 
 <script>
   import { registerPageFeature } from "@/utils/page-lifecycle";

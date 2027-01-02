@@ -393,7 +393,7 @@ onDestroy(() => {
 
 			<div class="grow min-w-0 flex flex-col justify-center gap-0.5">
 				<div
-					class="font-bold text-base leading-snug transition-colors truncate pr-20"
+					class="font-bold text-base leading-snug transition-colors truncate pr-14"
 					class:text-neutral-900={Boolean(trimmedTitle)}
 					class:dark:text-neutral-100={Boolean(trimmedTitle)}
 					class:group-hover:text-(--primary)={Boolean(trimmedTitle)}
@@ -595,11 +595,24 @@ onDestroy(() => {
 				oninput={resetValidationOnEdit}
 				type="url"
 				aria-invalid={feedInvalid ? "true" : undefined}
-				aria-describedby={validationMessage ? "friend-gen-validation" : undefined}
+				aria-describedby={[
+					texts.fieldFeedHint ? "friend-gen-feed-hint" : "",
+					validationMessage ? "friend-gen-validation" : "",
+				]
+					.filter(Boolean)
+					.join(" ") || undefined}
 				placeholder={texts.fieldFeedPlaceholder}
 				class="friend-gen-input"
 				class:is-invalid={feedInvalid}
 			/>
+			{#if texts.fieldFeedHint}
+				<p
+					id="friend-gen-feed-hint"
+					class="text-[0.72rem] text-neutral-500 dark:text-neutral-400 leading-normal"
+				>
+					{texts.fieldFeedHint}
+				</p>
+			{/if}
 		</div>
 	</form>
 
@@ -630,7 +643,29 @@ onDestroy(() => {
 				</svg>
 			</button>
 
-			<div class="flex items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				{#if hasCopiedMessage}
+					<a
+						href="#comment"
+						data-no-swup
+						class="friend-gen-jump-pill no-underline!"
+					>
+						<span>前往留言区</span>
+						<svg
+							aria-hidden="true"
+							class="w-3.5 h-3.5"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M12 5v14" />
+							<path d="m19 12-7 7-7-7" />
+						</svg>
+					</a>
+				{/if}
 				<button
 					type="button"
 					class="friend-gen-clear-btn"
@@ -815,6 +850,28 @@ onDestroy(() => {
 
 	.friend-gen-copy-btn:active {
 		transform: scale(0.97);
+	}
+
+	.friend-gen-jump-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.38rem 0.72rem;
+		border-radius: 999px;
+		border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--line-divider));
+		background: color-mix(in oklch, var(--primary) 10%, transparent);
+		color: var(--primary);
+		font-size: 0.76rem;
+		font-weight: 600;
+		line-height: 1.2;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.friend-gen-jump-pill:hover {
+		background: color-mix(in oklch, var(--primary) 18%, transparent);
+		border-color: color-mix(in oklch, var(--primary) 48%, transparent);
 	}
 
 	.friend-gen-copy-btn.is-copied {

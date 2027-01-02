@@ -15,6 +15,7 @@ const categories = await getCategoryList();
 const totalPosts = (await getSortedPostsList()).length;
 const homeUrl = url("/");
 const archiveUrl = url("/archive/");
+const categoriesUrl = url("/categories/");
 
 // 服务端计算初始高亮 pill（首屏无需等 JS）。
 // 查询串筛选（?category=/?tag=/?uncategorized）在静态页构建期不可知，
@@ -22,8 +23,9 @@ const archiveUrl = url("/archive/");
 const pathname = Astro.url.pathname.replace(/\/$/, "");
 const homePath = homeUrl.replace(/\/$/, "");
 const archivePath = archiveUrl.replace(/\/$/, "");
+const categoriesPath = categoriesUrl.replace(/\/$/, "");
 const isHome = pathname === homePath || pathname === "" || pathname === "/";
-const isCategories = pathname === "/categories";
+const isCategories = pathname === categoriesPath;
 const isArchive = pathname === archivePath;
 const postCategory = (currentPostCategory || "").trim();
 
@@ -46,6 +48,7 @@ function initialActive(categoryName: string): {
   id="category-bar"
   data-home-path={homeUrl}
   data-archive-path={archiveUrl}
+  data-categories-path={categoriesUrl}
   data-current-post-category={currentPostCategory || ""}
 >
   <div class="category-bar-inner flex gap-2">
@@ -71,7 +74,6 @@ function initialActive(categoryName: string): {
     </a>
     <div class="category-divider shrink-0"></div>
     <div class="scroll-area relative">
-      <div class="scroll-fade scroll-fade-left" aria-hidden="true"></div>
       <div class="category-scroll flex gap-2 overflow-x-auto">
         {
           categories.map((cat) => {
@@ -92,11 +94,10 @@ function initialActive(categoryName: string): {
           })
         }
       </div>
-      <div class="scroll-fade scroll-fade-right" aria-hidden="true"></div>
     </div>
     <div class="category-divider shrink-0 more-divider" aria-hidden="true"></div>
     <a
-      href={url("/categories/")}
+      href={categoriesUrl}
       class="category-pill focus-ring-inset text-sm px-3 py-1.5 shrink-0
              transition-colors duration-150 ease-out flex items-center justify-center gap-1"
       data-category-name="__categories__"
@@ -104,7 +105,7 @@ function initialActive(categoryName: string): {
       aria-label={i18n(I18nKey.more)}
     >
       <span>{i18n(I18nKey.more)}</span>
-      <Icon name="fa7-solid:chevron-right" class="text-sm" />
+      <Icon name="material-symbols:chevron-right-rounded" class="text-base" />
     </a>
   </div>
 </div>
@@ -134,37 +135,38 @@ function initialActive(categoryName: string): {
     min-width: 0;
     position: relative;
   }
-  .scroll-fade {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 2.5rem;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 300ms ease-in-out;
-    z-index: 1;
-  }
-  .scroll-fade[data-visible] {
-    opacity: 1;
-  }
-  .scroll-fade-left {
-    left: 0;
-    background: linear-gradient(to left, transparent, var(--card-bg));
-  }
-  .scroll-fade-right {
-    right: 0;
-    background: linear-gradient(to right, transparent, var(--card-bg));
-  }
-  :global(body.wallpaper-transparent) .scroll-fade {
-    display: none;
-  }
-  @media (max-width: 480px) {
-    .scroll-fade { width: 1rem; }
-    .category-bar .category-pill { padding-inline: .625rem; min-height: 2.5rem; }
-  }
   .category-scroll {
+    --fade-size: 2rem;
     scrollbar-width: none;
     -ms-overflow-style: none;
+  }
+  .category-scroll[data-fade-left]:not([data-fade-right]) {
+    mask-image: linear-gradient(to right, transparent, black var(--fade-size));
+    -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-size));
+  }
+  .category-scroll[data-fade-right]:not([data-fade-left]) {
+    mask-image: linear-gradient(to left, transparent, black var(--fade-size));
+    -webkit-mask-image: linear-gradient(to left, transparent, black var(--fade-size));
+  }
+  .category-scroll[data-fade-left][data-fade-right] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--fade-size),
+      black calc(100% - var(--fade-size)),
+      transparent
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--fade-size),
+      black calc(100% - var(--fade-size)),
+      transparent
+    );
+  }
+  @media (max-width: 480px) {
+    .category-scroll { --fade-size: 1rem; }
+    .category-bar .category-pill { padding-inline: .625rem; min-height: 2.5rem; }
   }
   .category-scroll::-webkit-scrollbar {
     display: none;
@@ -184,9 +186,10 @@ function initialActive(categoryName: string): {
     const pathname = currentUrl.pathname.replace(/\/$/, "");
     const homePath = (bar.getAttribute("data-home-path") || "/").replace(/\/$/, "");
     const archivePath = (bar.getAttribute("data-archive-path") || "/archive").replace(/\/$/, "");
+    const categoriesPath = (bar.getAttribute("data-categories-path") || "/categories").replace(/\/$/, "");
     const isHome = pathname === homePath || pathname === "" || pathname === "/";
     const isArchive = pathname === archivePath;
-    const isCategories = pathname === "/categories";
+    const isCategories = pathname === categoriesPath;
 
     return {
       isHome,
@@ -389,24 +392,22 @@ function initialActive(categoryName: string): {
     const bar = document.getElementById("category-bar");
     if (!bar) return;
     const scroll = bar.querySelector<HTMLElement>(".category-scroll");
-    const fadeLeft = bar.querySelector<HTMLElement>(".scroll-fade-left");
-    const fadeRight = bar.querySelector<HTMLElement>(".scroll-fade-right");
-    if (!scroll || !fadeLeft || !fadeRight) return;
+    if (!scroll) return;
 
     const hasOverflow = scroll.scrollWidth > scroll.clientWidth + 1;
     const atStart = scroll.scrollLeft <= 1;
     const atEnd = scroll.scrollLeft + scroll.clientWidth >= scroll.scrollWidth - 1;
 
     if (hasOverflow && !atStart) {
-      fadeLeft.setAttribute("data-visible", "");
+      scroll.setAttribute("data-fade-left", "");
     } else {
-      fadeLeft.removeAttribute("data-visible");
+      scroll.removeAttribute("data-fade-left");
     }
 
     if (hasOverflow && !atEnd) {
-      fadeRight.setAttribute("data-visible", "");
+      scroll.setAttribute("data-fade-right", "");
     } else {
-      fadeRight.removeAttribute("data-visible");
+      scroll.removeAttribute("data-fade-right");
     }
 
     // 分类溢出时显示"更多"按钮前的分割线

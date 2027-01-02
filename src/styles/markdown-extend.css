@@ -3,8 +3,12 @@
 .custom-md blockquote.admonition .bdm-title {
 	display: flex;
 	align-items: center;
-	margin-bottom: -0.9rem;
+	margin-bottom: 0.45rem;
 	font-weight: bold;
+}
+
+.custom-md blockquote.admonition .bdm-title + * {
+	margin-top: 0;
 }
 
 .custom-md blockquote.admonition .bdm-title::before {

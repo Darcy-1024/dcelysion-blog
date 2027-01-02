@@ -25,13 +25,13 @@ const {
 	nsfw = "off",
 }: Props = $props();
 
-const STATUS_COLORS: Record<string, string> = {
-	wishlist: "bg-blue-500",
-	playing: "bg-yellow-500",
-	finished: "bg-green-500",
-	stalled: "bg-orange-500",
-	dropped: "bg-red-500",
-	unknown: "bg-gray-500",
+const STATUS_DOT_COLORS: Record<string, string> = {
+	wishlist: "bg-sky-400",
+	playing: "bg-amber-400",
+	finished: "bg-emerald-400",
+	stalled: "bg-orange-400",
+	dropped: "bg-rose-400",
+	unknown: "bg-zinc-400",
 };
 
 const firstLabel = $derived(
@@ -51,7 +51,7 @@ const statusText = $derived(
 		? getVndbStatusText(labelKey, firstLabel)
 		: i18n(I18nKey.vndbStatusUnknown),
 );
-const statusColor = $derived(STATUS_COLORS[labelKey] || "bg-gray-500");
+const statusDotColor = $derived(STATUS_DOT_COLORS[labelKey] || "bg-zinc-400");
 
 const title = $derived(item.vn?.alttitle || item.vn?.title || "VNDB");
 const altTitle = $derived(
@@ -150,7 +150,7 @@ function handleCardKeydown(e: KeyboardEvent) {
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="group relative overflow-hidden rounded-xl transition-all duration-300 hover:shadow-lg hover:scale-[1.02]"
+  class="group relative overflow-hidden rounded-xl border border-black/5 dark:border-white/10 hover:border-(--primary)/40 transition-all duration-300 hover:shadow-lg focus-within:ring-2 focus-within:ring-(--primary)"
   onkeydown={handleCardKeydown}
 >
   <div class="aspect-2/3 relative overflow-hidden">
@@ -183,15 +183,21 @@ function handleCardKeydown(e: KeyboardEvent) {
       ></a>
     {/if}
 
-    <div class="absolute top-2 left-2 z-15 pointer-events-none px-2 py-1 rounded-full text-xs text-white font-medium {statusColor}">
-      {statusText}
+    <div class="absolute top-2 left-2 z-15 pointer-events-none inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-black/68 backdrop-blur-md text-white border border-white/15">
+      <span class="w-1.5 h-1.5 rounded-full shrink-0 {statusDotColor}" aria-hidden="true"></span>
+      <span>{statusText}</span>
     </div>
 
-    <div class="absolute top-2 right-2 z-20 flex flex-col items-end gap-1">
+    <div class="absolute top-2 right-2 z-20 flex flex-col items-end gap-1.5">
       {#if userVote}
-        <div class="pointer-events-none px-2 py-1 rounded-full text-xs text-white font-medium bg-black/50 backdrop-blur-sm flex items-center gap-1">
-          <span class="text-yellow-400">&#11088;</span>
-          {userVote}
+        <div
+          class="pointer-events-none px-2 py-0.5 rounded-full text-xs text-white font-medium bg-black/68 backdrop-blur-md border border-white/15 flex items-center gap-1"
+          title={`我的评分 ${userVote}`}
+          aria-label={`我的评分 ${userVote}`}
+        >
+          <span class="text-yellow-400">★</span>
+          <span class="text-[10px] text-white/75">我的</span>
+          <span>{userVote}</span>
         </div>
       {/if}
 
@@ -202,9 +208,9 @@ function handleCardKeydown(e: KeyboardEvent) {
           aria-expanded={expanded}
           aria-label={i18n(I18nKey.vndbFilterNotes)}
           title={i18n(I18nKey.vndbFilterNotes)}
-          class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-black/60 hover:bg-black/80 text-amber-200 border border-amber-300/35 backdrop-blur-sm inline-flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-(--primary)"
+          class="min-h-8 px-2.5 py-1 rounded-full text-xs font-medium bg-black/68 hover:bg-black/85 text-amber-200 border border-amber-300/35 backdrop-blur-md inline-flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-(--primary)"
         >
-          <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <polyline points="14 2 14 8 20 8" />
             <line x1="16" y1="13" x2="8" y2="13" />
@@ -219,9 +225,9 @@ function handleCardKeydown(e: KeyboardEvent) {
           aria-expanded={expanded}
           aria-label={i18n(I18nKey.projectDetails)}
           title={i18n(I18nKey.projectDetails)}
-          class="w-6 h-6 rounded-full bg-black/55 hover:bg-black/80 text-white/90 border border-white/15 backdrop-blur-sm inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-(--primary)"
+          class="w-8 h-8 rounded-full bg-black/68 hover:bg-black/85 text-white/90 border border-white/15 backdrop-blur-md inline-flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-(--primary)"
         >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
             <path d="M12 16v-4" />
             <path d="M12 8h.01" />
@@ -238,9 +244,9 @@ function handleCardKeydown(e: KeyboardEvent) {
             type="button"
             onclick={toggleExpanded}
             aria-label={i18n(I18nKey.announcementClose)}
-            class="w-6 h-6 shrink-0 rounded-full bg-white/10 hover:bg-white/25 inline-flex items-center justify-center text-white/90 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-(--primary)"
+            class="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/25 inline-flex items-center justify-center text-white/90 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-(--primary)"
           >
-            <span aria-hidden="true" class="text-sm leading-none">&times;</span>
+            <span aria-hidden="true" class="text-base leading-none">&times;</span>
           </button>
         </div>
 
@@ -290,7 +296,7 @@ function handleCardKeydown(e: KeyboardEvent) {
             {#if year && lengthText} · {/if}
             {#if lengthText}{lengthText}{/if}
             {#if (year || lengthText) && rating} · {/if}
-            {#if rating}<span class="text-yellow-300 font-semibold">&#9733; {rating}</span>{/if}
+            {#if rating}<span class="text-yellow-300 font-semibold" title="VNDB 评分">VNDB ★ {rating}</span>{/if}
           </p>
         {/if}
         {#if altTitle || playRange || voteCount || metaText || notes}

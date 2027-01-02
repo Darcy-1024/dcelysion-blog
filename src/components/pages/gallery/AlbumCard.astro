@@ -46,7 +46,10 @@ const coverMediaProps = cover ? mediaImageProps(previewSrc, !priority) : {};
 <a
   href={url(`/gallery/${id}/`)}
   data-tags={tags?.join(",") || ""}
-  class="album-card group relative block overflow-hidden rounded-xl transition-all duration-300 hover:shadow-lg hover:scale-[1.02]"
+  data-location={location || ""}
+  data-name={name}
+  data-desc={description || ""}
+  class="album-card group relative block overflow-hidden rounded-xl border border-transparent hover:border-(--primary)/35 transition-all duration-300 motion-reduce:transition-none hover:shadow-lg"
 >
   <!-- Cover Image -->
   <div class="aspect-4/3 relative overflow-hidden">
@@ -56,7 +59,7 @@ const coverMediaProps = cover ? mediaImageProps(previewSrc, !priority) : {};
         <img
           {...coverMediaProps}
           alt={name}
-          class="w-full h-full object-cover pointer-events-none opacity-0 transition-all duration-500 ease-out group-hover:scale-105"
+          class="w-full h-full object-cover pointer-events-none opacity-0 transition-all duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           loading={priority ? "eager" : "lazy"}
           fetchpriority={priority ? "high" : undefined}
           decoding="async"
@@ -111,7 +114,7 @@ const coverMediaProps = cover ? mediaImageProps(previewSrc, !priority) : {};
       {tags && tags.length > 0 && (
         <div class="flex flex-wrap gap-1 mt-2">
           {tags.slice(0, 4).map((tag) => (
-            <span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-black/45 border border-white/15 text-white/95 backdrop-blur-sm">
+            <span class="text-[11px] px-1.5 py-0.5 rounded bg-black/45 border border-white/15 text-white/95 backdrop-blur-sm">
               {tag}
             </span>
           ))}

@@ -27,7 +27,10 @@ const groups = [
 	<Card as="section" padding="md" class="mb-4 space-y-4" data-pagefind-ignore data-post-related-dynamics>
 		{groups.map(({ title, entries }) => (
 			<div>
-				<h2 class="mb-2 font-bold text-(--on-surface)">{title}</h2>
+				<h2 class="mb-2.5 flex items-center gap-2 text-lg font-bold text-(--on-surface)">
+					<span class="w-1 h-4.5 bg-(--primary) rounded-full shrink-0" aria-hidden="true"></span>
+					{title}
+				</h2>
 				<ul class="space-y-1">
 					{entries.map(({ href, published, summary }) => (
 						<li>

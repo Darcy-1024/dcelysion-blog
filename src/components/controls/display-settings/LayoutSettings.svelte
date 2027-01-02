@@ -26,10 +26,13 @@ const isChinese =
 	</div>
 	<div class="flex gap-2">
 		<button
+			type="button"
 			aria-label={i18n(I18nKey.postListLayoutList)}
-			class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-			class:opacity-60={settings.currentLayout !== 'list'}
+			aria-pressed={settings.currentLayout === 'list'}
+			class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden disabled:opacity-50"
 			class:bg-(--btn-regular-bg-hover)={settings.currentLayout === 'list'}
+			class:ring-1={settings.currentLayout === 'list'}
+			class:ring-(--primary)={settings.currentLayout === 'list'}
 			disabled={settings.isSwitching || settings.isListForcedGrid}
 			aria-disabled={settings.isListForcedGrid ? "true" : undefined}
 			aria-describedby={settings.isListForcedGrid ? "post-list-layout-width-hint" : undefined}
@@ -42,10 +45,13 @@ const isChinese =
 			<span class="text-xs font-medium">{i18n(I18nKey.postListLayoutList)}</span>
 		</button>
 		<button
+			type="button"
 			aria-label={i18n(I18nKey.postListLayoutGrid)}
-			class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-			class:opacity-60={settings.currentLayout !== 'grid'}
+			aria-pressed={settings.currentLayout === 'grid'}
+			class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden disabled:opacity-50"
 			class:bg-(--btn-regular-bg-hover)={settings.currentLayout === 'grid'}
+			class:ring-1={settings.currentLayout === 'grid'}
+			class:ring-(--primary)={settings.currentLayout === 'grid'}
 			disabled={settings.isSwitching}
 			onclick={() => settings.switchLayout("grid")}
 			title={i18n(I18nKey.postListLayoutGrid)}

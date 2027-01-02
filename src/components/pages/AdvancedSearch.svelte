@@ -1,4 +1,5 @@
 <script lang="ts">
+import "@/styles/pages/common.css";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { onMount } from "svelte";
@@ -147,114 +148,208 @@ const retrySearch = () => {
 	void search();
 	searchInput?.focus();
 };
+
+const handleSubmit = (event: Event) => {
+	event.preventDefault();
+	clearTimeout(debounceTimer);
+	syncQueryToUrl(keyword);
+	void search();
+};
+
+const formatResultPath = (rawUrl: string): string => {
+	try {
+		const parsed = new URL(rawUrl, "https://example.invalid");
+		const cleaned = decodeURIComponent(parsed.pathname).replace(/\/$/, "");
+		return cleaned || "/";
+	} catch {
+		return rawUrl;
+	}
+};
 </script>
 
-<div class="card-base px-6 py-6 md:px-9 md:py-6 mb-4 rounded-(--radius-large)">
-	<!-- Title Section -->
-	<div class="mb-4">
-		<div class="flex items-center gap-3 mb-3">
-			<div class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70">
-				<Icon icon="material-symbols:search" class="text-[1.5rem]" />
+<section class="page-shell">
+	<header class="card-base page-header rounded-(--radius-large)">
+		<div class="page-heading">
+			<div class="page-icon" aria-hidden="true">
+				<Icon icon="material-symbols:search" />
 			</div>
-			<div class="text-3xl font-bold text-90">
-				{title}
+			<div>
+				<h2>{title}</h2>
+				{#if description}
+					<p>{description}</p>
+				{/if}
 			</div>
 		</div>
-		{#if description}
-			<p class="text-base text-50 leading-relaxed">
-				{description}
-			</p>
-		{/if}
-	</div>
 
-	<!-- Search Bar -->
-	<div class="relative flex">
-		<div class="relative flex-1">
-			<div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-				<Icon icon="material-symbols:search" class="text-2xl text-50" />
-			</div>
-			<input
-				bind:this={searchInput}
-				type="text"
-				class="block w-full p-4 pl-10 pr-10 text-sm bg-transparent border border-black/10 dark:border-white/10 rounded-lg focus:ring-2 focus:ring-(--primary) focus:border-(--primary) hover:border-black/20 dark:hover:border-white/20 text-75 placeholder:opacity-50 transition-colors outline-hidden"
-				aria-label={i18n(I18nKey.search)}
-				placeholder={i18n(I18nKey.search)}
-				value={keyword}
-				on:input={handleInput}
-			/>
-			{#if keyword}
-				<button
-					type="button"
-					on:click={clearSearch}
-					aria-label={i18n(I18nKey.announcementClose)}
-					class="absolute inset-y-0 right-2 my-auto h-8 w-8 flex items-center justify-center rounded-md text-50 hover:text-90 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						viewBox="0 0 24 24"
-						width="1.125rem"
-						height="1.125rem"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
+		<!-- Search Bar -->
+		<form
+			role="search"
+			class="col-span-full relative flex"
+			on:submit={handleSubmit}
+		>
+			<div class="relative flex-1">
+				<div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+					<Icon icon="material-symbols:search" class="text-xl text-50" />
+				</div>
+				<input
+					bind:this={searchInput}
+					type="search"
+					enterkeyhint="search"
+					class="search-page-input block w-full py-3.5 pl-10 pr-11 text-sm bg-transparent border border-(--line-divider) rounded-xl focus:ring-2 focus:ring-(--primary)/30 focus:border-(--primary) hover:border-(--primary)/40 text-90 placeholder:text-(--on-surface-muted) placeholder:opacity-70 transition-colors outline-hidden"
+					aria-label={i18n(I18nKey.search)}
+					placeholder={i18n(I18nKey.search)}
+					value={keyword}
+					on:input={handleInput}
+				/>
+				{#if keyword}
+					<button
+						type="button"
+						on:click={clearSearch}
+						aria-label={i18n(I18nKey.announcementClose)}
+						class="absolute inset-y-0 right-2 my-auto h-8 w-8 flex items-center justify-center rounded-lg text-50 hover:text-90 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
 					>
-						<path d="M18 6 6 18" />
-						<path d="m6 6 12 12" />
-					</svg>
-				</button>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							viewBox="0 0 24 24"
+							width="1.125rem"
+							height="1.125rem"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M18 6 6 18" />
+							<path d="m6 6 12 12" />
+						</svg>
+					</button>
+				{/if}
+			</div>
+		</form>
+	</header>
+
+	<div class="grid grid-cols-1 gap-4">
+		<!-- Results Area -->
+		<div>
+			{#if isSearching}
+				<div role="status" class="flex justify-center py-10">
+					<span class="sr-only">{i18n(I18nKey.searchLoading)}</span>
+					<Icon icon="svg-spinners:ring-resize" class="text-4xl text-(--primary)" />
+				</div>
+			{:else if searchFailed}
+				<div role="status" class="card-base p-8 sm:p-10 text-center rounded-(--radius-large)">
+					<div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-(--primary)/10 text-(--primary)" aria-hidden="true">
+						<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<circle cx="12" cy="12" r="9" />
+							<path d="M12 8v4" />
+							<path d="M12 16h.01" />
+						</svg>
+					</div>
+					<p class="text-sm text-75 mb-4">{i18n(I18nKey.searchUnavailable)}</p>
+					<button
+						type="button"
+						class="inline-flex items-center gap-1.5 rounded-lg bg-(--primary) px-4 py-2 text-sm font-medium text-(--on-primary) hover:bg-(--primary-hover) transition-colors cursor-pointer"
+						on:click={retrySearch}
+					>
+						{i18n(I18nKey.searchRetry)}
+					</button>
+				</div>
+			{:else if results.length > 0}
+				<div class="flex items-center gap-2 px-1 mb-3 text-sm text-50">
+					<span>{i18n(I18nKey.search)}</span>
+					<span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-full bg-(--btn-regular-bg) text-(--primary)">
+						{results.length}
+					</span>
+				</div>
+				<div class="space-y-3">
+					{#each results as result}
+						<article class="card-base rounded-(--radius-large) border border-(--line-divider) hover:border-(--primary)/45 transition-colors overflow-hidden">
+							<a href={result.url} class="focus-ring-inset block p-5 sm:p-6 group">
+								<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+									<h3 class="text-lg font-bold tracking-tight text-90 group-hover:text-(--primary) transition-colors">
+										{@html result.meta.title}
+									</h3>
+									<span class="text-xs font-mono text-(--on-surface-muted) bg-(--surface-container)/70 px-2 py-0.5 rounded-md max-w-full truncate">
+										{formatResultPath(result.url)}
+									</span>
+								</div>
+								<p class="text-sm leading-relaxed text-75 line-clamp-3">
+									{@html result.excerpt}
+								</p>
+							</a>
+						</article>
+					{/each}
+				</div>
+			{:else if keyword.trim()}
+				<div role="status" class="card-base p-8 sm:p-10 text-center rounded-(--radius-large) flex flex-col items-center">
+					<div class="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-(--primary)/10 text-(--primary)" aria-hidden="true">
+						<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<circle cx="11" cy="11" r="7" />
+							<path d="m21 21-4.35-4.35" />
+							<path d="m8.5 8.5 5 5" />
+							<path d="m13.5 8.5-5 5" />
+						</svg>
+					</div>
+					<p class="text-base font-medium text-90 mb-1.5">{i18n(I18nKey.searchNoResults)}</p>
+					<p class="text-xs text-(--on-surface-muted) mb-5">
+						<kbd class="search-kbd">Ctrl</kbd>
+						<span class="mx-0.5">+</span>
+						<kbd class="search-kbd">K</kbd>
+					</p>
+					<div class="flex flex-wrap items-center justify-center gap-2.5">
+						<button
+							type="button"
+							on:click={clearSearch}
+							class="inline-flex items-center gap-1.5 rounded-lg bg-(--primary) px-4 py-2 text-sm font-medium text-(--on-primary) hover:bg-(--primary-hover) transition-colors cursor-pointer"
+						>
+							<Icon icon="fa7-solid:arrow-rotate-left" class="text-xs" />
+							<span>{i18n(I18nKey.search)}</span>
+						</button>
+						<a
+							href={formatUrl("/archive/")}
+							class="btn-regular inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium"
+						>
+							{i18n(I18nKey.archive)}
+						</a>
+						<a
+							href={formatUrl("/")}
+							class="btn-regular inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium"
+						>
+							{i18n(I18nKey.home)}
+						</a>
+					</div>
+				</div>
+			{:else}
+				<div role="status" class="card-base p-8 sm:p-10 text-center rounded-(--radius-large) flex flex-col items-center">
+					<div class="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-(--primary)/10 text-(--primary)" aria-hidden="true">
+						<Icon icon="material-symbols:search" class="text-2xl" />
+					</div>
+					<p class="text-base font-medium text-75 mb-2">{i18n(I18nKey.searchTypeSomething)}</p>
+					<p class="text-xs text-(--on-surface-muted) mb-5">
+						<kbd class="search-kbd">Ctrl</kbd>
+						<span class="mx-0.5">+</span>
+						<kbd class="search-kbd">K</kbd>
+					</p>
+					<div class="flex flex-wrap items-center justify-center gap-2.5">
+						<a
+							href={formatUrl("/archive/")}
+							class="btn-regular inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium"
+						>
+							{i18n(I18nKey.archive)}
+						</a>
+						<a
+							href={formatUrl("/")}
+							class="btn-regular inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium"
+						>
+							{i18n(I18nKey.home)}
+						</a>
+					</div>
+				</div>
 			{/if}
 		</div>
 	</div>
-</div>
-
-<div class="grid grid-cols-1 gap-4">
-	<!-- Results Area -->
-	<div>
-		{#if isSearching}
-			<div role="status" class="flex justify-center py-10">
-				<span class="sr-only">{i18n(I18nKey.searchLoading)}</span>
-				<Icon icon="svg-spinners:ring-resize" class="text-4xl text-(--primary)" />
-			</div>
-		{:else if searchFailed}
-			<div role="status" class="card-base p-10 text-center text-50 rounded-(--radius-large)">
-				{i18n(I18nKey.searchUnavailable)}
-				<button type="button" class="text-(--primary) underline" on:click={retrySearch}>{i18n(I18nKey.searchRetry)}</button>
-			</div>
-		{:else if results.length > 0}
-			<div class="flex items-center gap-2 px-1 mb-3 text-sm text-50">
-				<span>{i18n(I18nKey.search)}</span>
-				<span class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-full bg-(--btn-regular-bg) text-(--primary)">
-					{results.length}
-				</span>
-			</div>
-			<div class="space-y-4">
-				{#each results as result}
-					<div class="card-base p-6 block rounded-(--radius-large)">
-						<a href={result.url} class="block group">
-							<h5 class="mb-2 text-2xl font-bold tracking-tight text-90 group-hover:text-(--primary) transition-colors">
-								{@html result.meta.title}
-							</h5>
-							<p class="font-normal text-75">
-								{@html result.excerpt}
-							</p>
-						</a>
-					</div>
-				{/each}
-			</div>
-		{:else if keyword.trim()}
-			<div role="status" class="card-base p-10 text-center text-50 rounded-(--radius-large)">
-				{i18n(I18nKey.searchNoResults)}
-			</div>
-		{:else}
-			<div class="card-base p-10 text-center text-50 rounded-(--radius-large)">
-				{i18n(I18nKey.searchTypeSomething)}
-			</div>
-		{/if}
-	</div>
-</div>
+</section>
 
 <style>
     /* 关键字高亮效果 - 主题色 */
@@ -263,5 +358,25 @@ const retrySearch = () => {
         color: var(--primary);
         font-weight: 600;
         padding: 0 0.1em;
+    }
+
+    .search-page-input::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .search-kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.5rem;
+        padding: 0.1rem 0.4rem;
+        border-radius: 0.375rem;
+        border: 1px solid var(--line-divider);
+        background: var(--surface-container);
+        color: var(--on-surface-muted);
+        font-family: var(--font-code);
+        font-size: 0.7rem;
+        line-height: 1.3;
     }
 </style>

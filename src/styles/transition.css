@@ -160,6 +160,26 @@ html.theme-transition::view-transition-new(root) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.onload-animation {
+		opacity: 1;
+		animation: none;
+		transform: none;
+	}
+
+	.transition-main,
+	.transition-leaving,
+	html.is-changing .transition-main,
+	html.is-leaving .transition-main,
+	html.is-changing .transition-swup-fade {
+		transition: none;
+	}
+
+	html.is-animating .transition-main,
+	html.is-animating.is-leaving .transition-leaving,
+	html.is-animating .transition-swup-fade {
+		transform: none;
+	}
+
 	html.theme-transition::view-transition-old(root),
 	html.theme-transition::view-transition-new(root) {
 		animation: none;

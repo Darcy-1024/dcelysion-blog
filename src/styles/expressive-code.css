@@ -54,12 +54,15 @@
     border-color: var(--line-color) !important;
     opacity: var(--opacity-80) !important;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background-color: var(--btn-regular-bg-hover) !important;
+      opacity: 1 !important;
     }
 
     &:active {
       background-color: var(--btn-regular-bg-active) !important;
+      opacity: 1 !important;
     }
   }
 }
@@ -116,32 +119,41 @@ body.wallpaper-transparent .expressive-code .ec-collapse__gradient {
   --rcg-tab-background: transparent;
   --rcg-tab-background-active: transparent;
   margin: 1rem 0;
-  /* 标签栏与代码面板之间留出间距，避免标签下划线与代码框贴在一起。
-   * 纵向布局下标签在侧边（同一行），列间距仍是 0，这里的 row-gap 不影响它。 */
-  row-gap: var(--spacing-md);
+  /* 紧贴代码面板的紧凑间距，让标签栏与代码块形成一体视觉层次。 */
+  row-gap: 0.375rem;
 }
 
 .rehype-code-group .rcg-tab-container {
   /* 标签多时可换行，避免溢出 */
   flex-wrap: wrap;
-  border-bottom-color: var(--line-divider);
+  gap: 0.25rem;
+  padding: 0.25rem 0.35rem 0;
+  border-bottom: 1px solid var(--line-divider);
 }
 
 .rehype-code-group .rcg-tab {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--btn-content);
   opacity: var(--opacity-80);
+  border-top-left-radius: 0.5rem;
+  border-top-right-radius: 0.5rem;
   transition:
     color var(--duration-normal) var(--ease-standard),
+    background-color var(--duration-normal) var(--ease-standard),
     opacity var(--duration-normal) var(--ease-standard);
 }
 
 .rehype-code-group .rcg-tab:hover {
   color: var(--primary);
+  background: var(--btn-plain-bg-hover);
   opacity: var(--opacity-100);
 }
 
 .rehype-code-group .rcg-tab.active {
   color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 8%, transparent);
   border-bottom-color: var(--primary);
   opacity: var(--opacity-100);
 }
@@ -187,17 +199,13 @@ body.wallpaper-transparent .expressive-code .ec-collapse__gradient {
  */
 
 .expressive-code .frame .copy {
-  /* 主题色底上的前景色，沿用站点其他 bg-(--primary) 组件的约定 */
-  --ff-copy-on-accent: white;
+  /* 主题色底上的前景色，统一消费设计令牌 --on-primary */
+  --ff-copy-on-accent: var(--on-primary);
   /* 待复制状态的图标，线条比原生更粗、圆角更贴合主题 */
   --ff-copy-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='13' height='13' rx='2.5'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E");
   /* 复制成功后替换的对勾图标 */
   --ff-copy-done-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   gap: var(--spacing-sm);
-}
-
-:root.dark .expressive-code .frame .copy {
-  --ff-copy-on-accent: rgba(0, 0, 0, 0.7);
 }
 
 /* ── 按钮本体 ── */

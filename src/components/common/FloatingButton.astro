@@ -79,7 +79,7 @@ const {
     type="button"
     aria-label={ariaLabel}
     class:list={[
-      "h-full w-full rounded-2xl relative z-10",
+      "focus-ring-inset h-full w-full rounded-2xl relative z-10",
       toggleIcon && "has-toggle-icon",
       progressRing && "has-progress-display",
     ]}
@@ -301,28 +301,6 @@ const {
 	}
 	.floating-btn :global(svg:not(.fab-progress-ring)) {
 		font-size: 1.2rem;
-	}
-}
-
-@media (max-width: 360px) {
-	.floating-btn {
-		width: 2rem;
-		height: 2rem;
-		font-size: 1rem;
-	}
-	.floating-btn :global(svg:not(.fab-progress-ring)) {
-		font-size: 1rem;
-	}
-}
-
-@media (max-width: 320px) {
-	.floating-btn {
-		width: 1.75rem;
-		height: 1.75rem;
-		font-size: 0.875rem;
-	}
-	.floating-btn :global(svg:not(.fab-progress-ring)) {
-		font-size: 0.875rem;
 	}
 }
 

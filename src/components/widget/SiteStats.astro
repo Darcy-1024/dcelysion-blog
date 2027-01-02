@@ -134,13 +134,13 @@ const stats = [
           <div class="text-(--primary) text-xl">
             <Icon name={stat.icon} is:inline />
           </div>
-          <span class="text-neutral-700 dark:text-neutral-300 font-medium text-sm">
+          <span class="text-(--on-surface-muted) font-medium text-sm">
             {stat.label}
           </span>
         </div>
         <div class="flex items-center">
           <span
-            class="text-base font-medium text-neutral-900 dark:text-neutral-100"
+            class="text-base font-semibold tabular-nums text-(--on-surface)"
             data-stat-id={stat.id}
             data-umami-metric={stat.id === "site-pageviews" ? "site" : undefined}
             data-umami-url={stat.id === "site-pageviews" ? publicStatsUrl : undefined}
@@ -149,7 +149,7 @@ const stats = [
             {stat.id === "site-pageviews" ? i18n(I18nKey.pageViewsLoading) : stat.formatted ? formatNumber(stat.value) : stat.value}
           </span>
           {stat.suffix && (
-            <span class="ml-1 text-sm text-neutral-500 dark:text-neutral-400">
+            <span class="ml-1 text-sm text-(--on-surface-muted)">
               {stat.suffix}
             </span>
           )}

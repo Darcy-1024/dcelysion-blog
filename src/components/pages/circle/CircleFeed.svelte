@@ -313,6 +313,46 @@ function formatArticleDateFull(iso: string): string {
 	return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+function getDateTimeParts(iso: string): {
+	year: string;
+	month: string;
+	day: string;
+	hour: string;
+	minute: string;
+} | null {
+	const parsed = new Date(iso);
+	if (Number.isNaN(parsed.getTime())) return null;
+	const parts = new Intl.DateTimeFormat("zh-CN", {
+		timeZone: timezone,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		hour: "2-digit",
+		minute: "2-digit",
+		hour12: false,
+	}).formatToParts(parsed);
+	const year = parts.find((p) => p.type === "year")?.value ?? "";
+	const month = parts.find((p) => p.type === "month")?.value ?? "";
+	const day = parts.find((p) => p.type === "day")?.value ?? "";
+	const hour = parts.find((p) => p.type === "hour")?.value ?? "";
+	const minute = parts.find((p) => p.type === "minute")?.value ?? "";
+	return year && month && day && hour && minute
+		? { year, month, day, hour, minute }
+		: null;
+}
+
+function formatSyncTime(iso: string): string {
+	const parts = getDateTimeParts(iso);
+	if (!parts) return formatArticleDate(iso);
+	return `${Number(parts.month)}月${Number(parts.day)}日 ${parts.hour}:${parts.minute}`;
+}
+
+function formatSyncTimeFull(iso: string): string {
+	const parts = getDateTimeParts(iso);
+	if (!parts) return formatArticleDateFull(iso);
+	return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+}
+
 function authorInitial(name: string): string {
 	const trimmed = name.trim();
 	return trimmed ? trimmed.slice(0, 1).toUpperCase() : "?";
@@ -433,9 +473,9 @@ onDestroy(() => {
 				{#if snapshot.generatedAt}
 					<span
 						class="circle-sync-time"
-						title={formatArticleDateFull(snapshot.generatedAt)}
+						title={formatSyncTimeFull(snapshot.generatedAt)}
 					>
-						{texts.lastSynced} {formatArticleDate(snapshot.generatedAt)}
+						{texts.lastSynced} {formatSyncTime(snapshot.generatedAt)}
 					</span>
 				{/if}
 				{#if spotlightPool.length > 1}

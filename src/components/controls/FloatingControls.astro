@@ -108,8 +108,8 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
     align-items: flex-end; /* 右对齐 */
     pointer-events: none; /* 容器不阻挡点击 */
 
-    /* 默认桌面端位置 */
-    right: 1rem;
+    /* 默认桌面端位置：为右侧 #scroll-rail 留出安全间距 */
+    right: 1.5rem;
     bottom: 4rem;
   }
 
@@ -143,38 +143,30 @@ const currentPage = resolveFabPageKey(Astro.url.pathname);
   @media (max-width: 768px) {
     .floating-controls-container {
       right: 0.75rem;
-      bottom: 4rem;
+      bottom: max(4rem, calc(env(safe-area-inset-bottom, 0px) + 3.5rem));
       gap: 0.5rem;
     }
   }
 
   @media (max-width: 480px) {
     .floating-controls-container {
-      right: 0.5rem;
-      bottom: 4rem;
-    }
-  }
-
-  /* 高缩放比例适配 */
-  @media (min-resolution: 2dppx) {
-    .floating-controls-container {
-      right: max(0.5rem, 2rem - 2vw);
-      bottom: max(3rem, 4rem - 5vh);
+      right: 0.75rem;
+      bottom: max(4rem, calc(env(safe-area-inset-bottom, 0px) + 3.5rem));
     }
   }
 
   /* 横屏模式适配 */
   @media (orientation: landscape) and (max-height: 500px) {
     .floating-controls-container {
-      bottom: 4rem;
+      bottom: max(4rem, calc(env(safe-area-inset-bottom, 0px) + 2rem));
     }
   }
 
   /* 极低分辨率适配 */
   @media (max-width: 320px) {
     .floating-controls-container {
-      right: 0.125rem;
-      bottom: 4rem;
+      right: 0.5rem;
+      bottom: max(4rem, calc(env(safe-area-inset-bottom, 0px) + 3.5rem));
     }
   }
 </style>

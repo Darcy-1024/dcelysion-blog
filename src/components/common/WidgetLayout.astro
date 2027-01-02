@@ -43,7 +43,7 @@ const className = Astro.props.class;
             <slot name="title-icon" />
         </div>
     )}
-    <div id={id} class:list={["collapse-wrapper overflow-hidden", {"px-4": contentPadding, "collapsed": isCollapsed, "pt-4": contentPadding && (!name || !showTitle)}]}>
+    <div id={id} class:list={["collapse-wrapper", {"px-4": contentPadding, "overflow-hidden collapsed": isCollapsed, "pt-4": contentPadding && (!name || !showTitle)}]}>
         <slot></slot>
     </div>
     {isCollapsed && <div class="expand-btn px-4 -mb-2">
@@ -80,6 +80,7 @@ const className = Astro.props.class;
 <style define:vars={{ collapsedHeight }}>
     .collapsed {
         height: var(--collapsedHeight);
+        overflow: hidden;
     }
 
     widget-layout[data-is-collapsed="true"][data-expanded="true"][data-use-expanded-button-spacing="true"] .expand-btn {
@@ -125,6 +126,7 @@ const className = Astro.props.class;
             btn.addEventListener('click', () => {
                 const expanded = btn.dataset.expanded === 'true';
                 wrapper.classList.toggle('collapsed', expanded);
+                wrapper.classList.toggle('overflow-hidden', expanded);
                 updateButtonState(!expanded);
             });
         }

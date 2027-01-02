@@ -1,4 +1,5 @@
 ---
+import { Icon } from "astro-icon/components";
 import ArchiveHeatmap, {
 	type ArchiveHeatmapCell,
 	type ArchiveHeatmapRow,
@@ -224,7 +225,7 @@ const foldOnFilter = collapseAllButFirst;
   data-fold={foldOnFilter ? "true" : "false"}
 >
   {availableFilters.length > 0 && (
-    <div class="mb-5 grid gap-2" data-archive-facets hidden>
+    <div class="mb-5 grid gap-2" data-archive-facets>
       {availableFilters.map(({ key, label, options }) => (
         <div class="flex flex-wrap items-center gap-2" role="group" aria-label={label}>
           <span class="text-sm text-75">{label}</span>
@@ -243,15 +244,26 @@ const foldOnFilter = collapseAllButFirst;
   )}
   {/* 筛选头部：默认隐藏，客户端在有筛选时填充并显示 */}
   <div id="archive-filter-header" class="mb-5 hidden" aria-live="polite">
-    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-(--surface-container)/60 dark:bg-white/[0.04] px-3.5 py-2.5 border border-(--line-divider)">
       <div class="min-w-0 text-sm text-75">
-        <a id="archive-filter-link" href={tagsBaseUrl} class="text-50 hover:text-(--primary) transition-colors"></a>
-        <span class="mx-2 text-30">/</span>
+        <a id="archive-filter-link" href={tagsBaseUrl} class="text-(--on-surface-muted) hover:text-(--primary) transition-colors"></a>
+        <span class="mx-2 text-(--on-surface-muted)/60">/</span>
         <span id="archive-filter-values" class="font-semibold text-(--primary)"></span>
-        <span id="archive-filter-secondary" class="ml-2 text-50 hidden"></span>
+        <span id="archive-filter-secondary" class="ml-2 text-(--on-surface-muted) hidden"></span>
       </div>
-      <div class="shrink-0 text-xs text-50">
-        <span id="archive-filter-count"></span> <span id="archive-filter-count-label"></span>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="text-xs text-(--on-surface-muted) tabular-nums">
+          <span id="archive-filter-count"></span> <span id="archive-filter-count-label"></span>
+        </div>
+        <button
+          type="button"
+          data-archive-clear-filters
+          class="btn-plain inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-(--on-surface-muted) hover:text-(--primary)"
+          aria-label={i18n(I18nKey.resetFilters)}
+        >
+          <Icon name="material-symbols:close-rounded" aria-hidden="true" class="text-sm" />
+          <span>{i18n(I18nKey.resetFilters)}</span>
+        </button>
       </div>
     </div>
   </div>
@@ -354,6 +366,27 @@ const foldOnFilter = collapseAllButFirst;
       </div>
     );
   })}
+
+  <div
+    id="archive-empty-state"
+    class="hidden py-12 px-4 text-center rounded-xl border border-dashed border-(--line-divider)"
+    role="status"
+  >
+    <Icon
+      name="material-symbols:search-off-rounded"
+      aria-hidden="true"
+      class="text-4xl text-(--on-surface-muted)/60 mx-auto mb-3"
+    />
+    <p class="text-sm text-(--on-surface-muted) mb-4">{i18n(I18nKey.searchNoResults)}</p>
+    <button
+      type="button"
+      data-archive-clear-filters
+      class="btn-regular inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium"
+    >
+      <Icon name="material-symbols:refresh-rounded" aria-hidden="true" class="text-base" />
+      <span>重置筛选</span>
+    </button>
+  </div>
 </archive-panel>
 
 <style>
@@ -384,19 +417,25 @@ const foldOnFilter = collapseAllButFirst;
     .archive-row {
       display: grid;
       grid-template-columns: 3.25rem minmax(0, 1fr);
-      align-items: center;
+      align-items: baseline;
       gap: .35rem .6rem;
       padding: .7rem .5rem;
     }
     .archive-row .dash-line { display: none; }
     .archive-row .archive-date { text-align: left; font-variant-numeric: tabular-nums; }
     .archive-title { display: contents; }
-    .archive-title span:first-child:not(:only-child) { justify-self: start; }
+    .archive-title span:first-child:not(:only-child) {
+      justify-self: start;
+      align-self: center;
+    }
     .archive-title span:last-child {
       grid-column: 1 / -1;
       white-space: normal;
       overflow-wrap: anywhere;
       line-height: 1.55;
+    }
+    .archive-title span:only-child {
+      grid-column: 2;
     }
     .archive-post + .archive-post { border-top: 1px solid var(--line-divider); }
   }
@@ -473,8 +512,6 @@ const foldOnFilter = collapseAllButFirst;
         this._initialized = true;
         this.bindYearToggles();
         this.bindHeatmap();
-        const facets = this.querySelector("[data-archive-facets]");
-        if (facets) facets.hidden = false;
       }
       this.refreshFilters();
     }
@@ -509,6 +546,8 @@ const foldOnFilter = collapseAllButFirst;
         button.setAttribute("aria-pressed", String(button.dataset.value === activeValue));
       }
       const count = this.applyFilter(tags, categories, uncategorized, metadata);
+      const emptyState = this.querySelector("#archive-empty-state");
+      if (emptyState) emptyState.classList.toggle("hidden", count > 0);
       this.renderFilterHeader(tags, categories, uncategorized, metadata, count);
       this.updateBannerTitle(tags, categories, uncategorized, metadata);
     }
@@ -528,6 +567,7 @@ const foldOnFilter = collapseAllButFirst;
       });
 
       heatmap.addEventListener("mouseover", (event) => {
+        if (window.matchMedia("(hover: none)").matches) return;
         const target = event.target;
         if (!(target instanceof Element)) return;
         const cell = target.closest("[data-heatmap-tooltip]");
@@ -535,6 +575,7 @@ const foldOnFilter = collapseAllButFirst;
       });
 
       heatmap.addEventListener("mouseout", (event) => {
+        if (window.matchMedia("(hover: none)").matches) return;
         const target = event.target;
         if (!(target instanceof Element)) return;
         const cell = target.closest("[data-heatmap-tooltip]");
@@ -826,9 +867,23 @@ const foldOnFilter = collapseAllButFirst;
 
 	registerPageFeature("archive-metadata-filter", () => {
 		const changeMetadataFilter = (event: MouseEvent) => {
-			const button = event.target instanceof Element
-				? event.target.closest<HTMLButtonElement>("button[data-archive-filter]")
-				: null;
+			if (!(event.target instanceof Element)) return;
+
+			const clearButton = event.target.closest<HTMLButtonElement>(
+				"button[data-archive-clear-filters]",
+			);
+			if (clearButton) {
+				const panel = clearButton.closest<ArchivePanelElement>("archive-panel");
+				if (!panel) return;
+				const next = new URL(window.location.href);
+				next.search = "";
+				if (replacePageUrl(next)) panel.refreshFilters();
+				return;
+			}
+
+			const button = event.target.closest<HTMLButtonElement>(
+				"button[data-archive-filter]",
+			);
 			if (!button) return;
 			const panel = button.closest<ArchivePanelElement>("archive-panel");
 			const { archiveFilter: key, value } = button.dataset;

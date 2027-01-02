@@ -28,36 +28,48 @@ let { settings }: { settings: DisplaySettings } = $props();
 	</div>
 	<div class="grid grid-cols-2 gap-2">
 		<button
+			type="button"
+			aria-pressed={settings.wallpaperMode === WALLPAPER_BANNER}
 			class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-			class:opacity-60={settings.wallpaperMode !== WALLPAPER_BANNER}
 			class:bg-(--btn-regular-bg-hover)={settings.wallpaperMode === WALLPAPER_BANNER}
+			class:ring-1={settings.wallpaperMode === WALLPAPER_BANNER}
+			class:ring-(--primary)={settings.wallpaperMode === WALLPAPER_BANNER}
 			onclick={() => settings.switchWallpaperMode(WALLPAPER_BANNER)}
 		>
 			<Icon icon="material-symbols:image-outline" class="text-[1.25rem] shrink-0"></Icon>
 			<span class="text-xs font-medium">{i18n(I18nKey.wallpaperBannerMode)}</span>
 		</button>
 		<button
+			type="button"
+			aria-pressed={settings.wallpaperMode === WALLPAPER_FULLSCREEN}
 			class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-			class:opacity-60={settings.wallpaperMode !== WALLPAPER_FULLSCREEN}
 			class:bg-(--btn-regular-bg-hover)={settings.wallpaperMode === WALLPAPER_FULLSCREEN}
+			class:ring-1={settings.wallpaperMode === WALLPAPER_FULLSCREEN}
+			class:ring-(--primary)={settings.wallpaperMode === WALLPAPER_FULLSCREEN}
 			onclick={() => settings.switchWallpaperMode(WALLPAPER_FULLSCREEN)}
 		>
 			<Icon icon="material-symbols:wallpaper" class="text-[1.25rem] shrink-0"></Icon>
 			<span class="text-xs font-medium">{i18n(I18nKey.wallpaperFullscreenMode)}</span>
 		</button>
 		<button
+			type="button"
+			aria-pressed={settings.wallpaperMode === WALLPAPER_OVERLAY}
 			class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-			class:opacity-60={settings.wallpaperMode !== WALLPAPER_OVERLAY}
 			class:bg-(--btn-regular-bg-hover)={settings.wallpaperMode === WALLPAPER_OVERLAY}
+			class:ring-1={settings.wallpaperMode === WALLPAPER_OVERLAY}
+			class:ring-(--primary)={settings.wallpaperMode === WALLPAPER_OVERLAY}
 			onclick={() => settings.switchWallpaperMode(WALLPAPER_OVERLAY)}
 		>
 			<Icon icon="material-symbols:full-coverage-outline-rounded" class="text-[1.25rem] shrink-0"></Icon>
 			<span class="text-xs font-medium">{i18n(I18nKey.wallpaperOverlayMode)}</span>
 		</button>
 		<button
+			type="button"
+			aria-pressed={settings.wallpaperMode === WALLPAPER_NONE}
 			class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-			class:opacity-60={settings.wallpaperMode !== WALLPAPER_NONE}
 			class:bg-(--btn-regular-bg-hover)={settings.wallpaperMode === WALLPAPER_NONE}
+			class:ring-1={settings.wallpaperMode === WALLPAPER_NONE}
+			class:ring-(--primary)={settings.wallpaperMode === WALLPAPER_NONE}
 			onclick={() => settings.switchWallpaperMode(WALLPAPER_NONE)}
 		>
 			<Icon icon="material-symbols:hide-image-outline" class="text-[1.25rem] shrink-0"></Icon>
@@ -82,18 +94,24 @@ let { settings }: { settings: DisplaySettings } = $props();
 	</div>
 	<div class="grid grid-cols-2 gap-2">
 		<button
+			type="button"
+			aria-pressed={settings.fullscreenLayout === "classic"}
 			class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-			class:opacity-60={settings.fullscreenLayout !== "classic"}
 			class:bg-(--btn-regular-bg-hover)={settings.fullscreenLayout === "classic"}
+			class:ring-1={settings.fullscreenLayout === "classic"}
+			class:ring-(--primary)={settings.fullscreenLayout === "classic"}
 			onclick={() => settings.switchFullscreenLayout("classic")}
 		>
 			<Icon icon="material-symbols:view-day-outline" class="text-[1.25rem] shrink-0"></Icon>
 			<span class="text-xs font-medium">{i18n(I18nKey.fullscreenClassicLayout)}</span>
 		</button>
 		<button
+			type="button"
+			aria-pressed={settings.fullscreenLayout === "hero"}
 			class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-			class:opacity-60={settings.fullscreenLayout !== "hero"}
 			class:bg-(--btn-regular-bg-hover)={settings.fullscreenLayout === "hero"}
+			class:ring-1={settings.fullscreenLayout === "hero"}
+			class:ring-(--primary)={settings.fullscreenLayout === "hero"}
 			onclick={() => settings.switchFullscreenLayout("hero")}
 		>
 			<Icon icon="material-symbols:desktop-landscape-outline-rounded" class="text-[1.25rem] shrink-0"></Icon>
@@ -158,6 +176,9 @@ let { settings }: { settings: DisplaySettings } = $props();
 		<!-- Banner Title Switch -->
 		{#if settings.isBannerTitleSwitchable}
 		<button
+			type="button"
+			role="switch"
+			aria-checked={settings.bannerTitleEnabled}
 			class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
 			class:bg-(--btn-regular-bg-hover)={settings.bannerTitleEnabled}
 			onclick={settings.toggleBannerTitleEnabled}
@@ -176,6 +197,9 @@ let { settings }: { settings: DisplaySettings } = $props();
 		<!-- Banner Carousel Switch -->
 		{#if settings.isBannerCarouselSwitchable}
 		<button
+			type="button"
+			role="switch"
+			aria-checked={settings.bannerCarouselEnabled}
 			class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
 			class:bg-(--btn-regular-bg-hover)={settings.bannerCarouselEnabled}
 			onclick={settings.toggleBannerCarouselEnabled}
@@ -194,6 +218,9 @@ let { settings }: { settings: DisplaySettings } = $props();
 		<!-- Waves Animation Switch（横幅模式和 classic 全屏模式） -->
 		{#if settings.isWavesSwitchable && (settings.wallpaperMode === WALLPAPER_BANNER || (settings.wallpaperMode === WALLPAPER_FULLSCREEN && settings.fullscreenLayout === "classic"))}
 		<button
+			type="button"
+			role="switch"
+			aria-checked={settings.wavesEnabled}
 			class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
 			class:bg-(--btn-regular-bg-hover)={settings.wavesEnabled}
 			onclick={settings.toggleWavesEnabled}
@@ -212,6 +239,9 @@ let { settings }: { settings: DisplaySettings } = $props();
 		<!-- Gradient Transition Switch（横幅模式和 classic 全屏模式） -->
 		{#if settings.isGradientSwitchable && (settings.wallpaperMode === WALLPAPER_BANNER || (settings.wallpaperMode === WALLPAPER_FULLSCREEN && settings.fullscreenLayout === "classic"))}
 		<button
+			type="button"
+			role="switch"
+			aria-checked={settings.gradientEnabled}
 			class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
 			class:bg-(--btn-regular-bg-hover)={settings.gradientEnabled}
 			onclick={settings.toggleGradientEnabled}

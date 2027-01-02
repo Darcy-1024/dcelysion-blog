@@ -1,6 +1,8 @@
 <script lang="ts">
 import { onMount, tick } from "svelte";
 import ClientPagination from "@/components/common/ClientPagination.svelte";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import {
 	consumeDynamicAuthReturn,
 	type DynamicAuthReturn,
@@ -730,7 +732,10 @@ async function ensureEntriesLoaded(showSpinner = false): Promise<boolean> {
 	if (entriesLoaded) return true;
 	if (entriesLoadPromise) return entriesLoadPromise;
 
-	if (showSpinner) loading = true;
+	if (showSpinner) {
+		loading = true;
+		failed = false;
+	}
 	entriesLoadPromise = (async () => {
 		try {
 			const fetched = await fetchWithDedup<DynamicEntry[]>(source);
@@ -754,6 +759,15 @@ async function ensureEntriesLoaded(showSpinner = false): Promise<boolean> {
 	})();
 
 	return entriesLoadPromise;
+}
+
+async function resetFilters() {
+	if (searchInput) searchInput.value = "";
+	if (yearSelect) yearSelect.value = "all";
+	selectedTopic = "";
+	const ok = await ensureEntriesLoaded();
+	if (ok && alive) applyFilters(true, true);
+	else syncFilterUi();
 }
 
 async function goToPage(page: number) {
@@ -847,14 +861,6 @@ onMount(() => {
 	const filter = async () => {
 		const ok = await ensureEntriesLoaded();
 		if (ok && alive) applyFilters();
-	};
-	const resetFilters = async () => {
-		if (searchInput) searchInput.value = "";
-		if (yearSelect) yearSelect.value = "all";
-		selectedTopic = "";
-		const ok = await ensureEntriesLoaded();
-		if (ok && alive) applyFilters(true, true);
-		else syncFilterUi();
 	};
 	const selectTopic = async (event: MouseEvent) => {
 		if (
@@ -973,18 +979,36 @@ onMount(() => {
 		<span class="page-loading-spinner" aria-hidden="true"></span>
 		<p>{loadingText}</p>
 	</div>
-{:else if failed || (entriesLoaded && entries.length === 0 && !selectedTopic)}
+{:else if failed}
+	<div class="page-empty page-error card-base" role="alert">
+		<p>{i18n(I18nKey.contentLikeError)}</p>
+		<button
+			type="button"
+			class="page-state-action"
+			onclick={() => void ensureEntriesLoaded(true)}
+		>
+			{i18n(I18nKey.searchRetry)}
+		</button>
+	</div>
+{:else if entriesLoaded && entries.length === 0 && !selectedTopic}
 	<div class="page-empty card-base">
 		<p>{emptyText}</p>
 	</div>
 {:else if entriesLoaded && filtered.length === 0}
 	<div class="page-no-results card-base">
 		<p>{noResultsText}</p>
+		<button
+			type="button"
+			class="page-state-action"
+			onclick={() => void resetFilters()}
+		>
+			{i18n(I18nKey.resetFilters)}
+		</button>
 	</div>
 {/if}
 
 {#if targetMissing && !missingEl}<p class="page-no-results card-base" role="status">{linkMissingText}</p>{/if}
-{#if shareError}<p role="status">{shareError}</p>{/if}
+{#if shareError}<p class="dynamic-share-error" role="status">{shareError}</p>{/if}
 {#if SharePoster && selected}
  {#key selected}
   <SharePoster title="" author={authorName} description={selected.description} pubDate={selected.pubDate} coverImage={selected.image} avatar={selected.avatar} url={selected.url} {siteTitle} autoOpen hideTrigger dynamicMode dateUTC={!source.startsWith("http")} onclose={() => { selected = null; }} />

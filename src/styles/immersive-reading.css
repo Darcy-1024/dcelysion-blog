@@ -4,7 +4,7 @@
 	--immersive-shell-width: 75rem;
 	--immersive-shell-padding: 1rem;
 	--immersive-toc-width: 17.5rem;
-	--immersive-reading-width: 54.5rem;
+	--immersive-reading-width: 47rem;
 	--immersive-column-gap: 1rem;
 	--immersive-cover-height: clamp(12rem, 22vw, 14rem);
 }
@@ -90,7 +90,7 @@ body.immersive-reading #main-content-column {
 	width: 100%;
 }
 
-/* 文章卡片填满 54.5rem 正文列，且保持不透明（--card-surface-bg 已在 body.immersive-reading 重置）。 */
+/* 文章卡片填满 47rem 正文列，且保持不透明（--card-surface-bg 已在 body.immersive-reading 重置）。 */
 body.immersive-reading #post-container {
 	width: 100%;
 	max-width: 100%;

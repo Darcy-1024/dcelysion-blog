@@ -47,25 +47,34 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
   <div
     class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32"
   >
-    <div class="card-base z-10 px-9 py-6 relative w-full">
+    <div class="card-base z-10 p-5 sm:px-9 sm:py-6 relative w-full">
       <!-- 页面标题和描述 -->
-      <div class="mb-4">
-        <div class="flex items-center gap-3 mb-3">
+      <header class="flex items-start justify-between gap-4 mb-5">
+        <div class="flex items-center gap-3.5 min-w-0">
           <div
-            class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70"
+            class="h-12 w-12 shrink-0 rounded-(--radius-large) bg-(--primary) flex items-center justify-center text-(--on-primary)"
+            aria-hidden="true"
           >
-            <Icon name="material-symbols:photo-library" class="text-[1.5rem]" />
+            <Icon name="material-symbols:photo-library" class="text-[1.75rem]" />
           </div>
-          <div class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-            {title}
+          <div class="min-w-0">
+            <h1 class="text-2xl sm:text-3xl font-bold text-(--on-surface) leading-tight">
+              {title}
+            </h1>
+            {description && (
+              <p class="text-sm text-(--on-surface-muted) leading-relaxed mt-1">
+                {description}
+              </p>
+            )}
           </div>
         </div>
-        {description && (
-          <p class="text-base text-neutral-600 dark:text-neutral-400 leading-relaxed mb-4">
-            {description}
-          </p>
+        {albums.length > 0 && (
+          <div class="inline-flex items-baseline gap-1 shrink-0 self-center rounded-full bg-(--btn-regular-bg) px-3 py-1 text-(--primary) tabular-nums">
+            <strong class="text-base font-bold leading-none">{albums.length}</strong>
+            <span class="text-xs font-medium text-(--on-surface-muted)">{i18n(I18nKey.galleryAlbums)}</span>
+          </div>
         )}
-      </div>
+      </header>
 
       <!-- 搜索框 + 标签筛选 -->
       {albums.length > 0 && (
@@ -126,9 +135,16 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
             ))}
           </div>
           {/* 搜索无结果提示 */}
-          <div class="albums-empty hidden flex-col items-center justify-center py-12 text-neutral-400 dark:text-neutral-500">
-            <Icon name="material-symbols:search-off-rounded" class="text-4xl mb-3" />
+          <div class="albums-empty hidden flex-col items-center justify-center py-12 gap-3 text-(--on-surface-muted)">
+            <Icon name="material-symbols:search-off-rounded" class="text-4xl opacity-75" />
             <div class="text-sm">{i18n(I18nKey.searchNoResults)}</div>
+            <button
+              type="button"
+              data-gallery-reset
+              class="px-3.5 py-1.5 rounded-full text-sm font-medium bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) text-(--btn-content) hover:text-(--primary) border border-(--line-divider) transition-colors duration-200 cursor-pointer"
+            >
+              {i18n(I18nKey.resetFilters)}
+            </button>
           </div>
         </>
       ) : (
@@ -144,30 +160,56 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
     if (!customElements.get("gallery-filter")) {
       class GalleryFilter extends HTMLElement {
         selectedTag = "all";
+        abortController = null;
 
         constructor() {
           super();
         }
 
         connectedCallback() {
-          this.addEventListener("click", this.handleClick);
+          this.abortController?.abort();
+          this.abortController = new AbortController();
+          const { signal } = this.abortController;
+
+          this.addEventListener("click", this.handleClick, { signal });
           const input = this.querySelector("[data-search]");
           if (input) {
-            input.addEventListener("input", () => this.applyFilters());
+            input.addEventListener("input", () => this.applyFilters(), { signal });
+          }
+          const container = this.closest(".card-base");
+          const resetBtn = container?.querySelector("[data-gallery-reset]");
+          if (resetBtn) {
+            resetBtn.addEventListener("click", () => this.resetFilters(), { signal });
           }
         }
 
         disconnectedCallback() {
-          this.removeEventListener("click", this.handleClick);
+          this.abortController?.abort();
+          this.abortController = null;
+        }
+
+        resetFilters() {
+          this.selectedTag = "all";
+          const input = this.querySelector("[data-search]");
+          if (input) input.value = "";
+          const filters = this.querySelectorAll("button[data-tag]");
+          filters.forEach((f) => {
+            if (f.dataset.tag === "all") {
+              f.setAttribute("data-active", "");
+            } else {
+              f.removeAttribute("data-active");
+            }
+          });
+          this.applyFilters();
         }
 
         handleClick(e) {
           const target = e.target;
-          const button = target.closest("button");
+          const button = target.closest("button[data-tag]");
           if (!button) return;
 
           this.selectedTag = button.dataset.tag;
-          const filters = this.querySelectorAll("button");
+          const filters = this.querySelectorAll("button[data-tag]");
 
           filters.forEach((f) => {
             f.removeAttribute("data-active");
@@ -189,10 +231,10 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
 
           cards.forEach((card) => {
             const cardEl = card;
-            const tags = (cardEl.dataset.tags || "").split(",");
-            const name = (cardEl.querySelector("h3")?.textContent || "").toLowerCase();
-            const desc = (cardEl.querySelector("p")?.textContent || "").toLowerCase();
-            const location = (cardEl.querySelector(".inline-flex")?.textContent || "").toLowerCase();
+            const tags = (cardEl.dataset.tags || "").split(",").filter(Boolean);
+            const name = (cardEl.dataset.name || "").toLowerCase();
+            const desc = (cardEl.dataset.desc || "").toLowerCase();
+            const location = (cardEl.dataset.location || "").toLowerCase();
 
             const tagMatch =
               this.selectedTag === "all" ||

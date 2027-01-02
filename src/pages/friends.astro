@@ -62,7 +62,7 @@ const circleUrl = url("/circle/");
   <div
     class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32"
   >
-    <div class="card-base z-10 px-9 py-6 relative w-full">
+    <div class="card-base z-10 px-5 sm:px-9 py-5 sm:py-6 relative w-full">
       <!-- 页面标题和描述 -->
       <div class="friends-page-header mb-4">
         <div class="page-heading">
@@ -104,6 +104,7 @@ const circleUrl = url("/circle/");
                 data-tag="all"
                 class="category-pill px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-200"
                 data-active
+                aria-pressed="true"
               >
                 {i18n(I18nKey.all)}
               </button>
@@ -111,6 +112,7 @@ const circleUrl = url("/circle/");
                 <button
                   data-tag={tag}
                   class="category-pill px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-200"
+                  aria-pressed="false"
                 >
                   {tag}
                 </button>
@@ -185,16 +187,38 @@ const circleUrl = url("/circle/");
 
               {/* 头像 */}
               <div class="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-black/5 dark:border-white/5 group-hover:scale-105 transition-transform duration-300">
-                {item.imgurl ? <img
-                  src={item.imgurl}
-                  alt={item.title}
-                  class="w-full h-full object-cover"
-                /> : <span class="grid place-items-center h-full text-xl text-(--primary)">{item.title.slice(0,1)}</span>}
+                {item.imgurl ? (
+                  <>
+                    <img
+                      src={item.imgurl}
+                      alt={item.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"
+                      class="w-full h-full object-cover"
+                    />
+                    <span
+                      style="display:none"
+                      class="place-items-center h-full w-full bg-(--primary)/10 text-(--primary) font-bold text-xl select-none"
+                      aria-hidden="true"
+                    >
+                      {Array.from(item.title)[0]?.toUpperCase() || "?"}
+                    </span>
+                  </>
+                ) : (
+                  <span
+                    class="grid place-items-center h-full w-full bg-(--primary)/10 text-(--primary) font-bold text-xl select-none"
+                    aria-hidden="true"
+                  >
+                    {Array.from(item.title)[0]?.toUpperCase() || "?"}
+                  </span>
+                )}
               </div>
 
               {/* 内容 */}
               <div class="grow min-w-0 flex flex-col justify-center gap-0.5">
-                <div class="font-bold text-base text-neutral-900 dark:text-neutral-100 group-hover:text-(--primary) transition-colors truncate pr-4">
+                <div class="font-bold text-base text-neutral-900 dark:text-neutral-100 group-hover:text-(--primary) transition-colors truncate pr-6">
                   {item.title}
                 </div>
 
@@ -424,8 +448,10 @@ const circleUrl = url("/circle/");
 
           filters.forEach((f) => {
             f.removeAttribute("data-active");
+            f.setAttribute("aria-pressed", "false");
           });
           button.setAttribute("data-active", "");
+          button.setAttribute("aria-pressed", "true");
 
           this.applyFilters();
         }
@@ -457,11 +483,9 @@ const circleUrl = url("/circle/");
 
             if (tagMatch && searchMatch) {
               cardEl.style.display = "";
-              cardEl.classList.add("animate-fade-in-up");
               hasVisible = true;
             } else {
               cardEl.style.display = "none";
-              cardEl.classList.remove("animate-fade-in-up");
             }
           });
 

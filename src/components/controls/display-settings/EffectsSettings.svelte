@@ -21,6 +21,9 @@ let { settings }: { settings: DisplaySettings } = $props();
 		</button>
 	</div>
 	<button
+		type="button"
+		role="switch"
+		aria-checked={settings.sakuraEnabled}
 		class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
 		class:bg-(--btn-regular-bg-hover)={settings.sakuraEnabled}
 		onclick={settings.toggleSakuraEnabled}

@@ -99,7 +99,7 @@ const coverClass = gridCoverFullWidth
   <div class="post-card-content p-4 flex flex-col flex-1 min-h-0">
     <a
       href={detailUrl}
-      class="post-card-title font-bold text-[1.35rem] leading-[1.75rem] text-black/90 dark:text-white/90 line-clamp-1 hover:text-(--primary) transition-colors min-w-0"
+      class="post-card-title font-bold text-[1.35rem] leading-[1.75rem] text-black/90 dark:text-white/90 line-clamp-2 hover:text-(--primary) transition-colors min-w-0"
     >
       {title}
     </a>
@@ -111,54 +111,66 @@ const coverClass = gridCoverFullWidth
     )}
 
     {visibleTags.length > 0 && (
-      <div class="mt-3 text-sm text-(--on-surface-muted) wrap-anywhere">
-        {visibleTags.join("  /  ")}
-        {hiddenTagCount > 0 && <span class="ml-1.5">+{hiddenTagCount}</span>}
+      <div class="mt-3 flex flex-wrap items-center gap-1.5">
+        {visibleTags.map((tag) => (
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-(--btn-regular-bg) text-(--on-surface-muted)">
+            {tag}
+          </span>
+        ))}
+        {hiddenTagCount > 0 && (
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-(--btn-regular-bg) text-(--on-surface-muted) opacity-80">
+            +{hiddenTagCount}
+          </span>
+        )}
       </div>
     )}
 
     <!-- 窄屏将操作靠左排列，避开右下角浮动按钮。 -->
-    <div class="mt-auto pt-4 flex flex-wrap items-center gap-2 project-links">
-        {link.map((r) => {
-          const resolvedIcon = resolveLinkIcon(r.icon, r.label);
-          return (
-            <Button
-              href={r.value}
-              external={true}
-              variant="regular"
-              size="sm"
-              rounded="lg"
-              class="min-h-10 bg-(--primary)/10 text-(--primary) hover:bg-(--primary)/20"
-            >
-              {resolvedIcon.kind === "icon" && (
-                <Icon name={resolvedIcon.value} class="text-sm" />
-              )}
-              {resolvedIcon.kind === "image" && (
-                <img
-                  src={resolvedIcon.value}
-                  alt=""
-                  class="w-3.5 h-3.5 object-contain"
-                  loading="lazy"
-                  decoding="async"
-                />
-              )}
-              {resolvedIcon.kind === "letter" && (
-                <span class="text-sm font-bold">{resolvedIcon.value}</span>
-              )}
-              {r.label}
-            </Button>
-          );
-        })}
-        <Button
-          href={detailUrl}
-          variant="ghost"
-          size="sm"
-          class="min-h-10 px-1.5 text-(--primary)"
-        >
-          {i18n(I18nKey.projectDetails)}
-          <Icon name="material-symbols:chevron-right-rounded" class="text-sm" />
-        </Button>
-      </div>
+    <div class="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 project-links">
+      {link.length > 0 && (
+        <div class="flex flex-wrap items-center gap-2">
+          {link.map((r) => {
+            const resolvedIcon = resolveLinkIcon(r.icon, r.label);
+            return (
+              <Button
+                href={r.value}
+                external={true}
+                variant="regular"
+                size="sm"
+                rounded="lg"
+                class="min-h-10 bg-(--primary)/10 text-(--primary) dark:text-(--primary) hover:bg-(--primary)/20"
+              >
+                {resolvedIcon.kind === "icon" && (
+                  <Icon name={resolvedIcon.value} class="text-sm" />
+                )}
+                {resolvedIcon.kind === "image" && (
+                  <img
+                    src={resolvedIcon.value}
+                    alt=""
+                    class="w-3.5 h-3.5 object-contain"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                {resolvedIcon.kind === "letter" && (
+                  <span class="text-sm font-bold">{resolvedIcon.value}</span>
+                )}
+                {r.label}
+              </Button>
+            );
+          })}
+        </div>
+      )}
+      <Button
+        href={detailUrl}
+        variant="ghost"
+        size="sm"
+        class="min-h-10 px-1.5 text-(--primary) ml-auto shrink-0"
+      >
+        {i18n(I18nKey.projectDetails)}
+        <Icon name="material-symbols:chevron-right-rounded" class="text-sm" />
+      </Button>
+    </div>
   </div>
 </Card>
 
@@ -166,8 +178,5 @@ const coverClass = gridCoverFullWidth
   .project-links :global(a) { padding-inline: 0.6rem; }
   @media (pointer: coarse) {
     .project-links :global(a) { min-height: 44px; }
-  }
-  @media (min-width: 1024px) {
-    .project-links :global(a:last-child) { margin-inline-start: auto; }
   }
 </style>

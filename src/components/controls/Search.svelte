@@ -21,6 +21,7 @@ let activeIndex = -1;
 let isSearching = false;
 let searchFailed = false;
 let total = 0;
+let panelOpen = false;
 let desktopInput: HTMLInputElement | null = null;
 let mobileInput: HTMLInputElement | null = null;
 let mobileTrigger: HTMLButtonElement | null = null;
@@ -48,7 +49,9 @@ const togglePanel = (
 	event: MouseEvent & { currentTarget: HTMLButtonElement },
 ) => {
 	toggleNavbarPanel("search-panel");
-	if (document.getElementById("search-panel")?.inert === false) {
+	const isOpen = document.getElementById("search-panel")?.inert === false;
+	panelOpen = isOpen;
+	if (isOpen) {
 		focusOrigin = event.currentTarget;
 		void window.__loadPagefind?.(true);
 		mobileInput?.focus();
@@ -69,6 +72,7 @@ const handleDesktopFocus = (event: FocusEvent): void => {
 };
 
 const setPanelVisibility = (show: boolean): void => {
+	panelOpen = show;
 	document
 		.getElementById("search-panel")
 		?.classList.toggle("float-panel-closed", !show);
@@ -83,6 +87,7 @@ const cancelPendingSearch = (): void => {
 
 const closeSearchPanel = (): void => {
 	cancelPendingSearch();
+	panelOpen = false;
 	document.getElementById("search-panel")?.classList.add("float-panel-closed");
 	keyword = "";
 	searchFailed = false;
@@ -206,9 +211,13 @@ const retrySearch = () => {
 
 onMount(() => {
 	const panel = document.getElementById("search-panel");
-	panel?.addEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
+	const handlePanelClose = () => {
+		panelOpen = false;
+		cancelPendingSearch();
+	};
+	panel?.addEventListener(FLOATING_PANEL_CLOSE_EVENT, handlePanelClose);
 	return () => {
-		panel?.removeEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
+		panel?.removeEventListener(FLOATING_PANEL_CLOSE_EVENT, handlePanelClose);
 		cancelPendingSearch();
 	};
 });
@@ -234,7 +243,7 @@ $: activeOptionId =
 ">
 	<Icon
 		icon="material-symbols:search"
-		class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"
+		class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-(--on-surface-muted)"
 	/>
 	<input
 		id="search-input-desktop"
@@ -244,7 +253,7 @@ $: activeOptionId =
 		bind:value={keyword}
 		role="combobox"
 		aria-autocomplete="list"
-		aria-expanded="false"
+		aria-expanded={panelOpen}
 		aria-controls="navbar-search-results"
 		aria-activedescendant={activeOptionId}
 		aria-keyshortcuts="Control+K Meta+K"
@@ -252,7 +261,7 @@ $: activeOptionId =
 		on:input={(e) => search(e.currentTarget.value)}
 		on:keydown={handleKeydown}
 		class="transition-all pl-10 text-sm bg-transparent outline-0
-         h-full w-40 active:w-60 focus:w-60 text-black/50 dark:text-white/50"
+         h-full w-40 active:w-60 focus:w-60 text-(--on-surface) placeholder:text-(--on-surface-muted)"
 	/>
 </div>
 
@@ -262,7 +271,7 @@ $: activeOptionId =
 	on:click={togglePanel}
 	aria-label={i18n(I18nKey.search)}
 	aria-controls="search-panel"
-	aria-expanded="false"
+	aria-expanded={panelOpen}
 	id="search-switch"
 	class="btn-plain scale-animation lg:hidden rounded-lg w-11 h-11 active:scale-90"
 >
@@ -273,7 +282,7 @@ $: activeOptionId =
 <div
 	id="search-panel"
 	class="float-panel float-panel-closed search-panel absolute md:w-120
-top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
+top-21 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 	data-floating-panel
 	data-floating-panel-trigger="search-switch search-input-desktop search-input-mobile"
 	inert
@@ -289,7 +298,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 	>
 		<Icon
 			icon="material-symbols:search"
-			class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"
+			class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-(--on-surface-muted)"
 		/>
 		<input
 			id="search-input-mobile"
@@ -297,7 +306,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 			aria-label={i18n(I18nKey.search)}
 			role="combobox"
 			aria-autocomplete="list"
-			aria-expanded="false"
+			aria-expanded={panelOpen}
 			aria-controls="navbar-search-results"
 			aria-activedescendant={activeOptionId}
 			placeholder={i18n(I18nKey.search)}
@@ -305,7 +314,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 			on:input={(e) => search(e.currentTarget.value)}
 			on:keydown={handleKeydown}
 			class="pl-10 absolute inset-0 text-sm bg-transparent outline-0
-               focus:w-60 text-black/50 dark:text-white/50"
+               focus:w-60 text-(--on-surface) placeholder:text-(--on-surface-muted)"
 		/>
 	</div>
 
@@ -345,7 +354,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 
 				{#if item.content && item.content.includes("<mark>")}
 					<div class="transition text-sm text-30" style="display: flex; align-items: flex-start; margin-top: 0.1rem">
-						<span style="display: inline-block; background-color: var(--btn-plain-bg-active); color: var(--primary); padding: 0.1em 0.4em; border-radius: 5px; font-size: 0.75em; font-weight: 600; margin-right: 0.5em; shrink: 0;">
+						<span style="display: inline-block; background-color: var(--btn-plain-bg-active); color: var(--primary); padding: 0.1em 0.4em; border-radius: 5px; font-size: 0.75em; font-weight: 600; margin-right: 0.5em; flex-shrink: 0;">
 							{i18n(I18nKey.searchContent)}
 						</span>
 						<div>

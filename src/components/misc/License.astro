@@ -51,7 +51,7 @@ const licenseIcon = licenseName
 <div
   class={`relative transition overflow-hidden bg-(--license-block-bg) py-5 px-6 ${className}`}
 >
-  <div class="transition font-bold text-black/75 dark:text-white/75">
+  <div class="transition font-bold text-(--on-surface)">
     {title}
   </div>
   <a href={postUrl} class="link text-sm text-(--primary) break-all">
@@ -62,7 +62,7 @@ const licenseIcon = licenseName
       <div class="transition text-(--on-surface-muted) text-xs">
         {i18n(I18nKey.author)}
       </div>
-      <div class="transition text-black/75 dark:text-white/75 line-clamp-2">
+      <div class="transition text-(--on-surface) line-clamp-2">
         {author || profileConf.name}
       </div>
     </div>
@@ -70,7 +70,7 @@ const licenseIcon = licenseName
       <div class="transition text-(--on-surface-muted) text-xs">
         {i18n(I18nKey.publishedAt)}
       </div>
-      <div class="transition text-black/75 dark:text-white/75 line-clamp-2">
+      <div class="transition text-(--on-surface) line-clamp-2">
         {formatDateToYYYYMMDD(pubDate)}
       </div>
     </div>
@@ -88,6 +88,6 @@ const licenseIcon = licenseName
   </div>
   <Icon
     name={licenseIcon}
-    class="transition text-[15rem] absolute pointer-events-none right-6 top-1/2 -translate-y-1/2 text-black/5 dark:text-white/5"
+    class="transition text-[9rem] sm:text-[13rem] absolute pointer-events-none right-6 top-1/2 -translate-y-1/2 text-black/5 dark:text-white/5"
   />
 </div>

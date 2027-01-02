@@ -333,7 +333,9 @@ const vndbPlayingPct =
 												></div>
 											)}
 										</div>
-										<span class="footprint-month-label">{m.month}月</span>
+										<span class="footprint-month-label">
+											{m.month}<span class="footprint-month-unit">月</span>
+										</span>
 									</div>
 								);
 							})}
@@ -437,7 +439,7 @@ const vndbPlayingPct =
 						)}
 
 						<p
-							class:list={["text-sm text-neutral-500 dark:text-neutral-400 py-6 text-center", bucket.timeline.length > 0 && "hidden"]}
+							class:list={["text-sm text-(--on-surface-muted) py-6 text-center", bucket.timeline.length > 0 && "hidden"]}
 							data-footprint-empty
 						>
 							{i18n(I18nKey.footprintNoEntries)}
@@ -473,7 +475,7 @@ const vndbPlayingPct =
 
 						<div class="footprint-snap-big">
 							{formatNumber(summary.bangumi.animeTotal)}
-							<span class="text-xs font-medium text-neutral-500 dark:text-neutral-400 ml-1">
+							<span class="text-xs font-medium text-(--on-surface-muted) ml-1">
 								{i18n(I18nKey.bangumiCategoryAnime)}
 							</span>
 						</div>
@@ -530,7 +532,7 @@ const vndbPlayingPct =
 
 						<div class="footprint-snap-big">
 							{formatNumber(summary.vndb.total)}
-							<span class="text-xs font-medium text-neutral-500 dark:text-neutral-400 ml-1">VN</span>
+							<span class="text-xs font-medium text-(--on-surface-muted) ml-1">VN</span>
 						</div>
 
 						<div class="footprint-meter" aria-hidden="true">

@@ -44,11 +44,13 @@ const enabled =
 </script>
 <style is:global>
   content-like { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
-  content-like button { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .5rem 1rem; border-radius: 999px; background: var(--btn-regular-bg); color: var(--btn-content); transition: background .2s; }
+  content-like button { display: inline-flex; align-items: center; gap: .5rem; height: 2.75rem; min-height: 2.75rem; padding: .5rem 1rem; border-radius: var(--radius-xl); background: var(--btn-regular-bg); color: var(--btn-content); transition: background .2s, color .2s; }
   content-like button:hover { background: var(--btn-regular-bg-hover); }
   content-like button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
   content-like button:disabled { opacity: .6; cursor: wait; }
   content-like svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+  content-like button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+  content-like button[aria-pressed="true"]:hover { background: var(--primary-hover); }
   content-like button[aria-pressed="true"] svg { fill: currentColor; }
   content-like .like-status { font-size: .8rem; color: var(--content-meta); }
   content-like [hidden] { display: none; }
@@ -66,6 +68,6 @@ const enabled =
   content-like .like-login-dialog p { margin: 0; color: var(--content-meta); font-size: .9rem; line-height: 1.8; }
   content-like .like-login-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
   content-like .like-login-actions button { justify-content: center; border-radius: .85rem; font-weight: 600; }
-  content-like [data-like-login] { background: var(--primary); color: var(--card-bg); }
-  content-like [data-like-login]:hover { background: color-mix(in oklch, var(--primary) 85%, var(--btn-content)); }
+  content-like [data-like-login] { background: var(--primary); color: var(--on-primary); }
+  content-like [data-like-login]:hover { background: var(--primary-hover); }
 </style>

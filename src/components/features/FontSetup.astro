@@ -90,6 +90,10 @@ const codeFontFamily = codeFontVar
     font-family: var(${articleTitleFontVar}), ${bodyFontFamily};
     font-weight: ${fontConfig.articleTitleWeight ?? 400};
   }
+  #post-container .custom-md :is(h1, h2, h3, h4, h5, h6),
+  .custom-md.about-content :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 500;
+  }
   .banner-post-title,
   body:has(.about-content) .banner-page-title {
     font-weight: ${fontConfig.articleBannerTitleWeight ?? fontConfig.articleTitleWeight ?? 400};

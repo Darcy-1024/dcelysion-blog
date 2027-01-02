@@ -72,7 +72,7 @@
 
 .friend-apply-step[data-step-state="active"] .friend-apply-step-badge {
 	background: var(--primary);
-	color: white;
+	color: var(--on-primary);
 	box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 18%, transparent);
 }
 

@@ -1,12 +1,31 @@
 /* 非首页通用横幅标题（首页与文章专属样式分别由 banner-home.css / banner-post.css 引入） */
 .banner-page-title {
+    position: relative;
+    isolation: isolate;
     font-size: clamp(2rem, 4vw, 3rem);
-    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
+    text-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.72),
+        0 4px 24px rgba(0, 0, 0, 0.65);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     vertical-align: middle;
     line-height: 1.2;
+}
+
+.banner-page-title::before {
+    content: "";
+    position: absolute;
+    inset: -1.25rem -2rem;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse closest-side at 50% 50%,
+        rgba(0, 0, 0, 0.38) 0%,
+        rgba(0, 0, 0, 0.18) 55%,
+        rgba(0, 0, 0, 0) 100%
+    );
+    filter: blur(12px);
 }
 
 /* .banner-page-title-icon {

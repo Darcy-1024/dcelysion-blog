@@ -96,6 +96,10 @@ function isDesktop(): boolean {
 	return window.innerWidth >= 1024;
 }
 
+function hasWideImmersiveLayout(): boolean {
+	return window.innerWidth >= 1200;
+}
+
 function immersiveConfig(): ImmersiveReadingConfig {
 	return (
 		siteConfig.post.immersiveReading ?? {
@@ -173,14 +177,20 @@ function setupImmersiveTOC(): void {
 
 	if (hasTocItems) {
 		IR.tocBtn?.classList.remove("hide");
-		// 默认展开目录（桌面/移动一致）；关闭后由 CSS 释放文章让位空间
-		IR.toc?.classList.add("open");
-		IR.tocBtn?.classList.add("toggled"); // 目录打开时按钮切到「关闭」图标
-		setFloatingButtonLabel(IR.tocBtn, i18n(I18nKey.tocCollapse));
-		document.body.classList.add("immersive-toc-open");
-		requestAnimationFrame(() => {
-			IR.manager?.updateActiveState();
-		});
+		// 仅在 1200px 以上双列空间默认展开目录；1024–1199px 覆盖式抽屉默认收起，避免进入即遮挡正文
+		const shouldOpenToc = hasWideImmersiveLayout();
+		IR.toc?.classList.toggle("open", shouldOpenToc);
+		IR.tocBtn?.classList.toggle("toggled", shouldOpenToc);
+		setFloatingButtonLabel(
+			IR.tocBtn,
+			shouldOpenToc ? i18n(I18nKey.tocCollapse) : i18n(I18nKey.tocExpand),
+		);
+		document.body.classList.toggle("immersive-toc-open", shouldOpenToc);
+		if (shouldOpenToc) {
+			requestAnimationFrame(() => {
+				IR.manager?.updateActiveState();
+			});
+		}
 	} else {
 		IR.tocBtn?.classList.add("hide");
 		IR.toc?.classList.remove("open");

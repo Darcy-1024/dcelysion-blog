@@ -20,7 +20,7 @@ const headings = {
 
 {items.length > 0 && (
 	<Card as="section" padding="md" class="mb-4" aria-labelledby="recommended-heading" data-pagefind-ignore>
-		<h2 id="recommended-heading" class="flex items-center gap-2 pb-2 font-bold text-(--on-surface)">
+		<h2 id="recommended-heading" class="flex items-center gap-2 pb-2.5 text-lg font-bold text-(--on-surface)">
 			<Icon name="material-symbols:signpost" class="shrink-0 text-xl text-(--primary)" aria-hidden="true" />
 			{i18n(headings[headingKind])}
 		</h2>
@@ -41,7 +41,7 @@ const headings = {
 						</span>
 						<Icon
 							name="material-symbols:chevron-right-rounded"
-							class="shrink-0 text-xl text-(--on-surface-subtle) transition-colors group-hover:text-(--primary)"
+							class="shrink-0 text-xl text-(--on-surface-muted) transition-colors group-hover:text-(--primary)"
 							aria-hidden="true"
 						/>
 					</a>

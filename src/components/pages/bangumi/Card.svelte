@@ -20,12 +20,20 @@ const {
 	nsfw = "off",
 }: Props = $props();
 
-const STATUS_COLORS: Record<number, string> = {
-	1: "bg-blue-500",
-	2: "bg-green-500",
-	3: "bg-yellow-500",
-	4: "bg-orange-500",
-	5: "bg-red-500",
+const STATUS_DOT_COLORS: Record<number, string> = {
+	1: "bg-sky-400",
+	2: "bg-emerald-400",
+	3: "bg-amber-400",
+	4: "bg-orange-400",
+	5: "bg-rose-400",
+};
+
+type BangumiExtendedItem = UserSubjectCollection & {
+	rate?: number;
+	ep_status?: number;
+	subject?: UserSubjectCollection["subject"] & {
+		eps?: number;
+	};
 };
 
 function getStatusText(type: number): string {
@@ -75,8 +83,37 @@ const title = $derived(item.subject?.name_cn || item.subject?.name || "");
 const year = $derived(
 	item.subject?.date ? item.subject.date.substring(0, 4) : "",
 );
-const statusColor = $derived(STATUS_COLORS[item.type] || "bg-gray-500");
+const statusDotColor = $derived(STATUS_DOT_COLORS[item.type] || "bg-zinc-400");
 const score = $derived(item.subject?.score || 0);
+const extItem = $derived(item as BangumiExtendedItem);
+const personalRate = $derived(
+	typeof extItem.rate === "number" && extItem.rate > 0 ? extItem.rate : 0,
+);
+const epStatus = $derived(
+	typeof extItem.ep_status === "number" && extItem.ep_status > 0
+		? extItem.ep_status
+		: 0,
+);
+const totalEps = $derived(
+	typeof extItem.subject?.eps === "number" && extItem.subject.eps > 0
+		? extItem.subject.eps
+		: 0,
+);
+const progressText = $derived(
+	epStatus > 0
+		? totalEps > 0
+			? `EP ${epStatus}/${totalEps}`
+			: `EP ${epStatus}`
+		: "",
+);
+
+let commentExpanded = $state(false);
+
+function toggleComment(e: MouseEvent) {
+	e.preventDefault();
+	e.stopPropagation();
+	commentExpanded = !commentExpanded;
+}
 
 // NSFW 封面模糊：mode === "blur" 且命中时模糊封面
 const imageNsfw = $derived(nsfw === "blur" && isBangumiNsfw(item));
@@ -113,11 +150,8 @@ function handleError(e: Event) {
 }
 </script>
 
-<a
-  href="{subjectBaseUrl}{item.subject?.id}"
-  target="_blank"
-  rel="noopener noreferrer nofollow"
-  class="group relative overflow-hidden rounded-xl transition-all duration-300 hover:shadow-lg hover:scale-[1.02] block"
+<div
+  class="group relative overflow-hidden rounded-xl border border-black/5 dark:border-white/10 hover:border-(--primary)/40 transition-all duration-300 hover:shadow-lg focus-within:ring-2 focus-within:ring-(--primary)"
 >
   <div class="aspect-2/3 relative overflow-hidden">
     {#if initialSrc}
@@ -139,16 +173,25 @@ function handleError(e: Event) {
       </div>
     {/if}
 
+    <a
+      href="{subjectBaseUrl}{item.subject?.id}"
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      aria-label={title}
+      class="absolute inset-0 z-10 rounded-xl focus-visible:outline-none"
+    ></a>
+
     <!-- Status badge -->
-    <div class="absolute top-2 left-2 px-2 py-1 rounded-full text-xs text-white font-medium {statusColor}">
-      {getStatusText(item.type)}
+    <div class="absolute top-2 left-2 z-15 pointer-events-none inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-black/68 backdrop-blur-md text-white border border-white/15">
+      <span class="w-1.5 h-1.5 rounded-full shrink-0 {statusDotColor}" aria-hidden="true"></span>
+      <span>{getStatusText(item.type)}</span>
     </div>
 
     <!-- Score badge -->
-    {#if score}
-      <div class="absolute top-2 right-2 px-2 py-1 rounded-full text-xs text-white font-medium bg-black/50 backdrop-blur-sm flex items-center gap-1">
-        <span class="text-yellow-400">⭐</span>
-        {score}
+    {#if score || personalRate}
+      <div class="absolute top-2 right-2 z-15 pointer-events-none px-2 py-0.5 rounded-full text-xs text-white font-medium bg-black/68 backdrop-blur-md border border-white/15 flex items-center gap-1">
+        <span class="text-yellow-400">★</span>
+        <span>{personalRate ? `${personalRate}` : score}</span>
       </div>
     {/if}
 
@@ -158,13 +201,28 @@ function handleError(e: Event) {
       style="background: linear-gradient(to top, rgba(8, 7, 12, 0.94) 0%, rgba(8, 7, 12, 0.72) 26%, rgba(8, 7, 12, 0.28) 48%, transparent 66%);"
       aria-hidden="true"
     ></div>
-    <div class="absolute bottom-0 left-0 right-0 p-3 z-10">
+    <div class="absolute bottom-0 left-0 right-0 p-3 z-15 pointer-events-none">
       <h3 class="font-bold text-sm text-white line-clamp-2 drop-shadow-[0_1px_5px_rgba(0,0,0,0.9)]">{title}</h3>
-      {#if year}
-        <p class="text-xs text-white/85 mt-1 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]">{year}</p>
+      {#if year || progressText || (personalRate && score)}
+        <p class="text-xs text-white/85 mt-1 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] line-clamp-1">
+          {#if year}{year}{/if}
+          {#if year && progressText} · {/if}
+          {#if progressText}<span>{progressText}</span>{/if}
+          {#if (year || progressText) && personalRate && score} · {/if}
+          {#if personalRate && score}<span class="text-white/75">BGM {score}</span>{/if}
+        </p>
       {/if}
       {#if item.comment}
-        <p class="text-xs text-white/90 line-clamp-1 mt-1 leading-relaxed drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]" title={item.comment}>{item.comment}</p>
+        <button
+          type="button"
+          onclick={toggleComment}
+          aria-expanded={commentExpanded}
+          title={item.comment}
+          class="pointer-events-auto relative z-20 block w-full text-left text-xs text-white/90 mt-1 leading-relaxed drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] cursor-pointer hover:text-white transition-colors"
+          class:line-clamp-1={!commentExpanded}
+        >
+          {item.comment}
+        </button>
       {/if}
       {#if visibleTags.length > 0}
         <div class="flex flex-wrap gap-1 mt-1.5">
@@ -178,7 +236,7 @@ function handleError(e: Event) {
       {/if}
     </div>
   </div>
-</a>
+</div>
 
 <style>
   .line-clamp-2 {

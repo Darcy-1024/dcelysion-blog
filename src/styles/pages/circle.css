@@ -98,7 +98,7 @@
 	border-radius: calc(var(--radius-large) - 0.125rem);
 	outline: none;
 	background: color-mix(in srgb, var(--btn-regular-bg) 72%, transparent);
-	color: rgb(0 0 0 / 90%);
+	color: var(--on-surface);
 	padding: 0.55rem 1rem 0.55rem 2.6rem;
 	font-size: 0.9rem;
 	transition:
@@ -164,7 +164,7 @@
 	border-radius: calc(var(--radius-large) - 0.125rem);
 	outline: none;
 	background: color-mix(in srgb, var(--btn-regular-bg) 72%, transparent);
-	color: rgb(0 0 0 / 90%);
+	color: var(--on-surface);
 	color-scheme: light;
 	padding: 0.55rem 2.2rem 0.55rem 2.3rem;
 	font-size: 0.9rem;
@@ -177,7 +177,7 @@
 
 .circle-select select option {
 	background: var(--card-bg);
-	color: rgb(0 0 0 / 90%);
+	color: var(--on-surface);
 }
 
 .circle-select select:hover {
@@ -224,11 +224,7 @@
 
 .circle-sort-btn[data-active="true"] {
 	background: var(--primary);
-	color: white;
-}
-
-:root.dark .circle-sort-btn[data-active="true"] {
-	color: rgb(0 0 0 / 82%);
+	color: var(--on-primary);
 }
 
 .circle-filter-reset {
@@ -307,7 +303,7 @@
 	flex: 1;
 	align-items: baseline;
 	gap: 0.45rem;
-	color: rgb(0 0 0 / 88%);
+	color: var(--on-surface);
 	font-size: 0.9rem;
 	text-decoration: none;
 	overflow: hidden;
@@ -319,7 +315,11 @@
 
 .circle-spotlight-author {
 	flex: 0 0 auto;
-	color: var(--content-meta);
+	max-width: 8rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--on-surface-muted);
 	font-size: 0.82rem;
 	font-weight: 500;
 }
@@ -415,7 +415,7 @@
 	width: fit-content;
 	max-width: 100%;
 	overflow: hidden;
-	color: rgb(0 0 0 / 90%);
+	color: var(--on-surface);
 	font-size: 0.95rem;
 	font-weight: 700;
 	line-height: 1.35;
@@ -500,22 +500,21 @@
 
 .circle-entry-cover {
 	display: block;
-	width: fit-content;
-	max-width: min(100%, 26rem);
-	max-height: 18rem;
+	width: 16rem;
+	max-width: 100%;
+	max-height: 14rem;
+	aspect-ratio: 16 / 10;
 	overflow: hidden;
 	border: 1px solid color-mix(in srgb, var(--line-divider) 90%, transparent);
-	border-radius: calc(var(--radius-large) - 0.15rem);
+	border-radius: var(--radius-xl);
 	background: color-mix(in srgb, var(--btn-regular-bg) 75%, transparent);
 }
 
 .circle-entry-cover img {
 	display: block;
-	width: auto;
-	max-width: 100%;
-	height: auto;
-	max-height: 18rem;
-	object-fit: contain;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 	transition: transform 220ms ease;
 }
 
@@ -568,7 +567,7 @@
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-	color: rgb(0 0 0 / 92%);
+	color: var(--on-surface);
 	font-size: 1.05rem;
 	font-weight: 700;
 	line-height: 1.5;
@@ -608,7 +607,7 @@
 	border: 1px solid color-mix(in srgb, var(--line-divider) 115%, transparent);
 	border-radius: 999px;
 	background: var(--card-bg);
-	color: rgb(0 0 0 / 82%);
+	color: var(--on-surface);
 	font-size: 0.875rem;
 	font-weight: 600;
 	cursor: pointer;
@@ -657,38 +656,21 @@
 }
 
 .circle-empty-card strong {
-	color: rgb(0 0 0 / 88%);
+	color: var(--on-surface);
 	font-size: 1rem;
 }
 
 .circle-empty-card p {
 	max-width: 28rem;
 	margin: 0;
-	color: var(--content-meta);
+	color: var(--on-surface-muted);
 	font-size: 0.875rem;
 	line-height: 1.65;
 }
 
 /* 暗黑模式适配 */
-:root.dark .circle-search input,
-:root.dark .circle-select select {
-	color: rgb(255 255 255 / 90%);
-}
-
 :root.dark .circle-select select {
 	color-scheme: dark;
-}
-
-:root.dark .circle-select select option {
-	color: rgb(255 255 255 / 90%);
-}
-
-:root.dark .circle-spotlight-link,
-:root.dark .circle-author,
-:root.dark .circle-entry-title,
-:root.dark .circle-load-more,
-:root.dark .circle-empty-card strong {
-	color: rgb(255 255 255 / 90%);
 }
 
 /* 移动端适配 */
@@ -722,12 +704,9 @@
 	}
 
 	.circle-entry-cover {
+		width: 100%;
 		max-width: 100%;
-		max-height: 22rem;
-	}
-
-	.circle-entry-cover img {
-		max-height: 22rem;
+		max-height: 14rem;
 	}
 
 	.circle-spotlight-side {

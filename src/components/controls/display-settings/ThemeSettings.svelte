@@ -25,7 +25,7 @@ let { settings }: { settings: DisplaySettings } = $props();
 			{settings.hue}
 		</div>
 	</div>
-	<div class="hue-slider-shell w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded-md select-none">
+	<div class="hue-slider-shell w-full h-6 bg-(--surface-container) rounded-md select-none overflow-hidden">
 		<input aria-label={i18n(I18nKey.themeColor)} type="range" min="0" max="360" bind:value={settings.hue}
 			   oninput={settings.handleManualHueInput}
 			   class="slider" id="colorSlider" step="5" style="width: 100%">

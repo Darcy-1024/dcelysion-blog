@@ -61,12 +61,12 @@ html[data-tag-style="pill-gray"].dark .tag-item .tag-count-badge {
 html[data-tag-style="pill-gray"] .tag-item.tag-item-static,
 html[data-tag-style="pill-gray"] .tag-item.tag-item-static:hover {
     background: rgba(0, 0, 0, 0.05);
-    color: rgb(163, 163, 163);
+    color: var(--on-surface-muted);
 }
 html[data-tag-style="pill-gray"].dark .tag-item.tag-item-static,
 html[data-tag-style="pill-gray"].dark .tag-item.tag-item-static:hover {
     background: rgba(255, 255, 255, 0.1);
-    color: rgb(115, 115, 115);
+    color: var(--on-surface-muted);
 }
 
 /* 矩形样式（siteConfig.tagStyle = "rectangle"） - 主题色底 + 小圆角 */
