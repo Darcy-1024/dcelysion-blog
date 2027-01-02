@@ -141,7 +141,7 @@
 
 ![此刻：一张照片和最近的几件小事](docs/images/dcelysion/now.webp)
 
-**[项目](https://blog.dcelysion.cn/projects/)** 收录了「東方未晞」电子印章、博客、独立管理后台和个人主页。每张卡片用一两句话介绍作品，点进详情就能看到设计过程、截图和技术细节。
+**[项目](https://blog.dcelysion.cn/projects/)** 收录了「東方未晞」电子印章、博客、独立管理后台、我的歌单和个人主页。每张卡片用一两句话介绍作品，点进详情就能看到设计过程、截图和技术细节。
 
 在 **[年度足迹](https://blog.dcelysion.cn/footprint/)** 里，可以按月回看文章和动态，重读当年写得最长的一篇文章，也可以翻看 Bangumi、VNDB 与朋友圈的离线快照。
 
