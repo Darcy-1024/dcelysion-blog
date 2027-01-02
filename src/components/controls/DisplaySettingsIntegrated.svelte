@@ -13,13 +13,13 @@ const settings = new DisplaySettings();
 </script>
 
 {#if settings.hasAnyContent}
-<div id="display-setting" class="float-panel float-panel-closed absolute transition-all w-80 max-w-[calc(100vw-2rem)] right-4 px-3 pt-0 pb-3 max-h-[80vh] overflow-y-auto custom-scrollbar" data-floating-panel data-floating-panel-trigger="display-settings-switch" inert aria-hidden="true">
+<div id="display-setting" class="float-panel float-panel-closed absolute w-80 max-w-[calc(100vw-2rem)] right-4 px-3 pt-0 pb-3 max-h-[80vh] overflow-y-auto custom-scrollbar" data-floating-panel data-floating-panel-trigger="display-settings-switch" inert aria-hidden="true">
 	<!-- Tab Bar -->
 	{#if settings.showTabBar}
 	<div class="flex gap-1 border-b border-black/5 dark:border-white/10 pt-3 pb-1 mb-3">
 		{#each settings.visibleTabs as tab (tab.key)}
 			<button
-				class="focus-ring-inset flex-1 flex flex-col items-center justify-center gap-1.5 py-2 px-2 text-xs font-medium transition-colors rounded-lg min-w-0
+				class="focus-ring-inset flex-1 flex flex-col items-center justify-center gap-1.5 py-2 px-2 text-xs font-medium transition-[color,background-color,transform] duration-150 ease-(--ease-snappy) active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 rounded-lg min-w-0
 					{settings.activeTab === tab.key
 						? 'bg-(--btn-plain-bg-hover) text-(--primary)'
 						: 'text-gray-500 dark:text-gray-400 hover:bg-(--btn-plain-bg-hover) hover:text-gray-700 dark:hover:text-gray-300'}"

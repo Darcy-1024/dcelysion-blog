@@ -60,26 +60,26 @@ const progressLabel =
           <Icon
             name="material-symbols:keyboard-arrow-down-rounded"
             aria-hidden="true"
-            class="details-arrow shrink-0 text-[1.25rem] text-(--primary) transition-transform duration-300"
+            class="details-arrow shrink-0 text-[1.25rem] text-(--primary) transition-transform duration-200 ease-(--ease-spring) motion-reduce:transition-none"
           />
         </button>
         <a
           href={seriesHref}
           title={`查看「${seriesName}」系列专题`}
-          class="shrink-0 px-3 py-2 text-xs font-medium text-(--primary) hover:bg-(--primary)/10 border-l border-(--line-divider) transition-colors whitespace-nowrap"
+          class="shrink-0 px-3 py-2 text-xs font-medium text-(--primary) hover:bg-(--primary)/10 active:scale-[0.96] border-l border-(--line-divider) transition-[background-color,transform] duration-150 ease-(--ease-snappy) motion-reduce:transition-none motion-reduce:active:scale-100 whitespace-nowrap"
         >
           专题
         </a>
       </div>
 
-      <div class="series-nav-content overflow-hidden max-h-0 transition-[max-height,opacity] duration-300 ease-in-out">
+      <div class="series-nav-content overflow-hidden max-h-0 transition-[max-height,opacity] duration-250 ease-(--ease-spring) motion-reduce:transition-none">
         <ol class="flex flex-col mt-1 px-1 pb-1">
           {posts.map((post, idx) => {
             const part = i18n(I18nKey.seriesPart).replace("{n}", String(idx + 1));
             const isCurrent = !!currentPostId && post.id === currentPostId;
             const rowClass = [
-              "group flex items-center gap-3 px-3 py-2 rounded-lg transition-all",
-              !isCurrent && "hover:bg-black/5 dark:hover:bg-white/5 active:scale-[0.98]",
+              "group flex items-center gap-3 px-3 py-2 rounded-lg transition-[background-color,color,transform] duration-150 ease-(--ease-snappy) motion-reduce:transition-none",
+              !isCurrent && "hover:bg-black/5 dark:hover:bg-white/5 active:scale-[0.985] motion-reduce:active:scale-100",
               idx < posts.length - 1 && "border-b border-dashed border-(--line-divider)",
             ];
             return isCurrent ? (
@@ -150,12 +150,12 @@ const progressLabel =
         {prevPost ? (
           <a
             href={getPostUrlBySlug(prevPost.id)}
-            class="group flex items-center gap-2 p-2 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/35 hover:shadow-[0_0_14px_-4px_color-mix(in_oklch,var(--primary)_28%,transparent)] transition-all"
+            class="group flex items-center gap-2 p-2 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/35 hover:shadow-[0_0_14px_-4px_color-mix(in_oklch,var(--primary)_28%,transparent)] active:scale-[0.985] transition-[background-color,border-color,box-shadow,transform] duration-200 ease-(--ease-spring) motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <Icon
               name="material-symbols:chevron-left-rounded"
               aria-hidden="true"
-              class="shrink-0 text-2xl text-(--primary) group-hover:-translate-x-0.5 transition-transform"
+              class="shrink-0 text-2xl text-(--primary) group-hover:-translate-x-0.5 transition-transform duration-150 ease-(--ease-snappy) motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
             />
             <div class="min-w-0 flex-1">
               <div class="text-xs text-(--on-surface-muted)">
@@ -176,7 +176,7 @@ const progressLabel =
         {nextPost ? (
           <a
             href={getPostUrlBySlug(nextPost.id)}
-            class="group flex items-center justify-end gap-2 p-2 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/35 hover:shadow-[0_0_14px_-4px_color-mix(in_oklch,var(--primary)_28%,transparent)] transition-all text-right"
+            class="group flex items-center justify-end gap-2 p-2 rounded-xl bg-(--surface-container)/70 dark:bg-white/[0.04] hover:bg-(--btn-plain-bg-hover) border border-transparent hover:border-(--primary)/35 hover:shadow-[0_0_14px_-4px_color-mix(in_oklch,var(--primary)_28%,transparent)] active:scale-[0.985] transition-[background-color,border-color,box-shadow,transform] duration-200 ease-(--ease-spring) motion-reduce:transition-none motion-reduce:active:scale-100 text-right"
           >
             <div class="min-w-0 flex-1">
               <div class="text-xs text-(--on-surface-muted)">

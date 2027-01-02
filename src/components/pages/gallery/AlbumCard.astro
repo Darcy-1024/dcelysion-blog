@@ -49,7 +49,7 @@ const coverMediaProps = cover ? mediaImageProps(previewSrc, !priority) : {};
   data-location={location || ""}
   data-name={name}
   data-desc={description || ""}
-  class="album-card group relative block overflow-hidden rounded-xl border border-transparent hover:border-(--primary)/35 transition-all duration-300 motion-reduce:transition-none hover:shadow-lg"
+  class="album-card group relative block overflow-hidden rounded-xl border border-transparent hover:border-(--primary)/35 transition-[border-color,box-shadow,transform] duration-200 ease-(--ease-spring) hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
 >
   <!-- Cover Image -->
   <div class="aspect-4/3 relative overflow-hidden">
@@ -59,7 +59,7 @@ const coverMediaProps = cover ? mediaImageProps(previewSrc, !priority) : {};
         <img
           {...coverMediaProps}
           alt={name}
-          class="w-full h-full object-cover pointer-events-none opacity-0 transition-all duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          class="w-full h-full object-cover pointer-events-none opacity-0 transition-[transform,opacity] duration-500 ease-(--ease-spring) group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           loading={priority ? "eager" : "lazy"}
           fetchpriority={priority ? "high" : undefined}
           decoding="async"

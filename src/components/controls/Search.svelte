@@ -237,13 +237,13 @@ $: activeOptionId =
 </script>
 
 <!-- search bar for desktop view -->
-<div id="search-bar" class="hidden lg:flex transition-all items-center h-11 mr-2 rounded-lg
+<div id="search-bar" class="hidden lg:flex transition-colors duration-150 items-center h-11 mr-2 rounded-lg
       bg-black/4 hover:bg-black/6 focus-within:bg-black/6
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
 ">
 	<Icon
 		icon="material-symbols:search"
-		class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-(--on-surface-muted)"
+		class="absolute text-[1.25rem] pointer-events-none ml-3 transition-colors duration-150 my-auto text-(--on-surface-muted)"
 	/>
 	<input
 		id="search-input-desktop"
@@ -260,8 +260,8 @@ $: activeOptionId =
 		on:focus={handleDesktopFocus}
 		on:input={(e) => search(e.currentTarget.value)}
 		on:keydown={handleKeydown}
-		class="transition-all pl-10 text-sm bg-transparent outline-0
-         h-full w-40 active:w-60 focus:w-60 text-(--on-surface) placeholder:text-(--on-surface-muted)"
+		class="transition-colors duration-150 pl-10 text-sm bg-transparent outline-0
+         h-full w-40 text-(--on-surface) placeholder:text-(--on-surface-muted)"
 	/>
 </div>
 
@@ -273,7 +273,7 @@ $: activeOptionId =
 	aria-controls="search-panel"
 	aria-expanded={panelOpen}
 	id="search-switch"
-	class="btn-plain scale-animation lg:hidden rounded-lg w-11 h-11 active:scale-90"
+	class="btn-plain scale-animation lg:hidden rounded-lg w-11 h-11 active:scale-[0.94] motion-reduce:active:scale-100"
 >
 	<Icon icon="material-symbols:search" class="text-[1.25rem]" />
 </button>
@@ -291,7 +291,7 @@ top-21 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 	<!-- search bar inside panel for phone/tablet -->
 	<div
 		id="search-bar-inside"
-		class="flex relative lg:hidden transition-all items-center h-11 rounded-xl
+		class="flex relative lg:hidden transition-colors duration-150 items-center h-11 rounded-xl
       bg-black/4 hover:bg-black/6 focus-within:bg-black/6
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   "
@@ -330,8 +330,8 @@ top-21 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 				tabindex="-1"
 				data-search-nav-item
 				on:click={(e) => handleResultClick(e, item.url)}
-				class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block
-           rounded-xl text-lg px-3 py-2 hover:bg-(--btn-plain-bg-hover) active:bg-(--btn-plain-bg-active)"
+				class="transition-[background-color,color,transform] duration-150 ease-(--ease-snappy) first-of-type:mt-2 lg:first-of-type:mt-0 group block
+           rounded-xl text-lg px-3 py-2 hover:bg-(--btn-plain-bg-hover) active:bg-(--btn-plain-bg-active) active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100"
 				class:search-result-active={activeIndex === index}
 			>
 				<div
@@ -341,7 +341,7 @@ top-21 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
 					{@html item.meta.title}
 					<Icon
 						icon="fa7-solid:chevron-right"
-						class="transition text-[0.75rem] translate-x-1 my-auto text-(--primary)"
+						class="transition-transform duration-150 ease-(--ease-snappy) text-[0.75rem] translate-x-1 group-hover:translate-x-2 motion-reduce:transition-none motion-reduce:group-hover:translate-x-1 my-auto text-(--primary)"
 					/>
 				</div>
 				{#if item.excerpt.includes("<mark>")}

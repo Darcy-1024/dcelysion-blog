@@ -161,7 +161,7 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
         height: var(--mobile-menu-visible-height, 100dvh);
         z-index: 1;
         transform: translateX(100%);
-        transition: transform 0.3s var(--ease-decelerate);
+        transition: transform 0.3s var(--ease-spring);
         will-change: transform;
     }
     #nav-menu-panel:not(.float-panel-closed) .mobile-menu-motion {
@@ -266,8 +266,16 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
         }
         #nav-menu-panel::after,
         .mobile-menu-motion,
-        .mobile-menu-scrim {
+        .mobile-menu-scrim,
+        .mobile-submenu,
+        .mobile-menu-item,
+        .mobile-menu-item-arrow,
+        .mobile-menu-close {
             transition: none;
+        }
+        .mobile-menu-item:active,
+        .mobile-menu-close:active {
+            transform: none;
         }
     }
 
@@ -298,11 +306,17 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
         align-items: center;
         justify-content: center;
         color: var(--drawer-on-surface-variant);
-        transition: background-color 0.2s, color 0.2s;
+        transition:
+            background-color var(--duration-normal) var(--ease-standard),
+            color var(--duration-normal) var(--ease-standard),
+            transform var(--duration-fast) var(--ease-snappy);
     }
     .mobile-menu-close:hover {
         background: var(--drawer-hover);
         color: var(--drawer-on-surface);
+    }
+    .mobile-menu-close:active {
+        transform: scale(var(--press-scale-sm));
     }
 
     /* ---- 列表 ---- */
@@ -334,7 +348,10 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
         cursor: pointer;
         user-select: none;
         text-align: left;
-        transition: background-color 0.2s, color 0.2s;
+        transition:
+            background-color var(--duration-normal) var(--ease-standard),
+            color var(--duration-normal) var(--ease-standard),
+            transform var(--duration-fast) var(--ease-snappy);
     }
     .mobile-menu-item:hover {
         background: var(--drawer-hover);
@@ -342,6 +359,7 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
     }
     .mobile-menu-item:active {
         background: color-mix(in oklch, var(--primary) 12%, transparent);
+        transform: scale(var(--press-scale-lg));
     }
     .mobile-menu-item[data-active="true"] {
         background: var(--drawer-selected-bg);
@@ -362,7 +380,7 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
     .mobile-menu-item-arrow {
         flex-shrink: 0;
         font-size: 1.25rem;
-        transition: transform 0.2s;
+        transition: transform var(--duration-medium) var(--ease-spring);
     }
     .mobile-dropdown[data-expanded="true"] .mobile-menu-item-arrow {
         transform: rotate(180deg);

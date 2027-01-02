@@ -3,10 +3,13 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { navigateToPage } from "@utils/navigation-utils";
 import { onMount, tick } from "svelte";
+import { cubicOut } from "svelte/easing";
+import { fade, scale } from "svelte/transition";
 import { DARK_MODE, LIGHT_MODE } from "@/constants/constants";
 import type { SearchResult } from "@/global";
 import { trackDeskSearch } from "@/utils/desk-events";
 import { closeMobileMenu } from "@/utils/floating-panel-utils";
+import { prefersReducedMotion } from "@/utils/glide-spring";
 import {
 	getPageState,
 	onBeforeSwap,
@@ -516,6 +519,7 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 	<div
 		class="cp-backdrop"
 		role="presentation"
+		transition:fade={{ duration: prefersReducedMotion() ? 0 : 150 }}
 		onclick={(e) => {
 			if (e.target === e.currentTarget) dismissPalette();
 		}}
@@ -525,6 +529,18 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 			role="dialog"
 			aria-modal="true"
 			aria-label={i18n(I18nKey.commandPaletteTitle)}
+			in:scale={{
+				duration: prefersReducedMotion() ? 0 : 190,
+				start: 0.96,
+				opacity: 0,
+				easing: cubicOut,
+			}}
+			out:scale={{
+				duration: prefersReducedMotion() ? 0 : 130,
+				start: 0.97,
+				opacity: 0,
+				easing: cubicOut,
+			}}
 		>
 			<div class="cp-header">
 				<svg
@@ -748,12 +764,19 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 		font-size: 0.74rem;
 		font-family: var(--font-code, ui-monospace, monospace);
 		cursor: pointer;
-		transition: color 0.15s ease, border-color 0.15s ease;
+		transition:
+			color var(--duration-normal) var(--ease-standard),
+			border-color var(--duration-normal) var(--ease-standard),
+			transform var(--duration-fast) var(--ease-snappy);
 	}
 
 	.cp-close-btn:hover {
 		color: var(--on-surface);
 		border-color: var(--primary);
+	}
+
+	.cp-close-btn:active {
+		transform: scale(var(--press-scale-sm));
 	}
 
 	.cp-body {
@@ -784,11 +807,23 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 		color: var(--on-surface);
 		text-align: left;
 		cursor: pointer;
-		transition: background-color 0.12s ease, color 0.12s ease;
+		transition:
+			background-color var(--duration-fast) var(--ease-standard),
+			color var(--duration-fast) var(--ease-standard),
+			transform var(--duration-fast) var(--ease-snappy);
+	}
+
+	.cp-item:active {
+		transform: scale(0.99);
 	}
 
 	.cp-item-active {
 		background: color-mix(in oklab, var(--primary) 16%, transparent);
+		color: var(--primary);
+	}
+
+	.cp-item-active .cp-item-arrow {
+		transform: translateX(2px);
 		color: var(--primary);
 	}
 
@@ -840,6 +875,9 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 		flex-shrink: 0;
 		font-size: 0.8rem;
 		color: var(--on-surface-muted);
+		transition:
+			transform var(--duration-normal) var(--ease-snappy),
+			color var(--duration-normal) var(--ease-standard);
 	}
 
 	.cp-status {
@@ -880,6 +918,19 @@ function entryGlobalIndex(entry: PaletteEntry): number {
 		}
 		.cp-footer {
 			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cp-close-btn,
+		.cp-item,
+		.cp-item-arrow {
+			transition: none;
+		}
+		.cp-close-btn:active,
+		.cp-item:active,
+		.cp-item-active .cp-item-arrow {
+			transform: none;
 		}
 	}
 </style>

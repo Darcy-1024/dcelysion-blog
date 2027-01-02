@@ -38,6 +38,10 @@
   --color-outline: var(--outline);
   --color-outline-variant: var(--outline-variant);
   --radius-card: var(--radius-large);
+  --ease-spring: var(--ease-spring);
+  --ease-snappy: var(--ease-snappy);
+  --ease-bounce: var(--ease-bounce);
+  --ease-exit: var(--ease-exit);
 }
 
 /* 自定义工具类 - Tailwind v4 使用 @utility 定义 */
@@ -49,17 +53,24 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    scale: 0.85;
+    scale: 0.86;
+    opacity: 0;
     z-index: -10;
-    transition: all 0.15s ease-out;
+    transition:
+      scale var(--duration-normal) var(--ease-snappy),
+      opacity var(--duration-normal) var(--ease-standard),
+      background-color var(--duration-normal) var(--ease-standard);
   }
   &:hover::before,
   &:focus-visible::before {
     background-color: var(--btn-plain-bg-hover);
     scale: 1;
+    opacity: 1;
   }
   &:active::before {
     background-color: var(--btn-plain-bg-active);
+    scale: 0.96;
+    opacity: 1;
   }
   &:active {
     background: none;
@@ -69,6 +80,12 @@
 /* 确保平滑滚动 */
 html {
     scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 }
 
 /* 全站键盘焦点基线；组件可以在更高的层中覆盖间距或形态。 */
@@ -103,7 +120,7 @@ html {
     background: linear-gradient(to bottom, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.3) 30%, rgba(255, 255, 255, 0.15) 60%, rgba(255, 255, 255, 0.05) 80%, transparent 100%);
     pointer-events: none;
     z-index: 20;
-    transition: all var(--duration-medium) var(--ease-standard);
+    transition: opacity var(--duration-medium) var(--ease-standard);
 }
 
 /* 暗色主题下的渐变高光效果 */
@@ -112,13 +129,12 @@ html {
 }
 
 @layer components {
-    /* 确保边框和分隔线元素在主题切换时有更明确的过渡时长 */
+    /* 确保显式过渡元素在主题切换时有统一的色彩过渡时长 */
     .transition,
-    [class*="border"],
     [class*="transition"] {
         transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-        transition-duration: 0.15s;
+        transition-timing-function: var(--ease-standard);
+        transition-duration: var(--duration-normal);
     }
     
     /* 主题过渡保护类 - 仅在非 View Transitions 模式下使用 */
@@ -261,12 +277,15 @@ html {
     .enable-card-border .card-base,
     .enable-card-border .card-base-transparent,
     .enable-card-border .btn-card {
-        @apply transition-all duration-300 border border-(--line-divider) shadow-xs;
+        @apply border border-(--line-divider) shadow-xs;
+        transition-property: color, background-color, border-color, box-shadow, transform;
+        transition-duration: var(--duration-medium);
+        transition-timing-function: var(--ease-standard);
     }
 
     /* 导航栏样式适配 */
     .enable-card-border #navbar > div:not(.absolute) {
-        @apply transition-all duration-300 border shadow-xs;
+        @apply border shadow-xs;
         border-top: 0;
         border-color: var(--line-divider);
     }
@@ -345,10 +364,24 @@ html {
         @apply transition-colors duration-150 rounded-md p-1.5 -m-1.5 expand-animation;
     }
     .float-panel {
-        @apply top-21 rounded-(--radius-large) overflow-hidden bg-(--card-bg) transition-colors duration-150 shadow-xl border border-black/5 dark:border-white/10
+        @apply top-21 rounded-(--radius-large) overflow-hidden bg-(--card-bg) shadow-xl border border-black/5 dark:border-white/10;
+        transform-origin: top right;
+        transition:
+            opacity var(--duration-medium) var(--ease-spring),
+            transform var(--duration-medium) var(--ease-spring),
+            translate var(--duration-medium) var(--ease-spring),
+            background-color var(--duration-normal) var(--ease-standard),
+            border-color var(--duration-normal) var(--ease-standard);
     }
     .float-panel-closed {
-        @apply -translate-y-1 opacity-0 pointer-events-none
+        @apply opacity-0 pointer-events-none;
+        transform: translateY(-0.35rem) scale(0.97);
+        transition:
+            opacity var(--duration-normal) var(--ease-exit),
+            transform var(--duration-normal) var(--ease-exit),
+            translate var(--duration-normal) var(--ease-exit),
+            background-color var(--duration-normal) var(--ease-standard),
+            border-color var(--duration-normal) var(--ease-standard);
     }
     .float-panel-closed * {
         @apply pointer-events-none
@@ -362,21 +395,37 @@ html {
     }
 
     .btn-card {
-        @apply transition-colors duration-150 flex items-center justify-center hover:bg-(--btn-card-bg-hover)
+        @apply flex items-center justify-center hover:bg-(--btn-card-bg-hover)
         active:bg-(--btn-card-bg-active);
         background-color: var(--card-surface-bg);
+        transition:
+            color var(--duration-normal) var(--ease-standard),
+            background-color var(--duration-normal) var(--ease-standard),
+            border-color var(--duration-normal) var(--ease-standard),
+            box-shadow var(--duration-normal) var(--ease-standard),
+            transform var(--duration-fast) var(--ease-snappy);
+    }
+    .btn-card:active:not(.disabled) {
+        transform: scale(var(--press-scale-md));
     }
     .btn-card.disabled {
         @apply pointer-events-none text-black/10 dark:text-white/10
     }
     .btn-plain {
-        @apply transition-colors duration-150 relative flex items-center justify-center bg-none
+        @apply relative flex items-center justify-center bg-none
         text-black/75 hover:text-(--primary) dark:text-white/75 dark:hover:text-(--primary);
+        transition:
+            color var(--duration-normal) var(--ease-standard),
+            background-color var(--duration-normal) var(--ease-standard),
+            transform var(--duration-fast) var(--ease-snappy);
         &:focus-visible {
             color: var(--primary);
         }
         &:not(.scale-animation) {
             @apply hover:bg-(--btn-plain-bg-hover) active:bg-(--btn-plain-bg-active)
+        }
+        &:not(.scale-animation):active {
+            transform: scale(var(--press-scale-md));
         }
         &:not(.scale-animation):focus-visible {
             background-color: var(--btn-plain-bg-hover);
@@ -389,8 +438,17 @@ html {
         @apply bg-(--btn-plain-bg-hover) text-(--primary);
     }
     .btn-regular {
-        @apply transition-colors duration-150 flex items-center justify-center bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) active:bg-(--btn-regular-bg-active)
-        text-(--btn-content) dark:text-white/75
+        @apply flex items-center justify-center bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) active:bg-(--btn-regular-bg-active)
+        text-(--btn-content) dark:text-white/75;
+        transition:
+            color var(--duration-normal) var(--ease-standard),
+            background-color var(--duration-normal) var(--ease-standard),
+            border-color var(--duration-normal) var(--ease-standard),
+            box-shadow var(--duration-normal) var(--ease-standard),
+            transform var(--duration-fast) var(--ease-snappy);
+    }
+    .btn-regular:active {
+        transform: scale(var(--press-scale-md));
     }
 
     .link-underline {
@@ -448,14 +506,30 @@ html {
     }
 
     .dropdown-content {
-        @apply bg-(--card-bg) rounded-(--radius-large) shadow-xl border border-black/5 dark:border-white/10 py-2 min-w-48
-        opacity-0 translate-y-[-8px] transition-[opacity,translate,background-color,border-color] duration-200 ease-out;
+        @apply bg-(--card-bg) rounded-(--radius-large) shadow-xl border border-black/5 dark:border-white/10 py-2 min-w-48 opacity-0;
+        transform-origin: top center;
+        transform: translateY(-0.4rem) scale(0.96);
+        transition:
+            opacity var(--duration-normal) var(--ease-exit),
+            transform var(--duration-normal) var(--ease-exit),
+            background-color var(--duration-normal) var(--ease-standard),
+            border-color var(--duration-normal) var(--ease-standard);
     }
 
     .dropdown-container[data-open="true"] .dropdown-content,
     .dropdown-container:not([data-dismissed="true"]):hover .dropdown-content,
     .dropdown-container:not([data-dismissed="true"]):focus-within .dropdown-content {
-        @apply opacity-100 translate-y-0;
+        @apply opacity-100;
+        transform: translateY(0) scale(1);
+        transition:
+            opacity var(--duration-medium) var(--ease-spring),
+            transform var(--duration-medium) var(--ease-spring),
+            background-color var(--duration-normal) var(--ease-standard),
+            border-color var(--duration-normal) var(--ease-standard);
+    }
+
+    .dropdown-arrow {
+        transition: transform var(--duration-medium) var(--ease-spring);
     }
 
     .dropdown-item {
@@ -507,7 +581,14 @@ html {
     .btn-regular-dark {
         @apply flex items-center justify-center
         bg-[oklch(0.45_0.01_var(--hue))] hover:bg-[oklch(0.50_0.01_var(--hue))] active:bg-[oklch(0.55_0.01_var(--hue))]
-        dark:bg-[oklch(0.30_0.02_var(--hue))] dark:hover:bg-[oklch(0.35_0.03_var(--hue))] dark:active:bg-[oklch(0.40_0.03_var(--hue))]
+        dark:bg-[oklch(0.30_0.02_var(--hue))] dark:hover:bg-[oklch(0.35_0.03_var(--hue))] dark:active:bg-[oklch(0.40_0.03_var(--hue))];
+        transition:
+            background-color var(--duration-normal) var(--ease-standard),
+            color var(--duration-normal) var(--ease-standard),
+            transform var(--duration-fast) var(--ease-snappy);
+    }
+    .btn-regular-dark:active {
+        transform: scale(var(--press-scale-md));
     }
     .btn-regular-dark.success {
         @apply bg-[oklch(0.75_0.14_var(--hue))] dark:bg-[oklch(0.75_0.14_var(--hue))]
@@ -534,7 +615,7 @@ html {
     left: calc(50% - 1px);
     border-left: 2px dashed var(--line-color);
     pointer-events: none;
-    transition: all 0.3s;
+    transition: border-color var(--duration-medium) var(--ease-standard);
     transform: translateY(-50%);
 }
 
@@ -542,9 +623,12 @@ html {
 /*剧透效果*/
 .custom-md spoiler {
   --_spoiler-mask: var(--primary);
-  @apply px-1 py-0.5 overflow-hidden rounded-md transition-all duration-150;
+  @apply px-1 py-0.5 overflow-hidden rounded-md;
   background-color: var(--_spoiler-mask);
   box-decoration-break: clone;
+  transition:
+    background-color var(--duration-normal) var(--ease-standard),
+    color var(--duration-normal) var(--ease-standard);
   &:hover,
   &:focus-visible,
   &.is-revealed {
@@ -561,4 +645,42 @@ html {
 /* 浅色模式：使用更浅的主题色且完全不透明 */
 :root:not(.dark) .custom-md spoiler {
   --_spoiler-mask: color-mix(in oklch, var(--primary) 55%, white 45%);
+}
+
+/* 全站减少动态效果兜底：关闭核心交互变形与浮层位移 */
+@media (prefers-reduced-motion: reduce) {
+  .float-panel,
+  .float-panel-closed,
+  .dropdown-content,
+  .dropdown-arrow,
+  .btn-card,
+  .btn-plain,
+  .btn-regular,
+  .btn-regular-dark,
+  .btn-plain::before,
+  .link::before,
+  .link-lg::before,
+  .mobile-submenu,
+  .top-gradient-highlight,
+  .custom-md spoiler {
+    transition: none !important;
+  }
+
+  .float-panel-closed,
+  .dropdown-content {
+    transform: none;
+  }
+
+  .btn-card:active:not(.disabled),
+  .btn-plain:not(.scale-animation):active,
+  .btn-regular:active,
+  .btn-regular-dark:active {
+    transform: none;
+  }
+
+  .btn-plain.scale-animation::before,
+  .link::before,
+  .link-lg::before {
+    scale: 1;
+  }
 }

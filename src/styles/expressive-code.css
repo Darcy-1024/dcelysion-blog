@@ -142,13 +142,19 @@ body.wallpaper-transparent .expressive-code .ec-collapse__gradient {
   transition:
     color var(--duration-normal) var(--ease-standard),
     background-color var(--duration-normal) var(--ease-standard),
-    opacity var(--duration-normal) var(--ease-standard);
+    border-bottom-color var(--duration-normal) var(--ease-standard),
+    opacity var(--duration-normal) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-snappy);
 }
 
 .rehype-code-group .rcg-tab:hover {
   color: var(--primary);
   background: var(--btn-plain-bg-hover);
   opacity: var(--opacity-100);
+}
+
+.rehype-code-group .rcg-tab:active {
+  transform: scale(var(--press-scale-md));
 }
 
 .rehype-code-group .rcg-tab.active {

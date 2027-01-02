@@ -14,16 +14,17 @@ a.card-bilibili {
 	color: inherit;
 	text-decoration: none !important;
 	transition:
-		background-color 180ms ease,
-		border-color 180ms ease,
-		box-shadow 180ms ease,
-		transform 150ms ease;
+		background-color var(--duration-medium) var(--ease-standard),
+		border-color var(--duration-medium) var(--ease-standard),
+		box-shadow var(--duration-medium) var(--ease-spring),
+		transform var(--duration-fast) var(--ease-snappy);
 }
 
 a.card-bilibili:hover {
 	border-color: color-mix(in srgb, var(--primary) 36%, var(--line-divider));
 	background: color-mix(in srgb, var(--btn-regular-bg-hover) 72%, transparent);
 	box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--primary) 24%, rgb(0 0 0 / 18%));
+	transform: translateY(-1px);
 }
 
 a.card-bilibili:active {
@@ -101,6 +102,20 @@ a.card-bilibili:hover .bc-cover img {
 a.card-bilibili:hover .bc-play {
 	background: #fb7299;
 	transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	a.card-bilibili,
+	.card-bilibili .bc-cover img,
+	.card-bilibili .bc-play {
+		transition: none;
+	}
+	a.card-bilibili:hover,
+	a.card-bilibili:active,
+	a.card-bilibili:hover .bc-cover img,
+	a.card-bilibili:hover .bc-play {
+		transform: none;
+	}
 }
 
 .card-bilibili .bc-duration {

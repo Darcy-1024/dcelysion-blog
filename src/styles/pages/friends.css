@@ -25,15 +25,29 @@
 	text-decoration: none;
 	white-space: nowrap;
 	transition:
-		background-color 150ms ease,
-		border-color 150ms ease,
-		color 150ms ease;
+		background-color var(--duration-normal) var(--ease-standard),
+		border-color var(--duration-normal) var(--ease-standard),
+		color var(--duration-normal) var(--ease-standard),
+		transform var(--duration-fast) var(--ease-snappy);
 }
 
 .friends-circle-link:hover {
 	border-color: color-mix(in srgb, var(--primary) 35%, var(--line-divider));
 	background: color-mix(in srgb, var(--primary) 10%, var(--card-bg));
 	color: var(--primary);
+}
+
+.friends-circle-link:active {
+	transform: scale(var(--press-scale-md));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.friends-circle-link {
+		transition: none;
+	}
+	.friends-circle-link:active {
+		transform: none;
+	}
 }
 
 .friends-grid {

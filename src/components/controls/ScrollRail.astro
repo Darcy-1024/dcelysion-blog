@@ -252,44 +252,35 @@ html.scroll-rail-active::-webkit-scrollbar {
 	content: "";
 	position: absolute;
 	top: 50%;
-	right: 0.4375rem;
-	width: 0.25rem;
-	height: 0.25rem;
+	right: 0.3125rem;
+	width: 0.5rem;
+	height: 0.5rem;
 	border-radius: 999px;
 	background: var(--scroll-rail-marker);
 	opacity: 0.58;
-	transform: translateY(-50%);
+	transform: translateY(-50%) scale(0.5);
 	transition:
-		width 0.14s ease,
-		height 0.14s ease,
-		right 0.14s ease,
-		opacity 0.16s ease,
-		transform 0.16s ease,
-		background-color 0.14s ease,
-		box-shadow 0.14s ease;
+		opacity var(--duration-normal) var(--ease-standard),
+		transform var(--duration-normal) var(--ease-snappy),
+		background-color var(--duration-normal) var(--ease-standard),
+		box-shadow var(--duration-normal) var(--ease-standard);
 }
 
 .scroll-marker[data-depth-level="1"]::before {
-	right: 0.46875rem;
-	width: 0.1875rem;
-	height: 0.1875rem;
+	transform: translateY(-50%) scale(0.375);
 }
 
 .scroll-marker[data-depth-level="2"]::before {
-	right: 0.484375rem;
-	width: 0.15625rem;
-	height: 0.15625rem;
+	transform: translateY(-50%) scale(0.3125);
 }
 
 .scroll-marker.is-on-thumb:not(.is-active):not(:hover):not(:focus-visible)::before {
 	opacity: 0;
-	transform: translateY(-50%) scale(0.5);
+	transform: translateY(-50%) scale(0.2);
 }
 
 .scroll-marker.is-active::before {
-	right: 0.34375rem;
-	width: 0.4375rem;
-	height: 0.4375rem;
+	transform: translateY(-50%) scale(0.875);
 	background: var(--primary);
 	opacity: 1;
 	box-shadow:
@@ -299,9 +290,7 @@ html.scroll-rail-active::-webkit-scrollbar {
 
 .scroll-marker:hover::before,
 .scroll-marker:focus-visible::before {
-	right: 0.3125rem;
-	width: 0.5rem;
-	height: 0.5rem;
+	transform: translateY(-50%) scale(1);
 	background: var(--primary);
 	opacity: 1;
 	box-shadow: 0 0 0 2px var(--page-bg);

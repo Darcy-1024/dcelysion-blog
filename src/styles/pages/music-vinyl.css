@@ -2513,9 +2513,9 @@ html:has([data-vinyl-page]) #content-wrapper {
 		animation: none;
 	}
 
-	.am-page-shell .am-stage[data-active-tab] *,
-	.am-page-shell .am-stage[data-active-tab] *::before,
-	.am-page-shell .am-stage[data-active-tab] *::after {
+	.am-page-shell .am-stage *,
+	.am-page-shell .am-stage *::before,
+	.am-page-shell .am-stage *::after {
 		animation: none;
 		transition: none;
 	}

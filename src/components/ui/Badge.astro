@@ -57,11 +57,12 @@ const sizeClasses: Record<BadgeSize, string> = {
 };
 
 const classes = [
-	"inline-flex items-center font-semibold whitespace-nowrap align-middle transition-colors duration-150",
+	"inline-flex items-center font-semibold whitespace-nowrap align-middle transition-[color,background-color,border-color,filter,transform] duration-150 ease-(--ease-snappy) motion-reduce:transition-none",
 	pill ? "rounded-full" : "rounded-lg",
 	variantClasses[variant],
 	sizeClasses[size],
-	href && "hover:brightness-95 dark:hover:brightness-110",
+	href &&
+		"hover:brightness-95 dark:hover:brightness-110 active:scale-[0.96] motion-reduce:active:scale-100",
 	className,
 ];
 ---

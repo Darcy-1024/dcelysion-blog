@@ -55,8 +55,13 @@ function handleToggle() {
 	cursor: pointer;
 	flex-shrink: 0;
 	transition:
-		background-color 150ms var(--ease-standard),
-		border-color 150ms var(--ease-standard);
+		background-color var(--duration-normal) var(--ease-standard),
+		border-color var(--duration-normal) var(--ease-standard),
+		transform var(--duration-fast) var(--ease-snappy);
+}
+
+.ui-toggle-switch:active:not(:disabled) {
+	transform: scale(0.96);
 }
 
 .ui-toggle-switch.is-checked {
@@ -76,17 +81,36 @@ function handleToggle() {
 	background-color: #ffffff;
 	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 	transform: translateX(0);
-	transition: transform 150ms var(--ease-standard);
+	transition:
+		transform var(--duration-medium) var(--ease-bounce),
+		width var(--duration-fast) var(--ease-snappy);
+}
+
+.ui-toggle-switch:active:not(:disabled) .ui-toggle-thumb {
+	width: 1.1875rem;
 }
 
 .ui-toggle-switch.is-checked .ui-toggle-thumb {
 	transform: translateX(1.125rem);
 }
 
+.ui-toggle-switch.is-checked:active:not(:disabled) .ui-toggle-thumb {
+	transform: translateX(0.9375rem);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.ui-toggle-switch,
 	.ui-toggle-thumb {
 		transition: none;
+	}
+	.ui-toggle-switch:active:not(:disabled) {
+		transform: none;
+	}
+	.ui-toggle-switch:active:not(:disabled) .ui-toggle-thumb {
+		width: 1rem;
+	}
+	.ui-toggle-switch.is-checked:active:not(:disabled) .ui-toggle-thumb {
+		transform: translateX(1.125rem);
 	}
 }
 </style>

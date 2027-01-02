@@ -29,7 +29,7 @@ const headings = {
 				<li>
 					<a
 						href={getPostUrlBySlug(post.id)}
-						class="group flex items-center gap-2 rounded-lg px-2 py-2.5 transition-colors hover:bg-(--btn-plain-bg-hover)"
+						class="group flex items-center gap-2 rounded-lg px-2 py-2.5 transition-[background-color,color,transform] duration-150 ease-(--ease-snappy) hover:bg-(--btn-plain-bg-hover) active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100"
 					>
 						<span class="min-w-0 flex-1">
 							<span class="block wrap-anywhere text-sm font-semibold text-(--on-surface) group-hover:text-(--primary)">
@@ -41,7 +41,7 @@ const headings = {
 						</span>
 						<Icon
 							name="material-symbols:chevron-right-rounded"
-							class="shrink-0 text-xl text-(--on-surface-muted) transition-colors group-hover:text-(--primary)"
+							class="shrink-0 text-xl text-(--on-surface-muted) transition-[color,transform] duration-150 ease-(--ease-snappy) group-hover:text-(--primary) group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
 							aria-hidden="true"
 						/>
 					</a>

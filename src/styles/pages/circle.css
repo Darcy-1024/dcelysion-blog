@@ -714,3 +714,43 @@
 		justify-content: space-between;
 	}
 }
+
+.circle-action-btn,
+.circle-sort-btn,
+.circle-filter-reset,
+.circle-load-more {
+	transition:
+		background-color var(--duration-normal) var(--ease-standard),
+		border-color var(--duration-normal) var(--ease-standard),
+		color var(--duration-normal) var(--ease-standard),
+		transform var(--duration-fast) var(--ease-snappy);
+}
+
+.circle-action-btn:active,
+.circle-sort-btn:active,
+.circle-filter-reset:active,
+.circle-load-more:active {
+	transform: scale(var(--press-scale-md));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.circle-spin {
+		animation: none;
+	}
+	.circle-action-btn,
+	.circle-sort-btn,
+	.circle-filter-reset,
+	.circle-load-more,
+	.circle-entry,
+	.circle-entry-cover img {
+		transition: none;
+	}
+	.circle-action-btn:active,
+	.circle-sort-btn:active,
+	.circle-filter-reset:active,
+	.circle-load-more:active,
+	.circle-entry:hover,
+	.circle-entry-cover:hover img {
+		transform: none;
+	}
+}

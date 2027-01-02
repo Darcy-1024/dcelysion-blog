@@ -126,7 +126,7 @@ function onKeydown(event: KeyboardEvent) {
       type="button"
       aria-label={label}
       title={label}
-      class="w-11 h-11 flex items-center justify-center cursor-pointer transition-colors duration-150
+      class="w-11 h-11 flex items-center justify-center cursor-pointer transition-[color,transform] duration-150 ease-(--ease-snappy) active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100
              text-neutral-700 dark:text-neutral-300 hover:text-(--primary)"
       onclick={open}
     >
@@ -152,7 +152,7 @@ function onKeydown(event: KeyboardEvent) {
     type="button"
     aria-label={label}
     title={label}
-    class="h-11 p-0 flex items-center justify-center cursor-pointer text-base font-bold text-(--primary)"
+    class="h-11 p-0 flex items-center justify-center cursor-pointer text-base font-bold text-(--primary) transition-transform duration-150 ease-(--ease-snappy) active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100"
     style={`width: ${digits + 0.5}ch`}
     onclick={open}
   >

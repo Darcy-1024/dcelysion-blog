@@ -8,16 +8,16 @@
 
 /* Main Content Transition */
 .transition-main {
-    transition: 
-        opacity 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
-        transform 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    transition:
+        opacity 180ms var(--ease-spring),
+        transform 180ms var(--ease-spring);
 }
 
 /* Leaving Animation */
 .transition-leaving {
     transition:
-        transform 120ms cubic-bezier(0.55, 0.055, 0.675, 0.19),
-        opacity 120ms cubic-bezier(0.55, 0.055, 0.675, 0.19);
+        transform 120ms var(--ease-exit),
+        opacity 120ms var(--ease-exit);
 }
 
 /* 切页期间将过渡元素提升到合成层，避免移动端动画在主线程绘制掉帧卡顿 */
@@ -29,37 +29,39 @@ html.is-animating.is-leaving .transition-leaving {
 
 /* State: Changing (Swup) */
 html.is-changing .transition-main {
-    transition: 
-        opacity 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
-        transform 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    transition:
+        opacity 180ms var(--ease-spring),
+        transform 180ms var(--ease-spring);
 }
 
 html.is-leaving .transition-main {
-    transition: 
-        opacity 120ms cubic-bezier(0.55, 0.055, 0.675, 0.19),
-        transform 120ms cubic-bezier(0.55, 0.055, 0.675, 0.19);
+    transition:
+        opacity 120ms var(--ease-exit),
+        transform 120ms var(--ease-exit);
 }
 
 /* State: Animating (Entering) */
 html.is-animating .transition-main {
     opacity: 0;
-    transform: translateY(2rem);
+    transform: translateY(1rem);
 }
 
 /* State: Leaving */
 html.is-animating.is-leaving .transition-leaving {
-    transform: translateY(-2rem);
+    transform: translateY(-0.75rem);
     opacity: 0;
 }
 
 /* Swup Fade Fallback */
 html.is-changing .transition-swup-fade {
-    transition: all 120ms ease-out;
+    transition:
+        opacity 180ms var(--ease-spring),
+        transform 180ms var(--ease-spring);
 }
 
 html.is-animating .transition-swup-fade {
     opacity: 0;
-    transform: translateY(1rem);
+    transform: translateY(0.75rem);
 }
 
 /* --------------------------------------------------------------------------
@@ -69,7 +71,7 @@ html.is-animating .transition-swup-fade {
 @keyframes fade-in-up {
     from {
         opacity: 0;
-        transform: translateY(2rem);
+        transform: translateY(1rem);
     }
     to {
         opacity: 1;
@@ -83,15 +85,15 @@ html.is-animating .transition-swup-fade {
 
 .onload-animation {
     opacity: 0;
-    animation: fade-in-up 120ms ease-out forwards;
+    animation: fade-in-up 220ms var(--ease-spring) forwards;
 }
 
 /* 渐进式动画延迟 */
-.onload-animation:nth-child(1) { animation-delay: 0ms; }
-.onload-animation:nth-child(2) { animation-delay: 30ms; }
-.onload-animation:nth-child(3) { animation-delay: 60ms; }
-.onload-animation:nth-child(4) { animation-delay: 90ms; }
-.onload-animation:nth-child(5) { animation-delay: 120ms; }
+.onload-animation:nth-child(1) { animation-delay: var(--delay-none); }
+.onload-animation:nth-child(2) { animation-delay: var(--delay-short); }
+.onload-animation:nth-child(3) { animation-delay: var(--delay-medium); }
+.onload-animation:nth-child(4) { animation-delay: var(--delay-long); }
+.onload-animation:nth-child(5) { animation-delay: var(--delay-longer); }
 
 /* --------------------------------------------------------------------------
    4. Navigation Progress Bar

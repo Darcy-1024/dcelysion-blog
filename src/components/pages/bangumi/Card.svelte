@@ -151,7 +151,7 @@ function handleError(e: Event) {
 </script>
 
 <div
-  class="group relative overflow-hidden rounded-xl border border-black/5 dark:border-white/10 hover:border-(--primary)/40 transition-all duration-300 hover:shadow-lg focus-within:ring-2 focus-within:ring-(--primary)"
+  class="group relative overflow-hidden rounded-xl border border-black/5 dark:border-white/10 hover:border-(--primary)/40 transition-[border-color,box-shadow,transform] duration-200 ease-(--ease-spring) hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-within:ring-2 focus-within:ring-(--primary)"
 >
   <div class="aspect-2/3 relative overflow-hidden">
     {#if initialSrc}
@@ -160,7 +160,7 @@ function handleError(e: Event) {
         src={loadImage ? initialSrc : undefined}
         data-src={loadImage ? undefined : initialSrc}
         alt={title}
-        class="w-full h-full object-cover pointer-events-none opacity-0 transition-all duration-500 ease-out group-hover:scale-105"
+        class="w-full h-full object-cover pointer-events-none opacity-0 transition-[transform,opacity] duration-500 ease-(--ease-spring) group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         style={imageNsfw ? "filter: blur(20px)" : undefined}
         loading="lazy"
         decoding="async"

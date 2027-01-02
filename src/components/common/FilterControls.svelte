@@ -17,7 +17,7 @@ const { filters, activeFilter, onFilterChange }: Props = $props();
 <div class="flex flex-wrap gap-1.5 mb-4">
   {#each filters as filter}
     <button
-      class="px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 {filter.value === activeFilter
+      class="px-3 py-1 rounded-full text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-150 ease-(--ease-snappy) active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 {filter.value === activeFilter
         ? 'bg-(--primary) text-(--on-primary) shadow-md'
         : 'bg-(--btn-regular-bg) text-(--btn-content) hover:bg-(--btn-regular-bg-hover)'}"
       onclick={() => onFilterChange(filter.value)}

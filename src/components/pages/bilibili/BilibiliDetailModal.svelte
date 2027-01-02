@@ -1,7 +1,10 @@
 <script lang="ts">
+import { cubicOut } from "svelte/easing";
+import { fade, scale } from "svelte/transition";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { StandardizedAnime } from "@/types/bilibili";
+import { prefersReducedMotion } from "@/utils/glide-spring";
 
 interface Props {
 	anime: StandardizedAnime | null;
@@ -64,6 +67,7 @@ function getTypeColor(seasonType: number): string {
 {#if anime}
 	<div
 		use:portal
+		transition:fade={{ duration: prefersReducedMotion() ? 0 : 150 }}
 		class="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
 		onclick={handleBackdropClick}
 		onkeydown={handleKeydown}
@@ -71,10 +75,14 @@ function getTypeColor(seasonType: number): string {
 		aria-modal="true"
 		tabindex="-1"
 	>
-		<div class="relative w-full max-w-lg max-h-[90vh] overflow-hidden rounded-xl sm:rounded-2xl bg-(--card-bg) border border-(--line-divider) shadow-2xl animate-in scale-90 sm:scale-100">
+		<div
+			in:scale={{ duration: prefersReducedMotion() ? 0 : 200, start: 0.95, opacity: 0, easing: cubicOut }}
+			out:scale={{ duration: prefersReducedMotion() ? 0 : 130, start: 0.96, opacity: 0, easing: cubicOut }}
+			class="relative w-full max-w-lg max-h-[90vh] overflow-hidden rounded-xl sm:rounded-2xl bg-(--card-bg) border border-(--line-divider) shadow-2xl"
+		>
 			<!-- 关闭按钮 -->
 			<button
-				class="absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
+				class="absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-[background-color,transform] duration-150 ease-(--ease-snappy) hover:bg-black/70 active:scale-[0.92] motion-reduce:transition-none motion-reduce:active:scale-100"
 				onclick={onclose}
 				aria-label={i18n(I18nKey.animeClose)}
 			>
@@ -161,7 +169,7 @@ function getTypeColor(seasonType: number): string {
 						href={anime.link}
 						target="_blank"
 						rel="noopener noreferrer"
-						class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-(--primary) px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-(--primary)/90 hover:shadow-lg"
+						class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-(--primary) px-6 py-3 text-sm font-semibold text-white transition-[background-color,box-shadow,transform] duration-150 ease-(--ease-snappy) hover:bg-(--primary)/90 hover:shadow-lg active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
 					>
 						<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
@@ -174,19 +182,3 @@ function getTypeColor(seasonType: number): string {
 		</div>
 	</div>
 {/if}
-
-<style>
-	@keyframes animate-in {
-		from {
-			opacity: 0;
-			transform: translateY(10px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-	.animate-in {
-		animation: animate-in 0.2s ease-out;
-	}
-</style>

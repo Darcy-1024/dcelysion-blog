@@ -140,7 +140,7 @@
 	font-weight: 600;
 	font-size: 1rem;
 	color: oklch(0.20 0.02 var(--hue));
-	transition: all;
+	transition: color var(--duration-normal) var(--ease-standard);
 	padding-left: 0;
 	margin-top: 0.75rem;
 	margin-bottom: 0.6rem;

@@ -113,6 +113,13 @@ function initialActive(categoryName: string): {
 <style>
   .category-bar .category-pill {
     border: none;
+    transition:
+      color var(--duration-normal) var(--ease-standard),
+      background-color var(--duration-normal) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-snappy);
+  }
+  .category-bar .category-pill:active {
+    transform: scale(var(--press-scale-md));
   }
   .category-bar {
     margin-bottom: 1rem;
@@ -125,7 +132,16 @@ function initialActive(categoryName: string): {
   }
   .more-divider {
     opacity: 0;
-    transition: opacity 300ms ease-in-out;
+    transition: opacity var(--duration-slower) var(--ease-standard);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .category-bar .category-pill,
+    .more-divider {
+      transition: none;
+    }
+    .category-bar .category-pill:active {
+      transform: none;
+    }
   }
   .more-divider[data-visible] {
     opacity: 0.5;

@@ -47,16 +47,16 @@ const {
 
 const variantClasses: Record<ButtonVariant, string> = {
 	primary:
-		"bg-(--primary) text-(--on-primary) hover:bg-(--primary-hover) active:scale-[0.98] shadow-xs",
+		"bg-(--primary) text-(--on-primary) hover:bg-(--primary-hover) active:scale-[0.97] shadow-xs",
 	regular:
-		"bg-(--btn-regular-bg) text-(--btn-content) dark:text-white/80 hover:bg-(--btn-regular-bg-hover) active:bg-(--btn-regular-bg-active) active:scale-[0.98]",
+		"bg-(--btn-regular-bg) text-(--btn-content) dark:text-white/80 hover:bg-(--btn-regular-bg-hover) active:bg-(--btn-regular-bg-active) active:scale-[0.97]",
 	plain:
-		"bg-transparent text-(--on-surface) hover:text-(--primary) hover:bg-(--btn-plain-bg-hover) active:bg-(--btn-plain-bg-active)",
-	card: "btn-card text-(--on-surface) hover:text-(--primary) active:scale-[0.98]",
+		"bg-transparent text-(--on-surface) hover:text-(--primary) hover:bg-(--btn-plain-bg-hover) active:bg-(--btn-plain-bg-active) active:scale-[0.97]",
+	card: "btn-card text-(--on-surface) hover:text-(--primary) active:scale-[0.97]",
 	ghost:
-		"bg-transparent text-(--on-surface-muted) hover:text-(--primary) hover:bg-(--btn-plain-bg-hover)",
+		"bg-transparent text-(--on-surface-muted) hover:text-(--primary) hover:bg-(--btn-plain-bg-hover) active:scale-[0.97]",
 	outline:
-		"bg-transparent border border-(--outline) text-(--on-surface) hover:border-(--primary) hover:text-(--primary) hover:bg-(--btn-plain-bg-hover)",
+		"bg-transparent border border-(--outline) text-(--on-surface) hover:border-(--primary) hover:text-(--primary) hover:bg-(--btn-plain-bg-hover) active:scale-[0.97]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -75,7 +75,7 @@ const roundedClasses: Record<ButtonRounded, string> = {
 };
 
 const classes = [
-	"inline-flex items-center justify-center font-medium transition-all duration-150 select-none cursor-pointer",
+	"inline-flex items-center justify-center font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-(--ease-snappy) select-none cursor-pointer motion-reduce:transition-none motion-reduce:active:scale-100",
 	variantClasses[variant],
 	sizeClasses[size],
 	roundedClasses[rounded],

@@ -56,7 +56,8 @@ const coverClass = gridCoverFullWidth
 
 <Card
   as="article"
-  class="project-card post-card-wrapper flex flex-col w-full relative"
+  interactive={true}
+  class="project-card post-card-wrapper flex flex-col w-full relative border border-transparent"
   data-status={status || ""}
   data-tags={tags?.join(",") || ""}
 >
@@ -68,7 +69,7 @@ const coverClass = gridCoverFullWidth
         position={cardImage ? "top" : "center"}
         basePath={basePath}
         alt={title}
-        class={`w-full h-full transition-transform duration-300 group-hover:scale-110 ${cardImage ? "origin-top-left scale-105" : ""}`}
+        class={`w-full h-full transition-transform duration-500 ease-(--ease-spring) motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${cardImage ? "origin-top-left scale-102 group-hover:scale-106" : "group-hover:scale-105"}`}
         preview={false}
       />
     ) : (
@@ -81,7 +82,7 @@ const coverClass = gridCoverFullWidth
     <div class="absolute inset-0 pointer-events-none z-20 flex items-center justify-center">
       <Icon
         name="material-symbols:chevron-right-rounded"
-        class="transition opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 text-white text-5xl"
+        class="transition-[opacity,transform] duration-200 ease-(--ease-spring) opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 motion-reduce:transition-none text-white text-5xl"
       />
     </div>
     <!-- 状态徽标覆盖在封面右上角 -->

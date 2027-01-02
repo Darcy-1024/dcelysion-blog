@@ -86,11 +86,17 @@ const bodyId = `${id}-body`;
 		text-align: left;
 		cursor: pointer;
 		color: inherit;
-		transition: background-color 0.16s ease;
+		transition:
+			background-color var(--duration-normal) var(--ease-standard),
+			transform var(--duration-fast) var(--ease-snappy);
 	}
 
 	.post-summary-trigger:hover {
 		background: color-mix(in oklch, var(--primary) 6%, transparent);
+	}
+
+	.post-summary-trigger:active {
+		transform: scale(0.992);
 	}
 
 	.post-summary-badge {

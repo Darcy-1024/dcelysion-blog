@@ -151,12 +151,22 @@
 	--ease-decelerate: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 	--ease-accelerate: cubic-bezier(0.55, 0.055, 0.675, 0.19);
 	--ease-sharp: cubic-bezier(0.4, 0, 0.6, 1);
+	/* Expressive & tactile motion curves */
+	--ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+	--ease-exit: cubic-bezier(0.5, 0, 0.75, 0);
 
 	--duration-fast: 100ms;
 	--duration-normal: 150ms;
 	--duration-medium: 200ms;
 	--duration-slow: 250ms;
 	--duration-slower: 300ms;
+
+	/* Tactile press scale hierarchy */
+	--press-scale-sm: 0.95;
+	--press-scale-md: 0.97;
+	--press-scale-lg: 0.985;
 
 	--delay-none: 0ms;
 	--delay-short: 30ms;

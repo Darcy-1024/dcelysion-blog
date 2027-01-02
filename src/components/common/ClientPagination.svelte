@@ -95,7 +95,7 @@ function goToPage(page: number) {
             type="button"
             class="rounded-(--radius-large) overflow-hidden w-11 h-11 flex items-center justify-center font-bold {pageItem === currentPage
               ? 'bg-(--primary) text-(--on-primary)'
-              : 'btn-card active:scale-[0.85] text-neutral-700 dark:text-neutral-300'}"
+              : 'btn-card active:scale-[0.94] motion-reduce:active:scale-100 text-neutral-700 dark:text-neutral-300'}"
             onclick={() => goToPage(pageItem as number)}
             aria-label="{String(pageItem)}"
             aria-current={pageItem === currentPage ? 'page' : undefined}
@@ -156,7 +156,12 @@ function goToPage(page: number) {
   }
 
   .responsive-pagination button {
-    transition: all 0.2s ease-in-out;
+    transition:
+      color var(--duration-normal) var(--ease-standard),
+      background-color var(--duration-normal) var(--ease-standard),
+      border-color var(--duration-normal) var(--ease-standard),
+      box-shadow var(--duration-normal) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-snappy);
   }
 
   @media (prefers-contrast: high) {

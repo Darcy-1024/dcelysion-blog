@@ -817,6 +817,18 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 	background: var(--btn-regular-bg);
 	opacity: 0.65;
 	padding: 0;
+	transition:
+		opacity var(--duration-normal) var(--ease-standard),
+		border-color var(--duration-normal) var(--ease-standard),
+		transform var(--duration-fast) var(--ease-snappy);
+}
+
+.page-gallery-thumbnail:hover {
+	opacity: 0.9;
+}
+
+.page-gallery-thumbnail:active {
+	transform: scale(var(--press-scale-sm));
 }
 
 .page-gallery-thumbnail[data-active="true"] {
@@ -1156,6 +1168,12 @@ body.wallpaper-transparent :is(.page-topic-chip, .dynamic-topic-chip) {
 		animation-duration: 1.5s;
 	}
 
+	.page-topic-chip,
+	.dynamic-topic-chip,
+	.page-filter-reset,
+	.page-state-action,
+	.page-gallery-thumbnail,
+	.page-inline-comments .page-comment-chevron,
 	.page-gallery-grid-item img,
 	.page-gallery-grid-item:hover img,
 	.page-gallery-grid-item:focus-visible img,

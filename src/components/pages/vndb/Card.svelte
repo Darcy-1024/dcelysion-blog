@@ -150,7 +150,7 @@ function handleCardKeydown(e: KeyboardEvent) {
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="group relative overflow-hidden rounded-xl border border-black/5 dark:border-white/10 hover:border-(--primary)/40 transition-all duration-300 hover:shadow-lg focus-within:ring-2 focus-within:ring-(--primary)"
+  class="group relative overflow-hidden rounded-xl border border-black/5 dark:border-white/10 hover:border-(--primary)/40 transition-[border-color,box-shadow,transform] duration-200 ease-(--ease-spring) hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-within:ring-2 focus-within:ring-(--primary)"
   onkeydown={handleCardKeydown}
 >
   <div class="aspect-2/3 relative overflow-hidden">
@@ -160,7 +160,7 @@ function handleCardKeydown(e: KeyboardEvent) {
         src={loadImage ? initialSrc : undefined}
         data-src={loadImage ? undefined : initialSrc}
         alt={title}
-        class="w-full h-full object-cover pointer-events-none opacity-0 transition-all duration-500 ease-out group-hover:scale-105"
+        class="w-full h-full object-cover pointer-events-none opacity-0 transition-[transform,opacity] duration-500 ease-(--ease-spring) group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         loading="lazy"
         decoding="async"
         onload={handleLoad}

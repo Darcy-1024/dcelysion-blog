@@ -111,7 +111,13 @@ const {
 	opacity: 1;
 	cursor: pointer;
 	pointer-events: auto;
-	transition: all 0.3s var(--ease-standard);
+	transition:
+		transform 220ms var(--ease-spring),
+		opacity 200ms var(--ease-standard),
+		background-color var(--duration-normal) var(--ease-standard),
+		color var(--duration-normal) var(--ease-standard),
+		box-shadow var(--duration-medium) var(--ease-standard),
+		border-color var(--duration-normal) var(--ease-standard);
 	border-radius: 1rem;
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
@@ -206,7 +212,7 @@ const {
 	}
 }
 
-/* 双图标切换：两个图标叠放在按钮正中（grid 同格），靠 .toggled 切换显隐 */
+/* 双图标切换：两个图标叠放在按钮正中（grid 同格），靠 .toggled 旋转淡入淡出切换 */
 .floating-btn button.has-toggle-icon {
 	display: grid;
 	place-items: center;
@@ -214,10 +220,20 @@ const {
 
 .floating-btn button.has-toggle-icon :global(svg) {
 	grid-area: 1 / 1;
+	transition:
+		opacity var(--duration-normal) var(--ease-standard),
+		transform var(--duration-medium) var(--ease-spring);
+}
+
+.floating-btn :global(svg.icon-default) {
+	opacity: 1;
+	transform: scale(1) rotate(0deg);
 }
 
 .floating-btn :global(svg.icon-toggled) {
-	display: none;
+	opacity: 0;
+	transform: scale(0.72) rotate(-45deg);
+	pointer-events: none;
 }
 
 .floating-btn.toggled {
@@ -225,11 +241,14 @@ const {
 }
 
 .floating-btn.toggled :global(svg.icon-default) {
-	display: none;
+	opacity: 0;
+	transform: scale(0.72) rotate(45deg);
+	pointer-events: none;
 }
 
 .floating-btn.toggled :global(svg.icon-toggled) {
-	display: block;
+	opacity: 1;
+	transform: scale(1) rotate(0deg);
 }
 
 .floating-btn.toggled:hover {
@@ -237,7 +256,7 @@ const {
 }
 
 .floating-btn.hide {
-	transform: scale(0.5);
+	transform: scale(0.6);
 	opacity: 0;
 	pointer-events: none;
 	height: 0 !important;
@@ -252,14 +271,17 @@ const {
 	transition: opacity 0.1s ease;
 }
 
-.floating-btn:active {
-	transform: scale(0.92);
+@media (hover: hover) {
+	.floating-btn:hover {
+		background-color: var(--btn-card-bg-hover);
+		color: var(--primary);
+		box-shadow: var(--shadow-button);
+		transform: translateY(-2px);
+	}
 }
 
-.floating-btn:hover {
-	background-color: var(--btn-card-bg-hover);
-	color: var(--primary);
-	box-shadow: var(--shadow-button);
+.floating-btn:active {
+	transform: scale(0.92);
 }
 
 :global(.dark) .floating-btn {
@@ -308,8 +330,17 @@ const {
 	.floating-btn,
 	.fab-progress-bar,
 	.floating-btn .fab-progress-percent,
-	.floating-btn :global(svg.fab-progress-icon) {
+	.floating-btn :global(svg.fab-progress-icon),
+	.floating-btn button.has-toggle-icon :global(svg) {
 		transition: none;
+	}
+	.floating-btn:hover,
+	.floating-btn:active,
+	.floating-btn :global(svg.icon-default),
+	.floating-btn :global(svg.icon-toggled),
+	.floating-btn.toggled :global(svg.icon-default),
+	.floating-btn.toggled :global(svg.icon-toggled) {
+		transform: none;
 	}
 }
 </style>

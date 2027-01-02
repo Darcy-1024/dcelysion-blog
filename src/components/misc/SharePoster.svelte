@@ -1,9 +1,12 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { cubicOut } from "svelte/easing";
+import { fade, scale } from "svelte/transition";
 import Icon from "@/components/common/Icon.svelte";
 import { siteConfig } from "@/config";
 import { seals } from "@/config/seals";
 import iconsData from "@/constants/icons-data.json";
+import { prefersReducedMotion } from "@/utils/glide-spring";
 import { assignMedia, managedMedia } from "@/utils/media-client";
 import { url as withBase } from "@/utils/url-utils";
 import I18nKey from "../../i18n/i18nKey";
@@ -801,7 +804,7 @@ function portal(node: HTMLElement) {
 <!-- Trigger Button -->
 {#if !hideTrigger}
 <button 
-  class="btn-regular rounded-lg h-12 px-6 gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
+  class="btn-regular rounded-lg h-12 px-6 gap-2 hover:scale-[1.03] active:scale-[0.96] motion-reduce:hover:scale-100 motion-reduce:active:scale-100 whitespace-nowrap"
   on:click={generatePoster}
   aria-label={i18n(dynamicMode ? I18nKey.shareDynamic : I18nKey.shareArticle)}
 >
@@ -816,8 +819,8 @@ function portal(node: HTMLElement) {
 {#if showModal}
   <!-- svelte-ignore a11y-click-events-have-key-events -->
   <!-- svelte-ignore a11y-no-static-element-interactions -->
-  <div use:portal class="fixed inset-0 z-9999 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 transition-opacity" on:click={closeModal}>
-    <div role="dialog" aria-modal="true" aria-label={i18n(dynamicMode ? I18nKey.shareDynamic : I18nKey.shareArticle)} tabindex="-1" class="bg-white dark:bg-gray-800 rounded-2xl max-w-[440px] w-full poster-dialog shadow-2xl" on:click={(e) => e.stopPropagation()}>
+  <div use:portal transition:fade={{ duration: prefersReducedMotion() ? 0 : 150 }} class="fixed inset-0 z-9999 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4" on:click={closeModal}>
+    <div role="dialog" aria-modal="true" aria-label={i18n(dynamicMode ? I18nKey.shareDynamic : I18nKey.shareArticle)} tabindex="-1" in:scale={{ duration: prefersReducedMotion() ? 0 : 200, start: 0.95, opacity: 0, easing: cubicOut }} out:scale={{ duration: prefersReducedMotion() ? 0 : 130, start: 0.96, opacity: 0, easing: cubicOut }} class="bg-white dark:bg-gray-800 rounded-2xl max-w-[440px] w-full poster-dialog shadow-2xl" on:click={(e) => e.stopPropagation()}>
       
       <div class="poster-heading">
         <strong>{i18n(dynamicMode ? I18nKey.shareDynamic : I18nKey.shareArticle)}</strong>
@@ -842,7 +845,7 @@ function portal(node: HTMLElement) {
       </div>
       <div class="poster-actions p-4 grid grid-cols-2 gap-3">
         <button 
-          class="py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+          class="py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 active:scale-[0.97] transition-[background-color,color,transform] duration-150 ease-(--ease-snappy) motion-reduce:transition-none motion-reduce:active:scale-100 flex items-center justify-center gap-2"
           on:click={copyLink}
         >
           {#if copied}
@@ -854,7 +857,7 @@ function portal(node: HTMLElement) {
           {/if}
         </button>
         <button 
-          class="py-3 text-white rounded-xl font-medium active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-90"
+          class="py-3 text-white rounded-xl font-medium active:scale-[0.97] transition-[filter,transform,opacity] duration-150 ease-(--ease-snappy) motion-reduce:transition-none motion-reduce:active:scale-100 flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-90"
           style="background-color: {themeColor};"
           on:click={downloadPoster}
           disabled={!posterImage}

@@ -49,7 +49,7 @@ function getTypeColor(seasonType: number): string {
 </script>
 
 <div
-	class="media-card group relative overflow-hidden rounded-xl border border-(--line-divider) bg-(--card-bg) cursor-pointer transition-all duration-300 hover:shadow-lg hover:border-(--primary)/30 hover:-translate-y-1"
+	class="media-card group relative overflow-hidden rounded-xl border border-(--line-divider) bg-(--card-bg) cursor-pointer transition-[border-color,box-shadow,transform] duration-200 ease-(--ease-spring) hover:shadow-lg hover:border-(--primary)/35 hover:-translate-y-0.5 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
 	onclick={handleClick}
 	onkeydown={(e) => e.key === "Enter" && handleClick()}
 	role="button"
@@ -62,7 +62,7 @@ function getTypeColor(seasonType: number): string {
 			<img
 				src={anime.poster}
 				alt={anime.title}
-				class="h-full w-full object-cover transition-all duration-500 group-hover:scale-110 opacity-0"
+				class="h-full w-full object-cover transition-[transform,opacity] duration-500 ease-(--ease-spring) group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 opacity-0"
 				loading="eager"
 				decoding="async"
 				referrerpolicy="no-referrer"

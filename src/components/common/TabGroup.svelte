@@ -87,13 +87,25 @@ $effect(() => {
 		cursor: pointer;
 		transition:
 			color var(--duration-normal) var(--ease-standard),
-			border-color var(--duration-normal) var(--ease-standard);
+			border-color var(--duration-normal) var(--ease-standard),
+			transform var(--duration-fast) var(--ease-snappy);
 	}
 	.code-group-tab:hover {
 		color: var(--primary);
 	}
+	.code-group-tab:active {
+		transform: scale(var(--press-scale-md));
+	}
 	.code-group-tab.active {
 		color: var(--primary);
 		border-bottom-color: var(--primary);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.code-group-tab {
+			transition: none;
+		}
+		.code-group-tab:active {
+			transform: none;
+		}
 	}
 </style>

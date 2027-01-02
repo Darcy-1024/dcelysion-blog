@@ -174,11 +174,14 @@ body.immersive-reading .immersive-toc .toc-badge {
 	border: 1px solid var(--line-divider);
 	border-radius: var(--radius-large);
 	opacity: 0;
+	transform: translateY(6px) scale(0.98);
 	pointer-events: none;
 	visibility: hidden;
 	transition:
-		opacity 0.25s ease,
-		visibility 0.25s ease;
+		opacity var(--duration-medium) var(--ease-spring),
+		transform var(--duration-medium) var(--ease-spring),
+		visibility var(--duration-medium) allow-discrete,
+		display var(--duration-medium) allow-discrete;
 }
 
 /* 1024–1199px 没有双列空间，目录改为覆盖式抽屉，正文保持居中宽度。 */
@@ -222,6 +225,10 @@ body.immersive-reading .immersive-toc .toc-badge {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.immersive-toc {
+		transition: none;
+		transform: none;
+	}
 	.immersive-toc .toc-scroll-container {
 		scroll-behavior: auto;
 	}
@@ -231,8 +238,16 @@ body.immersive-reading .immersive-toc .toc-badge {
 body.immersive-reading .immersive-toc.open {
 	display: flex;
 	opacity: 1;
+	transform: translateY(0) scale(1);
 	pointer-events: auto;
 	visibility: visible;
+}
+
+@starting-style {
+	body.immersive-reading .immersive-toc.open {
+		opacity: 0;
+		transform: translateY(6px) scale(0.98);
+	}
 }
 
 /* 隐藏状态的沉浸按钮完全不占位，保证与其它按钮间距一致 */

@@ -600,3 +600,25 @@
 	.footprint-section-card { padding-inline: 0.85rem; }
 	.footprint-rhythm-chart { gap: 0.15rem; }
 }
+
+.footprint-pill:active {
+	transform: scale(var(--press-scale-md));
+}
+
+.footprint-entry:active {
+	transform: scale(0.992);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.footprint-pill,
+	.footprint-entry,
+	.footprint-bar-seg-post,
+	.footprint-bar-seg-dynamic {
+		transition: none;
+	}
+	.footprint-pill:active,
+	.footprint-entry:hover,
+	.footprint-entry:active {
+		transform: none;
+	}
+}

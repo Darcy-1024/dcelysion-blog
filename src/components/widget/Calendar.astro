@@ -128,12 +128,19 @@ const postUrlPrefix = url("/posts/");
 
 <style>
   :global(.calendar-day) {
-    transition: all 0.2s ease;
+    transition:
+      background-color var(--duration-normal) var(--ease-standard),
+      color var(--duration-normal) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-snappy);
     min-height: 32px;
   }
 
   :global(.calendar-day[data-has-post="true"]:hover) {
     transform: translateY(-2px);
+  }
+
+  :global(.calendar-day[data-has-post="true"]:active) {
+    transform: scale(var(--press-scale-sm));
   }
 
   /* 自定义选中日期样式 */
@@ -149,9 +156,28 @@ const postUrlPrefix = url("/posts/");
     width: 85%;
     aspect-ratio: 1;
     margin: auto;
-    transition: box-shadow 0.15s ease;
+    transition:
+      box-shadow var(--duration-normal) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-snappy);
   }
   :global(.heatmap-cell:hover) {
     box-shadow: 0 0 1px 1.5px var(--primary, oklch(0.55 0.15 250));
+    transform: scale(1.1);
+  }
+  :global(.heatmap-cell:active) {
+    transform: scale(var(--press-scale-sm));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.calendar-day),
+    :global(.heatmap-cell) {
+      transition: none;
+    }
+    :global(.calendar-day[data-has-post="true"]:hover),
+    :global(.calendar-day[data-has-post="true"]:active),
+    :global(.heatmap-cell:hover),
+    :global(.heatmap-cell:active) {
+      transform: none;
+    }
   }
 </style>

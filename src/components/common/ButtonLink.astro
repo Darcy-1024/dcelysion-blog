@@ -10,6 +10,7 @@ const { badge, url, label } = Astro.props;
     href={url}
     aria-label={label}
     class:list={`
+            group
             flex
             items-center
             focus-ring-inset
@@ -19,9 +20,13 @@ const { badge, url, label } = Astro.props;
             bg-none
             hover:bg-(--btn-plain-bg-hover)
             active:bg-(--btn-plain-bg-active)
-            transition-all
+            active:scale-[0.985]
+            transition-[background-color,color,transform]
+            duration-150
+            ease-(--ease-snappy)
+            motion-reduce:transition-none
+            motion-reduce:active:scale-100
             pl-2
-            hover:pl-3
             
             text-neutral-700
             hover:text-(--primary)
@@ -31,7 +36,7 @@ const { badge, url, label } = Astro.props;
     }
 >
     <div class="flex w-full min-w-0 items-center justify-between relative mr-2">
-        <div class="overflow-hidden text-left whitespace-nowrap text-ellipsis">
+        <div class="overflow-hidden text-left whitespace-nowrap text-ellipsis transition-transform duration-150 ease-(--ease-snappy) group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
             <slot></slot>
         </div>
         { badge !== undefined && badge !== null && badge !== '' &&

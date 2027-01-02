@@ -269,7 +269,7 @@ const showPostStats =
           src={processedImage}
           basePath={getFileDirFromPath(entry.filePath || "")}
           alt={title}
-          class="post-card-cover-img w-full h-full transition-transform duration-300"
+          class="post-card-cover-img w-full h-full transition-transform duration-500 ease-(--ease-spring)"
           preview={true}
           loading={loading}
           apiUrls={apiUrls}
@@ -284,7 +284,7 @@ const showPostStats =
         href={url}
         aria-label={title}
         class:list={[
-          "post-card-enter-btn",
+          "post-card-enter-btn group",
           "flex btn-regular w-13",
           "absolute right-3 top-3 bottom-3 rounded-xl bg-(--enter-btn-bg)",
           "hover:bg-(--enter-btn-bg-hover) active:bg-(--enter-btn-bg-active) active:scale-95",
@@ -292,7 +292,7 @@ const showPostStats =
       >
         <Icon
           name="material-symbols:chevron-right-rounded"
-          class="transition text-(--primary) text-4xl mx-auto"
+          class="transition-transform duration-200 ease-(--ease-snappy) group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 text-(--primary) text-4xl mx-auto"
         />
       </a>
     )
@@ -303,9 +303,9 @@ const showPostStats =
   .post-card-wrapper {
     isolation: isolate;
     transition:
-      border-color 0.2s var(--ease-standard),
-      box-shadow 0.2s var(--ease-standard),
-      transform 0.2s var(--ease-standard);
+      border-color var(--duration-medium) var(--ease-standard),
+      box-shadow var(--duration-medium) var(--ease-spring),
+      transform var(--duration-medium) var(--ease-spring);
   }
 
   .post-card-hit-area {
@@ -511,23 +511,28 @@ const showPostStats =
       transform: translateY(-2px);
     }
 
+    .post-card-wrapper:has(.post-card-hit-area:active) {
+      transform: scale(0.992);
+    }
+
     .post-card-wrapper:has(.post-card-hit-area:hover) .post-card-title,
     .post-card-wrapper:has(.post-card-image:hover) .post-card-title {
       color: var(--primary);
     }
 
     .post-card-image:hover :global(.post-card-cover-img) {
-      transform: scale(1.08);
+      transform: scale(1.06);
     }
 
     .post-card-image:active :global(.post-card-cover-img) {
-      transform: scale(1.12);
+      transform: scale(1.02);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .post-card-wrapper,
     .post-card-wrapper:hover,
+    .post-card-wrapper:has(.post-card-hit-area:active),
     .post-card-image :global(.post-card-cover-img),
     .post-card-image:hover :global(.post-card-cover-img),
     .post-card-image:active :global(.post-card-cover-img) {

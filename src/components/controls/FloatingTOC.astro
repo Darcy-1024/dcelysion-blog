@@ -88,8 +88,12 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
 	position: absolute;
 	bottom: calc(100% + 1rem);
 	right: 0;
-	transition: all 0.3s ease;
-	transform: translateY(20px);
+	transform-origin: bottom right;
+	transition:
+		transform var(--duration-normal) var(--ease-exit),
+		opacity var(--duration-normal) var(--ease-exit),
+		visibility 0s linear var(--duration-normal);
+	transform: translateY(10px) scale(0.95);
 	opacity: 0;
 	pointer-events: none;
 	overflow: hidden;
@@ -101,16 +105,30 @@ const items = encrypted ? [] : computeTocItems(headings, { maxLevel: 3 });
 }
 
 .floating-toc-panel.show {
-	transform: translateY(0);
+	transform: translateY(0) scale(1);
 	opacity: 1;
 	pointer-events: auto;
+	visibility: visible;
+	transition:
+		transform var(--duration-medium) var(--ease-spring),
+		opacity var(--duration-medium) var(--ease-spring),
+		visibility 0s linear 0s;
 }
 
 .floating-toc-panel.hide {
-	transform: translateY(20px);
+	transform: translateY(10px) scale(0.95);
 	opacity: 0;
 	pointer-events: none;
 	visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.floating-toc-panel,
+	.floating-toc-panel.show,
+	.floating-toc-panel.hide {
+		transition: none;
+		transform: none;
+	}
 }
 
 .toc-scroll-container {
